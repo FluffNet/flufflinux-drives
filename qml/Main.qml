@@ -11,7 +11,7 @@ ApplicationWindow {
     height: 700
     minimumWidth: 390
     minimumHeight: 420
-    title: qsTr("Drives")
+    title: workspace.windowTitle
     color: palette.window
     Storage { id: storage }
     Workspace {

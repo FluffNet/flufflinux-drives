@@ -22,6 +22,11 @@ Rectangle {
     readonly property bool compact: width < 760
     property bool listing: false
     readonly property bool rtl: Qt.locale().textDirection === Qt.RightToLeft
+    readonly property string windowTitle: {
+        const name = driveModel(disk) || disk.display || disk.dev
+        if (!name || (compact && listing)) return qsTr("Drives")
+        return qsTr("Drives - %1").arg(rtl ? ltr(name) : name)
+    }
     LayoutMirroring.enabled: rtl
     LayoutMirroring.childrenInherit: true
     readonly property color line: Qt.alpha(palette.text, 0.14)
@@ -152,7 +157,7 @@ Rectangle {
         spacing: 0
         Rectangle {
             visible: !root.compact || root.listing || !root.disk.id
-            Layout.preferredWidth: root.compact ? root.width : Math.max(240, Math.min(300,root.width*0.26))
+            Layout.preferredWidth: root.compact ? root.width : Math.max(240, Math.min(310, root.width * 0.29))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {
@@ -285,41 +290,79 @@ Rectangle {
         }
         Rectangle { visible: !root.compact; color: root.line; width: 1; Layout.fillHeight: true }
         ColumnLayout {
+            id: drivePane
             visible: !!root.disk.id && (!root.compact || !root.listing)
             Layout.fillWidth: true; Layout.fillHeight: true
             spacing: 0
+            readonly property real inset: Math.max(root.compact ? 16 : 26, (width - 820) / 2)
             RowLayout {
-                Layout.preferredHeight: 60
-                Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
-                ActionButton { visible: root.compact; symbol: "go-previous"; hint: qsTr("All drives"); onClicked: root.listing = true }
-                Label {
-                    Layout.fillWidth: true
-                    text: root.ltr(root.disk.display || root.disk.dev)
-                    textFormat: Text.PlainText; elide: Text.ElideMiddle
-                    font.bold: true
-                }
-                ActionButton { visible: !!root.disk.file; symbol: "list-remove"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
-                ActionButton { visible: !!root.disk.eject; symbol: "media-eject"; hint: qsTr("Eject"); onClicked: root.ask("eject",hint,true) }
-                ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
+                Layout.fillWidth: true
+                Layout.topMargin: root.compact ? 14 : 22
+                Layout.leftMargin: drivePane.inset
+                Layout.rightMargin: drivePane.inset
+                spacing: root.compact ? 6 : 12
                 ActionButton {
-                    symbol: "application-menu"; hint: qsTr("Drive options"); enabled: !root.working
-                    onClicked: driveMenu.popup()
-                    Operations { id: driveMenu; objectName: "driveMenu"; app: root; whole: true }
+                    objectName: "allDrivesButton"
+                    visible: root.compact; symbol: "go-previous"; hint: qsTr("All drives")
+                    onClicked: root.listing = true
+                }
+                DiskIcon {
+                    objectName: "headerIcon"
+                    drive: root.disk
+                    Layout.preferredWidth: root.compact ? 42 : 58
+                    Layout.preferredHeight: Layout.preferredWidth
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    spacing: 3
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: root.title(root.disk)
+                        font.pixelSize: root.compact ? 19 : 24
+                        font.bold: true
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText; wrapMode: Text.Wrap
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: root.disk.file || [root.driveModel(root.disk),root.disk.revision].filter(Boolean).join(" ")
+                        visible: text.length > 0
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                        textFormat: Text.PlainText; wrapMode: Text.Wrap
+                        opacity: 0.76
+                    }
+                }
+                Kirigami.Icon { visible: !!root.disk.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+                RowLayout {
+                    spacing: 2
+                    ActionButton { visible: !!root.disk.file; symbol: "list-remove"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
+                    ActionButton { visible: !!root.disk.eject; symbol: "media-eject"; hint: qsTr("Eject"); onClicked: root.ask("eject",hint,true) }
+                    ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
+                    ActionButton {
+                        objectName: "driveOptionsButton"
+                        symbol: "application-menu"; hint: qsTr("Drive options"); enabled: !root.working
+                        onClicked: driveMenu.popup()
+                        Operations { id: driveMenu; objectName: "driveMenu"; app: root; whole: true }
+                    }
                 }
             }
-            Rectangle { height: 1; color: root.line; Layout.fillWidth: true }
             PaneScroll {
                 id: details
                 objectName: "details"
                 Layout.fillWidth: true; Layout.fillHeight: true
-                contentHeight: body.height + 44
+                contentHeight: body.height + 38
                 DriveView {
                     id: body
                     outerWheel: details.wheel
                     app: root
-                    width: Math.min(820, details.width - (root.compact ? 32 : 52))
+                    width: Math.max(0, details.width - 2 * drivePane.inset)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 22
+                    y: 16
                 }
             }
         }

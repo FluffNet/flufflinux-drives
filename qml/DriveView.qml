@@ -45,30 +45,6 @@ ColumnLayout {
                  "4f68bce3-e8cd-4db1-96e7-fbcaf984b709":"Linux root (x86-64)"})[t] || t
     }
     spacing: 16
-    RowLayout {
-        spacing: 16
-        DiskIcon {
-            objectName: "headerIcon"
-            drive: view.d
-            Layout.preferredHeight: 58; Layout.preferredWidth: 58
-        }
-        ColumnLayout {
-            spacing: 3
-            Label {
-                Layout.fillWidth: true
-                text: view.app.title(view.d)
-                font.pixelSize: 24; font.bold: true
-                textFormat: Text.PlainText; elide: Text.ElideMiddle
-            }
-            Label {
-                Layout.fillWidth: true
-                text: view.d.file || [view.app.driveModel(view.d),view.d.revision].filter(Boolean).join(" ") || view.d.dev || ""
-                textFormat: Text.PlainText; elide: Text.ElideMiddle
-                opacity: 0.76
-            }
-        }
-        Kirigami.Icon { visible: !!view.d.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
-    }
     Facts {
         Layout.fillWidth: true
         rows: [
@@ -76,7 +52,7 @@ ColumnLayout {
             [qsTr("World Wide Name"),view.d.wwn],
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
-            [qsTr("Connection"),[view.d.bus ? view.d.bus.toUpperCase() : "", view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(" · ")],
+            [qsTr("Connection"),[view.d.bus === "nvme" ? "NVMe" : view.d.bus?.toUpperCase(), view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(" · ")],
             [qsTr("Assessment"),view.assessment]
         ]
     }

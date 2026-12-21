@@ -114,7 +114,7 @@ Item {
                 scene.width = width
                 app.listing = app.compact
                 wait(100)
-                if (!app.compact) verify(child("driveModel0").lineCount > 1)
+                if (width === 760) verify(child("driveModel0").lineCount > 1)
                 for (let i = 0; i < 2; ++i) {
                     const entry = child("drive" + i)
                     let bottom = 0
@@ -129,6 +129,39 @@ Item {
                     verify(entry.y + entry.height <= child("drive" + (i + 1)).y)
                 }
             }
+        }
+        function test_window_title_and_drive_header() {
+            const devices = fixture(3, 1)
+            const name = "7335943:ICDPC5ED2ORA6.4T"
+            Object.assign(devices[0], {model:name, dev:"/dev/nvme0n1", size:3200631791616, nvme:true})
+            Object.assign(devices[1], {model:"", dev:"/dev/sdb"})
+            Object.assign(devices[2], {model:"", file:"/tmp/test.img"})
+            app.drives = devices
+            app.selectDrive(devices[0])
+            wait(90)
+            const title = text => "Drives - " + (app.rtl ? app.ltr(text) : text)
+            compare(app.windowTitle, title(name))
+            const header = child("headerIcon")
+            const menu = child("driveOptionsButton")
+            verify(header.mapToItem(app, 0, 0).y < 40)
+            compare(menu.mapToItem(app, 0, menu.height / 2).y, header.mapToItem(app, 0, header.height / 2).y)
+            mouseClick(menu)
+            tryCompare(child("driveMenu"), "visible", true)
+            child("driveMenu").close()
+            tryCompare(child("driveMenu"), "visible", false)
+            mouseClick(child("drive1"))
+            compare(app.windowTitle, title("/dev/sdb"))
+            mouseClick(child("drive2"))
+            compare(app.windowTitle, title("test.img"))
+            scene.width = 390
+            wait(100)
+            mouseClick(child("allDrivesButton"))
+            compare(app.windowTitle, "Drives")
+            wait(80)
+            mouseClick(child("drive0"))
+            compare(app.windowTitle, title(name))
+            app.drives = []
+            compare(app.windowTitle, "Drives")
         }
         function test_volume_action_icon() {
             const button = child("primaryVolumeAction")
