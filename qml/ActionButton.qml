@@ -26,8 +26,8 @@ Button {
     contentItem: Item {
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: 20
-            height: 20
+            width: 24
+            height: width
             source: control.symbol
             isMask: true
             color: control.enabled && control.palette.window.hslLightness < 0.5
