@@ -3,6 +3,8 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc="Manage drives, partitions and encrypted volumes on Fluff Linux"
 arch=(x86_64)
+# GCC LTO objects in generated CXX-Qt archives cannot be linked by Rust's LLD.
+options=(!lto !debug)
 url="https://github.com/FluffNet/flufflinux-drives"
 depends=(gcc-libs glibc qt6-base qt6-declarative qt6-wayland kirigami qqc2-desktop-style breeze-icons udisks2)
 makedepends=(rust)

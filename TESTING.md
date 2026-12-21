@@ -11,9 +11,9 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 - 60 direct read samples, 50 write samples and random access measurements. The test wrote a 266,240-byte payload, imaged the volume's entire virtual disk, deleted the partition, restored the image and compared the payload byte for byte.
 - LUKS2 formatting, locking, passphrase change, rejection of the old passphrase, unlocking with the new one and relocking.
 - MBR initialization and FAT, exFAT, NTFS, Btrfs and swap formatting. Sixteen read-only loop attachment and detachment cycles.
-- Qt Quick tests for device and partition selection, removal, 20 operation dialogs at minimum size, exact path and passphrase confirmation, Hebrew and English editing, cursor movement, selection, wheel input on both axes, small wheel deltas, nested scrolling, bounds and synthetic touch dragging. The suite ran with English and Hebrew locales.
+- Qt Quick tests for device and partition selection, removal, benchmark and SMART reports, cancellation, 20 operation dialogs at minimum size, exact path and passphrase confirmation, Hebrew and English editing, cursor movement, selection, wheel input on both axes, small wheel deltas, nested scrolling, bounds and synthetic touch dragging. The suite ran with English and Hebrew locales.
 - Visual review of desktop and narrow layouts, partition menu and encrypted format dialog. A virtual KWin Wayland session exercised the live drive view. The isolated compositor used software rendering.
-- Rust formatting and Clippy with warnings denied. Desktop file validation.
+- Rust formatting and Clippy with warnings denied. Desktop file validation. Built the x86_64 Arch package with makepkg, extracted it and observed its Wayland window with the expected desktop application ID.
 
 ## Still needs hardware or an isolated system test
 

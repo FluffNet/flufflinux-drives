@@ -297,5 +297,5 @@ Rectangle {
         }
     }
     OperationDialog { id: editor; objectName: "operation"; app: root }
-    ReportDialog { id: results; app: root }
+    ReportDialog { id: results; objectName: "results"; app: root }
 }

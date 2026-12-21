@@ -13,7 +13,8 @@ Item {
         property var last: ({})
         function submit(raw) {
             last = JSON.parse(raw)
-            if (last.op === "scan") packet = JSON.stringify({drives:app.loaded ? app.drives : fixture(3,3)})
+            if (app.loaded && last.op === "scan") return false
+            if (last.op === "scan") packet = JSON.stringify({drives:fixture(3,3)})
             return true
         }
         function poll() { let p = packet; packet = ""; return p }
@@ -51,7 +52,27 @@ Item {
         }
         function cleanup(){
             child("operation").close()
-            wait(150)
+            wait(300)
+        }
+        function test_reports_and_cancellation() {
+            let dialog=child("results")
+            app.reportDevice=app.disk
+            app.finish({reads:[12,34,12],times:[1.5,2,3],writes:[3,8,7],rate:20,writeRate:6,latency:2})
+            tryCompare(dialog,"visible",true)
+            wait(120)
+            dialog.close()
+            tryVerify(()=>!app.pending)
+            app.finish({attributes:["1   Health  100", "2   Temperature  30 °C"]})
+            tryCompare(dialog,"visible",true)
+            wait(100)
+            dialog.close()
+            tryVerify(()=>!app.pending)
+            app.ask("delete","Delete Partition")
+            let operation=child("operation")
+            tryCompare(operation,"visible",true)
+            keyClick(Qt.Key_Escape)
+            tryCompare(operation,"visible",false)
+            compare(fake.last.op,"scan")
         }
         function test_selection() {
             mouseClick(child("drive1"))
@@ -114,6 +135,7 @@ Item {
             scene.height=450
             wait(100)
             let list=child("driveList")
+            tryCompare(list,"count",40)
             let map=child("volumeMap")
             let details=child("details")
             mouseWheel(list,50,50,0,-120)
