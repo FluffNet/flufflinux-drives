@@ -52,16 +52,30 @@ Rectangle {
         if (v.fs) return v.fs === "btrfs" ? "Btrfs" : v.fs.startsWith("ext") ? v.fs : v.fs.toUpperCase()
         return v.size ? qsTr("Unknown") : qsTr("No media")
     }
-    function title(d) {
-        if (d.optical) return d.model || qsTr("Optical drive")
+    function driveModel(d) {
         if (d.file) return d.file.split("/").pop()
-        let type = d.backing && d.backing !== "/" ? qsTr("Unlocked volume")
+        const vendor = (d.vendor || "").trim()
+        const model = (d.model || "").trim()
+        return model.toLowerCase().startsWith(vendor.toLowerCase()) ? model : (vendor + " " + model).trim()
+    }
+    function driveSummary(d) {
+        if (!d.size) return qsTr("No media")
+        const type = d.optical ? qsTr("Optical drive")
+                 : d.file ? qsTr("Disk image")
+                 : d.backing && d.backing !== "/" ? qsTr("Unlocked volume")
                  : d.mediaType === "sd" ? qsTr("SD card")
                  : d.mediaType === "mmc" ? qsTr("MMC")
                  : d.mediaType === "removable" ? qsTr("Removable drive")
                  : ["usb","usb_hdd"].includes(d.mediaType) ? qsTr("USB drive")
-                 : d.mediaType === "ssd" ? qsTr("SSD") : qsTr("Disk")
-        return d.size ? size(d.size) + " " + type : d.model || qsTr("Drive")
+                 : d.nvme || d.bus === "nvme" || d.dev?.startsWith("/dev/nvme") ? qsTr("NVMe SSD")
+                 : d.mediaType === "ssd" ? qsTr("SSD")
+                 : d.rotation > 0 ? qsTr("HDD") : qsTr("Disk")
+        return size(d.size) + " " + type
+    }
+    function title(d) {
+        if (d.optical) return driveModel(d) || qsTr("Optical drive")
+        if (d.file || !d.size) return driveModel(d) || qsTr("Drive")
+        return driveSummary(d)
     }
     function notice(message, failure) {
         banner.text = message.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
@@ -183,9 +197,15 @@ Rectangle {
                         width: list.width
                         leftInset: 10; rightInset: 10
                         leftPadding: 19; rightPadding: 19
-                        height: 68
+                        readonly property string modelName: root.driveModel(modelData)
+                        readonly property string summary: root.driveSummary(modelData)
+                        readonly property string device: root.ltr(modelData.display || modelData.dev)
+                        height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
-                        Accessible.name: root.title(modelData) + " " + modelData.dev
+                        Accessible.name: [modelLabel.text, summaryLabel.text, device].filter(Boolean).join(", ")
+                        ToolTip.visible: (hovered || visualFocus) && (modelLabel.truncated || summaryLabel.truncated || pathLabel.truncated)
+                        ToolTip.text: Accessible.name
+                        ToolTip.delay: 600
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)
@@ -203,10 +223,31 @@ Rectangle {
                                 Layout.preferredHeight: 42
                             }
                             ColumnLayout {
+                                id: labels
                                 Layout.fillWidth: true
-                                spacing: 3
-                                Label { text: root.title(entry.modelData); textFormat: Text.PlainText; font.bold: true; elide: Text.ElideMiddle; Layout.fillWidth: true }
-                                Label { text: root.ltr(entry.modelData.display || entry.modelData.dev); textFormat: Text.PlainText; opacity: 0.72; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                                spacing: 2
+                                Label {
+                                    id: modelLabel
+                                    objectName: "driveModel" + entry.index
+                                    text: entry.modelName || root.title(entry.modelData)
+                                    textFormat: Text.PlainText; font.bold: true
+                                    elide: Text.ElideMiddle; Layout.fillWidth: true
+                                }
+                                Label {
+                                    id: summaryLabel
+                                    objectName: "driveSummary" + entry.index
+                                    text: entry.summary === modelLabel.text ? "" : entry.summary
+                                    visible: text.length > 0
+                                    textFormat: Text.PlainText; opacity: 0.9
+                                    elide: Text.ElideRight; Layout.fillWidth: true
+                                }
+                                Label {
+                                    id: pathLabel
+                                    objectName: "drivePath" + entry.index
+                                    text: entry.device
+                                    textFormat: Text.PlainText; opacity: 0.72
+                                    elide: Text.ElideMiddle; Layout.fillWidth: true
+                                }
                             }
                         }
                     }

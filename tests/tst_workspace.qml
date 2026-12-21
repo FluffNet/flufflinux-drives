@@ -81,16 +81,45 @@ Item {
                 compare(child("headerIcon").themeIconName,icon)
             }
         }
+        function test_sidebar_drive_identity() {
+            const devices = fixture(4, 1)
+            Object.assign(devices[0], {vendor:"QEMU", model:"QEMU HARDDISK", dev:"/dev/sdb", size:32 * 1024**3})
+            Object.assign(devices[1], {vendor:"Example", model:"Fast Storage Pro 9000", dev:"/dev/nvme0n1"})
+            Object.assign(devices[2], {optical:true, model:"QEMU DVD-ROM", size:0})
+            devices[3].model = ""
+            app.drives = devices
+            wait(80)
+            const model = child("driveModel0")
+            const summary = child("driveSummary0")
+            const path = child("drivePath0")
+            compare(model.text, "QEMU HARDDISK")
+            compare(summary.text, app.size(devices[0].size) + " SSD")
+            compare(path.text, app.ltr("/dev/sdb"))
+            verify(model.y + model.height <= summary.y)
+            verify(summary.y + summary.height <= path.y)
+            compare(child("driveModel1").text, "Example Fast Storage Pro 9000")
+            verify(child("driveSummary1").text.endsWith(" NVMe SSD"))
+            compare(child("driveModel2").text, "QEMU DVD-ROM")
+            compare(child("driveSummary2").text, "No media")
+            compare(child("driveModel3").text, app.title(devices[3]))
+            verify(!child("driveSummary3").visible)
+        }
         function test_volume_action_icon() {
             const button = child("primaryVolumeAction")
-            compare(button.symbol, "media-playback-start")
             const dark = button.palette.window.hslLightness < 0.5
-            button.forceActiveFocus(Qt.TabFocusReason)
-            const center = button.mapToItem(scene, button.width / 2, button.height / 2)
-            tryVerify(() => {
-                const icon = grabImage(scene).pixel(Math.floor(center.x), Math.floor(center.y))
-                return dark ? icon.toString() === "#ffffff" : icon.hslLightness < 0.5
-            })
+            for (const mounted of [false, true]) {
+                const devices = fixture(1, 1)
+                if (mounted) devices[0].volumes[0].mount = "/mounted"
+                app.drives = devices
+                compare(button.symbol, mounted ? "media-playback-stop" : "media-playback-start")
+                button.forceActiveFocus(Qt.TabFocusReason)
+                wait(60)
+                const center = button.mapToItem(scene, button.width / 2, button.height / 2)
+                tryVerify(() => {
+                    const icon = grabImage(scene).pixel(Math.floor(center.x), Math.floor(center.y))
+                    return dark ? icon.toString() === "#ffffff" : icon.hslLightness < 0.5
+                })
+            }
         }
         function test_attach_button() {
             const button = child("attachImageButton")

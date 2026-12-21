@@ -62,7 +62,7 @@ ColumnLayout {
             }
             Label {
                 Layout.fillWidth: true
-                text: view.d.file || [view.d.model?.startsWith(view.d.vendor) ? "" : view.d.vendor,view.d.model,view.d.revision].filter(Boolean).join(" ") || view.d.dev || ""
+                text: view.d.file || [view.app.driveModel(view.d),view.d.revision].filter(Boolean).join(" ") || view.d.dev || ""
                 textFormat: Text.PlainText; elide: Text.ElideMiddle
                 opacity: 0.76
             }
