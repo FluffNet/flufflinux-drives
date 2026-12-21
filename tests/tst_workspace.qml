@@ -23,7 +23,7 @@ Item {
         let drives = []
         for (let i=0;i<count;i++) {
             let d = {id:"d"+i,dev:"/dev/test"+i,token:"at-scan",model:"Flash Disk",serial:"12345",size:parts*1024**3,
-                table:"gpt",rotation:0,volumes:[]}
+                table:"gpt",mediaType:"ssd",rotation:0,volumes:[]}
             for (let j=0;j<parts;j++) d.volumes.push({key:d.id+j,dev:d.dev+"p"+(j+1),fs:"ext4",label:"Data "+j,
                 filesystem:true,size:1024**3,number:j+1,uuid:"12345678-1234-1234-abcd-0123456789ab"})
             drives.push(d)
@@ -53,6 +53,41 @@ Item {
         function cleanup(){
             child("operation").close()
             wait(300)
+        }
+        function test_drive_icons() {
+            let devices = fixture(7, 1)
+            let types = ["hdd","ssd","usb","usb_hdd","sd","mmc","removable"]
+            types.forEach((type,i)=>devices[i].mediaType=type)
+            app.drives=devices
+            wait(100)
+            for (let i=0;i<types.length;i++) {
+                let entry=child("sidebarIcon"+i)
+                compare(entry.mediaType,types[i])
+                mouseClick(child("drive"+i))
+                let header=child("headerIcon")
+                compare(header.mediaType,types[i])
+                if (types[i].startsWith("usb")) {
+                    verify(app.title(app.disk).includes("USB"))
+                    tryCompare(findChild(entry,"usbArtwork"),"status",Image.Ready)
+                    tryCompare(findChild(header,"usbArtwork"),"status",Image.Ready)
+                }
+            }
+            for (let [key,value,icon] of [["optical",true,"drive-optical"],["file","test.img","application-x-cd-image"],["backing","/dev/test","folder-decrypted"]]) {
+                let special=fixture(1,1)
+                special[0][key]=value
+                app.drives=special
+                compare(child("headerIcon").themeIconName,icon)
+            }
+        }
+        function test_about() {
+            const original=Qt.application.version
+            Qt.application.version="2027.1-1"
+            mouseClick(child("aboutButton"))
+            let dialog=child("aboutDialog")
+            tryCompare(dialog,"visible",true)
+            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))
+            dialog.close()
+            Qt.application.version=original
         }
         function test_reports_and_cancellation() {
             let dialog=child("results")

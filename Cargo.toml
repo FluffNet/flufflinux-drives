@@ -1,6 +1,6 @@
 [package]
 name = "flufflinux-drives"
-version = "0.1.0"
+version = "2027.1.0-1"
 edition = "2024"
 publish = false
 description = "Manage disks, partitions and encrypted volumes on Fluff Linux"

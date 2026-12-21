@@ -54,18 +54,15 @@ Rectangle {
         if (v.fs) return v.fs === "btrfs" ? "Btrfs" : v.fs.startsWith("ext") ? v.fs : v.fs.toUpperCase()
         return v.size ? qsTr("Unknown") : qsTr("No media")
     }
-    function icon(d) {
-        if (d.optical) return "drive-optical"
-        if (d.file) return "application-x-cd-image"
-        if (d.backing && d.backing !== "/") return "folder-decrypted"
-        if (d.bus === "usb") return "drive-removable-media-usb"
-        return d.rotation === 0 ? "drive-harddisk-solidstate" : "drive-harddisk"
-    }
     function title(d) {
         if (d.optical) return d.model || qsTr("Optical drive")
         if (d.file) return d.file.split("/").pop()
         let type = d.backing && d.backing !== "/" ? qsTr("Unlocked volume")
-                 : d.bus === "usb" ? qsTr("USB drive") : d.rotation === 0 ? qsTr("SSD") : qsTr("Disk")
+                 : d.mediaType === "sd" ? qsTr("SD card")
+                 : d.mediaType === "mmc" ? qsTr("MMC")
+                 : d.mediaType === "removable" ? qsTr("Removable drive")
+                 : ["usb","usb_hdd"].includes(d.mediaType) ? qsTr("USB drive")
+                 : d.mediaType === "ssd" ? qsTr("SSD") : qsTr("Disk")
         return d.size ? size(d.size) + " " + type : d.model || qsTr("Drive")
     }
     function notice(message, failure) {
@@ -201,11 +198,11 @@ Rectangle {
                         }
                         contentItem: RowLayout {
                             spacing: 12
-                            Kirigami.Icon {
-                                source: root.icon(entry.modelData)
-                                fallback: "drive-harddisk"
-                                Layout.preferredWidth: 34; Layout.preferredHeight: 34
-                                Layout.leftMargin: 4
+                            DiskIcon {
+                                objectName: "sidebarIcon" + entry.index
+                                drive: entry.modelData
+                                Layout.preferredWidth: 42
+                                Layout.preferredHeight: 42
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
@@ -222,13 +219,25 @@ Rectangle {
                     wrapMode: Text.Wrap; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.margins: 18
                 }
                 Rectangle { Layout.fillWidth: true; height: 1; color: root.line }
-                ItemDelegate {
-                    Layout.fillWidth: true; Layout.margins: 6
-                    text: qsTr("Attach Disk Image...")
-                    icon.name: "document-open"
-                    icon.color: Kirigami.Theme.textColor
-                    enabled: !root.working
-                    onClicked: root.ask("attach", qsTr("Attach Disk Image"))
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.margins: 6
+                    spacing: 2
+                    ItemDelegate {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: qsTr("Attach Disk Image...")
+                        icon.name: "document-open"
+                        icon.color: Kirigami.Theme.textColor
+                        enabled: !root.working
+                        onClicked: root.ask("attach", qsTr("Attach Disk Image"))
+                    }
+                    ActionButton {
+                        objectName: "aboutButton"
+                        symbol: "help-about"
+                        hint: qsTr("About Drives")
+                        onClicked: about.open()
+                    }
                 }
             }
         }
@@ -293,6 +302,32 @@ Rectangle {
                     ProgressBar { Layout.fillWidth: true; indeterminate: root.progress < 0; value: Math.max(0,root.progress) }
                 }
                 Button { visible: ["backup","restore","benchmark"].includes(root.pending); text: qsTr("Cancel"); onClicked: root.backend.cancel() }
+            }
+        }
+    }
+    Dialog {
+        id: about
+        objectName: "aboutDialog"
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("About Drives")
+        standardButtons: Dialog.Close
+        width: Math.min(350, root.width - 28)
+        contentItem: RowLayout {
+            spacing: 16
+            Kirigami.Icon {
+                source: "drive-harddisk"
+                Layout.preferredWidth: 52
+                Layout.preferredHeight: 52
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Label { text: "Fluff Linux Drives"; font.bold: true; font.pixelSize: 18 }
+                Label {
+                    objectName: "releaseVersion"
+                    text: qsTr("Version %1").arg(root.ltr(Qt.application.version))
+                    opacity: 0.8
+                }
             }
         }
     }

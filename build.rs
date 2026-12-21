@@ -8,6 +8,7 @@ fn main() {
         "Facts",
         "PaneScroll",
         "DriveView",
+        "DiskIcon",
         "Operations",
         "OperationDialog",
         "ReportDialog",
@@ -15,6 +16,7 @@ fn main() {
         module = module.qml_file(format!("qml/{name}.qml"));
     }
     CxxQtBuilder::new_qml_module(module)
+        .qrc_resources(["assets/usb-storage.svg"])
         .files(["src/backend.rs"])
         .build();
 }

@@ -44,6 +44,62 @@ fn available(mount: &str) -> Option<u64> {
     Some(st.f_bavail.saturating_mul(st.f_frsize))
 }
 
+// Keep the installer's classification order. A USB disk still uses its USB icon.
+fn media_type(dev: &str, bus: &str, media: &str, removable: bool, rotation: i32) -> &'static str {
+    if dev.starts_with("/dev/mmcblk")
+        || matches!(
+            media,
+            "flash_sd" | "flash_sdhc" | "flash_sdxc" | "flash_mmc"
+        )
+    {
+        return if media.starts_with("flash_sd") {
+            "sd"
+        } else {
+            "mmc"
+        };
+    }
+    if bus == "usb" {
+        return if rotation > 0 { "usb_hdd" } else { "usb" };
+    }
+    if removable {
+        return "removable";
+    }
+    if dev.starts_with("/dev/nvme") || bus == "nvme" || rotation == 0 {
+        "ssd"
+    } else {
+        "hdd"
+    }
+}
+
+fn physical_media(drive: Option<&Props>, dev: &str) -> &'static str {
+    let mut media = get::<String>(drive, "Media");
+    let sys = Path::new("/sys/class/block").join(dev.trim_start_matches("/dev/"));
+    if dev.starts_with("/dev/mmcblk")
+        && let Ok(card) = fs::read_to_string(sys.join("device/type"))
+    {
+        media = if card.trim() == "SD" {
+            "flash_sd"
+        } else {
+            "flash_mmc"
+        }
+        .into();
+    }
+    // Use the same rotational flag as fluffinstall's lsblk ROTA column.
+    let rotation = fs::read_to_string(sys.join("queue/rotational"))
+        .map(|v| i32::from(v.trim() != "0"))
+        .unwrap_or_else(|_| i32::from(get::<i32>(drive, "RotationRate") != 0));
+    let removable = fs::read_to_string(sys.join("removable"))
+        .map(|v| v.trim() == "1")
+        .unwrap_or_else(|_| get::<bool>(drive, "Removable"));
+    media_type(
+        dev,
+        &get::<String>(drive, "ConnectionBus"),
+        &media,
+        removable,
+        rotation,
+    )
+}
+
 fn volume(data: &ManagedObjects, id: &str) -> Json {
     let p = |i: &str| properties(data, id, i);
     let block = p("Block");
@@ -178,6 +234,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         let warnings = get::<Vec<String>>(nv, "SmartCriticalWarning");
         let mut extra = json!({
             "token":identity.finish().to_string(),"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
+            "mediaType":physical_media(d,s(&disk,"dev")),
             "model":get::<String>(d,"Model"),"vendor":get::<String>(d,"Vendor"),
             "serial":serial,"revision":get::<String>(d,"Revision"),"bus":get::<String>(d,"ConnectionBus"),
             "wwn":get::<String>(d,"WWN"),"removable":get::<bool>(d,"Removable"),
@@ -209,6 +266,22 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn installer_icon_types() {
+        for (dev, bus, card, removable, rpm, expected) in [
+            ("/dev/sda", "ata", "", false, 7200, "hdd"),
+            ("/dev/sda", "ata", "", false, 0, "ssd"),
+            ("/dev/nvme0n1", "", "", false, -1, "ssd"),
+            ("/dev/sdb", "usb", "", true, 0, "usb"),
+            ("/dev/sdb", "usb", "", false, 5400, "usb_hdd"),
+            ("/dev/mmcblk0", "", "flash_sd", true, 0, "sd"),
+            ("/dev/mmcblk0", "", "flash_mmc", false, 0, "mmc"),
+            ("/dev/sdc", "", "", true, 0, "removable"),
+        ] {
+            assert_eq!(media_type(dev, bus, card, removable, rpm), expected);
+        }
+    }
     #[test]
     fn gaps_are_aligned_and_bounded() {
         for count in 0..128 {

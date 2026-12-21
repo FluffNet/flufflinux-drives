@@ -31,8 +31,9 @@ ColumnLayout {
     spacing: 16
     RowLayout {
         spacing: 16
-        Kirigami.Icon {
-            source: view.app.icon(view.d); fallback: "drive-harddisk"
+        DiskIcon {
+            objectName: "headerIcon"
+            drive: view.d
             Layout.preferredHeight: 58; Layout.preferredWidth: 58
         }
         ColumnLayout {
