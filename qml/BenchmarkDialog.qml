@@ -39,6 +39,7 @@ Dialog {
     property int mixWrite: 30
     readonly property bool running: app.pending === "benchmark"
     readonly property bool compact: width < 510
+    readonly property bool tightSetup: compact && shortView
     readonly property bool shortView: app.height < 590
     readonly property bool temporary: mode !== "read" && !drive.ro && !drive.busy && !drive.system && !drive.optical && !drive.autoclear
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
@@ -74,7 +75,7 @@ Dialog {
     focus: true
     margins: 6
     anchors.centerIn: parent
-    width: Math.min(chart ? 880 : 744, app.width - (compactWindow ? 12 : 24))
+    width: Math.min(chart ? 880 : report ? 744 : 544, app.width - (compactWindow ? 12 : 24))
     readonly property bool compactWindow: app.width < 540 || shortView
     height: Math.min(app.height - (compactWindow ? 12 : 24),
                      chart ? Math.min(810, 450 + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
@@ -309,56 +310,26 @@ Dialog {
                         text: bench.summary
                     }
                 }
-                ActionButton {
-                    visible: !bench.report
-                    objectName: "benchmarkSettings"
-                    symbol: "configure"
-                    hint: qsTr("Benchmark settings")
-                    onClicked: settings.popup()
-                    Menu {
-                        id: settings
-                        Menu {
-                            title: qsTr("Settings")
-                            MenuItem { text: qsTr("Default"); checkable: true; checked: bench.preset === "default"; onTriggered: { bench.preset="default"; bench.clearResults() } }
-                            MenuItem { text: qsTr("NVMe SSD"); checkable: true; checked: bench.preset === "nvme"; onTriggered: { bench.preset="nvme"; bench.clearResults() } }
-                            MenuItem { text: qsTr("Flash memory"); checkable: true; checked: bench.preset === "flash"; onTriggered: { bench.preset="flash"; bench.clearResults() } }
-                        }
-                        Menu {
-                            title: qsTr("Profile")
-                            MenuItem { text: qsTr("Default"); checkable: true; checked: bench.profile==="default"; onTriggered: { bench.profile="default"; bench.clearResults() } }
-                            MenuItem { text: qsTr("Peak Performance"); checkable: true; checked: bench.profile==="peak"; onTriggered: { bench.profile="peak"; bench.clearResults() } }
-                            MenuItem { text: qsTr("Real World Performance"); checkable: true; checked: bench.profile==="real"; onTriggered: { bench.profile="real"; bench.clearResults() } }
-                            MenuItem { text: qsTr("Demo"); checkable: true; checked: bench.profile==="demo"; onTriggered: { bench.profile="demo"; bench.mixed=false; bench.clearResults() } }
-                        }
-                        Menu {
-                            title: qsTr("Benchmark")
-                            MenuItem { text: qsTr("Read and write"); checkable: true; checked: bench.mode==="both"; onTriggered: { bench.mode="both"; bench.clearResults() } }
-                            MenuItem { text: qsTr("Read only"); checkable: true; checked: bench.mode==="read"; onTriggered: { bench.mode="read"; bench.mixed=false; bench.clearResults() } }
-                            MenuItem { text: qsTr("Write only"); checkable: true; checked: bench.mode==="write"; onTriggered: { bench.mode="write"; bench.mixed=false; bench.clearResults() } }
-                        }
-                        MenuItem { text: qsTr("Add mixed test"); enabled: bench.mode==="both" && bench.profile!=="demo"; checkable: true; checked: bench.mixed; onTriggered: { bench.mixed=checked; bench.clearResults() } }
-                        MenuItem { text: qsTr("Zero fill"); checkable: true; checked: bench.zero; onTriggered: { bench.zero=checked; bench.clearResults() } }
-                    }
-                }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: bench.app.line }
             ColumnLayout {
                 visible: !bench.report
                 Layout.fillWidth: true
-                spacing: 10
+                spacing: bench.tightSetup ? 3 : 10
                 GridLayout {
-                    columns: 3
+                    columns: bench.compact ? 3 : 4
                     columnSpacing: 10
-                    rowSpacing: 6
+                    rowSpacing: bench.tightSetup ? 3 : 6
                     Layout.fillWidth: true
                     Caption { text: qsTr("Runs") }
                     Caption { text: qsTr("Test size") }
                     Caption { text: qsTr("Unit") }
+                    Caption { visible: !bench.compact; text: qsTr("Workload") }
                     Picker {
                         id: count
                         objectName: "benchmarkRuns"
                         Accessible.name: qsTr("Runs")
-                        Layout.preferredWidth: 78
+                        Layout.preferredWidth: 70
                         model: ["1","2","3","4","5","6","7","8","9"]
                         currentIndex: 2
                     }
@@ -366,40 +337,162 @@ Dialog {
                         id: size
                         objectName: "benchmarkSize"
                         Accessible.name: qsTr("Test size")
-                        Layout.preferredWidth: 132
+                        Layout.preferredWidth: 124
                         model: ["16 MiB","32 MiB","64 MiB","128 MiB","256 MiB","512 MiB","1 GiB","2 GiB","4 GiB","8 GiB","16 GiB","32 GiB","64 GiB"]
                             .map(label => bench.app.rtl ? bench.app.ltr(label) : label)
                         currentIndex: 6
+
+                        // The full size list is taller than the room below this field.
+                        // Keep the KDE popup attached and scroll its existing list.
+                        property real roomBelow: 0
+                        function measurePopup() {
+                            roomBelow = bench.app.height - mapToItem(bench.app, 0, height).y - 8
+                        }
+                        popup.width: size.width
+                        popup.focus: false
+                        popup.y: size.height
+                        popup.height: {
+                            const padding = size.popup.topPadding + size.popup.bottomPadding
+                            const row = size.popup.contentItem.contentHeight / size.count || size.height
+                            const rows = Math.max(1, Math.min(9, Math.floor((size.roomBelow - padding) / row)))
+                            // An odd number of rows keeps the selection centered without clipping either edge.
+                            return padding + (rows % 2 ? rows : rows - 1) * row
+                        }
+                        popup.onAboutToShow: size.measurePopup()
+                        popup.onOpened: size.popup.contentItem.positionViewAtIndex(size.currentIndex, ListView.Center)
+                        Connections {
+                            target: bench.app
+                            function onHeightChanged() {
+                                if (size.popup.visible) Qt.callLater(size.measurePopup)
+                            }
+                        }
+                        Binding {
+                            target: size.popup.contentItem
+                            property: "interactive"
+                            value: true
+                        }
+                        Kirigami.WheelHandler {
+                            target: size.popup.contentItem
+                            blockTargetWheel: true
+                            scrollFlickableTarget: true
+                            filterMouseEvents: false
+                        }
                     }
                     ComboBox {
                         id: unit
                         objectName: "benchmarkUnit"
                         Accessible.name: qsTr("Unit")
                         Layout.fillWidth: true
-                        Layout.preferredWidth: 108
+                        Layout.preferredWidth: 99
                         Layout.minimumWidth: 0
                         enabled: !bench.multiMetric
                         model: bench.units
                     }
-                }
-                Caption { text: qsTr("Workload") }
-                RowLayout {
-                    Layout.fillWidth: true
+                    Caption { visible: bench.compact; text: qsTr("Workload") }
                     ComboBox {
                         id: workload
                         objectName: "benchmarkWorkload"
                         Layout.fillWidth: true
+                        Layout.preferredWidth: 170
+                        Layout.columnSpan: bench.compact ? 2 : 1
                         Layout.minimumWidth: 0
                         Accessible.name: qsTr("Workload")
                         model: [qsTr("All tests")].concat(bench.rows.map(r => r.label+"  "+r.queue))
                     }
+                }
+                AbstractButton {
+                    id: advanced
+                    objectName: "benchmarkAdvanced"
+                    text: qsTr("Advanced")
+                    checkable: true
+                    hoverEnabled: true
+                    Layout.alignment: Qt.AlignLeft
+                    implicitHeight: bench.tightSetup ? 24 : 30
+                    contentItem: RowLayout {
+                        spacing: 5
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 16
+                            Layout.preferredHeight: 16
+                            source: advanced.checked ? "arrow-down" : bench.app.rtl ? "arrow-left" : "arrow-right"
+                            isMask: true
+                            color: bench.palette.windowText
+                        }
+                        Label {
+                            text: advanced.text
+                            font.underline: advanced.visualFocus || advanced.hovered
+                        }
+                    }
+                }
+                GridLayout {
+                    visible: advanced.checked
+                    Layout.fillWidth: true
+                    columns: bench.compact ? 2 : 3
+                    columnSpacing: 10
+                    rowSpacing: bench.tightSetup ? 3 : 6
+                    Caption { text: qsTr("Preset") }
+                    Caption { visible: !bench.compact; text: qsTr("Profile") }
+                    Caption { visible: !bench.compact; text: qsTr("Mode") }
                     Picker {
+                        objectName: "benchmarkPreset"
+                        Accessible.name: qsTr("Preset")
+                        Layout.preferredWidth: 130
+                        model: [qsTr("Default"),qsTr("NVMe SSD"),qsTr("Flash memory")]
+                        onActivated: {
+                            bench.preset = ["default","nvme","flash"][currentIndex]
+                            workload.currentIndex = 0
+                        }
+                    }
+                    Caption { visible: bench.compact; text: qsTr("Profile") }
+                    Picker {
+                        objectName: "benchmarkProfile"
+                        Accessible.name: qsTr("Profile")
+                        Layout.preferredWidth: 195
+                        model: [qsTr("Default"),qsTr("Peak performance"),qsTr("Real world performance"),qsTr("Demo")]
+                        onActivated: {
+                            bench.profile = ["default","peak","real","demo"][currentIndex]
+                            if (bench.profile === "demo") bench.mixed = false
+                            workload.currentIndex = 0
+                        }
+                    }
+                    Caption { visible: bench.compact; text: qsTr("Mode") }
+                    Picker {
+                        objectName: "benchmarkMode"
+                        Accessible.name: qsTr("Mode")
+                        Layout.preferredWidth: 151
+                        model: [qsTr("Read and write"),qsTr("Read only"),qsTr("Write only")]
+                        onActivated: {
+                            bench.mode = ["both","read","write"][currentIndex]
+                            if (bench.mode !== "both") bench.mixed = false
+                        }
+                    }
+                }
+                RowLayout {
+                    visible: advanced.checked
+                    Layout.fillWidth: true
+                    spacing: 8
+                    CheckBox {
+                        objectName: "benchmarkMixed"
+                        text: qsTr("Add mixed test")
+                        enabled: bench.mode === "both" && bench.profile !== "demo"
+                        checked: bench.mixed
+                        onToggled: { bench.mixed = checked; bench.clearResults() }
+                    }
+                    Picker {
+                        objectName: "benchmarkRatio"
                         visible: bench.mixed
                         Accessible.name: qsTr("Read/write ratio")
                         Layout.preferredWidth: 94
+                        Layout.maximumWidth: 102
                         model: ["90/10","80/20","70/30","60/40","50/50","40/60","30/70","20/80","10/90"]
                         currentIndex: 2
                         onCurrentIndexChanged: bench.mixWrite=(currentIndex+1)*10
+                    }
+                    Item { Layout.fillWidth: true }
+                    CheckBox {
+                        objectName: "benchmarkZero"
+                        text: qsTr("Zero fill")
+                        checked: bench.zero
+                        onToggled: { bench.zero = checked; bench.clearResults() }
                     }
                 }
                 Label {

@@ -577,6 +577,69 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(d,"visible",false)
         }
+        function test_benchmark_size_and_advanced() {
+            const d = child("benchmark")
+            const item = name => findChild(d, "benchmark" + name)
+            app.ask("benchmark","Benchmark Drive",true)
+            tryCompare(d, "opened", true)
+            const size = item("Size")
+            const list = size.popup.contentItem
+            const advanced = item("Advanced")
+            verify(!advanced.checked && !item("Preset").visible)
+            compare(size.y,item("Workload").y)
+            const checkMenu = () => {
+                size.forceActiveFocus()
+                mouseClick(size)
+                tryCompare(size.popup,"opened",true)
+                compare(size.popup.width,size.width)
+                const edge = size.mapToItem(scene,0,size.height).y
+                const top = list.mapToItem(scene,0,0).y - size.popup.topPadding
+                verify(Math.abs(top-edge) <= 1, "Test size must open directly below the field")
+                verify(top+size.popup.height <= scene.height)
+                verify(list.interactive && list.contentHeight>list.height)
+                tryVerify(()=>list.currentItem && list.currentItem.y >= list.contentY-1
+                    && list.currentItem.y+list.currentItem.height <= list.contentY+list.height+1)
+            }
+            checkMenu()
+            keyClick(Qt.Key_Down)
+            keyClick(Qt.Key_Return)
+            tryCompare(size.popup,"visible",false)
+            compare(d.mib,2048)
+            scene.width=390; scene.height=420
+            wait(160)
+            checkMenu()
+            const before = list.contentY
+            mouseWheel(list,25,25,0,-120)
+            tryVerify(()=>list.contentY>before)
+            keyClick(Qt.Key_Escape)
+            tryCompare(size.popup,"visible",false)
+            compare(d.mib,2048)
+            verify(d.visible)
+            advanced.forceActiveFocus()
+            keyClick(Qt.Key_Space)
+            tryVerify(()=>item("Preset").visible)
+            const choose = (name,index) => {
+                const picker = item(name)
+                picker.currentIndex=index
+                picker.activated(index)
+            }
+            choose("Preset",1)
+            compare(d.rows[1].key,"seq128")
+            choose("Profile",1)
+            compare(d.rows.length,2)
+            mouseClick(item("Mixed"))
+            tryVerify(()=>item("Ratio").visible)
+            choose("Ratio",3)
+            compare(d.mixWrite,40)
+            choose("Mode",1)
+            verify(!d.mixed && !item("Ratio").visible && !item("Mixed").enabled)
+            choose("Mode",0)
+            choose("Profile",0)
+            choose("Preset",0)
+            choose("Ratio",2)
+            mouseClick(advanced)
+            tryVerify(()=>!item("Preset").visible)
+        }
         function test_reports_and_cancellation() {
             let dialog=child("results")
             app.reportDevice=app.disk
