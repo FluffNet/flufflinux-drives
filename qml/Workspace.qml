@@ -71,10 +71,11 @@ Rectangle {
                  : d.mediaType === "sd" ? qsTr("SD card")
                  : d.mediaType === "mmc" ? qsTr("MMC")
                  : d.mediaType === "removable" ? qsTr("Removable drive")
-                 : ["usb","usb_hdd"].includes(d.mediaType) ? qsTr("USB drive")
+                 : d.mediaType === "usb_hdd" ? qsTr("USB HDD")
+                 : d.mediaType === "usb" ? qsTr("USB drive")
                  : d.nvme || d.bus === "nvme" || d.dev?.startsWith("/dev/nvme") ? qsTr("NVMe SSD")
                  : d.mediaType === "ssd" ? qsTr("SSD")
-                 : d.rotation > 0 ? qsTr("HDD") : qsTr("Disk")
+                 : d.mediaType === "hdd" || d.rotation > 0 ? qsTr("HDD") : qsTr("Disk")
         return size(d.size) + " " + type
     }
     function title(d) {

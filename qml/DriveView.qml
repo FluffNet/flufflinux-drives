@@ -54,7 +54,7 @@ ColumnLayout {
             [qsTr("World Wide Name"),view.d.wwn],
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
-            [qsTr("Connection"),[view.d.bus === "nvme" ? "NVMe" : view.d.bus?.toUpperCase(), view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(" · ")],
+            [qsTr("Interface"),[view.d.bus === "nvme" ? "NVMe" : view.d.bus?.toUpperCase(), view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(" · ")],
             [qsTr("Assessment"),view.assessment]
         ]
     }

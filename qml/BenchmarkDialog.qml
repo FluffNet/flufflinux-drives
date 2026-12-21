@@ -48,7 +48,7 @@ Dialog {
     readonly property int runs: count.currentIndex + 1
     readonly property int mib: 16 * Math.pow(2, size.currentIndex)
     readonly property int duration: preset === "flash" ? 1 : 5
-    readonly property string sampleSize: app.rtl ? app.ltr(size.currentText) : size.currentText
+    readonly property string sampleSize: size.currentText
     readonly property string summary: runs === 1 ? qsTr("1 run, %1 sample size").arg(sampleSize)
                                                 : qsTr("%1 runs, %2 sample size").arg(runs).arg(sampleSize)
     readonly property bool sharedUnit: compact && mixed && !multiMetric
@@ -368,6 +368,7 @@ Dialog {
                         Accessible.name: qsTr("Test size")
                         Layout.preferredWidth: 132
                         model: ["16 MiB","32 MiB","64 MiB","128 MiB","256 MiB","512 MiB","1 GiB","2 GiB","4 GiB","8 GiB","16 GiB","32 GiB","64 GiB"]
+                            .map(label => bench.app.rtl ? bench.app.ltr(label) : label)
                         currentIndex: 6
                     }
                     ComboBox {
@@ -405,11 +406,10 @@ Dialog {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     opacity: 0.8
+                    objectName: "benchmarkNotice"
+                    visible: !!bench.drive.ro || bench.temporary
                     text: bench.drive.ro ? qsTr("This drive is read-only.")
-                        : bench.mode === "read" ? qsTr("Reads directly from the drive without writing to it.")
-                        : bench.temporary ? qsTr("The partition table is empty. Drives will create a temporary partition and remove it after the test.")
-                        : bench.mode === "write" ? qsTr("Drives automatically uses a writable volume with enough space.")
-                        : qsTr("Drives automatically uses a writable volume with enough space. Otherwise, it tests read speed only.")
+                        : qsTr("The partition table is empty. Drives will create a temporary partition and remove it after the test.")
                 }
             }
             ColumnLayout {
@@ -533,22 +533,7 @@ Dialog {
                 visible: !bench.report
                 enabled: bench.canStart
                 text: qsTr("Start Benchmark")
-                implicitWidth: caption.implicitWidth + 30
-                implicitHeight: 36
-                background: Rectangle {
-                    radius: 6
-                    color: parent.down ? Qt.darker(bench.accent,1.15) : parent.hovered ? Qt.lighter(bench.accent,1.08) : bench.accent
-                    border.width: parent.visualFocus ? 2 : 0
-                    border.color: bench.palette.windowText
-                }
-                contentItem: Label {
-                    id: caption
-                    text: parent.text
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    color: bench.accent.hslLightness > 0.6 || bench.accent.hslHue>0.14 && bench.accent.hslHue <0.59 ? "#101417" : "white"
-                }
+                icon.name: "media-playback-start"
                 onClicked: bench.start(workload.currentIndex > 0 ? bench.rows[workload.currentIndex-1].key : "all")
             }
         }

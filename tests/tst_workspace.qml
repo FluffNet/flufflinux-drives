@@ -170,7 +170,13 @@ Item {
                     compare(badge.border.width, types[i] === "ssd" && app.color.hslLightness < 0.5 ? 1 : 0)
                     if (badge.border.width > 0) compare(badge.border.color.toString(), "#7f8c8d")
                 }
-                if (types[i].startsWith("usb")) verify(app.subtitle(app.disk).includes("USB"))
+                if (types[i] === "hdd") {
+                    const expected = app.size(app.disk.size) + " HDD"
+                    compare(child("driveSummary0").text,expected)
+                    compare(child("headerSummary").text,expected)
+                }
+                if (types[i] === "usb_hdd") verify(app.subtitle(app.disk).endsWith(" USB HDD"))
+                if (types[i] === "usb") verify(app.subtitle(app.disk).endsWith(" USB drive"))
                 if (types[i] === "removable") verify(app.subtitle(app.disk).includes("Removable drive"))
                 if (["usb","usb_hdd","removable"].includes(types[i])) {
                     tryCompare(findChild(entry,"usbArtwork"),"status",Image.Ready)
@@ -450,6 +456,9 @@ Item {
             tryCompare(d, "opened", true)
             compare(d.title,"Benchmark Drive")
             verify(!item("benchmarkDevice"))
+            verify(!item("benchmarkNotice").visible)
+            compare(item("benchmarkStart").icon.name,"media-playback-start")
+            compare(item("benchmarkStart").height,item("benchmarkClose").height)
             compare(item("benchmarkSubtitle").text,app.subtitle(app.disk))
             const fits = () => d.contentItem.contentHeight <= d.contentItem.height
             tryVerify(fits)
@@ -475,6 +484,7 @@ Item {
             const summary = item("benchmarkSummary")
             const sizeText = size => app.rtl ? app.ltr(size) : size
             verify(summary.visible)
+            compare(item("benchmarkSize").currentText,sizeText("1 GiB"))
             compare(summary.text,"3 runs, " + sizeText("1 GiB") + " sample size")
             item("benchmarkUnit").currentIndex=0
             wait(90)
