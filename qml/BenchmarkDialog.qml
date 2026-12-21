@@ -62,7 +62,9 @@ Dialog {
         return [seq, preset === "nvme" ? {key:"seq128", label:"SEQ128K", queue:"Q32T1"} : single, parallel, random]
     }
     readonly property bool hasResults: Object.keys(scores).length > 0
-    readonly property real columnWidth: compact ? 62 : 82
+    readonly property bool longLabel: reportRows.some(row => row.label === "SEQ128K" || row.queue === "Q32T16")
+    readonly property int columnWidth: longLabel ? (compact ? 56 : 68) : (compact ? 44 : 54)
+    readonly property int columnGap: compact ? 9 : 12
     readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : 66
 
     title: qsTr("Benchmark Drive")
@@ -419,7 +421,7 @@ Dialog {
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: bench.shortView ? 20 : 28
-                    spacing: 7
+                    spacing: bench.columnGap
                     Label { Layout.preferredWidth: bench.columnWidth; text: qsTr("Test"); font.bold: true }
                     Item { Layout.preferredWidth: 36 }
                     Repeater {
@@ -442,7 +444,7 @@ Dialog {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.preferredHeight: bench.rowHeight
-                        spacing: 7
+                        spacing: bench.columnGap
                         ColumnLayout {
                             objectName: "workload-" + line.modelData.key
                             Layout.preferredWidth: bench.columnWidth

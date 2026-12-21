@@ -468,7 +468,8 @@ Item {
             compare(d.value(d.scores.seq8.read),234.56789)
             item("benchmarkUnit").currentIndex=2
             compare(d.value(d.scores.seq8.read),224)
-            scores.seq8.write={bytesPerSecond:100000000,iops:95,micros:460}
+            const writeSample={bytesPerSecond:100000000,iops:95,micros:410}
+            scores.seq8.write=Object.assign({},writeSample,{runs:[Object.assign({},writeSample,{samples:[writeSample]})]})
             app.finish({scores:scores,scratch:"/dev/test0"})
             verify(d.hasResults && !d.running)
             item("benchmarkUnit").currentIndex=0
@@ -482,6 +483,9 @@ Item {
                 const label = findChild(d.contentItem,"workload-" + row.key)
                 const button = findChild(d.contentItem,"graph-" + row.key)
                 const read = findChild(d.contentItem,"read-" + row.key)
+                const write = findChild(d.contentItem,"write-" + row.key)
+                const gap = app.rtl ? read.x - write.x - write.width : write.x - read.x - read.width
+                compare(gap, d.columnGap)
                 verify(app.rtl ? read.x + read.width <= button.x && button.x + button.width <= label.x
                                : label.x + label.width <= button.x && button.x + button.width <= read.x)
             }
@@ -492,6 +496,19 @@ Item {
             compare(item("benchmarkSubtitle").text,app.subtitle(app.disk))
             tryVerify(fits)
             tryVerify(()=>plot.innerHeight > 200 && plot.span > 650)
+            const checkReadings = index => {
+                const boxes = ["read","write"].map(side => {
+                    const value = findChild(d.contentItem,"graphValue-" + side)
+                    const unit = findChild(d.contentItem,"graphUnit-" + side)
+                    compare(unit.text,d.units[index])
+                    const left = value.mapToItem(plot,0,0).x
+                    const unitX = unit.mapToItem(plot,0,0).x
+                    verify(left + value.width <= unitX)
+                    return {left:left, right:unitX + unit.width}
+                })
+                verify(app.rtl ? boxes[1].right < boxes[0].left : boxes[0].right < boxes[1].left)
+            }
+            checkReadings(0)
             const fullHeight = plot.innerHeight
             scene.height=590
             tryVerify(()=>plot.innerHeight < fullHeight && plot.innerHeight > 100)
@@ -502,6 +519,8 @@ Item {
             verify(plot.innerHeight >= 55 && plot.span >= 260 && plot.span < 350)
             for (let index=0;index<4;++index) {
                 item("graphUnit").currentIndex=index
+                wait(50)
+                checkReadings(index)
                 const value = d.value(sample,index)
                 const upper = item("benchmarkGraph").upper
                 verify(upper > value && upper < value * 1.3)

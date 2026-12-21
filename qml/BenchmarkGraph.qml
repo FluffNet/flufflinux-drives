@@ -75,14 +75,35 @@ ColumnLayout {
                     }
                     Label { text: graph.bench.heading(key.modelData); font.bold: true }
                 }
-                Label {
+                Item {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    font.pixelSize: graph.bench.compact ? 17 : 25
-                    fontSizeMode: Text.Fit
-                    minimumPixelSize: 10
-                    font.bold: true
-                    text: graph.bench.displayValue(graph.at(key.modelData), metric.currentIndex) || "-"
+                    implicitHeight: pair.implicitHeight
+                    RowLayout {
+                        id: pair
+                        width: Math.min(implicitWidth, parent.width)
+                        x: graph.bench.app.rtl ? parent.width - width : 0
+                        LayoutMirroring.enabled: false
+                        spacing: graph.bench.compact ? 4 : 6
+                        Label {
+                            objectName: "graphValue-" + key.modelData
+                            Layout.alignment: Qt.AlignBaseline
+                            Layout.minimumWidth: 0
+                            Layout.fillWidth: true
+                            font.pixelSize: graph.bench.compact ? 17 : 25
+                            fontSizeMode: Text.Fit
+                            minimumPixelSize: 10
+                            font.bold: true
+                            text: graph.bench.displayValue(graph.at(key.modelData), metric.currentIndex) || "-"
+                        }
+                        Label {
+                            objectName: "graphUnit-" + key.modelData
+                            Layout.alignment: Qt.AlignBaseline
+                            font.pixelSize: graph.bench.compact ? 11 : 14
+                            opacity: 0.78
+                            text: metric.currentText
+                        }
+                    }
                 }
             }
         }
