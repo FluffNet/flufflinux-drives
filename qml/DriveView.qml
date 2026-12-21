@@ -99,7 +99,27 @@ ColumnLayout {
             objectName: "volumeMap"
             Layout.fillWidth: true
             Layout.preferredHeight: 119
-            contentWidth: Math.max(width, view.app.volumes.length * 106 - 4)
+            readonly property int minimumSegment: 102
+            readonly property int cornerRadius: 6
+            readonly property int frameWidth: 2
+            contentWidth: Math.max(width, view.app.volumes.length * minimumSegment + 2 * frameWidth)
+            // Round shared boundaries so reserved disk sectors and rounding never leave gaps.
+            readonly property var segmentWidths: {
+                const parts = view.app.volumes
+                const total = parts.reduce((sum, part) => sum + part.size, 0)
+                const extra = strip.width - parts.length * minimumSegment
+                let used = 0
+                let previous = 0
+                return parts.map((part, i) => {
+                    used += part.size
+                    const fraction = total ? used / total : (i + 1) / parts.length
+                    const end = i === parts.length - 1 ? strip.width
+                        : (i + 1) * minimumSegment + Math.round(extra * fraction)
+                    const size = end - previous
+                    previous = end
+                    return size
+                })
+            }
             contentHeight: height
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.HorizontalFlick
@@ -118,8 +138,18 @@ ColumnLayout {
                     event.accepted = delta > 0 ? wheel.scrollUp(delta) : wheel.scrollDown(-delta)
                 }
             }
+            Rectangle {
+                id: frame
+                objectName: "volumeFrame"
+                width: map.contentWidth
+                height: 108
+                radius: map.cornerRadius + map.frameWidth
+                color: Qt.tint(view.app.palette.window, Qt.alpha(view.app.palette.text, 0.36))
+            }
             Row {
-                spacing: 4
+                id: strip
+                anchors.fill: frame
+                anchors.margins: map.frameWidth
                 Repeater {
                     model: view.app.volumes
                     delegate: AbstractButton {
@@ -130,8 +160,10 @@ ColumnLayout {
                         readonly property bool selected: view.v.key === modelData.key
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Volume"))
-                        width: 102 + Math.max(0,map.contentWidth+4-106*view.app.volumes.length) * modelData.size / Math.max(1,view.d.size,view.app.volumes.reduce((sum,v) => sum+v.size,0))
-                        height: 108
+                        readonly property bool first: index === 0
+                        readonly property bool last: index === view.app.volumes.length - 1
+                        width: map.segmentWidths[index] ?? map.minimumSegment
+                        height: strip.height
                         focusPolicy: Qt.StrongFocus
                         Accessible.name: name + " " + view.app.size(modelData.size) + " " + view.app.format(modelData)
                         Accessible.selected: selected
@@ -139,15 +171,26 @@ ColumnLayout {
                         onActiveFocusChanged: {
                             if (!activeFocus) return
                             if (x < map.contentX) map.contentX = x
-                            else if (x+width > map.contentX+map.width) map.contentX = x+width-map.width
+                            else if (x + width + 2 * map.frameWidth > map.contentX + map.width)
+                                map.contentX = x + width + 2 * map.frameWidth - map.width
                         }
                         background: Rectangle {
                             Kirigami.Theme.inherit: false
                             Kirigami.Theme.colorSet: Kirigami.Theme.View
-                            radius: 11
+                            topLeftRadius: (view.app.rtl ? tile.last : tile.first) ? map.cornerRadius : 0
+                            topRightRadius: (view.app.rtl ? tile.first : tile.last) ? map.cornerRadius : 0
+                            bottomLeftRadius: topLeftRadius
+                            bottomRightRadius: topRightRadius
                             color: tile.selected ? view.accent : Kirigami.Theme.backgroundColor
-                            border.width: tile.visualFocus ? 2 : 1
-                            border.color: Qt.alpha(tile.ink, tile.visualFocus ? 0.85 : tile.hovered ? 0.45 : 0.16)
+                            border.width: tile.visualFocus ? 2 : tile.hovered ? 1 : 0
+                            border.color: Qt.alpha(tile.ink, tile.visualFocus ? 0.85 : 0.45)
+                            Rectangle {
+                                visible: !tile.first
+                                anchors.left: parent.left
+                                width: 1
+                                height: parent.height
+                                color: Qt.alpha(view.app.palette.text, 0.23)
+                            }
                         }
                         contentItem: ColumnLayout {
                             spacing: 3

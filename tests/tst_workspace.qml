@@ -190,6 +190,41 @@ Item {
             app.drives=[app.drives[2]]
             compare(app.disk.id,"d2")
         }
+        function test_continuous_partition_map() {
+            const map = child("volumeMap")
+            const frame = child("volumeFrame")
+            compare(frame.color.a, 1)
+            verify(frame.color !== app.palette.window)
+            for (const count of [1, 3, 20]) {
+                const devices = fixture(1, count)
+                const disk = devices[0]
+                disk.volumes[count - 1].size *= 5
+                disk.size = (count + 4) * 1024**3 + 64 * 1024**2
+                app.drives = devices
+                app.selectDrive(disk)
+                for (const width of [1001, 390]) {
+                    scene.width = width
+                    wait(70)
+                    compare(frame.width, map.contentWidth)
+                    let edge = 2
+                    for (let i = 0; i < count; ++i) {
+                        const tile = child("tile" + (app.rtl ? count - i - 1 : i))
+                        const origin = tile.mapToItem(frame, 0, 0)
+                        compare(origin.x, edge)
+                        compare(origin.y, 2)
+                        compare(tile.height, frame.height - 4)
+                        compare(tile.background.width, tile.width)
+                        compare(tile.background.topLeftRadius > 0, i === 0)
+                        compare(tile.background.topRightRadius > 0, i === count - 1)
+                        compare(tile.background.bottomLeftRadius, tile.background.topLeftRadius)
+                        compare(tile.background.bottomRightRadius, tile.background.topRightRadius)
+                        edge += tile.width
+                    }
+                    compare(edge, frame.width - 2)
+                    compare(map.contentWidth > map.width, count === 20)
+                }
+            }
+        }
         function test_confirmation_and_bidi(){
             app.ask("format","Format Partition")
             let dialog=child("operation")
