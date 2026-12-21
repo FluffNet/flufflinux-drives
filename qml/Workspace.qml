@@ -203,7 +203,7 @@ Rectangle {
                     Layout.preferredHeight: 60
                     Layout.leftMargin: 19
                     Layout.rightMargin: 10
-                    spacing: 2
+                    spacing: 8
                     Label { text: qsTr("Drives"); font.pixelSize: 19; font.bold: true }
                     ActionButton {
                         objectName: "aboutButton"
@@ -358,8 +358,8 @@ Rectangle {
                 }
                 Kirigami.Icon { visible: !!root.disk.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
                 RowLayout {
-                    spacing: 2
-                    ActionButton { visible: !!root.disk.file; symbol: "list-remove"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
+                    spacing: 6
+                    ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
                     ActionButton { visible: !!root.disk.eject; symbol: "media-eject"; hint: qsTr("Eject"); onClicked: root.ask("eject",hint,true) }
                     ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
                     ActionButton {

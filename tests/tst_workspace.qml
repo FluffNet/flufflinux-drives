@@ -272,6 +272,33 @@ Item {
             app.drives = []
             compare(app.windowTitle, "Drives")
         }
+        function test_action_buttons() {
+            const primary = child("primaryVolumeAction")
+            const remove = child("deleteVolumeAction")
+            mouseMove(scene, 500, 100)
+            const idle = primary.background.color.toString()
+            for (const button of [primary, remove, child("driveOptionsButton"),
+                                  child("imageMenuButton"), child("aboutButton")]) {
+                verify(!button.flat && !button.highlighted)
+                compare(button.background.color.a, 1)
+                compare(button.background.color.toString(), idle)
+                compare(button.background.border.width, 0)
+            }
+            compare(remove.symbol, "user-trash-symbolic")
+            mouseMove(remove, 12, 12)
+            tryCompare(remove, "hovered", true)
+            const hover = remove.background.color.toString()
+            verify(hover !== idle)
+            compare(remove.background.border.width, 0)
+            mousePress(remove)
+            verify(remove.background.color.toString() !== hover)
+            mouseRelease(remove)
+            const dialog = child("operation")
+            tryCompare(dialog, "opened", true)
+            compare(dialog.op, "delete")
+            verify(!findChild(dialog, "apply").enabled)
+            dialog.close()
+        }
         function test_volume_action_icon() {
             const button = child("primaryVolumeAction")
             const dark = button.palette.window.hslLightness < 0.5

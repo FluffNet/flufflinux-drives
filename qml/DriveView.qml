@@ -206,20 +206,19 @@ ColumnLayout {
         }
         RowLayout {
             enabled: !view.app.working
-            spacing: 3
+            spacing: 6
             ActionButton {
                 objectName: "primaryVolumeAction"
                 visible: !!view.primary.length
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
-                accent: true
                 enabled: !(view.v.system && view.v.mount) && !(view.v.free && view.d.ro)
                 onClicked: view.app.ask(view.primary[0], hint)
             }
             ActionButton {
+                objectName: "deleteVolumeAction"
                 visible: !!view.v.number
-                symbol: "list-remove"; hint: qsTr("Delete Partition")
+                symbol: "user-trash-symbolic"; hint: qsTr("Delete Partition")
                 enabled: !view.v.busy && !view.v.ro && !view.v.container
-                danger: enabled
                 onClicked: view.app.ask("delete",hint)
             }
             ActionButton {
