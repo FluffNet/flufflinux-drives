@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 ToolButton {
@@ -12,7 +13,7 @@ ToolButton {
     implicitHeight: 34
     Accessible.name: hint
     ToolTip.text: hint
-    ToolTip.visible: hovered || activeFocus
+    ToolTip.visible: (hovered || activeFocus) && (!text || caption.truncated)
     ToolTip.delay: 400
     background: Rectangle {
         color: control.pressed ? Qt.alpha(control.palette.highlight, 0.32)
@@ -21,16 +22,27 @@ ToolButton {
         border.color: control.palette.highlight
         radius: 9
     }
-    contentItem: Item {
+    contentItem: RowLayout {
+        spacing: 8
         Kirigami.Icon {
-            width: 20
-            height: 20
-            anchors.centerIn: parent
+            Layout.preferredWidth: 20
+            Layout.preferredHeight: 20
+            Layout.alignment: Qt.AlignCenter
             source: control.symbol
             isMask: true
             color: control.danger ? Kirigami.Theme.negativeTextColor
                 : control.enabled && control.accent ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
             opacity: control.enabled ? 1 : 0.82
+        }
+        Label {
+            id: caption
+            visible: control.text.length > 0
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            text: control.text
+            textFormat: Text.PlainText
+            elide: Text.ElideRight
+            color: Kirigami.Theme.textColor
         }
     }
 }

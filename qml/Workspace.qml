@@ -221,14 +221,16 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.margins: 6
                     spacing: 2
-                    ItemDelegate {
+                    ActionButton {
+                        objectName: "attachImageButton"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
+                        horizontalPadding: 10
+                        symbol: "document-open"
                         text: qsTr("Attach Disk Image...")
-                        icon.name: "document-open"
-                        icon.color: Kirigami.Theme.textColor
+                        hint: qsTr("Attach Disk Image")
                         enabled: !root.working
-                        onClicked: root.ask("attach", qsTr("Attach Disk Image"))
+                        onClicked: root.ask("attach", hint)
                     }
                     ActionButton {
                         objectName: "aboutButton"

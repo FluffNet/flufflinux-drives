@@ -81,6 +81,28 @@ Item {
                 compare(child("headerIcon").themeIconName,icon)
             }
         }
+        function test_attach_button() {
+            const button = child("attachImageButton")
+            mouseMove(scene, 500, 45)
+            tryCompare(button, "hovered", false)
+            compare(button.background.color.a, 0)
+            mouseMove(button, 40, 12)
+            tryCompare(button, "hovered", true)
+            verify(button.background.color.a > 0)
+            mouseMove(scene, 500, 45)
+            button.forceActiveFocus(Qt.TabFocusReason)
+            tryCompare(button, "visualFocus", true)
+            compare(button.background.border.width, 2)
+            keyClick(Qt.Key_Space)
+            const form = child("operation")
+            tryCompare(form, "visible", true)
+            compare(form.op, "attach")
+            form.close()
+            tryCompare(form, "visible", false)
+            mouseClick(button)
+            tryCompare(form, "visible", true)
+            compare(form.op, "attach")
+        }
         function test_about() {
             const original=Qt.application.version
             Qt.application.version="2027.1-1"
