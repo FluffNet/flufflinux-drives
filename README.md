@@ -1,4 +1,4 @@
-# Fluff Linux Drives
+# Drives
 
 A Qt 6 and Kirigami disk utility for Fluff Linux, inspired by [GNOME Disks](https://apps.gnome.org/DiskUtility/). Rust owns device discovery, validation, UDisks2 calls and disk I/O. CXX-Qt generates the bindings to the QML interface.
 

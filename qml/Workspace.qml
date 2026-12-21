@@ -427,9 +427,10 @@ Rectangle {
                 Layout.preferredHeight: 64
             }
             Label {
+                objectName: "aboutAppName"
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: "Fluff Linux Drives"
+                text: qsTr("Drives")
                 font.bold: true
                 font.pixelSize: 24
                 wrapMode: Text.Wrap

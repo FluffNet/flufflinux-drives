@@ -335,6 +335,7 @@ Item {
             mouseClick(button)
             let dialog=child("aboutDialog")
             tryCompare(dialog,"opened",true)
+            compare(findChild(dialog,"aboutAppName").text, "Drives")
             verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))
             const copyright = findChild(dialog,"aboutCopyright")
             compare(copyright.text, "Copyright © 2026 " + app.ltr("FluffNet LLC"))

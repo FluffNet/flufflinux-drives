@@ -23,6 +23,8 @@ mod qt {
     }
 }
 
+const APP_NAME: &str = "Drives";
+
 // Cargo requires a patch number. Fluff Linux displays year.month-release.
 const VERSION: &str = concat!(
     env!("CARGO_PKG_VERSION_MAJOR"),
@@ -37,7 +39,7 @@ fn main() {
         .nth(1)
         .is_some_and(|arg| arg == "--version" || arg == "-V")
     {
-        println!("Fluff Linux Drives {VERSION}");
+        println!("{APP_NAME} {VERSION}");
         return;
     }
     QGuiApplication::set_desktop_file_name(&"com.flufflinux.drives".into());
@@ -46,6 +48,7 @@ fn main() {
         args.append(QByteArray::from(arg.as_bytes()));
     }
     let mut app = qt::new_widget_application(&args);
+    app.pin_mut().set_application_display_name(&APP_NAME.into());
     app.pin_mut().set_organization_name(&"FluffNet LLC".into());
     // Use the full-color device artwork even in small title bars.
     qt::set_window_icon(&"drive-harddisk".into(), 64);
