@@ -31,7 +31,8 @@ ToolButton {
             source: control.symbol
             isMask: true
             color: control.danger ? Kirigami.Theme.negativeTextColor
-                : control.enabled && control.accent ? Kirigami.Theme.linkColor : Kirigami.Theme.textColor
+                : control.enabled && control.accent && control.palette.window.hslLightness < 0.5
+                    ? "white" : Kirigami.Theme.textColor
             opacity: control.enabled ? 1 : 0.82
         }
         Label {

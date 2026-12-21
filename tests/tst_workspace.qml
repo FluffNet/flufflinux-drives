@@ -81,6 +81,17 @@ Item {
                 compare(child("headerIcon").themeIconName,icon)
             }
         }
+        function test_volume_action_icon() {
+            const button = child("primaryVolumeAction")
+            compare(button.symbol, "media-playback-start")
+            const dark = button.palette.window.hslLightness < 0.5
+            button.forceActiveFocus(Qt.TabFocusReason)
+            const center = button.mapToItem(scene, button.width / 2, button.height / 2)
+            tryVerify(() => {
+                const icon = grabImage(scene).pixel(Math.floor(center.x), Math.floor(center.y))
+                return dark ? icon.toString() === "#ffffff" : icon.hslLightness < 0.5
+            })
+        }
         function test_attach_button() {
             const button = child("attachImageButton")
             mouseMove(scene, 500, 45)

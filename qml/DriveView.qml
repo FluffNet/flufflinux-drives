@@ -230,6 +230,7 @@ ColumnLayout {
             enabled: !view.app.working
             spacing: 3
             ActionButton {
+                objectName: "primaryVolumeAction"
                 visible: !!view.primary.length
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
                 accent: true
