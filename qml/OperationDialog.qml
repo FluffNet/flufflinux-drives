@@ -1,0 +1,198 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import QtQuick.Dialogs as Dialogs
+import org.kde.kirigami as Kirigami
+
+Dialog {
+    id: form
+    palette.window: Kirigami.Theme.backgroundColor
+    palette.windowText: Kirigami.Theme.textColor
+    palette.text: Kirigami.Theme.textColor
+    required property var app
+    property string op: ""
+    property var d: ({})
+    property var v: ({})
+    property bool whole: false
+    readonly property string path: (v.free ? d.dev : v.dev) || ""
+    readonly property bool destructive: (op === "benchmark" && writeTest.checked) || ["delete","format","initialize","restore","resize","create","type","flags","ownership","fstab","crypttab","repair"].includes(op)
+    readonly property bool formatting: op === "format" || op === "create"
+    readonly property bool config: op === "fstab" || op === "crypttab"
+    readonly property bool passwords: op === "passphrase" || (formatting && encryption.checked)
+    readonly property bool picking: ["attach","newImage","backup","restore"].includes(op)
+    readonly property bool saving: ["newImage","backup"].includes(op)
+    readonly property var descriptions: ({
+        initialize: qsTr("All partitions and files on this disk will be lost."),
+        delete: qsTr("Deleting this partition removes access to its files."),
+        format: qsTr("Formatting erases the contents of this volume."),
+        create: qsTr("A partition will be created in the selected free space."),
+        resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
+        restore: qsTr("A raw image will overwrite this device from the first sector. Data past the end of the image is left in place."),
+        backup: qsTr("Choose a new file for the raw image. Existing files are never overwritten."),
+        newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
+        attach: qsTr("Attach a raw disk image as a loop device."),
+        benchmark: writeTest.checked ? qsTr("Each sample is written back to its original location. Back up the disk first. Interruptions or hardware faults can cause data loss.") : qsTr("Measure direct read speed and random access time without writing data."),
+        fstab: qsTr("This changes /etc/fstab. Incorrect options can prevent startup."),
+        crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
+        flags: qsTr("Enter the partition flags as a decimal bitmask. Changing boot flags can prevent startup."),
+        type: qsTr("Enter a partition type GUID for GPT or a hexadecimal type code for MBR. This does not convert the filesystem."),
+        settings: qsTr("Use the ATA value from 0 to 255, or 0 or 1 for write cache. Leave empty to restore the default."),
+        ownership: qsTr("Change the filesystem owner to your account."),
+        repair: qsTr("Repair may modify or remove damaged files. Back up important files first."),
+        power: qsTr("Powering off can also disconnect other drives on the same device."),
+        passphrase: qsTr("Enter the current passphrase and a new one for this encrypted volume.")
+    })
+    anchors.centerIn: parent
+    width: Math.min(490, app.width - 28)
+    height: Math.min(app.height - 32, implicitHeight)
+    modal: true
+    focus: true
+    closePolicy: Popup.CloseOnEscape
+
+    function begin(operation, caption, onDisk) {
+        op = operation
+        title = caption
+        whole = onDisk
+        d = app.disk
+        v = whole ? d : app.vol
+        filePath.clear()
+        password.clear(); replacement.clear(); repeated.clear(); confirmation.clear()
+        writeTest.checked = erase.checked = encryption.checked = recursive.checked = remove.checked = false
+        readonlyBox.checked = true
+        toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
+        kind.currentIndex = 0
+        label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? v.flags
+            : op === "label" ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
+            : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
+        options.text = v[op]?.options || (op === "crypttab" ? "luks,nofail" : "defaults,nofail")
+        amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
+        samples.text = "50"; sampleSize.text = "4"
+        scroll.contentY = 0
+        open()
+    }
+    onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
+    function perform() {
+        let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,confirm:confirmation.text,
+            file:filePath.text,kind:kind.currentText,label:label.text,mib:Number(amount.text),
+            writeTest:writeTest.checked,samples:Number(samples.text),sampleSize:Number(sampleSize.text),readOnly:readonlyBox.checked,
+            password:password.text,newPassword:replacement.text,repeat:repeated.text,encrypt:encryption.checked,
+            erase:erase.checked,recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
+        if (app.submit(payload,title)) close()
+    }
+    Dialogs.FileDialog {
+        id: chooser
+        fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
+        defaultSuffix: form.saving ? "img" : ""
+        onAccepted: filePath.text = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//,""))
+    }
+    component Field: TextField {
+        Layout.fillWidth: true
+        selectByMouse: true
+        horizontalAlignment: TextInput.AlignLeft
+        LayoutMirroring.enabled: false
+        Accessible.name: placeholderText
+        onActiveFocusChanged: {
+            if (!activeFocus) return
+            const top = mapToItem(fields, 0, 0).y
+            if (top < scroll.contentY) scroll.contentY = top
+            else if (top + height > scroll.contentY + scroll.height)
+                scroll.contentY = top + height - scroll.height
+        }
+    }
+    component Prompt: Label {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+    }
+    contentItem: PaneScroll {
+        id: scroll
+        objectName: "dialogScroll"
+        implicitWidth: 420
+        implicitHeight: fields.implicitHeight + 6
+        contentHeight: fields.implicitHeight + 6
+        ColumnLayout {
+            id: fields
+            width: scroll.width - 14
+            spacing: 10
+            Prompt {
+                visible: !["newImage","attach"].includes(form.op)
+                text: form.app.ltr(form.path) + " · " + form.app.size(form.v.size) + (form.v.label ? " · " + form.v.label : "")
+                font.bold: true
+            }
+            Prompt { visible: !!text; text: form.descriptions[form.op] || ""; opacity: 0.84 }
+            RowLayout {
+                visible: form.picking
+                Field { id: filePath; placeholderText: qsTr("Absolute image path") }
+                Button { text: qsTr("Browse..."); onClicked: chooser.open() }
+            }
+            CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
+            CheckBox { id: toggle; visible: ["smartEnable","autoclear"].includes(form.op); text: form.op === "autoclear" ? qsTr("Detach when no longer in use") : qsTr("Enable SMART") }
+            RowLayout {
+                visible: ["newImage","create","resize"].includes(form.op)
+                Label { text: qsTr("Size (MiB)") }
+                Field { id: amount; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
+            }
+            RowLayout {
+                visible: form.op === "benchmark"
+                Label { text: qsTr("Samples") }
+                Field { id: samples; validator: IntValidator { bottom: 5; top: 1000 } }
+                Label { text: qsTr("MiB each") }
+                Field { id: sampleSize; validator: IntValidator { bottom: 1; top: 64 } }
+            }
+            CheckBox {
+                id: writeTest
+                visible: form.op === "benchmark"
+                enabled: !form.v.busy && !form.v.ro && !form.v.system
+                text: qsTr("Include write benchmark")
+            }
+            ComboBox {
+                id: kind
+                Layout.fillWidth: true
+                visible: form.formatting || ["initialize","settings","selftest"].includes(form.op)
+                model: form.op === "initialize" ? ["gpt","dos","empty"] : form.op === "selftest" ? ["short","extended"]
+                     : form.op === "settings" ? ["Standby","APM","AAM","Write cache"] : form.app.formats
+                displayText: currentText === "gpt" ? qsTr("GPT - Modern systems") : currentText === "dos" ? qsTr("MBR - Legacy systems")
+                    : currentText === "empty" ? qsTr("No filesystem or partition table") : currentText
+            }
+            CheckBox { id: remove; visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
+            Field {
+                id: label
+                objectName: "volumeLabel"
+                visible: (form.formatting && kind.currentText !== "empty") || ["name","type","flags","label","settings","fstab","crypttab"].includes(form.op)
+                enabled: !remove.checked
+                placeholderText: form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : form.op === "settings" ? qsTr("ATA value") : qsTr("Name")
+            }
+            Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
+            CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
+            CheckBox { id: erase; visible: form.formatting || form.op === "initialize"; text: qsTr("Overwrite existing data with zeros") }
+            CheckBox {
+                id: encryption; objectName: "encrypt"; visible: form.formatting && kind.currentText !== "empty"
+                text: qsTr("Encrypt with LUKS2")
+                onVisibleChanged: if (!visible) checked = false
+            }
+            Field { id: password; echoMode: TextInput.Password; visible: ["passphrase","unlock"].includes(form.op); placeholderText: qsTr("Current passphrase") }
+            Field { id: replacement; objectName: "passphrase"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("New passphrase") }
+            Field { id: repeated; objectName: "repeat"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("Confirm passphrase") }
+            Prompt {
+                visible: form.destructive
+                text: qsTr("Type %1 to confirm.").arg(form.app.ltr(form.path))
+                color: Kirigami.Theme.negativeTextColor
+            }
+            Field { id: confirmation; objectName: "confirmation"; visible: form.destructive; placeholderText: form.path }
+        }
+    }
+    footer: DialogButtonBox {
+        Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole; onClicked: form.close() }
+        Button {
+            objectName: "apply"
+            text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "unlock" ? qsTr("Unlock") : form.op === "create" ? qsTr("Create") : form.formatting || form.op === "initialize" ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            enabled: !form.app.pending && (!form.destructive || confirmation.text === form.path)
+                && (!form.picking || filePath.text.startsWith("/"))
+                && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
+                && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)
+                && (!samples.visible || (samples.acceptableInput && sampleSize.acceptableInput))
+            DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+            onClicked: form.perform()
+        }
+    }
+}

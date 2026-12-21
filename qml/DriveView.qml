@@ -1,0 +1,211 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+ColumnLayout {
+    id: view
+    required property var app
+    required property var outerWheel
+    readonly property var d: app.disk
+    readonly property var v: app.vol
+    readonly property bool hasMedia: !!d.size
+    readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
+    readonly property string assessment: !d.smart ? "" : !d.smartEnabled ? qsTr("SMART is disabled") : !d.updated ? qsTr("No SMART data") :
+        (d.failing ? qsTr("Disk failure predicted") : qsTr("Disk is OK")) + (d.temperature ? " · " + Math.round(d.temperature-273.15) + " °C" : "")
+    readonly property string selectedDrive: d.id || ""
+    onSelectedDriveChanged: if (map) map.contentX = 0
+    readonly property var primary: v.filesystem ? (v.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
+        : v.swap ? (v.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
+        : v.encrypted ? (v.unlocked ? ["lock","object-locked",qsTr("Lock")] : ["unlock","object-unlocked",qsTr("Unlock")])
+        : v.free ? ["create","list-add",qsTr("Create Partition")] : []
+    function partitionType(t) {
+        return ({"c12a7328-f81f-11d2-ba4b-00a0c93ec93b":"EFI System",
+                 "0fc63daf-8483-4772-8e79-3d69d8477de4":"Linux filesystem",
+                 "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f":"Linux swap",
+                 "e6d6d379-f507-44c2-a23c-238f2a3df928":"Linux LVM",
+                 "ca7d7ccb-63ed-4c53-861c-1742536059cc":"Linux LUKS",
+                 "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7":"Microsoft basic data",
+                 "4f68bce3-e8cd-4db1-96e7-fbcaf984b709":"Linux root (x86-64)"})[t] || t
+    }
+    spacing: 16
+    RowLayout {
+        spacing: 16
+        Kirigami.Icon {
+            source: view.app.icon(view.d); fallback: "drive-harddisk"
+            Layout.preferredHeight: 58; Layout.preferredWidth: 58
+        }
+        ColumnLayout {
+            spacing: 3
+            Label {
+                Layout.fillWidth: true
+                text: view.app.title(view.d)
+                font.pixelSize: 24; font.bold: true
+                textFormat: Text.PlainText; elide: Text.ElideMiddle
+            }
+            Label {
+                Layout.fillWidth: true
+                text: view.d.file || [view.d.model?.startsWith(view.d.vendor) ? "" : view.d.vendor,view.d.model,view.d.revision].filter(Boolean).join(" ") || view.d.dev || ""
+                textFormat: Text.PlainText; elide: Text.ElideMiddle
+                opacity: 0.76
+            }
+        }
+        Kirigami.Icon { visible: !!view.d.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+    }
+    Facts {
+        Layout.fillWidth: true
+        rows: [
+            [qsTr("Serial number"),view.d.serial],
+            [qsTr("World Wide Name"),view.d.wwn],
+            [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
+            [qsTr("Partitioning"),view.table],
+            [qsTr("Connection"),[view.d.bus ? view.d.bus.toUpperCase() : "", view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(" · ")],
+            [qsTr("Assessment"),view.assessment]
+        ]
+    }
+    Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
+    Label { text: qsTr("Volumes"); font.bold: true; font.pixelSize: 17 }
+    Kirigami.PlaceholderMessage {
+        visible: !view.hasMedia
+        Layout.fillWidth: true
+        Layout.topMargin: 30
+        icon.name: "media-optical"
+        text: qsTr("No media")
+        explanation: qsTr("Insert a disc to view its contents.")
+    }
+    ColumnLayout {
+        visible: view.hasMedia && !!view.v.key
+        Layout.fillWidth: true
+        spacing: 8
+        Flickable {
+            id: map
+            objectName: "volumeMap"
+            Layout.fillWidth: true
+            Layout.preferredHeight: 119
+            contentWidth: Math.max(width, view.app.volumes.length * 106 - 4)
+            contentHeight: height
+            boundsBehavior: Flickable.StopAtBounds
+            flickableDirection: Flickable.HorizontalFlick
+            clip: true
+            ScrollBar.horizontal: ScrollBar {}
+            Kirigami.WheelHandler {
+                target: map
+                blockTargetWheel: true
+                scrollFlickableTarget: true
+                filterMouseEvents: false
+                onWheel: event => {
+                    // Hand vertical gestures back to the surrounding Kirigami handler.
+                    const wheel = view.outerWheel
+                    const delta = event.angleDelta.y ? event.angleDelta.y / 120 * wheel.verticalStepSize : event.pixelDelta.y
+                    if (!delta || event.angleDelta.x || event.pixelDelta.x) return
+                    event.accepted = delta > 0 ? wheel.scrollUp(delta) : wheel.scrollDown(-delta)
+                }
+            }
+            Row {
+                spacing: 4
+                Repeater {
+                    model: view.app.volumes
+                    delegate: AbstractButton {
+                        id: tile
+                        objectName: "tile" + index
+                        required property var modelData
+                        required property int index
+                        readonly property bool selected: view.v.key === modelData.key
+                        readonly property color tone: modelData.free ? palette.text : modelData.encrypted ? "#af74db" : modelData.fs === "swap" ? "#de982b" : modelData.fs === "vfat" ? "#24aa91" : "#438fe3"
+                        readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Volume"))
+                        width: 102 + Math.max(0,map.contentWidth+4-106*view.app.volumes.length) * modelData.size / Math.max(1,view.d.size,view.app.volumes.reduce((sum,v) => sum+v.size,0))
+                        height: 108
+                        focusPolicy: Qt.StrongFocus
+                        Accessible.name: name + " " + view.app.size(modelData.size) + " " + view.app.format(modelData)
+                        Accessible.selected: selected
+                        onClicked: view.app.volumeKey = modelData.key
+                        onActiveFocusChanged: {
+                            if (!activeFocus) return
+                            if (x < map.contentX) map.contentX = x
+                            else if (x+width > map.contentX+map.width) map.contentX = x+width-map.width
+                        }
+                        background: Rectangle {
+                            radius: 11
+                            color: Qt.alpha(tile.tone,tile.modelData.free ? 0.06 : tile.selected ? 0.22 : tile.hovered ? 0.18 : 0.11)
+                            border.width: tile.selected || tile.visualFocus ? 2 : 1
+                            border.color: tile.selected || tile.visualFocus ? Qt.tint(tile.tone,Qt.alpha(tile.palette.text,0.23)) : Qt.alpha(tile.tone,0.48)
+                        }
+                        contentItem: ColumnLayout {
+                            spacing: 3
+                            Item { Layout.fillHeight: true }
+                            Label {
+                                Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
+                                text: tile.name; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
+                                horizontalAlignment: Text.AlignHCenter
+                            }
+                            Label { Layout.alignment: Qt.AlignHCenter; text: view.app.size(tile.modelData.size) }
+                            RowLayout {
+                                Layout.alignment: Qt.AlignHCenter
+                                Kirigami.Icon {
+                                    visible: !!(tile.modelData.mount || tile.modelData.active || tile.modelData.encrypted)
+                                    isMask: true
+                                    color: Kirigami.Theme.textColor
+                                    source: tile.modelData.encrypted ? (tile.modelData.unlocked ? "object-unlocked" : "object-locked") : "media-playback-start"
+                                    Layout.preferredWidth: 14; Layout.preferredHeight: 14
+                                }
+                                Label { text: tile.modelData.free ? "" : view.app.format(tile.modelData); font.pixelSize: 12; opacity: 0.78 }
+                            }
+                            Item { Layout.fillHeight: true }
+                        }
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 600
+                        ToolTip.text: modelData.dev || name
+                    }
+                }
+            }
+        }
+        RowLayout {
+            enabled: !view.app.working
+            spacing: 3
+            ActionButton {
+                visible: !!view.primary.length
+                symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
+                accent: true
+                enabled: !(view.v.system && view.v.mount) && !(view.v.free && view.d.ro)
+                onClicked: view.app.ask(view.primary[0], hint)
+            }
+            ActionButton {
+                visible: !!view.v.number
+                symbol: "list-remove"; hint: qsTr("Delete Partition")
+                enabled: !view.v.busy && !view.v.ro && !view.v.container
+                danger: enabled
+                onClicked: view.app.ask("delete",hint)
+            }
+            ActionButton {
+                visible: !view.v.free
+                hint: qsTr("Volume options"); symbol: "configure"
+                onClicked: volumeMenu.popup()
+                Operations { id: volumeMenu; objectName: "volumeMenu"; app: view.app; whole: false }
+            }
+            Item { Layout.fillWidth: true }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignRight; elide: Text.ElideMiddle; opacity: 0.77
+                text: view.v.free ? qsTr("Unallocated") : view.v.mount ? qsTr("Mounted") : view.v.filesystem ? qsTr("Not mounted")
+                    : view.v.swap ? (view.v.active ? qsTr("Active") : qsTr("Inactive")) : view.v.encrypted ? (view.v.unlocked ? qsTr("Unlocked") : qsTr("Locked")) : ""
+            }
+            ActionButton {
+                visible: !!view.v.mount; symbol: "folder-open"; hint: qsTr("Open Mount Folder")
+                onClicked: Qt.openUrlExternally("file://" + view.v.mount.split("/").map(encodeURIComponent).join("/"))
+            }
+        }
+        Facts {
+            Layout.fillWidth: true
+            Layout.topMargin: 6
+            rows: [
+                [qsTr("Size"),view.app.size(view.v.size) + (view.v.available != null ? " · " + qsTr("%1 available").arg(view.app.size(view.v.available)) : "")],
+                [qsTr("Device"),view.v.display || view.v.dev],
+                [qsTr("UUID"),view.v.uuid],
+                [qsTr("Partition type"),view.partitionType(view.v.partType)],
+                [qsTr("Contents"),view.app.format(view.v)],
+                [qsTr("Mounted at"),(view.v.mounts || []).join(", ")],
+                [qsTr("Access"),view.v.ro ? qsTr("Read-only") : ""]
+            ]
+        }
+    }
+}

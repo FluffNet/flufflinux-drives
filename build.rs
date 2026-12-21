@@ -1,0 +1,20 @@
+use cxx_qt_build::{CxxQtBuilder, QmlModule};
+fn main() {
+    let mut module = QmlModule::new("com.flufflinux.drives");
+    for name in [
+        "Main",
+        "Workspace",
+        "ActionButton",
+        "Facts",
+        "PaneScroll",
+        "DriveView",
+        "Operations",
+        "OperationDialog",
+        "ReportDialog",
+    ] {
+        module = module.qml_file(format!("qml/{name}.qml"));
+    }
+    CxxQtBuilder::new_qml_module(module)
+        .files(["src/backend.rs"])
+        .build();
+}

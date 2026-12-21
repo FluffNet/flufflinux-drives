@@ -1,0 +1,30 @@
+pkgname=flufflinux-drives
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Manage drives, partitions and encrypted volumes on Fluff Linux"
+arch=(x86_64)
+url="https://github.com/FluffNet/flufflinux-drives"
+depends=(gcc-libs glibc qt6-base qt6-declarative qt6-wayland kirigami qqc2-desktop-style breeze-icons udisks2)
+makedepends=(rust)
+checkdepends=(qt6-tools)
+optdepends=(
+    'cryptsetup: LUKS encrypted volumes'
+    'btrfs-progs: Btrfs support'
+    'e2fsprogs: ext filesystem tools'
+    'dosfstools: FAT filesystem tools'
+    'exfatprogs: exFAT filesystem tools'
+    'ntfs-3g: NTFS filesystem tools'
+    'xfsprogs: XFS filesystem tools'
+)
+build() {
+    cd "$startdir/.."
+    make build
+}
+check() {
+    cd "$startdir/.."
+    make check
+}
+package() {
+    cd "$startdir/.."
+    make install DESTDIR="$pkgdir"
+}

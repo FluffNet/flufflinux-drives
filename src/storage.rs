@@ -1,0 +1,666 @@
+use serde_json::{Value as Json, json};
+use std::{
+    collections::HashMap,
+    fs::{self, File, OpenOptions},
+    os::unix::fs::OpenOptionsExt,
+    sync::atomic::AtomicBool,
+};
+use zbus::{
+    blocking::Connection,
+    fdo::ManagedObjects,
+    zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
+};
+mod inventory;
+mod transfer;
+use inventory::{config, get, properties, scan};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+type Props = HashMap<String, OwnedValue>;
+type Options<'a> = HashMap<&'a str, Value<'a>>;
+const SERVICE: &str = "org.freedesktop.UDisks2";
+const ROOT: &str = "/org/freedesktop/UDisks2";
+const MIB: u64 = 1024 * 1024;
+
+fn s<'a>(x: &'a Json, key: &str) -> &'a str {
+    x[key].as_str().unwrap_or_default()
+}
+fn n(x: &Json, key: &str) -> u64 {
+    x[key].as_u64().unwrap_or_default()
+}
+fn b(x: &Json, key: &str) -> bool {
+    x[key] == true
+}
+
+fn objects(c: &Connection) -> Result<ManagedObjects> {
+    Ok(c.call_method(
+        Some(SERVICE),
+        ROOT,
+        Some("org.freedesktop.DBus.ObjectManager"),
+        "GetManagedObjects",
+        &(),
+    )?
+    .body()
+    .deserialize()?)
+}
+
+pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(f64)) -> Result<Json> {
+    let c = Connection::system()?;
+    let q: Json = serde_json::from_str(request)?;
+    let data = objects(&c)?;
+    let drives = scan(&data);
+    if s(&q, "op") == "scan" {
+        let mut formats: Vec<_> = [
+            "ext4", "btrfs", "vfat", "exfat", "ntfs", "xfs", "ext3", "ext2",
+        ]
+        .into_iter()
+        .filter(|kind| std::path::Path::new(&format!("/usr/bin/mkfs.{kind}")).exists())
+        .collect();
+        formats.extend(["swap", "empty"]);
+        return Ok(json!({"drives":drives,"formats":formats}));
+    }
+    execute(&c, &data, &drives, &q, cancel, progress)
+}
+
+fn execute(
+    c: &Connection,
+    data: &ManagedObjects,
+    drives: &[Json],
+    q: &Json,
+    cancel: &AtomicBool,
+    progress: impl Fn(f64),
+) -> Result<Json> {
+    macro_rules! call {
+        ($id:expr,$iface:expr,$method:expr,$body:expr) => {
+            c.call_method(
+                Some(SERVICE),
+                $id,
+                Some(format!("{SERVICE}.{}", $iface).as_str()),
+                $method,
+                &$body,
+            )?
+        };
+    }
+    let op = s(q, "op");
+    let file = s(q, "file");
+    let mut opts = Options::new();
+    let done = json!({"ok":true});
+    if matches!(op, "attach" | "newImage") {
+        let ro = op == "attach" && b(q, "readOnly");
+        let f = OpenOptions::new()
+            .read(true)
+            .write(!ro)
+            .create_new(op == "newImage")
+            .mode(0o600)
+            .custom_flags(libc::O_NONBLOCK)
+            .open(file)?;
+        if !f.metadata()?.is_file() {
+            return Err("Choose a regular image file.".into());
+        }
+        if op == "newImage" {
+            f.set_len(request_size(q)?)?
+        }
+        if f.metadata()?.len() == 0 {
+            return Err("This image is empty.".into());
+        }
+        opts.insert("read-only", ro.into());
+        let id: OwnedObjectPath = call!(
+            "/org/freedesktop/UDisks2/Manager",
+            "Manager",
+            "LoopSetup",
+            (Fd::from(&f), opts)
+        )
+        .body()
+        .deserialize()?;
+        return Ok(json!({"select":id.as_str()}));
+    }
+    let (disk, v) = target(drives, q)?;
+    let id = s(v, "id");
+    let drive = s(disk, "drive");
+    let health = if b(disk, "nvme") {
+        "NVMe.Controller"
+    } else {
+        "Drive.Ata"
+    };
+    let label = s(q, "label");
+    let password = s(q, "password");
+    let new = s(q, "newPassword");
+    let kind = s(q, "kind");
+    let size = n(v, "size");
+    let empty = Options::new;
+    match op {
+        "mount" => {
+            let dir: String = call!(id, "Filesystem", "Mount", opts)
+                .body()
+                .deserialize()?;
+            return Ok(json!({"message":format!("Mounted at {dir}")}));
+        }
+        "unmount" => {
+            call!(id, "Filesystem", "Unmount", opts);
+        }
+        "startSwap" | "stopSwap" => {
+            call!(
+                id,
+                "Swapspace",
+                if op == "startSwap" { "Start" } else { "Stop" },
+                opts
+            );
+        }
+        "unlock" => {
+            let mapped: OwnedObjectPath = call!(id, "Encrypted", "Unlock", (password, opts))
+                .body()
+                .deserialize()?;
+            return Ok(json!({"select":mapped.as_str()}));
+        }
+        "lock" => {
+            call!(id, "Encrypted", "Lock", opts);
+        }
+        "passphrase" => {
+            check_password(q)?;
+            call!(id, "Encrypted", "ChangePassphrase", (password, new, opts));
+        }
+        "power" => {
+            call!(drive, "Drive", "PowerOff", opts);
+        }
+        "eject" => {
+            call!(drive, "Drive", "Eject", opts);
+        }
+        "standby" | "wake" => {
+            call!(
+                drive,
+                "Drive.Ata",
+                if op == "standby" {
+                    "PmStandby"
+                } else {
+                    "PmWakeup"
+                },
+                opts
+            );
+        }
+        "detach" => {
+            call!(id, "Loop", "Delete", opts);
+        }
+        "autoclear" => {
+            call!(id, "Loop", "SetAutoclear", (b(q, "enabled"), opts));
+        }
+        "label" => {
+            call!(
+                id,
+                if b(v, "swap") {
+                    "Swapspace"
+                } else {
+                    "Filesystem"
+                },
+                "SetLabel",
+                (label, opts)
+            );
+        }
+        "name" => {
+            call!(id, "Partition", "SetName", (label, opts));
+        }
+        "type" => {
+            call!(id, "Partition", "SetType", (label, opts));
+        }
+        "flags" => {
+            call!(id, "Partition", "SetFlags", (label.parse::<u64>()?, opts));
+        }
+        "delete" => {
+            call!(id, "Partition", "Delete", opts);
+        }
+        "check" | "repair" => {
+            let ok: bool = call!(
+                id,
+                "Filesystem",
+                if op == "check" { "Check" } else { "Repair" },
+                opts
+            )
+            .body()
+            .deserialize()?;
+            if !ok {
+                return Err(if op == "check" {
+                    "The filesystem needs repair."
+                } else {
+                    "The filesystem could not be repaired."
+                }
+                .into());
+            }
+            return Ok(
+                json!({"message":if op=="check"{"The filesystem is undamaged."}else{"The filesystem was repaired."}}),
+            );
+        }
+        "ownership" => {
+            opts.insert("recursive", b(q, "recursive").into());
+            call!(id, "Filesystem", "TakeOwnership", opts);
+        }
+        "format" | "initialize" | "create" => {
+            let allowed = if op == "initialize" {
+                matches!(kind, "gpt" | "dos" | "empty")
+            } else {
+                matches!(
+                    kind,
+                    "ext4"
+                        | "btrfs"
+                        | "xfs"
+                        | "ntfs"
+                        | "vfat"
+                        | "exfat"
+                        | "ext3"
+                        | "ext2"
+                        | "swap"
+                        | "empty"
+                )
+            };
+            if !allowed {
+                return Err("Choose a supported format.".into());
+            }
+            if !label.is_empty() && !matches!(kind, "gpt" | "dos" | "empty") {
+                opts.insert("label", label.into());
+            }
+            if b(q, "erase") {
+                opts.insert("erase", "zero".into());
+            }
+            if b(q, "encrypt") {
+                check_password(q)?;
+                opts.insert("encrypt.passphrase", new.into());
+                opts.insert("encrypt.type", "luks2".into());
+            }
+            if matches!(kind, "ext4" | "ext3" | "ext2" | "btrfs" | "xfs") {
+                opts.insert("take-ownership", true.into());
+            }
+            if op == "create" {
+                let len = request_size(q)?;
+                if len > size {
+                    return Err("Partition exceeds available space.".into());
+                }
+                let created: OwnedObjectPath = call!(
+                    id,
+                    "PartitionTable",
+                    "CreatePartitionAndFormat",
+                    (n(v, "offset"), len, "", "", empty(), kind, opts)
+                )
+                .body()
+                .deserialize()?;
+                return Ok(json!({"volume":created.as_str()}));
+            }
+            call!(id, "Block", "Format", (kind, opts));
+        }
+        "resize" => {
+            let len = request_size(q)?;
+            if len > n(disk, "size").saturating_sub(n(v, "offset")) {
+                return Err(
+                    "The requested partition would extend past the end of the disk.".into(),
+                );
+            }
+            if !matches!(s(v, "fs"), "ext2" | "ext3" | "ext4") || n(v, "number") == 0 {
+                return Err("Offline resize requires an ext partition.".into());
+            }
+            if len < size {
+                let clean: bool = call!(id, "Filesystem", "Check", empty())
+                    .body()
+                    .deserialize()?;
+                if !clean {
+                    return Err("Repair the filesystem before resizing.".into());
+                }
+                // Leave an alignment margin so partition rounding cannot truncate the filesystem.
+                let safe = len
+                    .checked_sub(MIB)
+                    .filter(|x| *x > 0)
+                    .ok_or("Requested size is too small.")?;
+                call!(id, "Filesystem", "Resize", (safe, empty()));
+            }
+            if len != size {
+                call!(id, "Partition", "Resize", (len, empty()));
+            }
+            call!(id, "Filesystem", "Resize", (0u64, opts));
+        }
+        "smart" => {
+            call!(drive, health, "SmartUpdate", empty());
+            let msg = call!(drive, health, "SmartGetAttributes", opts);
+            let mut rows = vec![];
+            if b(disk, "nvme") {
+                let attrs: Props = msg.body().deserialize()?;
+                for (key, value) in attrs {
+                    rows.push(format!("{key}   {value:?}"))
+                }
+                rows.sort();
+            } else {
+                type Attribute = (u8, String, u16, i32, i32, i32, i64, i32, Props);
+                let attrs: Vec<Attribute> = msg.body().deserialize()?;
+                for (no, name, _, val, worst, threshold, raw, _, _) in attrs {
+                    rows.push(format!(
+                        "{no}   {name}   {val} / {worst} / {threshold}   ({raw})"
+                    ))
+                }
+            }
+            return Ok(json!({"attributes":rows}));
+        }
+        "smartEnable" => {
+            call!(drive, health, "SmartSetEnabled", (b(q, "enabled"), opts));
+        }
+        "selftest" => {
+            call!(drive, health, "SmartSelftestStart", (kind, opts));
+        }
+        "abortTest" => {
+            call!(drive, health, "SmartSelftestAbort", opts);
+        }
+        "settings" => {
+            let mut settings: Props = get(properties(data, drive, "Drive"), "Configuration");
+            let key = match kind {
+                "Standby" => "ata-pm-standby",
+                "APM" => "ata-apm-level",
+                "AAM" => "ata-aam-level",
+                "Write cache" => "ata-write-cache-enabled",
+                _ => return Err("Unknown drive setting.".into()),
+            };
+            if label.is_empty() {
+                settings.remove(key);
+            } else {
+                let level = label.parse::<u8>()?;
+                settings.insert(
+                    key.to_owned(),
+                    if kind == "Write cache" {
+                        OwnedValue::from(level != 0)
+                    } else {
+                        OwnedValue::from(level as i32)
+                    },
+                );
+            }
+            call!(drive, "Drive", "SetConfiguration", (settings, opts));
+        }
+        "fstab" | "crypttab" => {
+            let mut entries = config(properties(data, id, "Block"))
+                .into_iter()
+                .filter(|x| x.0 == op);
+            let old = entries.next();
+            if entries.next().is_some() || b(&v[op], "keyfile") {
+                return Err(
+                    "Multiple entries or managed key files require manual configuration.".into(),
+                );
+            }
+            if b(q, "remove") {
+                call!(
+                    id,
+                    "Block",
+                    "RemoveConfigurationItem",
+                    (old.ok_or("Entry no longer exists.")?, opts)
+                );
+            } else {
+                let mut fields = old.as_ref().map(|x| x.1.clone()).unwrap_or_default();
+                let options = s(q, "options");
+                if label.is_empty()
+                    || label
+                        .chars()
+                        .chain(options.chars())
+                        .any(char::is_whitespace)
+                    || options.is_empty()
+                    || s(v, "uuid").is_empty()
+                {
+                    return Err(
+                        "Provide a UUID-backed volume, a name and options without whitespace."
+                            .into(),
+                    );
+                }
+                let put = |fields: &mut Props, key: &str, val: &str| -> Result<()> {
+                    fields.insert(
+                        key.to_owned(),
+                        OwnedValue::try_from(Value::from(
+                            std::ffi::CString::new(val)?.into_bytes_with_nul(),
+                        ))?,
+                    );
+                    Ok(())
+                };
+                if op == "fstab" {
+                    if !label.starts_with('/') || label == "/" || label.contains("..") {
+                        return Err("Use an absolute mount directory other than /.".into());
+                    }
+                    put(&mut fields, "dir", label)?;
+                    put(&mut fields, "opts", options)?;
+                    if old.is_none() {
+                        put(&mut fields, "type", s(v, "fs"))?;
+                        fields.insert("freq".into(), 0i32.into());
+                        fields.insert("passno".into(), 0i32.into());
+                    }
+                } else {
+                    if label.contains('/') {
+                        return Err("Mapping names cannot contain a slash.".into());
+                    }
+                    put(&mut fields, "name", label)?;
+                    put(&mut fields, "options", options)?;
+                    put(&mut fields, "passphrase-path", "")?;
+                }
+                if let Some(old) = old {
+                    call!(
+                        id,
+                        "Block",
+                        "UpdateConfigurationItem",
+                        (old, (op, fields), opts)
+                    );
+                } else {
+                    call!(id, "Block", "AddConfigurationItem", ((op, fields), opts));
+                }
+            }
+        }
+        "backup" | "restore" | "benchmark" => {
+            let restore = op == "restore";
+            let write_benchmark = op == "benchmark" && b(q, "writeTest");
+            let source = if restore {
+                let f = OpenOptions::new()
+                    .read(true)
+                    .custom_flags(libc::O_NONBLOCK)
+                    .open(file)?;
+                let meta = f.metadata()?;
+                if !meta.is_file()
+                    || meta.len() == 0
+                    || meta.len() > size
+                    || meta.len() % s(disk, "sector").parse::<u64>().unwrap_or(512).max(512) != 0
+                {
+                    return Err(
+                        "Choose a raw image with a whole number of sectors that fits the target."
+                            .into(),
+                    );
+                }
+                Some((f, meta.len()))
+            } else {
+                None
+            };
+            let flags = libc::O_CLOEXEC
+                | if write_benchmark {
+                    libc::O_EXCL | libc::O_DIRECT | libc::O_SYNC
+                } else if op == "benchmark" {
+                    libc::O_DIRECT
+                } else {
+                    libc::O_EXCL
+                };
+            opts.insert("flags", flags.into());
+            let fd: OwnedFd = call!(
+                id,
+                "Block",
+                "OpenDevice",
+                (
+                    if restore {
+                        "w"
+                    } else if write_benchmark {
+                        "rw"
+                    } else {
+                        "r"
+                    },
+                    opts
+                )
+            )
+            .body()
+            .deserialize()?;
+            let device = File::from(std::os::fd::OwnedFd::from(fd));
+            if op == "benchmark" {
+                return transfer::benchmark(device, size, q, cancel, progress);
+            }
+            if let Some((source, len)) = source {
+                let result = transfer::copy(source, device, len, cancel, progress);
+                call!(id, "Block", "Rescan", empty());
+                result?;
+            } else {
+                let out = OpenOptions::new()
+                    .create_new(true)
+                    .write(true)
+                    .mode(0o600)
+                    .open(file)?;
+                transfer::copy(device, out, size, cancel, progress)?;
+            }
+        }
+        _ => return Err("Unknown operation.".into()),
+    }
+    Ok(done)
+}
+
+fn request_size(q: &Json) -> Result<u64> {
+    n(q, "mib")
+        .checked_mul(MIB)
+        .filter(|x| *x > 0)
+        .ok_or_else(|| "Enter a positive size in MiB.".into())
+}
+fn check_password(q: &Json) -> Result<()> {
+    if s(q, "newPassword").is_empty() || s(q, "newPassword") != s(q, "repeat") {
+        return Err("Enter matching, nonempty passphrases.".into());
+    }
+    Ok(())
+}
+fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
+    let disk = drives
+        .iter()
+        .find(|x| x["id"] == q["disk"] && x["token"] == q["token"] && x["token"].is_string())
+        .ok_or("The drive or its layout changed. Review it and try again.")?;
+    let v = if b(q, "whole") {
+        disk
+    } else {
+        disk["volumes"]
+            .as_array()
+            .and_then(|vs| vs.iter().find(|x| x["key"] == q["key"]))
+            .ok_or("Volume no longer available.")?
+    };
+    let op = s(q, "op");
+    if !b(q, "whole")
+        && matches!(
+            op,
+            "initialize"
+                | "power"
+                | "eject"
+                | "detach"
+                | "autoclear"
+                | "standby"
+                | "wake"
+                | "settings"
+                | "smart"
+                | "smartEnable"
+                | "selftest"
+                | "abortTest"
+        )
+    {
+        return Err("Select the entire drive.".into());
+    }
+    if (op == "create") != b(v, "free") || b(v, "container") {
+        return Err("Select a suitable volume or free space.".into());
+    }
+    if b(q, "whole")
+        && !matches!(
+            op,
+            "initialize"
+                | "benchmark"
+                | "backup"
+                | "restore"
+                | "power"
+                | "eject"
+                | "detach"
+                | "autoclear"
+                | "standby"
+                | "wake"
+                | "smart"
+                | "smartEnable"
+                | "selftest"
+                | "abortTest"
+                | "settings"
+        )
+    {
+        return Err("Choose an individual volume.".into());
+    }
+    if op == "benchmark"
+        && b(q, "writeTest")
+        && (b(v, "busy")
+            || b(v, "ro")
+            || b(v, "system")
+            || b(disk, "ro")
+            || s(q, "confirm") != s(v, "dev")
+            || s(v, "dev").is_empty())
+    {
+        return Err(
+            "Write benchmarking requires an idle, writable device and exact confirmation.".into(),
+        );
+    }
+    let protected = matches!(
+        op,
+        "format"
+            | "initialize"
+            | "restore"
+            | "delete"
+            | "resize"
+            | "repair"
+            | "label"
+            | "type"
+            | "name"
+            | "flags"
+            | "ownership"
+            | "passphrase"
+            | "crypttab"
+            | "fstab"
+            | "create"
+    );
+    if protected && (b(v, "ro") || b(v, "system") || b(disk, "ro")) {
+        return Err("The selected volume is read-only or in use by the system.".into());
+    }
+    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby") {
+        return Err("System volume in use.".into());
+    }
+    if b(v, "busy")
+        && matches!(
+            op,
+            "initialize"
+                | "format"
+                | "restore"
+                | "backup"
+                | "resize"
+                | "delete"
+                | "check"
+                | "repair"
+                | "eject"
+                | "detach"
+                | "power"
+                | "standby"
+                | "type"
+                | "flags"
+                | "startSwap"
+        )
+    {
+        return Err(
+            "Unmount all affected volumes, deactivate swap and lock encrypted volumes first."
+                .into(),
+        );
+    }
+    if matches!(
+        op,
+        "initialize"
+            | "format"
+            | "restore"
+            | "delete"
+            | "create"
+            | "resize"
+            | "repair"
+            | "type"
+            | "flags"
+            | "ownership"
+            | "fstab"
+            | "crypttab"
+    ) && s(q, "confirm") != s(if b(v, "free") { disk } else { v }, "dev")
+    {
+        return Err("Confirm the exact device path.".into());
+    }
+    Ok((disk, v))
+}
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,142 @@
+import QtQuick
+import QtQuick.Controls
+import QtTest
+import "../qml"
+
+Item {
+    width: 1000
+    height: 700
+    id: scene
+    QtObject {
+        id: fake
+        property string packet: ""
+        property var last: ({})
+        function submit(raw) {
+            last = JSON.parse(raw)
+            if (last.op === "scan") packet = JSON.stringify({drives:app.loaded ? app.drives : fixture(3,3)})
+            return true
+        }
+        function poll() { let p = packet; packet = ""; return p }
+    }
+    function fixture(count,parts) {
+        let drives = []
+        for (let i=0;i<count;i++) {
+            let d = {id:"d"+i,dev:"/dev/test"+i,token:"at-scan",model:"Flash Disk",serial:"12345",size:parts*1024**3,
+                table:"gpt",rotation:0,volumes:[]}
+            for (let j=0;j<parts;j++) d.volumes.push({key:d.id+j,dev:d.dev+"p"+(j+1),fs:"ext4",label:"Data "+j,
+                filesystem:true,size:1024**3,number:j+1,uuid:"12345678-1234-1234-abcd-0123456789ab"})
+            drives.push(d)
+        }
+        return drives
+    }
+    Workspace {
+        id: app
+        anchors.fill: parent
+        backend: fake
+    }
+    TestCase {
+        name: "Drives"
+        when: windowShown
+        function child(name) {
+            let obj=findChild(app,name)
+            verify(!!obj,name)
+            return obj
+        }
+        function init() {
+            tryVerify(()=>app.loaded && !app.pending)
+            scene.width=1000; scene.height=700
+            app.drives=fixture(3,3)
+            app.selectDrive(app.drives[0])
+            wait(70)
+        }
+        function cleanup(){
+            child("operation").close()
+            wait(150)
+        }
+        function test_selection() {
+            mouseClick(child("drive1"))
+            compare(app.disk.id,"d1")
+            mouseClick(child("tile2"))
+            compare(app.vol.key,"d12")
+            let m=child("volumeMenu")
+            verify(m.count>5)
+            m.open();wait(80);verify(m.visible);m.close()
+            app.drives=[app.drives[2]]
+            compare(app.disk.id,"d2")
+        }
+        function test_confirmation_and_bidi(){
+            app.ask("format","Format Partition")
+            let dialog=child("operation")
+            tryVerify(()=>dialog.visible)
+            let button=findChild(dialog,"apply")
+            let field=findChild(dialog,"confirmation")
+            let name=findChild(dialog,"volumeLabel")
+            verify(!button.enabled)
+            name.forceActiveFocus()
+            name.text="מסמכים (Fluff Linux) 23"
+            name.select(8,19)
+            compare(name.selectedText,"Fluff Linux")
+            name.deselect()
+            name.cursorPosition=12
+            keyClick(Qt.Key_Left)
+            compare(name.cursorPosition,13)
+            keyClick(Qt.Key_Right,Qt.ShiftModifier)
+            compare(name.selectedText,"f")
+            field.text="/dev/test1p1"
+            verify(!button.enabled)
+            field.text=app.vol.dev
+            verify(button.enabled)
+            findChild(dialog,"encrypt").checked=true
+            verify(!button.enabled)
+            findChild(dialog,"passphrase").text="first"
+            findChild(dialog,"repeat").text="second"
+            verify(!button.enabled)
+            findChild(dialog,"repeat").text="first"
+            verify(button.enabled)
+            dialog.close()
+            tryCompare(findChild(dialog,"passphrase"),"text","")
+        }
+        function test_sizes_and_actions(){
+            scene.width=390;scene.height=420
+            wait(60)
+            for (let op of ["format","create","attach","resize","benchmark","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name","selftest"]){
+                app.ask(op,op)
+                let dialog=child("operation")
+                wait(20)
+                verify(dialog.width<=scene.width && dialog.height<=scene.height,op)
+                let apply=findChild(dialog,"apply")
+                verify(apply.visible,op)
+                dialog.close()
+            }
+        }
+        function test_wheel_and_touch(){
+            app.drives=fixture(40,20)
+            scene.height=450
+            wait(100)
+            let list=child("driveList")
+            let map=child("volumeMap")
+            let details=child("details")
+            mouseWheel(list,50,50,0,-120)
+            tryVerify(()=>list.contentY>0,1200,"vertical list wheel")
+            mouseWheel(map,75,45,-120,0)
+            tryVerify(()=>map.contentX>0,1200,"horizontal wheel")
+            wait(60)
+            for(let i=0;i<8;i++) mouseWheel(map,75,45,0,-15)
+            tryVerify(()=>details.contentY>0,1200,"handoff to vertical details")
+            let touch=touchEvent(scene)
+            wait(350)
+            let before=list.contentY
+            touch.press(0,list,45,260).commit()
+            for (let y=240;y>50;y-=20){touch.move(0,list,45,y).commit();wait(15)}
+            touch.release(0,list,45,50).commit()
+            verify(list.contentY>before,"native touch drag")
+            for(let i=0;i<16;i++) mouseWheel(map,75,45,-1200,0)
+            wait(550)
+            verify(map.contentX<=map.contentWidth-map.width+1)
+            verify(list.contentY<=list.contentHeight-list.height+1)
+            for(let i=0;i<18;i++) mouseWheel(list,40,50,0,1200)
+            wait(350)
+            verify(list.contentY>=-1)
+        }
+    }
+}

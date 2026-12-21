@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Drives
+GenericName=Disk Management
+Comment=Manage disks, partitions and encrypted volumes
+Icon=drive-harddisk
+Exec=flufflinux-drives
+Terminal=false
+Categories=Qt;KDE;System;Filesystem;
+Keywords=disk;partition;volume;LUKS;SMART;format;image;

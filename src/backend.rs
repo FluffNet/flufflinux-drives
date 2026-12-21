@@ -1,0 +1,89 @@
+use crate::storage;
+use cxx_qt::CxxQtType;
+use cxx_qt_lib::QString;
+use serde_json::json;
+use std::{
+    pin::Pin,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
+};
+
+#[cxx_qt::bridge]
+mod ffi {
+    unsafe extern "C++" {
+        include!("cxx-qt-lib/qstring.h");
+        type QString = cxx_qt_lib::QString;
+    }
+
+    extern "RustQt" {
+        #[qobject]
+        #[qml_element]
+        type Storage = super::StorageRust;
+        #[qinvokable]
+        fn submit(self: Pin<&mut Storage>, request: &QString) -> bool;
+        #[qinvokable]
+        fn poll(self: &Storage) -> QString;
+        #[qinvokable]
+        fn cancel(self: &Storage);
+    }
+}
+
+#[derive(Default)]
+pub struct StorageRust {
+    running: AtomicBool,
+    cancel: Arc<AtomicBool>,
+    results: Mutex<Option<mpsc::Receiver<(bool, String)>>>,
+}
+
+impl ffi::Storage {
+    fn submit(self: Pin<&mut Self>, request: &QString) -> bool {
+        let state = self.rust();
+        if state.running.swap(true, Ordering::AcqRel) {
+            return false;
+        }
+        state.cancel.store(false, Ordering::Release);
+        let cancel = state.cancel.clone();
+        let (tx, rx) = mpsc::channel();
+        *state.results.lock().unwrap() = Some(rx);
+        let request = request.to_string();
+        std::thread::spawn(move || {
+            let result = storage::run(&request, &cancel, |fraction| {
+                let _ = tx.send((false, json!({"progress":fraction}).to_string()));
+            });
+            let message = match result {
+                Ok(value) => value,
+                Err(e) => json!({"error":e.to_string()}),
+            };
+            let _ = tx.send((true, message.to_string()));
+        });
+        true
+    }
+
+    fn poll(&self) -> QString {
+        let state = self.rust();
+        let mut lock = state.results.lock().unwrap();
+        let Some(rx) = lock.as_ref() else {
+            return QString::default();
+        };
+        let (done, s) = match rx.try_recv() {
+            Ok(s) => s,
+            Err(mpsc::TryRecvError::Empty) => return QString::default(),
+            Err(_) => (
+                true,
+                json!({"error":"Storage worker stopped unexpectedly"}).to_string(),
+            ),
+        };
+        if done {
+            *lock = None;
+            state.running.store(false, Ordering::Release);
+        }
+        QString::from(s.as_str())
+    }
+
+    fn cancel(&self) {
+        self.rust().cancel.store(true, Ordering::Release);
+    }
+}

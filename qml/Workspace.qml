@@ -1,0 +1,301 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+Rectangle {
+    color: Kirigami.Theme.backgroundColor
+    palette.text: Kirigami.Theme.textColor
+    palette.windowText: Kirigami.Theme.textColor
+    palette.window: Kirigami.Theme.backgroundColor
+    palette.base: Kirigami.Theme.alternateBackgroundColor
+    id: root
+    required property var backend
+    property var drives: []
+    property var formats: ["ext4","btrfs","vfat","exfat","ntfs","xfs","ext3","ext2","swap","empty"]
+    property string diskId: ""
+    property string volumeKey: ""
+    readonly property var disk: drives.find(d => d.id === diskId) || drives[0] || ({})
+    readonly property var volumes: disk.volumes || []
+    readonly property var vol: volumes.find(v => v.key === volumeKey) || volumes[0] || ({})
+    readonly property bool compact: width < 760
+    property bool listing: false
+    readonly property bool rtl: Qt.locale().textDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: rtl
+    LayoutMirroring.childrenInherit: true
+    readonly property color line: Qt.alpha(palette.text, 0.14)
+    readonly property color surface: Qt.tint(palette.window, Qt.alpha(palette.text, 0.045))
+    property string pending: ""
+    readonly property bool working: pending !== "" && pending !== "scan"
+    property real progress: -1
+    property bool loaded: false
+    property string errorText: ""
+    property bool menuActive: false
+    property var report: ({})
+    property var reportDevice: ({})
+    property string jobTitle: ""
+    property string preferred: ""
+    property string preferredVolume: ""
+
+    function ltr(text) { return "\u2066" + (text || "") + "\u2069" }
+    function size(bytes) {
+        if (bytes === 0) return "0 B"
+        if (!bytes) return qsTr("No media")
+        let units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"]
+        let i = Math.min(6, Math.floor(Math.log(bytes) / Math.log(1000)))
+        return (bytes / Math.pow(1000, i)).toLocaleString(Qt.locale(), "f", i === 0 || bytes / Math.pow(1000,i) >= 10 ? 0 : 1) + " " + units[i]
+    }
+    function format(v) {
+        if (v.free) return qsTr("Free space")
+        if (v.encrypted) return qsTr("LUKS") + " " + (v.version || "")
+        if (v.fs === "vfat") return v.version || "FAT"
+        if (v.fs === "swap") return qsTr("Swap")
+        if (v.container) return qsTr("Extended partition")
+        if (v.fs) return v.fs === "btrfs" ? "Btrfs" : v.fs.startsWith("ext") ? v.fs : v.fs.toUpperCase()
+        return v.size ? qsTr("Unknown") : qsTr("No media")
+    }
+    function icon(d) {
+        if (d.optical) return "drive-optical"
+        if (d.file) return "application-x-cd-image"
+        if (d.backing && d.backing !== "/") return "folder-decrypted"
+        if (d.bus === "usb") return "drive-removable-media-usb"
+        return d.rotation === 0 ? "drive-harddisk-solidstate" : "drive-harddisk"
+    }
+    function title(d) {
+        if (d.optical) return d.model || qsTr("Optical drive")
+        if (d.file) return d.file.split("/").pop()
+        let type = d.backing && d.backing !== "/" ? qsTr("Unlocked volume")
+                 : d.bus === "usb" ? qsTr("USB drive") : d.rotation === 0 ? qsTr("SSD") : qsTr("Disk")
+        return d.size ? size(d.size) + " " + type : d.model || qsTr("Drive")
+    }
+    function notice(message, failure) {
+        banner.text = message.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+        banner.type = failure ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
+        banner.visible = true
+        if (!failure) dismiss.restart()
+        else dismiss.stop()
+    }
+    function selectDrive(d) {
+        diskId = d.id
+        volumeKey = ""
+        listing = false
+        details.contentY = 0
+    }
+    function submit(q, title) {
+        if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
+        if (q.op === "benchmark" || q.op === "smart") reportDevice = disk
+        pending = q.op
+        progress = -1
+        jobTitle = title || ""
+        if (working) banner.visible = false
+        return true
+    }
+    function refresh() { if (!pending && !editor.visible && !menuActive && !results.visible) submit({op:"scan"}, "") }
+    function ask(op, title, whole = false) {
+        if (working) return
+        editor.begin(op,title,whole)
+    }
+    function finish(msg) {
+        if (msg.progress !== undefined) { progress = msg.progress; return }
+        let was = pending
+        pending = ""
+        if (was === "scan") {
+            loaded = true
+            errorText = msg.error || ""
+            if (msg.formats) formats = msg.formats
+            if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
+            if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = ""; listing = false }
+            if (preferredVolume && volumes.some(v => v.key === preferredVolume)) { volumeKey = preferredVolume; preferredVolume = "" }
+            diskId = disk.id || ""
+            volumeKey = vol.key || ""
+            return
+        }
+        if (msg.error) notice(msg.error, true)
+        else if (msg.reads || msg.attributes) { report = msg; results.open() }
+        else {
+            preferred = msg.select || ""
+            preferredVolume = msg.volume || ""
+            notice(msg.message || qsTr("%1 completed.").arg(jobTitle), false)
+        }
+        refresh()
+    }
+
+    Component.onCompleted: refresh()
+    Timer { interval: 3000; repeat: true; running: true; onTriggered: root.refresh() }
+    Timer {
+        interval: 40; repeat: true; running: !!root.pending
+        onTriggered: {
+            for (let i = 0; i < 128; ++i) {
+                let packet = root.backend.poll()
+                if (!packet) break
+                root.finish(JSON.parse(packet))
+            }
+        }
+    }
+    Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
+    Shortcut { sequences: [StandardKey.Refresh]; onActivated: root.refresh() }
+    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
+    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
+    Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible; onActivated: root.listing = true }
+
+    RowLayout {
+        anchors.fill: parent
+        spacing: 0
+        Rectangle {
+            visible: !root.compact || root.listing || !root.disk.id
+            Layout.preferredWidth: root.compact ? root.width : Math.max(240, Math.min(300,root.width*0.26))
+            Layout.fillHeight: true
+            color: root.surface
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 60
+                    Layout.leftMargin: 19
+                    Layout.rightMargin: 10
+                    Label { text: qsTr("Drives"); font.pixelSize: 19; font.bold: true; Layout.fillWidth: true }
+                    ActionButton {
+                        symbol: "list-add"; hint: qsTr("Disk images"); enabled: !root.working
+                        onClicked: imageMenu.popup()
+                        Menu {
+                            id: imageMenu
+                            MenuItem { text: qsTr("New Disk Image..."); icon.name: "document-new"; onTriggered: root.ask("newImage", text.slice(0,-3)) }
+                            MenuItem { text: qsTr("Attach Disk Image..."); icon.name: "document-open"; onTriggered: root.ask("attach", text.slice(0,-3)) }
+                        }
+                    }
+                    ActionButton { symbol: "view-refresh"; hint: qsTr("Refresh drives"); enabled: !root.pending; onClicked: root.refresh() }
+                }
+                ListView {
+                    id: list
+                    objectName: "driveList"
+                    Layout.fillHeight: true
+                    Layout.fillWidth: true
+                    clip: true
+                    spacing: 4
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar {}
+                    Kirigami.WheelHandler { target: list; blockTargetWheel: true; scrollFlickableTarget: true; filterMouseEvents: false }
+                    model: root.drives
+                    currentIndex: root.drives.indexOf(root.disk)
+                    Keys.onUpPressed: if (currentIndex > 0) root.selectDrive(root.drives[currentIndex-1])
+                    Keys.onDownPressed: if (currentIndex+1 < count) root.selectDrive(root.drives[currentIndex+1])
+                    delegate: ItemDelegate {
+                        id: entry
+                        objectName: "drive" + index
+                        required property var modelData
+                        required property int index
+                        width: list.width
+                        leftInset: 10; rightInset: 10
+                        leftPadding: 19; rightPadding: 19
+                        height: 68
+                        highlighted: modelData.id === root.disk.id
+                        Accessible.name: root.title(modelData) + " " + modelData.dev
+                        onClicked: root.selectDrive(modelData)
+                        background: Rectangle {
+                            color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)
+                                   : entry.hovered ? Qt.alpha(entry.palette.text,0.06) : "transparent"
+                            radius: 11
+                            border.width: entry.highlighted || entry.visualFocus ? 1 : 0
+                            border.color: Qt.alpha(entry.palette.highlight,0.72)
+                        }
+                        contentItem: RowLayout {
+                            spacing: 12
+                            Kirigami.Icon {
+                                source: root.icon(entry.modelData)
+                                fallback: "drive-harddisk"
+                                Layout.preferredWidth: 34; Layout.preferredHeight: 34
+                                Layout.leftMargin: 4
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                Label { text: root.title(entry.modelData); textFormat: Text.PlainText; font.bold: true; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                                Label { text: root.ltr(entry.modelData.display || entry.modelData.dev); textFormat: Text.PlainText; opacity: 0.72; elide: Text.ElideMiddle; Layout.fillWidth: true }
+                            }
+                        }
+                    }
+                }
+                Label {
+                    visible: !root.disk.id
+                    text: root.errorText || (root.loaded ? qsTr("No drives found") : qsTr("Looking for drives..."))
+                    wrapMode: Text.Wrap; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.margins: 18
+                }
+                Rectangle { Layout.fillWidth: true; height: 1; color: root.line }
+                ItemDelegate {
+                    Layout.fillWidth: true; Layout.margins: 6
+                    text: qsTr("Attach Disk Image...")
+                    icon.name: "document-open"
+                    icon.color: Kirigami.Theme.textColor
+                    enabled: !root.working
+                    onClicked: root.ask("attach", qsTr("Attach Disk Image"))
+                }
+            }
+        }
+        Rectangle { visible: !root.compact; color: root.line; width: 1; Layout.fillHeight: true }
+        ColumnLayout {
+            visible: !!root.disk.id && (!root.compact || !root.listing)
+            Layout.fillWidth: true; Layout.fillHeight: true
+            spacing: 0
+            RowLayout {
+                Layout.preferredHeight: 60
+                Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14
+                ActionButton { visible: root.compact; symbol: "go-previous"; hint: qsTr("All drives"); onClicked: root.listing = true }
+                Label {
+                    Layout.fillWidth: true
+                    text: root.ltr(root.disk.display || root.disk.dev)
+                    textFormat: Text.PlainText; elide: Text.ElideMiddle
+                    font.bold: true
+                }
+                ActionButton { visible: !!root.disk.file; symbol: "list-remove"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
+                ActionButton { visible: !!root.disk.eject; symbol: "media-eject"; hint: qsTr("Eject"); onClicked: root.ask("eject",hint,true) }
+                ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
+                ActionButton {
+                    symbol: "application-menu"; hint: qsTr("Drive options"); enabled: !root.working
+                    onClicked: driveMenu.popup()
+                    Operations { id: driveMenu; objectName: "driveMenu"; app: root; whole: true }
+                }
+            }
+            Rectangle { height: 1; color: root.line; Layout.fillWidth: true }
+            PaneScroll {
+                id: details
+                objectName: "details"
+                Layout.fillWidth: true; Layout.fillHeight: true
+                contentHeight: body.height + 44
+                DriveView {
+                    id: body
+                    outerWheel: details.wheel
+                    app: root
+                    width: Math.min(820, details.width - (root.compact ? 32 : 52))
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: 22
+                }
+            }
+        }
+    }
+    ColumnLayout {
+        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+        width: Math.min(580,root.width-32)
+        anchors.bottomMargin: 14
+        Kirigami.InlineMessage {
+            id: banner
+            Layout.fillWidth: true
+            showCloseButton: true
+            visible: false
+        }
+        Pane {
+            visible: root.working
+            Layout.fillWidth: true
+            background: Rectangle { radius: 10; color: root.palette.base; border.color: root.line }
+            contentItem: RowLayout {
+                ColumnLayout {
+                    Label { text: root.jobTitle; font.bold: true }
+                    ProgressBar { Layout.fillWidth: true; indeterminate: root.progress < 0; value: Math.max(0,root.progress) }
+                }
+                Button { visible: ["backup","restore","benchmark"].includes(root.pending); text: qsTr("Cancel"); onClicked: root.backend.cancel() }
+            }
+        }
+    }
+    OperationDialog { id: editor; objectName: "operation"; app: root }
+    ReportDialog { id: results; app: root }
+}

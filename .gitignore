@@ -1,0 +1,6 @@
+/target/
+*.pkg.tar.zst
+.DS_Store
+.qmlls.ini
+/packaging/pkg/
+/packaging/src/
