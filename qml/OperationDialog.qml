@@ -81,6 +81,8 @@ Dialog {
     }
     Dialogs.FileDialog {
         id: chooser
+        objectName: "imageChooser"
+        title: form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image")
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
         defaultSuffix: form.saving ? "img" : ""
         onAccepted: filePath.text = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//,""))
@@ -122,8 +124,8 @@ Dialog {
             Prompt { visible: !!text; text: form.descriptions[form.op] || ""; opacity: 0.84 }
             RowLayout {
                 visible: form.picking
-                Field { id: filePath; placeholderText: qsTr("Absolute image path") }
-                Button { text: qsTr("Browse..."); onClicked: chooser.open() }
+                Field { id: filePath; objectName: "imagePath"; placeholderText: qsTr("Absolute image path") }
+                Button { objectName: "browseImage"; text: qsTr("Browse..."); onClicked: chooser.open() }
             }
             CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
             CheckBox { id: toggle; visible: ["smartEnable","autoclear"].includes(form.op); text: form.op === "autoclear" ? qsTr("Detach when no longer in use") : qsTr("Enable SMART") }

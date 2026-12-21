@@ -10,6 +10,7 @@ depends=(gcc-libs glibc qt6-base qt6-declarative qt6-svg qt6-wayland kcoreaddons
 makedepends=(rust)
 checkdepends=(qt6-tools)
 optdepends=(
+    'plasma-integration: native KDE open and save dialogs'
     'cryptsetup: LUKS encrypted volumes'
     'btrfs-progs: Btrfs support'
     'e2fsprogs: ext filesystem tools'

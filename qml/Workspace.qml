@@ -413,24 +413,46 @@ Rectangle {
         objectName: "aboutDialog"
         anchors.centerIn: parent
         modal: true
+        focus: true
         title: qsTr("About Drives")
+        width: Math.min(420, root.width - 28)
         standardButtons: Dialog.Close
-        width: Math.min(350, root.width - 28)
-        contentItem: RowLayout {
-            spacing: 16
+        footer: DialogButtonBox { alignment: Qt.AlignHCenter }
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.largeSpacing
             Kirigami.Icon {
                 source: "drive-harddisk"
-                Layout.preferredWidth: 52
-                Layout.preferredHeight: 52
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: 64
+                Layout.preferredHeight: 64
             }
-            ColumnLayout {
+            Label {
                 Layout.fillWidth: true
-                Label { text: "Fluff Linux Drives"; font.bold: true; font.pixelSize: 18 }
-                Label {
-                    objectName: "releaseVersion"
-                    text: qsTr("Version %1").arg(root.ltr(Qt.application.version))
-                    opacity: 0.8
-                }
+                horizontalAlignment: Text.AlignHCenter
+                text: "Fluff Linux Drives"
+                font.bold: true
+                font.pixelSize: 24
+                wrapMode: Text.Wrap
+            }
+            Label {
+                objectName: "releaseVersion"
+                Layout.alignment: Qt.AlignHCenter
+                text: qsTr("Version %1").arg(root.ltr(Qt.application.version))
+                opacity: 0.8
+            }
+            Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Manage disks, partitions and encrypted volumes.")
+                wrapMode: Text.Wrap
+            }
+            Label {
+                objectName: "aboutCopyright"
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("Copyright © 2026 %1").arg(root.ltr(Qt.application.organization))
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
             }
         }
     }

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs as Dialogs
 import QtTest
 import org.kde.coreaddons as KCoreAddons
 import "../qml"
@@ -301,20 +302,47 @@ Item {
             tryCompare(form, "visible", true)
             compare(form.op, "attach")
         }
+        function test_disk_image_picker() {
+            const form = child("operation")
+            const picker = child("imageChooser")
+            const path = child("imagePath")
+            const filename = "בדיקה (Fluff Linux) #1.img"
+            const existing = Qt.resolvedUrl("tst_workspace.qml").toString()
+            for (const op of ["attach", "newImage", "restore", "backup"]) {
+                app.ask(op, "Disk Image")
+                tryCompare(form, "opened", true)
+                verify(child("browseImage").visible)
+                const save = op === "newImage" || op === "backup"
+                compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
+                compare(picker.defaultSuffix, save ? "img" : "")
+                picker.selectedFile = save ? "file:///tmp/" + encodeURIComponent(filename) : existing
+                picker.accepted()
+                compare(path.text, save ? "/tmp/" + filename : decodeURIComponent(existing.slice(7)))
+                form.close()
+                tryCompare(form, "visible", false)
+            }
+        }
         function test_about() {
             const original=Qt.application.version
+            const organization=Qt.application.organization
             Qt.application.version="2027.1-1"
+            Qt.application.organization="FluffNet LLC"
             app.drives = []
-            scene.width = 390
+            scene.width = 390; scene.height = 420
             wait(80)
             const button = child("aboutButton")
             verify(button.mapToItem(app, 0, button.height / 2).y < 60)
             mouseClick(button)
             let dialog=child("aboutDialog")
-            tryCompare(dialog,"visible",true)
+            tryCompare(dialog,"opened",true)
             verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))
-            dialog.close()
+            const copyright = findChild(dialog,"aboutCopyright")
+            compare(copyright.text, "Copyright © 2026 " + app.ltr("FluffNet LLC"))
+            verify(!copyright.truncated && dialog.height <= scene.height)
+            mouseClick(dialog.standardButton(Dialog.Close))
+            tryCompare(dialog,"visible",false)
             Qt.application.version=original
+            Qt.application.organization=organization
         }
         function test_reports_and_cancellation() {
             let dialog=child("results")
