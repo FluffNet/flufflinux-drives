@@ -34,12 +34,15 @@ Item {
 
     // These simple labels stay readable even when a matching theme icon is absent.
     Rectangle {
+        objectName: "driveBadge"
         visible: root.mediaType === "ssd" || root.mediaType === "mmc"
         anchors.centerIn: parent
         width: 40 * root.unit
         height: 32 * root.unit
         radius: 3 * root.unit
         color: "#16191d"
+        border.width: root.mediaType === "ssd" && Kirigami.Theme.backgroundColor.hslLightness < 0.5 ? 1 : 0
+        border.color: "white"
 
         Label {
             anchors.centerIn: parent
