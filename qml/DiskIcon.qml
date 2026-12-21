@@ -34,9 +34,7 @@ Item {
 
     // These simple labels stay readable even when a matching theme icon is absent.
     Rectangle {
-        visible: root.mediaType === "ssd"
-                 || root.mediaType === "mmc"
-                 || root.mediaType === "removable"
+        visible: root.mediaType === "ssd" || root.mediaType === "mmc"
         anchors.centerIn: parent
         width: 40 * root.unit
         height: 32 * root.unit
@@ -44,35 +42,17 @@ Item {
         color: "#16191d"
 
         Label {
-            visible: root.mediaType === "ssd" || root.mediaType === "mmc"
             anchors.centerIn: parent
             text: root.mediaType === "ssd" ? "SSD" : "MMC"
             color: "white"
             font.pixelSize: Math.round(12 * root.unit)
             font.weight: Font.Bold
         }
-
-        Rectangle {
-            visible: root.mediaType === "removable"
-            anchors.centerIn: parent
-            width: 30 * root.unit
-            height: 16 * root.unit
-            radius: 3 * root.unit
-            color: "#820101"
-
-            Label {
-                anchors.centerIn: parent
-                text: "REM"
-                color: "white"
-                font.pixelSize: Math.round(9 * root.unit)
-                font.weight: Font.Bold
-            }
-        }
     }
 
     // The USB artwork is embedded so it is identical on every live system.
     Item {
-        visible: root.mediaType === "usb" || root.mediaType === "usb_hdd"
+        visible: ["usb", "usb_hdd", "removable"].includes(root.mediaType)
         anchors.centerIn: parent
         width: 48 * root.unit
         height: 48 * root.unit

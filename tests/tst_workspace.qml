@@ -66,8 +66,9 @@ Item {
                 mouseClick(child("drive"+i))
                 let header=child("headerIcon")
                 compare(header.mediaType,types[i])
-                if (types[i].startsWith("usb")) {
-                    verify(app.title(app.disk).includes("USB"))
+                if (types[i].startsWith("usb")) verify(app.title(app.disk).includes("USB"))
+                if (types[i] === "removable") verify(app.title(app.disk).includes("Removable drive"))
+                if (["usb","usb_hdd","removable"].includes(types[i])) {
                     tryCompare(findChild(entry,"usbArtwork"),"status",Image.Ready)
                     tryCompare(findChild(header,"usbArtwork"),"status",Image.Ready)
                 }

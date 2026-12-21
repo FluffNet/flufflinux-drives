@@ -15,7 +15,7 @@ Run as your desktop user. UDisks2 handles privileged operations through the syst
 
 ## Using Drives
 
-Use the information button at the bottom of the sidebar for **About Drives**, or run `flufflinux-drives --version`. Drive artwork follows fluffinstall, including its embedded USB SVG and SSD, MMC and removable-media badges.
+Use the information button at the bottom of the sidebar for **About Drives**, or run `flufflinux-drives --version`. Drives uses the SSD and MMC badges from fluffinstall and shares its USB artwork across USB and generic removable drives.
 
 Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. On narrow screens use the back button to return to the device list.
 
