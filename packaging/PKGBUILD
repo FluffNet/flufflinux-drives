@@ -6,7 +6,7 @@ arch=(x86_64)
 # GCC LTO objects in generated CXX-Qt archives cannot be linked by Rust's LLD.
 options=(!lto !debug)
 url="https://github.com/FluffNet/flufflinux-drives"
-depends=(gcc-libs glibc qt6-base qt6-declarative qt6-svg qt6-wayland kirigami qqc2-desktop-style breeze-icons udisks2)
+depends=(gcc-libs glibc qt6-base qt6-declarative qt6-svg qt6-wayland kcoreaddons kirigami qqc2-desktop-style breeze-icons udisks2)
 makedepends=(rust)
 checkdepends=(qt6-tools)
 optdepends=(

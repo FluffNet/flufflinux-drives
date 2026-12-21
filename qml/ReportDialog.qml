@@ -6,6 +6,8 @@ Dialog {
     id: result
     required property var app
     readonly property var r: app.report
+    // The benchmark returns decimal MB/s. Convert back to bytes for KDE.
+    function rate(mbps) { return qsTr("%1/s").arg(app.size(mbps * 1000000)) }
     title: r.reads ? qsTr("Benchmark Results") : qsTr("SMART Data")
     anchors.centerIn: parent
     width: Math.min(620,app.width-30)
@@ -22,9 +24,9 @@ Dialog {
             Label { text: result.app.ltr(result.app.reportDevice.dev); font.bold: true }
             Repeater {
                 model: result.r.reads ? [
-                    [qsTr("Average read speed"),result.r.rate.toFixed(1)+" MB/s",result.r.reads],
-                    ...(result.r.writes?.length ? [[qsTr("Average write speed"),result.r.writeRate.toFixed(1)+" MB/s",result.r.writes]] : []),
-                    [qsTr("Average access time"),result.r.latency.toFixed(3)+" ms",result.r.times]] : []
+                    [qsTr("Average read speed"),result.rate(result.r.rate),result.r.reads],
+                    ...(result.r.writes?.length ? [[qsTr("Average write speed"),result.rate(result.r.writeRate),result.r.writes]] : []),
+                    [qsTr("Average access time"),result.r.latency.toLocaleString(Qt.locale(),"f",3)+" ms",result.r.times]] : []
                 ColumnLayout {
                     id: chart
                     required property var modelData

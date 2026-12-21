@@ -130,7 +130,12 @@ Dialog {
             RowLayout {
                 visible: ["newImage","create","resize"].includes(form.op)
                 Label { text: qsTr("Size (MiB)") }
-                Field { id: amount; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
+                Field { id: amount; Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
+                Label {
+                    objectName: "allocationPreview"
+                    text: amount.acceptableInput ? form.app.size(Number(amount.text) * 1048576) : ""
+                    opacity: 0.8
+                }
             }
             RowLayout {
                 visible: form.op === "benchmark"

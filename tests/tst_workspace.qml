@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtTest
+import org.kde.coreaddons as KCoreAddons
 import "../qml"
 
 Item {
@@ -109,6 +110,52 @@ Item {
             keyClick(Qt.Key_Escape)
             tryCompare(operation,"visible",false)
             compare(fake.last.op,"scan")
+        }
+        function test_partition_selection_and_sizes() {
+            const devices = fixture(1, 4)
+            const parts = devices[0].volumes
+            parts[0].fs = "vfat"
+            parts[1].fs = "swap"
+            parts[2].encrypted = true
+            parts[3].free = true
+            app.drives = devices
+            app.selectDrive(devices[0])
+            wait(60)
+
+            const neutral = child("tile1").background.color.toString()
+            const highlight = app.palette.highlight.toString()
+            verify(neutral !== highlight)
+            const gib = KCoreAddons.Format.formatByteSize(1073741824, 1)
+            compare(app.size(0), KCoreAddons.Format.formatByteSize(0, 1))
+            compare(app.size(137438953472), KCoreAddons.Format.formatByteSize(137438953472, 1))
+            verify(app.title(app.disk).includes(KCoreAddons.Format.formatByteSize(4294967296, 1)))
+            for (let selected = 0; selected < parts.length; ++selected) {
+                mouseClick(child("tile"+selected))
+                for (let i = 0; i < parts.length; ++i) {
+                    let tile = child("tile"+i)
+                    compare(tile.selected, selected === i)
+                    compare(tile.background.color.toString(), selected === i ? highlight : neutral, "selected " + selected + ", tile " + i)
+                    compare(child("partitionSize"+i).text, gib)
+                }
+            }
+            app.ask("create","Create Partition")
+            compare(findChild(child("operation"),"allocationPreview").text, gib)
+        }
+        function test_solid_selection_on_mounted_partition() {
+            const devices = fixture(1, 3)
+            const volume = devices[0].volumes[0]
+            volume.mount = "/mounted"
+            volume.available = volume.size / 4
+            app.drives = devices
+            app.selectDrive(devices[0])
+            wait(100)
+            const tile = child("tile0")
+            verify(tile.selected)
+            const origin = tile.mapToItem(scene, 0, 0)
+            const snapshot = grabImage(scene)
+            for (let y of [12, 48, 94])
+                compare(snapshot.pixel(Math.round(origin.x) + 18, Math.round(origin.y) + y).toString(),
+                        app.palette.highlight.toString())
         }
         function test_selection() {
             mouseClick(child("drive1"))

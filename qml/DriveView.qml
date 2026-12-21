@@ -19,6 +19,22 @@ ColumnLayout {
         : v.swap ? (v.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
         : v.encrypted ? (v.unlocked ? ["lock","object-locked",qsTr("Lock")] : ["unlock","object-unlocked",qsTr("Unlock")])
         : v.free ? ["create","list-add",qsTr("Create Partition")] : []
+    // Preserve the theme's selected text when it contrasts with the accent.
+    // Bright accents such as Breeze blue need a darker foreground for small text.
+    function luminance(color) {
+        function linear(c) {
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
+    }
+    readonly property color accent: app.palette.highlight
+    readonly property color accentText: {
+        const a = luminance(accent) + 0.05
+        const t = luminance(app.palette.highlightedText) + 0.05
+        if (Math.max(a, t) / Math.min(a, t) >= 4.5) return app.palette.highlightedText
+        return a > 0.229 ? "black" : "white"
+    }
+
     function partitionType(t) {
         return ({"c12a7328-f81f-11d2-ba4b-00a0c93ec93b":"EFI System",
                  "0fc63daf-8483-4772-8e79-3d69d8477de4":"Linux filesystem",
@@ -112,7 +128,7 @@ ColumnLayout {
                         required property var modelData
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
-                        readonly property color tone: modelData.free ? palette.text : modelData.encrypted ? "#af74db" : modelData.fs === "swap" ? "#de982b" : modelData.fs === "vfat" ? "#24aa91" : "#438fe3"
+                        readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Volume"))
                         width: 102 + Math.max(0,map.contentWidth+4-106*view.app.volumes.length) * modelData.size / Math.max(1,view.d.size,view.app.volumes.reduce((sum,v) => sum+v.size,0))
                         height: 108
@@ -126,30 +142,37 @@ ColumnLayout {
                             else if (x+width > map.contentX+map.width) map.contentX = x+width-map.width
                         }
                         background: Rectangle {
+                            Kirigami.Theme.inherit: false
+                            Kirigami.Theme.colorSet: Kirigami.Theme.View
                             radius: 11
-                            color: Qt.alpha(tile.tone,tile.modelData.free ? 0.06 : tile.selected ? 0.22 : tile.hovered ? 0.18 : 0.11)
-                            border.width: tile.selected || tile.visualFocus ? 2 : 1
-                            border.color: tile.selected || tile.visualFocus ? Qt.tint(tile.tone,Qt.alpha(tile.palette.text,0.23)) : Qt.alpha(tile.tone,0.48)
+                            color: tile.selected ? view.accent : Kirigami.Theme.backgroundColor
+                            border.width: tile.visualFocus ? 2 : 1
+                            border.color: Qt.alpha(tile.ink, tile.visualFocus ? 0.85 : tile.hovered ? 0.45 : 0.16)
                         }
                         contentItem: ColumnLayout {
                             spacing: 3
                             Item { Layout.fillHeight: true }
                             Label {
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
-                                text: tile.name; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
+                                text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
-                            Label { Layout.alignment: Qt.AlignHCenter; text: view.app.size(tile.modelData.size) }
+                            Label {
+                                objectName: "partitionSize" + tile.index
+                                Layout.alignment: Qt.AlignHCenter
+                                color: tile.ink
+                                text: view.app.size(tile.modelData.size)
+                            }
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter
                                 Kirigami.Icon {
                                     visible: !!(tile.modelData.mount || tile.modelData.active || tile.modelData.encrypted)
                                     isMask: true
-                                    color: Kirigami.Theme.textColor
+                                    color: tile.ink
                                     source: tile.modelData.encrypted ? (tile.modelData.unlocked ? "object-unlocked" : "object-locked") : "media-playback-start"
                                     Layout.preferredWidth: 14; Layout.preferredHeight: 14
                                 }
-                                Label { text: tile.modelData.free ? "" : view.app.format(tile.modelData); font.pixelSize: 12; opacity: 0.78 }
+                                Label { text: tile.modelData.free ? "" : view.app.format(tile.modelData); font.pixelSize: 12; color: tile.ink; opacity: tile.selected ? 1 : 0.78 }
                             }
                             Item { Layout.fillHeight: true }
                         }

@@ -4,7 +4,7 @@ A Qt 6 and Kirigami disk utility for Fluff Linux, inspired by [GNOME Disks](http
 
 ## Build and run
 
-On Arch install Rust, base-devel, Qt 6 Base, Qt 6 Declarative, qt6-svg, qt6-wayland, kirigami, qqc2-desktop-style, breeze-icons and udisks2. Install cryptsetup and the filesystem utilities you plan to use. See [packaging/PKGBUILD](packaging/PKGBUILD) for the package names. Run in a desktop session with a polkit agent.
+On Arch install Rust, base-devel, Qt 6 Base, Qt 6 Declarative, qt6-svg, qt6-wayland, kcoreaddons, kirigami, qqc2-desktop-style, breeze-icons and udisks2. Install cryptsetup and the filesystem utilities you plan to use. See [packaging/PKGBUILD](packaging/PKGBUILD) for the package names. Run in a desktop session with a polkit agent.
 
 ```sh
 make build
@@ -17,7 +17,9 @@ Run as your desktop user. UDisks2 handles privileged operations through the syst
 
 Use the information button at the bottom of the sidebar for **About Drives**, or run `flufflinux-drives --version`. Drives uses the SSD and MMC badges from fluffinstall and shares its USB artwork across USB and generic removable drives.
 
-Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. On narrow screens use the back button to return to the device list.
+Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. The selected partition uses a solid desktop highlight color. Available space appears in the details below the map.
+
+Capacity labels and benchmark speeds use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. On narrow screens use the back button to return to the device list.
 
 - **Disk images** - Ctrl+N creates a sparse image and Ctrl+O attaches a raw image. Existing images attach read-only by default. Create or restore an image of an idle disk or partition from its menu.
 - **Volumes** - Create GPT or MBR partition tables, create and format partitions, edit names, types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.

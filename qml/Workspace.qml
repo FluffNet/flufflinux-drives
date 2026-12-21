@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.coreaddons as KCoreAddons
 
 Rectangle {
     color: Kirigami.Theme.backgroundColor
@@ -38,12 +39,9 @@ Rectangle {
     property string preferredVolume: ""
 
     function ltr(text) { return "\u2066" + (text || "") + "\u2069" }
+    // KDE applies the user's binary unit dialect and number locale to raw bytes.
     function size(bytes) {
-        if (bytes === 0) return "0 B"
-        if (!bytes) return qsTr("No media")
-        let units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"]
-        let i = Math.min(6, Math.floor(Math.log(bytes) / Math.log(1000)))
-        return (bytes / Math.pow(1000, i)).toLocaleString(Qt.locale(), "f", i === 0 || bytes / Math.pow(1000,i) >= 10 ? 0 : 1) + " " + units[i]
+        return bytes == null ? qsTr("No media") : KCoreAddons.Format.formatByteSize(bytes, 1)
     }
     function format(v) {
         if (v.free) return qsTr("Free space")
