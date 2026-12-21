@@ -48,7 +48,8 @@ fn main() {
         args.append(QByteArray::from(arg.as_bytes()));
     }
     let mut app = qt::new_widget_application(&args);
-    app.pin_mut().set_application_display_name(&APP_NAME.into());
+    // An explicit Qt display name would be appended to "Drives - <model>".
+    app.pin_mut().set_application_name(&APP_NAME.into());
     app.pin_mut().set_organization_name(&"FluffNet LLC".into());
     // Use the full-color device artwork even in small title bars.
     qt::set_window_icon(&"drive-harddisk".into(), 64);
