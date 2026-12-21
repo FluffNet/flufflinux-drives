@@ -42,7 +42,7 @@ Item {
         radius: 3 * root.unit
         color: "#16191d"
         border.width: root.mediaType === "ssd" && Kirigami.Theme.backgroundColor.hslLightness < 0.5 ? 1 : 0
-        border.color: "white"
+        border.color: "#7f8c8d" // Darker edge of Breeze's drive-harddisk artwork.
 
         Label {
             anchors.centerIn: parent

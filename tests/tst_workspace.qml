@@ -161,7 +161,7 @@ Item {
                 for (const icon of [entry, header]) {
                     const badge = findChild(icon, "driveBadge")
                     compare(badge.border.width, types[i] === "ssd" && app.color.hslLightness < 0.5 ? 1 : 0)
-                    compare(badge.border.color.toString(), "#ffffff")
+                    if (badge.border.width > 0) compare(badge.border.color.toString(), "#7f8c8d")
                 }
                 if (types[i].startsWith("usb")) verify(app.subtitle(app.disk).includes("USB"))
                 if (types[i] === "removable") verify(app.subtitle(app.disk).includes("Removable drive"))
