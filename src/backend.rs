@@ -1,5 +1,5 @@
 use crate::storage;
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 use serde_json::json;
 use std::{
@@ -28,7 +28,13 @@ mod ffi {
         fn poll(self: &Storage) -> QString;
         #[qinvokable]
         fn cancel(self: &Storage);
+        #[qsignal]
+        #[cxx_name = "inventoryChanged"]
+        fn inventory_changed(self: Pin<&mut Storage>);
     }
+
+    impl cxx_qt::Initialize for Storage {}
+    impl cxx_qt::Threading for Storage {}
 }
 
 #[derive(Default)]
@@ -36,6 +42,21 @@ pub struct StorageRust {
     running: AtomicBool,
     cancel: Arc<AtomicBool>,
     results: Mutex<Option<mpsc::Receiver<(bool, String)>>>,
+}
+
+impl cxx_qt::Initialize for ffi::Storage {
+    fn initialize(self: Pin<&mut Self>) {
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            while !qt.is_destroyed() {
+                let notify = || qt.queue(|storage| storage.inventory_changed()).is_ok();
+                if let Err(error) = storage::watch_inventory(notify) {
+                    eprintln!("UDisks2 monitor disconnected: {error}");
+                }
+                std::thread::sleep(std::time::Duration::from_secs(3));
+            }
+        });
+    }
 }
 
 impl ffi::Storage {

@@ -43,6 +43,37 @@ fn objects(c: &Connection) -> Result<ManagedObjects> {
     .deserialize()?)
 }
 
+pub fn watch_inventory(notify: impl Fn() -> bool) -> zbus::Result<()> {
+    let connection = Connection::system()?;
+    let rule = zbus::MatchRule::builder()
+        .msg_type(zbus::message::Type::Signal)
+        .sender(SERVICE)?
+        .path_namespace(ROOT)?
+        .build();
+    let signals = zbus::blocking::MessageIterator::for_match_rule(rule, &connection, None)?;
+    // Cover changes between the initial snapshot and subscription, also on reconnect.
+    if !notify() {
+        return Ok(());
+    }
+    for signal in signals {
+        let signal = signal?;
+        let header = signal.header();
+        let changed = match header.member().map(|name| name.as_str()) {
+            Some("InterfacesAdded" | "InterfacesRemoved") => true,
+            // Inserting media and mounting filesystems can leave the object tree intact.
+            Some("PropertiesChanged") => header.path().is_some_and(|path| {
+                path.starts_with("/org/freedesktop/UDisks2/drives/")
+                    || path.starts_with("/org/freedesktop/UDisks2/block_devices/")
+            }),
+            _ => false,
+        };
+        if changed && !notify() {
+            break;
+        }
+    }
+    Ok(())
+}
+
 pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(f64)) -> Result<Json> {
     let c = Connection::system()?;
     let q: Json = serde_json::from_str(request)?;

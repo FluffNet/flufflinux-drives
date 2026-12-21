@@ -110,7 +110,11 @@ Rectangle {
         if (working) banner.visible = false
         return true
     }
-    function refresh() { if (!pending && !editor.visible && !menuActive && !results.visible) submit({op:"scan"}, "") }
+    property bool scanQueued: false
+    function refresh() {
+        scanQueued = false
+        submit({op:"scan"}, "")
+    }
     function ask(op, title, whole = false) {
         if (working) return
         editor.begin(op,title,whole)
@@ -122,6 +126,15 @@ Rectangle {
         if (was === "scan") {
             loaded = true
             errorText = msg.error || ""
+            if (msg.error) {
+                if (drives.length) notice(msg.error, true)
+                return
+            }
+            if (editor.visible && !["attach", "newImage"].includes(editor.op)
+                    && !msg.drives.some(d => d.id === editor.d.id && d.token === editor.d.token)) {
+                editor.close()
+                notice(qsTr("The drive or its layout changed. Review it and try again."), true)
+            }
             if (msg.formats) formats = msg.formats
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = ""; listing = false }
@@ -141,7 +154,18 @@ Rectangle {
     }
 
     Component.onCompleted: refresh()
-    Timer { interval: 3000; repeat: true; running: true; onTriggered: root.refresh() }
+    Connections {
+        target: root.backend
+        function onInventoryChanged() { root.scanQueued = true }
+    }
+    // Batch related signals and retain changes arriving during a scan or an operation.
+    Timer {
+        interval: 120
+        running: root.scanQueued && !root.pending && !root.menuActive
+        onTriggered: root.refresh()
+    }
+    // Free space can change without a UDisks signal. Also recover from lost notifications.
+    Timer { interval: 15000; repeat: true; running: true; onTriggered: root.scanQueued = true }
     Timer {
         interval: 40; repeat: true; running: !!root.pending
         onTriggered: {
@@ -153,7 +177,6 @@ Rectangle {
         }
     }
     Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
-    Shortcut { sequences: [StandardKey.Refresh]; onActivated: root.refresh() }
     Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
     Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
     Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible; onActivated: root.listing = true }
@@ -184,7 +207,6 @@ Rectangle {
                             MenuItem { text: qsTr("Attach Disk Image..."); icon.name: "document-open"; onTriggered: root.ask("attach", text.slice(0,-3)) }
                         }
                     }
-                    ActionButton { symbol: "view-refresh"; hint: qsTr("Refresh drives"); enabled: !root.pending; onClicked: root.refresh() }
                 }
                 ListView {
                     id: list

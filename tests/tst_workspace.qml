@@ -10,15 +10,22 @@ Item {
     id: scene
     QtObject {
         id: fake
+        signal inventoryChanged()
+        property var snapshot: null
+        property int scans: 0
+        property bool hold: false
         property string packet: ""
         property var last: ({})
         function submit(raw) {
             last = JSON.parse(raw)
-            if (app.loaded && last.op === "scan") return false
-            if (last.op === "scan") packet = JSON.stringify({drives:fixture(3,3)})
+            if (last.op === "scan") {
+                if (app.loaded && !snapshot) return false
+                ++scans
+                packet = JSON.stringify({drives:snapshot || fixture(3,3)})
+            }
             return true
         }
-        function poll() { let p = packet; packet = ""; return p }
+        function poll() { if (hold) return ""; let p = packet; packet = ""; return p }
     }
     function fixture(count,parts) {
         let drives = []
@@ -52,8 +59,61 @@ Item {
             wait(70)
         }
         function cleanup(){
+            fake.hold = false
+            fake.snapshot = null
             child("operation").close()
             wait(300)
+        }
+        function test_automatic_device_changes() {
+            app.selectDrive(app.drives[1])
+            app.volumeKey = app.volumes[2].key
+            const before = fake.scans
+            fake.snapshot = fixture(4,3)
+            for (let i = 0; i < 25; ++i) fake.inventoryChanged()
+            tryCompare(child("driveList"), "count", 4)
+            compare(app.disk.id, "d1")
+            compare(app.vol.key, "d12")
+            wait(200)
+            compare(fake.scans, before + 1)
+
+            fake.hold = true
+            fake.snapshot = fixture(5,3)
+            fake.inventoryChanged()
+            tryCompare(app, "pending", "scan")
+            fake.snapshot = fixture(1,1)
+            fake.inventoryChanged()
+            fake.hold = false
+            tryCompare(child("driveList"), "count", 1)
+            compare(app.disk.id, "d0")
+            compare(app.vol.key, "d00")
+            fake.snapshot = []
+            fake.inventoryChanged()
+            tryCompare(child("driveList"), "count", 0)
+            compare(app.windowTitle, "Drives")
+            fake.snapshot = fixture(1,1)
+            fake.inventoryChanged()
+            tryCompare(child("driveList"), "count", 1)
+            compare(app.disk.id, "d0")
+        }
+        function test_media_insertion_and_ejection() {
+            const tray = fixture(1, 0)[0]
+            Object.assign(tray, {dev:"/dev/sr0", optical:true, model:"DVD drive", token:"empty"})
+            app.drives = [tray]
+            app.selectDrive(tray)
+            const disc = fixture(1, 1)[0]
+            Object.assign(disc, {dev:tray.dev, optical:true, model:tray.model, token:"inserted"})
+            fake.snapshot = [disc]
+            fake.inventoryChanged()
+            tryCompare(child("volumeMap"), "visible", true)
+            compare(child("headerSummary").text, app.driveSummary(disc))
+            app.ask("backup", "Create Disk Image", true)
+            tryCompare(child("operation"), "visible", true)
+            fake.snapshot = [tray]
+            fake.inventoryChanged()
+            tryCompare(child("volumeMap"), "visible", false)
+            tryCompare(child("operation"), "visible", false)
+            compare(child("headerSummary").text, "No media")
+            compare(app.disk.id, tray.id)
         }
         function test_drive_icons() {
             let devices = fixture(7, 1)
