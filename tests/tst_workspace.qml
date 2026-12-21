@@ -395,7 +395,7 @@ Item {
                 verify(p.x >= v.x + 16 && p.x + item.width <= v.x + view.width - 16)
                 verify(p.y >= v.y + view.height && p.y + item.height <= app.height)
             }
-            verify(app.submit({op:"benchmark"}, "Benchmark Disk"))
+            verify(app.submit({op:"backup"}, "Create Disk Image"))
             compare(cancel.icon.name, "dialog-cancel")
             verify(bar.indeterminate)
             app.finish({progress:0.8})
@@ -433,14 +433,87 @@ Item {
             verify(!cancel.visible && bar.indeterminate)
             app.finish({staleTarget:true})
         }
+        function test_benchmark() {
+            const d = child("benchmark")
+            const item = name => findChild(d, name)
+            const menu = child("driveMenu")
+            const entry = menu.items.find(i => i[0] === "benchmark")
+            compare(entry[1],"Benchmark Drive...")
+            app.ask("benchmark", "Benchmark Drive", true)
+            tryCompare(d, "opened", true)
+            compare(d.title,"Benchmark Drive")
+            verify(!item("benchmarkDevice"))
+            compare(item("benchmarkSubtitle").text,app.subtitle(app.disk))
+            const fits = () => d.contentItem.contentHeight <= d.contentItem.height
+            tryVerify(fits)
+            compare(d.runs,3)
+            compare(d.mib,1024)
+            compare(d.rows.map(r=>r.queue).join(","),"Q8T1,Q1T1,Q32T1,Q1T1")
+            mouseClick(item("benchmarkStart"))
+            compare(fake.last.op,"benchmark")
+            verify(fake.last.whole && fake.last.automatic && !fake.last.writeTest)
+            compare(fake.last.test,"all")
+            verify(!child("jobPanel").visible)
+            const sample={bytesPerSecond:234567890,iops:224,micros:450}
+            const scores = {seq8:{read:Object.assign({},sample,{runs:[Object.assign({},sample,{samples:[sample]})]})}}
+            app.finish({progress:0.2,test:"seq1",mode:"read",pass:1,scores:scores,scratch:"/dev/test0"})
+            compare(d.current,"seq1read")
+            compare(d.value(d.scores.seq8.read),234.56789)
+            item("benchmarkUnit").currentIndex=2
+            compare(d.value(d.scores.seq8.read),224)
+            scores.seq8.write={bytesPerSecond:100000000,iops:95,micros:460}
+            app.finish({scores:scores,scratch:"/dev/test0"})
+            verify(d.hasResults && !d.running)
+            item("benchmarkUnit").currentIndex=0
+            wait(90)
+            fake.cancelled=false
+            tryVerify(fits)
+            verify(!item("benchmarkStart").visible)
+            verify(!item("benchmarkWorkload").visible)
+            verify(!findChild(d.contentItem,"run-rnd1"))
+            mouseClick(findChild(d.contentItem,"graph-seq8"))
+            tryVerify(()=>!!d.chart)
+            tryCompare(item("benchmarkPlot"),"visible",true)
+            compare(item("benchmarkSubtitle").text,app.subtitle(app.disk))
+            tryVerify(fits)
+            scene.width=390; scene.height=420
+            wait(120)
+            tryVerify(fits)
+            mouseClick(item("graphBack"))
+            tryVerify(()=>!d.chart)
+            wait(120)
+            tryVerify(fits)
+            scene.width=1000; scene.height=700
+            d.close()
+            tryCompare(d,"visible",false)
+            app.ask("benchmark","Benchmark Drive",true)
+            tryCompare(d,"opened",true)
+            item("benchmarkWorkload").currentIndex=4
+            mouseClick(item("benchmarkStart"))
+            compare(fake.last.test,"rnd1")
+            keyClick(Qt.Key_Escape)
+            verify(d.visible)
+            mouseClick(item("benchmarkClose"))
+            verify(fake.cancelled)
+            app.finish({cancelled:true})
+            compare(d.status,"Stopped")
+            d.close()
+            tryCompare(d,"visible",false)
+            scene.width=390; scene.height=420
+            app.ask("benchmark","Benchmark Drive",true)
+            tryCompare(d,"opened",true)
+            compare(d.title,"Benchmark Drive")
+            verify(d.width<=scene.width && d.height<=scene.height)
+            verify(!d.hasResults)
+            tryVerify(fits)
+            d.start("seq1")
+            verify(fake.last.whole && fake.last.key === undefined)
+            app.finish({staleTarget:true})
+            tryCompare(d,"visible",false)
+        }
         function test_reports_and_cancellation() {
             let dialog=child("results")
             app.reportDevice=app.disk
-            app.finish({reads:[12,34,12],times:[1.5,2,3],writes:[3,8,7],rate:20,writeRate:6,latency:2})
-            tryCompare(dialog,"visible",true)
-            wait(120)
-            dialog.close()
-            tryVerify(()=>!app.pending)
             app.finish({attributes:["1   Health  100", "2   Temperature  30 °C"]})
             tryCompare(dialog,"visible",true)
             wait(100)
@@ -580,7 +653,7 @@ Item {
         function test_sizes_and_actions(){
             scene.width=390;scene.height=420
             wait(60)
-            for (let op of ["format","create","attach","resize","benchmark","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name","selftest"]){
+            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name","selftest"]){
                 app.ask(op,op)
                 let dialog=child("operation")
                 wait(20)

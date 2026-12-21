@@ -71,8 +71,8 @@ impl ffi::Storage {
         *state.results.lock().unwrap() = Some(rx);
         let request = request.to_string();
         std::thread::spawn(move || {
-            let result = storage::run(&request, &cancel, |fraction| {
-                let _ = tx.send((false, json!({"progress":fraction}).to_string()));
+            let result = storage::run(&request, &cancel, |event| {
+                let _ = tx.send((false, event.to_string()));
             });
             let message = match result {
                 Ok(value) => value,

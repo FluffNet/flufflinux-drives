@@ -1,0 +1,555 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
+
+Dialog {
+    id: bench
+    required property var app
+    property var drive: ({})
+    property var scores: ({})
+    property var chart: null
+    property bool report: false
+    property string selected: "all"
+    property bool failed: false
+    readonly property bool dark: palette.window.hslLightness < 0.5
+    readonly property color surface: Qt.tint(palette.window, Qt.alpha(palette.windowText,0.055))
+    readonly property color accent: {
+        const base = palette.highlight
+        return dark && base.hslLightness < 0.48 ? Qt.hsla(base.hslHue,base.hslSaturation*0.74,0.52,1) : base
+    }
+    readonly property var units: ["MB/s","GB/s","IOPS","µs"]
+    property alias unitIndex: unit.currentIndex
+    readonly property bool multiMetric: profile === "peak" || profile === "real"
+    readonly property var reportRows: {
+        const enabled = rows.filter(r => selected==="all" || selected===r.key)
+        if (!multiMetric) return enabled
+        return enabled.flatMap(row => row.label==="RND4K" ? [0,2,3].map(metric=>Object.assign({},row,{metric:metric})) : [Object.assign({},row,{metric:0})])
+    }
+    property string status: ""
+    property string current: ""
+    property string sourceDevice: ""
+    property bool stopping: false
+    property string preset: "default"
+    property string profile: "default"
+    property string mode: "both"
+    property bool mixed: false
+    property bool zero: false
+    property int mixWrite: 30
+    readonly property bool running: app.pending === "benchmark"
+    readonly property bool compact: width < 510
+    readonly property bool shortView: app.height < 590
+    readonly property bool temporary: mode !== "read" && !drive.ro && !drive.busy && !drive.system && !drive.optical && !drive.autoclear
+        && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
+        && ["gpt","dos"].includes(drive.table) && drive.volumes?.length === 1 && !!drive.volumes[0].free
+        && drive.volumes[0].size >= (mib + Math.max(128,mib/8))*1048576
+    readonly property string testedDevice: sourceDevice && sourceDevice !== "raw" && !temporary ? sourceDevice : (drive.dev || "")
+    readonly property bool canStart: !app.pending && !!drive.dev && !!drive.size && !!size.currentText
+    readonly property int runs: count.currentIndex + 1
+    readonly property int mib: 16 * Math.pow(2, size.currentIndex)
+    readonly property int duration: preset === "flash" ? 1 : 5
+    readonly property int interval: preset === "flash" ? 30 : 5
+    readonly property var modes: mode === "read" || sourceDevice === "raw" ? ["read"] : mode === "write" ? ["write"] : mixed ? ["read","write","mix"] : ["read","write"]
+    readonly property var rows: {
+        const seq = {key:"seq8", label:"SEQ1M", queue:"Q8T1"}
+        const single = {key:"seq1", label:"SEQ1M", queue:"Q1T1"}
+        const parallel = {key:"rnd32", label:"RND4K", queue:preset === "nvme" ? "Q32T16" : "Q32T1"}
+        const random = {key:"rnd1", label:"RND4K", queue:"Q1T1"}
+        if (profile === "peak") return [seq, parallel]
+        if (profile === "real") return [single, random]
+        if (profile === "demo") return [seq]
+        return [seq, preset === "nvme" ? {key:"seq128", label:"SEQ128K", queue:"Q32T1"} : single, parallel, random]
+    }
+    readonly property bool hasResults: Object.keys(scores).length > 0
+    readonly property real columnWidth: compact ? (mixed ? 72 : 86) : 110
+    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : 66
+
+    title: qsTr("Benchmark Drive")
+    modal: true
+    focus: true
+    margins: 6
+    anchors.centerIn: parent
+    width: Math.min(744, app.width - (compactWindow ? 12 : 24))
+    readonly property bool compactWindow: app.width < 540 || shortView
+    height: Math.min(app.height - (compactWindow ? 12 : 24),
+                     implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
+                     + scroll.contentHeight + 18)
+    topPadding: shortView ? 4 : 16
+    bottomPadding: shortView ? 4 : 12
+    leftPadding: compactWindow ? 10 : 18
+    rightPadding: leftPadding
+    spacing: shortView ? 2 : 6
+    header: Label {
+        padding: bench.shortView ? 8 : 14
+        bottomPadding: bench.shortView ? 2 : 8
+        text: bench.chart ? qsTr("Performance Graph") : bench.report && !bench.running ? qsTr("Benchmark Results") : bench.title
+        font.pixelSize: 19
+        font.bold: true
+    }
+    closePolicy: running ? Popup.NoAutoClose : Popup.CloseOnEscape
+
+    function begin() {
+        report = false
+        chart = null
+        drive = app.disk
+        size.currentIndex = Math.max(0, Math.min(6, Math.floor(Math.log2(drive.size / 16777216))))
+        workload.currentIndex = 0
+        clearResults()
+        scroll.contentY = 0
+        open()
+    }
+    function clearResults() {
+        failed = false
+        scores = {}
+        status = ""
+        current = ""
+        sourceDevice = ""
+        stopping = false
+    }
+    function start(key) {
+        if (!canStart) return
+        if (mib * 1048576 > drive.size) {
+            status = qsTr("Choose a smaller test size for this drive.")
+            return
+        }
+        const request = {op:"benchmark", disk:drive.id, token:drive.token, temporary:temporary,
+            whole:true, automatic:true, runs:runs, rangeMiB:mib,
+            test:key, preset:preset, profile:profile, mode:mode, mix:mixed, mixWrite:mixWrite, zero:zero}
+        if (!app.submit(request,title)) return
+        selected = key
+        report = true
+        failed = false
+        scores = {}
+        stopping = false
+        status = qsTr("Preparing test…")
+        scroll.contentY = 0
+    }
+    function stop() {
+        if (!running || stopping) return
+        stopping = true
+        status = qsTr("Stopping…")
+        app.backend.cancel()
+    }
+    function merge(event) {
+        if (event.scratch !== undefined) {
+            const source = event.scratch || "raw"
+            sourceDevice = source
+        }
+        if (event.scores) scores = Object.assign({},scores,event.scores)
+    }
+    function update(event) {
+        merge(event)
+        if (stopping) return
+        current = event.test ? event.test + event.mode : ""
+        if (event.stage === "create") status = qsTr("Creating temporary partition…")
+        else if (event.stage === "cleanup") status = qsTr("Removing temporary partition…")
+        else if (event.stage === "mount") status = qsTr("Checking available space…")
+        else if (event.preparing) {
+            status = qsTr("Preparing temporary file…")
+            if (event.prepared) status += " " + Math.floor(100*event.prepared/mib) + "%"
+        } else if (event.interval) {
+            status = qsTr("Next test in %1 s").arg(event.interval)
+        } else {
+            const row = rows.find(r => r.key === event.test)
+            if (!row) return
+            const step = event.pass ? qsTr("Run %1 of %2").arg(event.pass).arg(runs) : qsTr("Warm-up")
+            status = step + " · " + heading(event.mode) + " · " + app.ltr(row.label + " " + row.queue)
+        }
+    }
+    function complete(event) {
+        merge(event)
+        current = ""
+        stopping = false
+        failed = !!event.error
+        status = event.error || (event.cancelled ? qsTr("Stopped") : qsTr("Completed"))
+    }
+    function heading(side) {
+        return side === "read" ? qsTr("Read") : side === "write" ? qsTr("Write") : qsTr("Mix")
+    }
+    function value(cell, metric = unit.currentIndex) {
+        if (!cell) return 0
+        return [cell.bytesPerSecond / 1e6, cell.bytesPerSecond / 1e9, cell.iops, cell.micros][metric] || 0
+    }
+    function displayValue(cell, metric = unit.currentIndex) {
+        if (!cell) return ""
+        const number = value(cell,metric)
+        return number.toLocaleString(Qt.locale(),"f",metric===1 ? 3 : number>=1000000 ? 0 : 2)
+    }
+    function meter(cell,metric) {
+        if (!cell) return 0
+        const ratio = metric===3 ? 1 - Math.log10(cell.micros)/6 : Math.log10(cell.bytesPerSecond/100000)/6
+        return Math.max(0,Math.min(1,ratio))
+    }
+    function showGraph(row) {
+        chart = row
+        chartView.restart()
+        scroll.contentY=0
+    }
+    function back() {
+        chart = null
+        scroll.contentY = 0
+    }
+    function copyResults() {
+        let lines = ["Drives " + Qt.application.version, app.title(drive) + "  " + app.subtitle(drive) + "  " + testedDevice,
+            size.currentText + " x " + runs + " · " + duration + " s / " + interval + " s · " + (zero ? "0 Fill" : "Random")]
+        for (const side of modes) {
+            for (const row of rows) {
+                const c = scores[row.key]?.[side]
+                if (!c) continue
+                lines.push([heading(side),row.label,row.queue,(c.bytesPerSecond/1e6).toFixed(3)+" MB/s",
+                    c.iops.toFixed(1)+" IOPS",c.micros.toFixed(2)+" µs"].join("\t"))
+            }
+        }
+        clipboard.text = lines.join("\n")
+        clipboard.selectAll()
+        clipboard.copy()
+        clipboard.deselect()
+        status = qsTr("Results copied")
+    }
+
+    component Picker: ComboBox {
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        enabled: !bench.running
+        onActivated: bench.clearResults()
+    }
+    component Caption: Label {
+        opacity: 0.78
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        elide: Text.ElideRight
+    }
+    component Score: Rectangle {
+        id: cell
+        required property string side
+        required property var row
+        readonly property var score: bench.scores[row.key]?.[side]
+        readonly property int metric: row.metric ?? bench.unitIndex
+        readonly property bool active: bench.current === row.key + side
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        Layout.minimumWidth: 0
+        Layout.fillHeight: true
+        color: bench.surface
+        radius: 7
+        clip: true
+        Accessible.role: Accessible.StaticText
+        Accessible.name: row.label + " " + row.queue + " " + bench.heading(side) + " " + number.text + " " + bench.units[metric]
+        Rectangle {
+            height: parent.height
+            anchors.left: parent.left
+            width: parent.width * bench.meter(cell.score,cell.metric)
+            color: Qt.alpha(bench.accent,bench.dark ? 0.24 : 0.15)
+            radius: 6
+        }
+        Label {
+            id: number
+            anchors.fill: parent
+            anchors.margins: bench.compact ? 4 : 12
+            text: cell.score ? bench.displayValue(cell.score,cell.metric) : cell.active ? "…" : "-"
+            opacity: cell.score || cell.active ? 1 : 0.45
+            horizontalAlignment: cell.score ? Text.AlignRight : Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            font.bold: true
+            font.pixelSize: bench.compact ? 21 : bench.mixed ? 24 : 29
+            fontSizeMode: Text.Fit
+            minimumPixelSize: 9
+        }
+        Rectangle {
+            visible: cell.active || !!cell.score
+            height: 3
+            radius: 1.5
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            width: parent.width * (cell.active ? 1 : bench.meter(cell.score,cell.metric))
+            color: bench.accent
+        }
+        ToolTip.visible: hover.hovered && !!cell.score
+        ToolTip.text: cell.score ? (cell.score.bytesPerSecond/1e6).toFixed(3)+" MB/s\n"+cell.score.iops.toFixed(1)+" IOPS\n"+cell.score.micros.toFixed(2)+" µs" : ""
+        HoverHandler { id: hover }
+    }
+    contentItem: PaneScroll {
+        id: scroll
+        objectName: "benchmarkScroll"
+        contentHeight: body.implicitHeight + 4
+        ColumnLayout {
+            id: body
+            width: scroll.width - (scroll.contentHeight > scroll.height ? 24 : 0)
+            x: bench.app.rtl ? scroll.width - width : 0
+            spacing: bench.shortView ? 4 : 9
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                DiskIcon { drive: bench.drive; Layout.preferredWidth: bench.shortView ? 38 : 48; Layout.preferredHeight: Layout.preferredWidth }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    spacing: 2
+                    Label {
+                        text: bench.app.title(bench.drive)
+                        textFormat: Text.PlainText
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        font.pixelSize: 17
+                        font.bold: true
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                    }
+                    Caption {
+                        objectName: "benchmarkSubtitle"
+                        text: bench.app.subtitle(bench.drive)
+                        visible: !!text
+                    }
+                    Caption {
+                        visible: bench.report && !bench.chart && !bench.shortView
+                        text: bench.app.ltr(bench.testedDevice) + " · " + size.currentText + " · "
+                              + (bench.runs === 1 ? qsTr("1 run") : qsTr("%1 runs").arg(bench.runs))
+                    }
+                }
+                ActionButton {
+                    visible: !bench.report
+                    objectName: "benchmarkSettings"
+                    symbol: "configure"
+                    hint: qsTr("Benchmark settings")
+                    onClicked: settings.popup()
+                    Menu {
+                        id: settings
+                        Menu {
+                            title: qsTr("Settings")
+                            MenuItem { text: qsTr("Default"); checkable: true; checked: bench.preset === "default"; onTriggered: { bench.preset="default"; bench.clearResults() } }
+                            MenuItem { text: qsTr("NVMe SSD"); checkable: true; checked: bench.preset === "nvme"; onTriggered: { bench.preset="nvme"; bench.clearResults() } }
+                            MenuItem { text: qsTr("Flash memory"); checkable: true; checked: bench.preset === "flash"; onTriggered: { bench.preset="flash"; bench.clearResults() } }
+                        }
+                        Menu {
+                            title: qsTr("Profile")
+                            MenuItem { text: qsTr("Default"); checkable: true; checked: bench.profile==="default"; onTriggered: { bench.profile="default"; bench.clearResults() } }
+                            MenuItem { text: qsTr("Peak Performance"); checkable: true; checked: bench.profile==="peak"; onTriggered: { bench.profile="peak"; bench.clearResults() } }
+                            MenuItem { text: qsTr("Real World Performance"); checkable: true; checked: bench.profile==="real"; onTriggered: { bench.profile="real"; bench.clearResults() } }
+                            MenuItem { text: qsTr("Demo"); checkable: true; checked: bench.profile==="demo"; onTriggered: { bench.profile="demo"; bench.mixed=false; bench.clearResults() } }
+                        }
+                        Menu {
+                            title: qsTr("Benchmark")
+                            MenuItem { text: qsTr("Read and write"); checkable: true; checked: bench.mode==="both"; onTriggered: { bench.mode="both"; bench.clearResults() } }
+                            MenuItem { text: qsTr("Read only"); checkable: true; checked: bench.mode==="read"; onTriggered: { bench.mode="read"; bench.mixed=false; bench.clearResults() } }
+                            MenuItem { text: qsTr("Write only"); checkable: true; checked: bench.mode==="write"; onTriggered: { bench.mode="write"; bench.mixed=false; bench.clearResults() } }
+                        }
+                        MenuItem { text: qsTr("Add mixed test"); enabled: bench.mode==="both" && bench.profile!=="demo"; checkable: true; checked: bench.mixed; onTriggered: { bench.mixed=checked; bench.clearResults() } }
+                        MenuItem { text: qsTr("Zero fill"); checkable: true; checked: bench.zero; onTriggered: { bench.zero=checked; bench.clearResults() } }
+                    }
+                }
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: bench.app.line }
+            ColumnLayout {
+                visible: !bench.report
+                Layout.fillWidth: true
+                spacing: 10
+                GridLayout {
+                    columns: 3
+                    columnSpacing: 10
+                    rowSpacing: 6
+                    Layout.fillWidth: true
+                    Caption { text: qsTr("Runs") }
+                    Caption { text: qsTr("Test size") }
+                    Caption { text: qsTr("Unit") }
+                    Picker {
+                        id: count
+                        objectName: "benchmarkRuns"
+                        Accessible.name: qsTr("Runs")
+                        Layout.preferredWidth: 78
+                        model: ["1","2","3","4","5","6","7","8","9"]
+                        currentIndex: 2
+                    }
+                    Picker {
+                        id: size
+                        objectName: "benchmarkSize"
+                        Accessible.name: qsTr("Test size")
+                        Layout.preferredWidth: 132
+                        model: ["16 MiB","32 MiB","64 MiB","128 MiB","256 MiB","512 MiB","1 GiB","2 GiB","4 GiB","8 GiB","16 GiB","32 GiB","64 GiB"]
+                        currentIndex: 6
+                    }
+                    ComboBox {
+                        id: unit
+                        objectName: "benchmarkUnit"
+                        Accessible.name: qsTr("Unit")
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 108
+                        Layout.minimumWidth: 0
+                        enabled: !bench.multiMetric
+                        model: bench.units
+                    }
+                }
+                Caption { text: qsTr("Workload") }
+                RowLayout {
+                    Layout.fillWidth: true
+                    ComboBox {
+                        id: workload
+                        objectName: "benchmarkWorkload"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Accessible.name: qsTr("Workload")
+                        model: [qsTr("All tests")].concat(bench.rows.map(r => r.label+"  "+r.queue))
+                    }
+                    Picker {
+                        visible: bench.mixed
+                        Accessible.name: qsTr("Read/write ratio")
+                        Layout.preferredWidth: 94
+                        model: ["90/10","80/20","70/30","60/40","50/50","40/60","30/70","20/80","10/90"]
+                        currentIndex: 2
+                        onCurrentIndexChanged: bench.mixWrite=(currentIndex+1)*10
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    opacity: 0.8
+                    text: bench.drive.ro ? qsTr("This drive is read-only.")
+                        : bench.mode === "read" ? qsTr("Reads directly from the drive without writing to it.")
+                        : bench.temporary ? qsTr("The partition table is empty. Drives will create a temporary partition and remove it after the test.")
+                        : bench.mode === "write" ? qsTr("Drives automatically uses a writable volume with enough space.")
+                        : qsTr("Drives automatically uses a writable volume with enough space. Otherwise, it tests read speed only.")
+                }
+            }
+            ColumnLayout {
+                visible: bench.report && !bench.chart
+                Layout.fillWidth: true
+                spacing: bench.shortView ? 3 : 7
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: bench.shortView ? 20 : 28
+                    spacing: 7
+                    Label { Layout.preferredWidth: bench.columnWidth; text: qsTr("Test"); font.bold: true }
+                    Repeater {
+                        model: bench.modes
+                        Label {
+                            required property string modelData
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.preferredWidth: 1
+                            horizontalAlignment: Text.AlignHCenter
+                            font.bold: true
+                            text: bench.heading(modelData) + (bench.compact || bench.multiMetric ? "" : " (" + unit.currentText + ")")
+                        }
+                    }
+                    Item { Layout.preferredWidth: 36 }
+                }
+                Repeater {
+                    model: bench.reportRows
+                    RowLayout {
+                        id: line
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: bench.rowHeight
+                        spacing: 7
+                        ColumnLayout {
+                            Layout.preferredWidth: bench.columnWidth
+                            Layout.minimumWidth: bench.columnWidth
+                            Layout.maximumWidth: bench.columnWidth
+                            spacing: 3
+                            Label { text: line.modelData.label; font.bold: true; font.pixelSize: bench.compact ? 12 : 15 }
+                            Label { text: line.modelData.queue; opacity: 0.76 }
+                            Label {
+                                visible: bench.multiMetric
+                                text: bench.units[line.modelData.metric ?? 0]
+                                font.pixelSize: 11
+                            }
+                        }
+                        Score { side:"read"; visible:bench.modes.includes("read"); row:line.modelData; objectName:"read-" + row.key }
+                        Score { side:"write"; visible:bench.modes.includes("write"); row:line.modelData; objectName:"write-" + row.key }
+                        Score { side:"mix"; row:line.modelData; visible:bench.modes.includes("mix") }
+                        ActionButton {
+                            objectName: "graph-" + line.modelData.key
+                            symbol: "office-chart-line"
+                            hint: qsTr("Graph for %1 %2").arg(line.modelData.label).arg(line.modelData.queue)
+                            enabled: !bench.running && !!bench.scores[line.modelData.key]
+                            onClicked: bench.showGraph(line.modelData)
+                        }
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    opacity: 0.77
+                    text: bench.sourceDevice === "raw" && bench.mode !== "read" && !bench.drive.ro
+                        ? qsTr("Read only. No writable test folder with enough free space was available.")
+                        : bench.shortView ? bench.app.ltr(bench.testedDevice) + " · " + size.currentText + " × " + bench.runs + " · " + unit.currentText
+                        : (bench.compact && !bench.multiMetric ? unit.currentText+" · " : "") + qsTr("%1 s per run · %2 s interval · %3").arg(bench.duration).arg(bench.interval).arg(bench.zero ? qsTr("Zero fill") : qsTr("Random data"))
+                }
+            }
+            BenchmarkGraph {
+                id: chartView
+                Layout.fillWidth: true
+                visible: !!bench.chart
+                bench: bench
+            }
+        }
+    }
+    footer: ColumnLayout {
+        spacing: 4
+        Label {
+            objectName: "benchmarkStatus"
+            visible: !bench.chart && text.length>0 && (bench.running || bench.failed || !bench.hasResults || text!==qsTr("Completed"))
+            Layout.fillWidth: true
+            Layout.leftMargin: 14; Layout.rightMargin: 14
+            text: bench.status
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+        }
+        ProgressBar {
+            Layout.fillWidth: true
+            Layout.leftMargin: 14; Layout.rightMargin: 14
+            visible: bench.running
+            value: Math.max(0,bench.app.progress)
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: 12; Layout.rightMargin: 12; Layout.bottomMargin: bench.shortView ? 6 : 12
+            Button {
+                visible: bench.report && !bench.running && !bench.chart && bench.hasResults
+                icon.name: "edit-copy"
+                text: qsTr("Copy Results")
+                onClicked: bench.copyResults()
+            }
+            Button {
+                objectName: "graphBack"
+                visible: !!bench.chart
+                icon.name: "go-previous"
+                text: qsTr("Results")
+                onClicked: bench.back()
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                objectName: "benchmarkClose"
+                icon.name: bench.running ? "dialog-cancel" : "window-close"
+                text: bench.running ? qsTr("Stop") : qsTr("Close")
+                enabled: !bench.stopping
+                onClicked: bench.running ? bench.stop() : bench.close()
+            }
+            Button {
+                objectName: "benchmarkStart"
+                visible: !bench.report
+                enabled: bench.canStart
+                text: qsTr("Start Benchmark")
+                implicitWidth: caption.implicitWidth + 30
+                implicitHeight: 36
+                background: Rectangle {
+                    radius: 6
+                    color: parent.down ? Qt.darker(bench.accent,1.15) : parent.hovered ? Qt.lighter(bench.accent,1.08) : bench.accent
+                    border.width: parent.visualFocus ? 2 : 0
+                    border.color: bench.palette.windowText
+                }
+                contentItem: Label {
+                    id: caption
+                    text: parent.text
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: bench.accent.hslLightness > 0.6 || bench.accent.hslHue>0.14 && bench.accent.hslHue <0.59 ? "#101417" : "white"
+                }
+                onClicked: bench.start(workload.currentIndex > 0 ? bench.rows[workload.currentIndex-1].key : "all")
+            }
+        }
+    }
+    TextEdit { id: clipboard; visible: false; textFormat: TextEdit.PlainText }
+}

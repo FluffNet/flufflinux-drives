@@ -10,6 +10,7 @@ use zbus::{
     fdo::ManagedObjects,
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
+mod benchmark;
 mod inventory;
 mod transfer;
 use inventory::{config, get, properties, scan};
@@ -74,7 +75,7 @@ pub fn watch_inventory(notify: impl Fn() -> bool) -> zbus::Result<()> {
     Ok(())
 }
 
-pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(f64)) -> Result<Json> {
+pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Result<Json> {
     let c = Connection::system()?;
     let q: Json = serde_json::from_str(request)?;
     let data = objects(&c)?;
@@ -98,7 +99,7 @@ fn execute(
     drives: &[Json],
     q: &Json,
     cancel: &AtomicBool,
-    progress: impl Fn(f64),
+    progress: impl Fn(Json),
 ) -> Result<Json> {
     macro_rules! call {
         ($id:expr,$iface:expr,$method:expr,$body:expr) => {
@@ -472,7 +473,17 @@ fn execute(
         }
         "backup" | "restore" | "benchmark" => {
             let restore = op == "restore";
-            let write_benchmark = op == "benchmark" && b(q, "writeTest");
+            if op == "benchmark"
+                && b(q, "automatic")
+                && s(q, "mode") != "read"
+                && !b(disk, "ro")
+                && let Some(report) = benchmark::volume::automatic(c, disk, q, cancel, &progress)?
+            {
+                return Ok(report);
+            }
+            if op == "benchmark" && s(q, "mode") == "write" {
+                return Err("No writable test area with enough free space was found.".into());
+            }
             let source = if restore {
                 let f = OpenOptions::new()
                     .read(true)
@@ -494,9 +505,7 @@ fn execute(
                 None
             };
             let flags = libc::O_CLOEXEC
-                | if write_benchmark {
-                    libc::O_EXCL | libc::O_DIRECT | libc::O_SYNC
-                } else if op == "benchmark" {
+                | if op == "benchmark" {
                     libc::O_DIRECT
                 } else {
                     libc::O_EXCL
@@ -506,23 +515,15 @@ fn execute(
                 id,
                 "Block",
                 "OpenDevice",
-                (
-                    if restore {
-                        "w"
-                    } else if write_benchmark {
-                        "rw"
-                    } else {
-                        "r"
-                    },
-                    opts
-                )
+                (if restore { "w" } else { "r" }, opts)
             )
             .body()
             .deserialize()?;
             let device = File::from(std::os::fd::OwnedFd::from(fd));
             if op == "benchmark" {
-                return transfer::benchmark(device, size, q, cancel, progress);
+                return benchmark::run(device, size, q, cancel, progress, None);
             }
+            let progress = |fraction: f64| progress(json!({"progress":fraction}));
             if let Some((source, len)) = source {
                 let result = transfer::copy(source, device, len, cancel, progress);
                 call!(id, "Block", "Rescan", empty());
@@ -623,18 +624,8 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     {
         return Err("Choose an individual volume.".into());
     }
-    if op == "benchmark"
-        && b(q, "writeTest")
-        && (b(v, "busy")
-            || b(v, "ro")
-            || b(v, "system")
-            || b(disk, "ro")
-            || s(q, "confirm") != s(v, "dev")
-            || s(v, "dev").is_empty())
-    {
-        return Err(
-            "Write benchmarking requires an idle, writable device and exact confirmation.".into(),
-        );
+    if op == "benchmark" && b(q, "writeTest") {
+        return Err("Raw write benchmarks are not supported.".into());
     }
     let protected = matches!(
         op,

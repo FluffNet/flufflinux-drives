@@ -21,13 +21,23 @@ Use the information button beside **Drives** in the sidebar header for **About D
 
 Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. The selected partition uses a solid desktop highlight color. Available space appears in the details below the map.
 
-Capacity labels and benchmark speeds use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. On narrow screens use the back button to return to the device list.
+Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. On narrow screens use the back button to return to the device list.
 
 - **Disk images** - Use the **+** menu in the sidebar to create a sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. Create or restore an image of an idle disk or partition from its menu.
 - **Volumes** - Create GPT or MBR partition tables, create and format partitions, edit names, types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.
 - **Encryption** - Create LUKS2 filesystems, lock and unlock, or change the passphrase. Unlocked mappings appear as separate devices. Unmount the cleartext filesystem before locking the parent.
 - **Configuration** - Edit fstab and crypttab entries through UDisks2. Multiple entries and managed key files require manual administration. Review boot settings carefully before applying changes.
-- **Diagnostics** - Run direct I/O read and access-time benchmarks. The optional write test requires exclusive access and writes each sample back to its original location. Hardware-dependent controls include SMART data, self-tests, ATA configuration, standby, wake, eject and power-off.
+- **Diagnostics** - Choose **Benchmark Drive** from the drive menu to measure read and write performance. Hardware-dependent controls include SMART data, self-tests, ATA configuration, standby, wake, eject and power-off.
+
+## Benchmark Drive
+
+Select a drive and click **Start Benchmark**. The default test follows the [CrystalDiskMark 9 workloads](https://crystalmark.info/en/software/crystaldiskmark/crystaldiskmark-main-menu/) using Linux direct asynchronous I/O. It measures 1 MiB sequential transfers at queue depths 8 and 1, then 4 KiB random transfers at depths 32 and 1, using one thread. It runs reads before writes. Scores can differ from Windows DiskSpd.
+
+Each test uses a 1 GiB file by default, one unscored warm-up, three 5-second passes and a 5-second interval between tests. The table shows the highest throughput and IOPS or the lowest mean latency. MB/s and GB/s are decimal. Open the graph beside a row to inspect individual passes in 200 ms increments. The settings menu includes NVMe and flash presets, performance profiles and optional mixed I/O.
+
+Drives tries suitable writable mounts on the selected disk first. It can temporarily mount other eligible filesystems through UDisks2. It needs direct I/O support, room for the file plus 64 MiB and a writable directory on that filesystem. For root-owned volumes, a private writable `.flufflinux-drives` directory at the mount root works. The file has no directory entry during the test. Drives closes the file and releases any mount it made when finished or stopped.
+
+On an idle, empty GPT or MBR partition table with sufficient space, setup announces a temporary ext4 partition. This requires e2fsprogs and UDisks permission. Drives checks the partition identity before deleting it. A crash, disconnect or failed authorization can leave a partition labeled `Drives` followed by eight hex digits. Inspect it before taking any action. Drives never initializes an unpartitioned disk for a benchmark. Without a writable test area, the default benchmark falls back to direct reads only. Choosing **Read only** skips test-file and partition creation.
 
 ## Data safety and limits
 
@@ -46,6 +56,6 @@ cargo test --release --locked stress_inventory -- --ignored --nocapture
 LANG=he_IL.UTF-8 make ui-test
 ```
 
-The normal tests use synthetic data. The ignored inventory stress test reads the live UDisks object tree 250 times. The separate ignored `loop_round_trip` test requires UDisks permissions, a new private directory supplied via `DRIVES_TEST_DIR`, loop device support and the relevant filesystem utilities. It creates its own image and checks the loop backing path before every change. Never run the GUI as root.
+The normal tests use synthetic data. The ignored inventory stress test reads the live UDisks object tree 250 times. The separate ignored `loop_round_trip` test requires UDisks permissions, a new private directory supplied via `DRIVES_TEST_DIR`, loop device support and the relevant filesystem utilities. It creates its own image and checks the loop backing path before every change. The ignored `benchmark_temporary_partition` test uses the same setup to exercise partition cleanup and automatic mounting. The ignored `timed_scratch` test runs a full benchmark using an existing writable filesystem on the non-system drive named by `DRIVES_TEST_DEVICE`. Never run the GUI as root.
 
 See [the verification notes](TESTING.md) for the tested environment and outstanding hardware checks.

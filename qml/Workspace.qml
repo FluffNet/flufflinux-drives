@@ -103,7 +103,7 @@ Rectangle {
     }
     function submit(q, title) {
         if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
-        if (q.op === "benchmark" || q.op === "smart") reportDevice = disk
+        if (q.op === "smart") reportDevice = disk
         pending = q.op
         progress = -1
         jobTitle = title || ""
@@ -117,10 +117,15 @@ Rectangle {
     }
     function ask(op, title, whole = false) {
         if (working) return
-        editor.begin(op,title,whole)
+        if (op === "benchmark") benchmark.begin()
+        else editor.begin(op,title,whole)
     }
     function finish(msg) {
-        if (msg.progress !== undefined) { progress = msg.progress; return }
+        if (msg.progress !== undefined) {
+            progress = msg.progress
+            if (pending === "benchmark") benchmark.update(msg)
+            return
+        }
         let was = pending
         pending = ""
         if (was === "scan") {
@@ -135,6 +140,7 @@ Rectangle {
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
             if (editor.visible && !["attach", "newImage"].includes(editor.op) && !stillCurrent(editor.d))
                 editor.close()
+            if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()
             if (msg.formats) formats = msg.formats
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = ""; listing = false }
@@ -143,12 +149,18 @@ Rectangle {
             volumeKey = vol.key || ""
             return
         }
+        if (was === "benchmark" && benchmark.visible) {
+            if (msg.staleTarget) benchmark.close()
+            else benchmark.complete(msg)
+            refresh()
+            return
+        }
         if (msg.staleTarget) {
             refresh()
             return
         }
         if (msg.error) notice(msg.error, true)
-        else if (msg.reads || msg.attributes) { report = msg; results.open() }
+        else if (msg.attributes) { report = msg; results.open() }
         else {
             preferred = msg.select || ""
             preferredVolume = msg.volume || ""
@@ -181,9 +193,9 @@ Rectangle {
         }
     }
     Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
-    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
-    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
-    Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible; onActivated: root.listing = true }
+    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !benchmark.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
+    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !benchmark.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
+    Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible && !benchmark.visible; onActivated: root.listing = true }
 
     RowLayout {
         anchors.fill: parent
@@ -406,7 +418,7 @@ Rectangle {
         }
         Pane {
             objectName: "jobPanel"
-            visible: root.working
+            visible: root.working && !benchmark.visible
             Layout.fillWidth: true
             background: Rectangle { radius: 10; color: root.palette.base; border.color: root.line }
             contentItem: RowLayout {
@@ -432,7 +444,7 @@ Rectangle {
                 }
                 Button {
                     objectName: "cancelJob"
-                    visible: ["backup","restore","benchmark"].includes(root.pending)
+                    visible: ["backup","restore"].includes(root.pending)
                     icon.name: "dialog-cancel"
                     text: qsTr("Cancel")
                     onClicked: root.backend.cancel()
@@ -490,5 +502,6 @@ Rectangle {
         }
     }
     OperationDialog { id: editor; objectName: "operation"; app: root }
+    BenchmarkDialog { id: benchmark; objectName: "benchmark"; app: root }
     ReportDialog { id: results; objectName: "results"; app: root }
 }

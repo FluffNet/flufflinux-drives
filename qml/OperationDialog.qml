@@ -15,7 +15,7 @@ Dialog {
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
-    readonly property bool destructive: (op === "benchmark" && writeTest.checked) || ["delete","format","initialize","restore","resize","create","type","flags","ownership","fstab","crypttab","repair"].includes(op)
+    readonly property bool destructive: ["delete","format","initialize","restore","resize","create","type","flags","ownership","fstab","crypttab","repair"].includes(op)
     readonly property bool formatting: op === "format" || op === "create"
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase" || (formatting && encryption.checked)
@@ -31,7 +31,6 @@ Dialog {
         backup: qsTr("Choose a new file for the raw image. Existing files are never overwritten."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
-        benchmark: writeTest.checked ? qsTr("Each sample is written back to its original location. Back up the disk first. Interruptions or hardware faults can cause data loss.") : qsTr("Measure direct read speed and random access time without writing data."),
         fstab: qsTr("This changes /etc/fstab. Incorrect options can prevent startup."),
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
         flags: qsTr("Enter the partition flags as a decimal bitmask. Changing boot flags can prevent startup."),
@@ -57,7 +56,7 @@ Dialog {
         v = whole ? d : app.vol
         filePath.clear()
         password.clear(); replacement.clear(); repeated.clear(); confirmation.clear()
-        writeTest.checked = erase.checked = encryption.checked = recursive.checked = remove.checked = false
+        erase.checked = encryption.checked = recursive.checked = remove.checked = false
         readonlyBox.checked = true
         toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
         kind.currentIndex = 0
@@ -66,7 +65,6 @@ Dialog {
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
         options.text = v[op]?.options || (op === "crypttab" ? "luks,nofail" : "defaults,nofail")
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
-        samples.text = "50"; sampleSize.text = "4"
         scroll.contentY = 0
         open()
     }
@@ -74,7 +72,7 @@ Dialog {
     function perform() {
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,confirm:confirmation.text,
             file:filePath.text,kind:kind.currentText,label:label.text,mib:Number(amount.text),
-            writeTest:writeTest.checked,samples:Number(samples.text),sampleSize:Number(sampleSize.text),readOnly:readonlyBox.checked,
+            readOnly:readonlyBox.checked,
             password:password.text,newPassword:replacement.text,repeat:repeated.text,encrypt:encryption.checked,
             erase:erase.checked,recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
         if (app.submit(payload,title)) close()
@@ -139,19 +137,6 @@ Dialog {
                     opacity: 0.8
                 }
             }
-            RowLayout {
-                visible: form.op === "benchmark"
-                Label { text: qsTr("Samples") }
-                Field { id: samples; validator: IntValidator { bottom: 5; top: 1000 } }
-                Label { text: qsTr("MiB each") }
-                Field { id: sampleSize; validator: IntValidator { bottom: 1; top: 64 } }
-            }
-            CheckBox {
-                id: writeTest
-                visible: form.op === "benchmark"
-                enabled: !form.v.busy && !form.v.ro && !form.v.system
-                text: qsTr("Include write benchmark")
-            }
             ComboBox {
                 id: kind
                 Layout.fillWidth: true
@@ -197,7 +182,6 @@ Dialog {
                 && (!form.picking || filePath.text.startsWith("/"))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
                 && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)
-                && (!samples.visible || (samples.acceptableInput && sampleSize.acceptableInput))
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
             onClicked: form.perform()
         }

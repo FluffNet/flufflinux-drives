@@ -111,16 +111,26 @@ fn loop_round_trip() -> Result<()> {
         fs::write(std::path::Path::new(dir).join("proof"), &payload)?;
         assert!(action("delete", false, json!({})).is_err());
         assert!(action("benchmark", true, json!({"writeTest":true})).is_err());
-        action("unmount", false, json!({}))?;
-        action("repair", false, json!({}))?;
-        let report = action("benchmark", true, json!({"samples":60,"sampleSize":1}))?;
-        assert_eq!(report["reads"].as_array().unwrap().len(), 60);
         let write_report = action(
             "benchmark",
             true,
-            json!({"samples":50,"sampleSize":1,"writeTest":true}),
+            json!({"test":"all","runs":1,"rangeMiB":16,"automatic":true}),
         )?;
-        assert_eq!(write_report["writes"].as_array().unwrap().len(), 50);
+        assert!(
+            write_report["scores"]["rnd32"]["write"]["micros"]
+                .as_f64()
+                .unwrap()
+                > 0.0
+        );
+        assert_eq!(fs::read(std::path::Path::new(dir).join("proof"))?, payload);
+        action("unmount", false, json!({}))?;
+        action("repair", false, json!({}))?;
+        let report = action(
+            "benchmark",
+            true,
+            json!({"test":"all","runs":2,"rangeMiB":16}),
+        )?;
+        assert!(report["scores"]["seq8"]["read"]["iops"].as_f64().unwrap() > 0.0);
         action("backup", true, json!({"file":backup}))?;
         assert!(action("backup", true, json!({"file":backup})).is_err());
         action("delete", false, json!({}))?;
@@ -190,4 +200,89 @@ fn loop_round_trip() -> Result<()> {
     fs::remove_file(backup)?;
     fs::remove_file(image)?;
     Ok(())
+}
+
+#[test]
+#[ignore = "needs UDisks2 privileges and a fresh test directory for a disposable loop image"]
+fn benchmark_temporary_partition() -> Result<()> {
+    let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("benchmark.img");
+    let created = send(json!({"op":"newImage","file":image,"mib":384}))?;
+    let id = s(&created, "select");
+    assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+    let current = || -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let scan = send(json!({"op":"scan"}))?;
+        let d = scan["drives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| s(d, "id") == id && s(d, "file") == image.to_str().unwrap())
+            .ok_or("test image detached")?;
+        Ok(d.clone())
+    };
+    let test = || -> Result<()> {
+        for kind in ["gpt", "dos"] {
+            let d = current()?;
+            send(
+                json!({"op":"initialize","disk":id,"token":d["token"],"whole":true,"kind":kind,"confirm":d["dev"]}),
+            )?;
+            for stop in [false, true] {
+                let d = current()?;
+                println!(
+                    "Benchmark {kind} cancel={stop} {} seq={} autoclear={}",
+                    d["dev"], d["sequence"], d["autoclear"]
+                );
+                assert_eq!(s(&d, "table"), kind);
+                assert!(b(&d["volumes"][0], "free"));
+                let q = json!({"op":"benchmark","disk":id,"whole":true,"token":d["token"],"test":"seq1","mode":"write","rangeMiB":16,"runs":1,"automatic":true,"temporary":true,"preset":"flash"});
+                let cancel = AtomicBool::new(false);
+                let report = run(&q.to_string(), &cancel, |e| {
+                    if stop && e["test"] == "seq1" {
+                        cancel.store(true, std::sync::atomic::Ordering::Release)
+                    }
+                })?;
+                if stop {
+                    assert!(b(&report, "cancelled"))
+                } else {
+                    assert!(report["scores"]["seq1"]["write"]["iops"].as_f64().unwrap() > 0.)
+                }
+                let after = current()?;
+                assert_eq!(d["volumes"], after["volumes"]);
+                assert_eq!(d["table"], after["table"]);
+            }
+        }
+        let d = current()?;
+        send(
+            json!({"op":"create","disk":id,"token":d["token"],"key":d["volumes"][0]["key"],"kind":"ext4","label":"KeepMe","mib":200,"confirm":d["dev"]}),
+        )?;
+        for kind in ["ext4", "vfat"] {
+            let d = current()?;
+            if kind == "vfat" {
+                let v = &d["volumes"][0];
+                send(
+                    json!({"op":"format","disk":id,"token":d["token"],"key":v["key"],"kind":kind,"label":"KeepMe","confirm":v["dev"]}),
+                )?;
+            }
+            let d = current()?;
+            let v = &d["volumes"][0];
+            println!("automatic {}", v["fs"]);
+            assert_eq!(v["fs"], kind);
+            assert!(s(v, "label").eq_ignore_ascii_case("KeepMe"));
+            assert!(!b(v, "busy"));
+            let report = send(
+                json!({"op":"benchmark","disk":id,"whole":true,"token":d["token"],"test":"rnd1","mode":"write","rangeMiB":16,"runs":1,"automatic":true,"temporary":true,"preset":"flash"}),
+            )?;
+            assert_eq!(report["scratch"], v["dev"]);
+            let after = current()?;
+            assert_eq!(after["volumes"], d["volumes"]);
+        }
+        Ok(())
+    };
+    let result = test();
+    let d = current()?;
+    if !b(&d, "busy") {
+        send(json!({"op":"detach","disk":id,"whole":true,"token":d["token"]}))?;
+        fs::remove_file(image)?;
+    }
+    result
 }

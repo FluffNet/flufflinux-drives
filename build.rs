@@ -14,6 +14,8 @@ fn main() {
         "Operations",
         "OperationDialog",
         "ReportDialog",
+        "BenchmarkDialog",
+        "BenchmarkGraph",
     ] {
         module = module.qml_file(format!("qml/{name}.qml"));
     }

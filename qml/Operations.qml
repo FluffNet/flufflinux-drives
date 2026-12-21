@@ -36,7 +36,7 @@ Menu {
         ["wake",qsTr("Wake Up..."),"media-playback-start",whole && d.ata,true],
         ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",true,!!v.size && !v.busy],
         ["restore",whole ? qsTr("Restore Disk Image...") : qsTr("Restore Partition Image..."),"document-open",true,offline],
-        ["benchmark",whole ? qsTr("Benchmark Disk...") : qsTr("Benchmark Partition..."),"speedometer",true,!!v.size],
+        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true]
     ].filter(item => !!item[3])
     Instantiator {
