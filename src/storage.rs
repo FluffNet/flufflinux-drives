@@ -553,18 +553,30 @@ fn check_password(q: &Json) -> Result<()> {
     }
     Ok(())
 }
+
+#[derive(Debug)]
+pub struct StaleTarget;
+
+impl std::fmt::Display for StaleTarget {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("The selected storage target is no longer current.")
+    }
+}
+
+impl std::error::Error for StaleTarget {}
+
 fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     let disk = drives
         .iter()
         .find(|x| x["id"] == q["disk"] && x["token"] == q["token"] && x["token"].is_string())
-        .ok_or("The drive or its layout changed. Review it and try again.")?;
+        .ok_or(StaleTarget)?;
     let v = if b(q, "whole") {
         disk
     } else {
         disk["volumes"]
             .as_array()
             .and_then(|vs| vs.iter().find(|x| x["key"] == q["key"]))
-            .ok_or("Volume no longer available.")?
+            .ok_or(StaleTarget)?
     };
     let op = s(q, "op");
     if !b(q, "whole")

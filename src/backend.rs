@@ -76,6 +76,7 @@ impl ffi::Storage {
             });
             let message = match result {
                 Ok(value) => value,
+                Err(e) if e.is::<storage::StaleTarget>() => json!({"staleTarget":true}),
                 Err(e) => json!({"error":e.to_string()}),
             };
             let _ = tx.send((true, message.to_string()));

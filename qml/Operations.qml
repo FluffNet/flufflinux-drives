@@ -4,8 +4,8 @@ import QtQuick.Controls
 Menu {
     id: menu
     modal: true
-    onOpened: app.menuActive = true
-    onClosed: app.menuActive = false
+    onAboutToShow: app.activeMenu = menu
+    onClosed: if (app.activeMenu === menu) app.activeMenu = null
     required property var app
     required property bool whole
     readonly property var d: app.disk

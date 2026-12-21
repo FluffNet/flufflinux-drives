@@ -17,13 +17,13 @@ Run as your desktop user. UDisks2 handles privileged operations through the syst
 
 The list updates automatically when UDisks2 reports a drive, media, partition or mount change. Drives keeps your selection when possible. If the target of an open operation dialog disappears or changes, Drives closes the dialog so you can review the new layout.
 
-Use the information button at the bottom of the sidebar for **About Drives**, or run `flufflinux-drives --version`. Drives uses the SSD and MMC badges from fluffinstall and shares its USB artwork across USB and generic removable drives.
+Use the information button beside **Drives** in the sidebar header for **About Drives**, or run `flufflinux-drives --version`. Drives uses the SSD and MMC badges from fluffinstall and shares its USB artwork across USB and generic removable drives.
 
 Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. The selected partition uses a solid desktop highlight color. Available space appears in the details below the map.
 
 Capacity labels and benchmark speeds use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. On narrow screens use the back button to return to the device list.
 
-- **Disk images** - Ctrl+N creates a sparse image and Ctrl+O attaches a raw image. Existing images attach read-only by default. Create or restore an image of an idle disk or partition from its menu.
+- **Disk images** - Use the **+** menu in the sidebar to create a sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. Create or restore an image of an idle disk or partition from its menu.
 - **Volumes** - Create GPT or MBR partition tables, create and format partitions, edit names, types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.
 - **Encryption** - Create LUKS2 filesystems, lock and unlock, or change the passphrase. Unlocked mappings appear as separate devices. Unmount the cleartext filesystem before locking the parent.
 - **Configuration** - Edit fstab and crypttab entries through UDisks2. Multiple entries and managed key files require manual administration. Review boot settings carefully before applying changes.

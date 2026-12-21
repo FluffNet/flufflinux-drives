@@ -14,13 +14,14 @@ fn refuse_stale_or_unsafe_targets() {
     for key in ["a", "b", "missing"] {
         q["key"] = json!(key);
         q["confirm"] = json!(format!("/dev/{key}"));
-        assert!(target(&drives, &q).is_err());
+        let error = target(&drives, &q).unwrap_err();
+        assert_eq!(error.is::<StaleTarget>(), key == "missing");
     }
     q["key"] = json!("c");
     assert!(target(&drives, &q).is_err());
     q["confirm"] = json!("/dev/c");
     q["token"] = json!("2");
-    assert!(target(&drives, &q).is_err());
+    assert!(target(&drives, &q).unwrap_err().is::<StaleTarget>());
     q["token"] = json!("1");
     q["op"] = json!("initialize");
     q["whole"] = json!(true);

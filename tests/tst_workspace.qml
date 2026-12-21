@@ -114,6 +114,34 @@ Item {
             tryCompare(child("operation"), "visible", false)
             compare(child("headerSummary").text, "No media")
             compare(app.disk.id, tray.id)
+            verify(!child("statusBanner").visible)
+        }
+        function test_partition_layout_updates_with_menu_open() {
+            app.volumeKey = app.volumes[2].key
+            const menu = child("volumeMenu")
+            menu.open()
+            tryCompare(menu, "opened", true)
+            fake.snapshot = fixture(3,1)
+            fake.snapshot[0].token = "repartitioned"
+            fake.inventoryChanged()
+            tryCompare(menu, "visible", false)
+            compare(app.volumes.length, 1)
+            compare(app.vol.key, "d00")
+            tryCompare(child("tile0"), "width", child("volumeFrame").width - 4)
+            verify(!child("statusBanner").visible)
+        }
+        function test_stale_operation_only_rescans() {
+            fake.snapshot = fixture(1, 2)
+            fake.snapshot[0].token = "replacement"
+            const before = fake.scans
+            app.pending = "delete"
+            app.finish({staleTarget:true})
+            tryCompare(app, "pending", "")
+            compare(fake.scans, before + 1)
+            compare(fake.last.op, "scan")
+            compare(app.disk.token, "replacement")
+            compare(app.volumes.length, 2)
+            verify(!child("statusBanner").visible)
         }
         function test_drive_icons() {
             let devices = fixture(7, 1)
@@ -253,32 +281,35 @@ Item {
                 })
             }
         }
-        function test_attach_button() {
-            const button = child("attachImageButton")
-            mouseMove(scene, 500, 45)
-            tryCompare(button, "hovered", false)
-            compare(button.background.color.a, 0)
-            mouseMove(button, 40, 12)
-            tryCompare(button, "hovered", true)
-            verify(button.background.color.a > 0)
-            mouseMove(scene, 500, 45)
-            button.forceActiveFocus(Qt.TabFocusReason)
-            tryCompare(button, "visualFocus", true)
-            compare(button.background.border.width, 2)
-            keyClick(Qt.Key_Space)
+        function test_attach_image_menu_and_shortcut() {
+            verify(!findChild(app, "attachImageButton"))
+            const menu = child("imageMenu")
+            const button = child("imageMenuButton")
+            mouseClick(button)
+            tryCompare(menu, "opened", true)
+            verify(menu.y >= button.height)
+            compare(menu.count, 2)
+            const attach = menu.itemAt(1)
+            compare(attach.text, "Attach Disk Image...")
+            mouseClick(attach)
             const form = child("operation")
             tryCompare(form, "visible", true)
             compare(form.op, "attach")
             form.close()
             tryCompare(form, "visible", false)
-            mouseClick(button)
+            keyClick(Qt.Key_O, Qt.ControlModifier)
             tryCompare(form, "visible", true)
             compare(form.op, "attach")
         }
         function test_about() {
             const original=Qt.application.version
             Qt.application.version="2027.1-1"
-            mouseClick(child("aboutButton"))
+            app.drives = []
+            scene.width = 390
+            wait(80)
+            const button = child("aboutButton")
+            verify(button.mapToItem(app, 0, button.height / 2).y < 60)
+            mouseClick(button)
             let dialog=child("aboutDialog")
             tryCompare(dialog,"visible",true)
             verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))

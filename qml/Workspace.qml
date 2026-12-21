@@ -36,7 +36,7 @@ Rectangle {
     property real progress: -1
     property bool loaded: false
     property string errorText: ""
-    property bool menuActive: false
+    property var activeMenu: null
     property var report: ({})
     property var reportDevice: ({})
     property string jobTitle: ""
@@ -130,17 +130,21 @@ Rectangle {
                 if (drives.length) notice(msg.error, true)
                 return
             }
-            if (editor.visible && !["attach", "newImage"].includes(editor.op)
-                    && !msg.drives.some(d => d.id === editor.d.id && d.token === editor.d.token)) {
+            const stillCurrent = previous => msg.drives.some(d => d.id === previous.id && d.token === previous.token)
+            // Dismiss controls for an obsolete target before replacing the selection.
+            if (activeMenu && !stillCurrent(disk)) activeMenu.close()
+            if (editor.visible && !["attach", "newImage"].includes(editor.op) && !stillCurrent(editor.d))
                 editor.close()
-                notice(qsTr("The drive or its layout changed. Review it and try again."), true)
-            }
             if (msg.formats) formats = msg.formats
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = ""; listing = false }
             if (preferredVolume && volumes.some(v => v.key === preferredVolume)) { volumeKey = preferredVolume; preferredVolume = "" }
             diskId = disk.id || ""
             volumeKey = vol.key || ""
+            return
+        }
+        if (msg.staleTarget) {
+            refresh()
             return
         }
         if (msg.error) notice(msg.error, true)
@@ -161,7 +165,7 @@ Rectangle {
     // Batch related signals and retain changes arriving during a scan or an operation.
     Timer {
         interval: 120
-        running: root.scanQueued && !root.pending && !root.menuActive
+        running: root.scanQueued && !root.pending
         onTriggered: root.refresh()
     }
     // Free space can change without a UDisks signal. Also recover from lost notifications.
@@ -197,12 +201,22 @@ Rectangle {
                     Layout.preferredHeight: 60
                     Layout.leftMargin: 19
                     Layout.rightMargin: 10
-                    Label { text: qsTr("Drives"); font.pixelSize: 19; font.bold: true; Layout.fillWidth: true }
+                    spacing: 2
+                    Label { text: qsTr("Drives"); font.pixelSize: 19; font.bold: true }
                     ActionButton {
+                        objectName: "aboutButton"
+                        symbol: "help-about"
+                        hint: qsTr("About Drives")
+                        onClicked: about.open()
+                    }
+                    Item { Layout.fillWidth: true }
+                    ActionButton {
+                        objectName: "imageMenuButton"
                         symbol: "list-add"; hint: qsTr("Disk images"); enabled: !root.working
-                        onClicked: imageMenu.popup()
+                        onClicked: imageMenu.popup(root.rtl ? 0 : width - imageMenu.width, height)
                         Menu {
                             id: imageMenu
+                            objectName: "imageMenu"
                             MenuItem { text: qsTr("New Disk Image..."); icon.name: "document-new"; onTriggered: root.ask("newImage", text.slice(0,-3)) }
                             MenuItem { text: qsTr("Attach Disk Image..."); icon.name: "document-open"; onTriggered: root.ask("attach", text.slice(0,-3)) }
                         }
@@ -288,29 +302,6 @@ Rectangle {
                     visible: !root.disk.id
                     text: root.errorText || (root.loaded ? qsTr("No drives found") : qsTr("Looking for drives..."))
                     wrapMode: Text.Wrap; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.margins: 18
-                }
-                Rectangle { Layout.fillWidth: true; height: 1; color: root.line }
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.margins: 6
-                    spacing: 2
-                    ActionButton {
-                        objectName: "attachImageButton"
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        horizontalPadding: 10
-                        symbol: "document-open"
-                        text: qsTr("Attach Disk Image...")
-                        hint: qsTr("Attach Disk Image")
-                        enabled: !root.working
-                        onClicked: root.ask("attach", hint)
-                    }
-                    ActionButton {
-                        objectName: "aboutButton"
-                        symbol: "help-about"
-                        hint: qsTr("About Drives")
-                        onClicked: about.open()
-                    }
                 }
             }
         }
@@ -399,6 +390,7 @@ Rectangle {
         anchors.bottomMargin: 14
         Kirigami.InlineMessage {
             id: banner
+            objectName: "statusBanner"
             Layout.fillWidth: true
             showCloseButton: true
             visible: false
