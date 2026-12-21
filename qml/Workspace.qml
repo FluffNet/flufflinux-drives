@@ -190,10 +190,12 @@ Rectangle {
         spacing: 0
         Rectangle {
             visible: !root.compact || root.listing || !root.disk.id
+            Layout.fillWidth: !drivePane.visible
             Layout.preferredWidth: root.compact ? root.width : Math.max(240, Math.min(310, root.width * 0.29))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {
+                id: sidebar
                 anchors.fill: parent
                 spacing: 0
                 RowLayout {
@@ -305,7 +307,7 @@ Rectangle {
                 }
             }
         }
-        Rectangle { visible: !root.compact; color: root.line; width: 1; Layout.fillHeight: true }
+        Rectangle { visible: !root.compact && !!root.disk.id; color: root.line; width: 1; Layout.fillHeight: true }
         ColumnLayout {
             id: drivePane
             visible: !!root.disk.id && (!root.compact || !root.listing)
@@ -385,9 +387,16 @@ Rectangle {
         }
     }
     ColumnLayout {
-        anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.min(580,root.width-32)
-        anchors.bottomMargin: 14
+        // Reserve space below the active view, including the compact drive list.
+        parent: drivePane.visible ? drivePane : sidebar
+        Layout.alignment: Qt.AlignHCenter
+        Layout.fillWidth: true
+        Layout.maximumWidth: 580
+        Layout.maximumHeight: implicitHeight
+        Layout.leftMargin: drivePane.visible ? drivePane.inset : 16
+        Layout.rightMargin: Layout.leftMargin
+        Layout.topMargin: implicitHeight > 0 ? 8 : 0
+        Layout.bottomMargin: implicitHeight > 0 ? 14 : 0
         Kirigami.InlineMessage {
             id: banner
             objectName: "statusBanner"
@@ -396,15 +405,38 @@ Rectangle {
             visible: false
         }
         Pane {
+            objectName: "jobPanel"
             visible: root.working
             Layout.fillWidth: true
             background: Rectangle { radius: 10; color: root.palette.base; border.color: root.line }
             contentItem: RowLayout {
                 ColumnLayout {
-                    Label { text: root.jobTitle; font.bold: true }
-                    ProgressBar { Layout.fillWidth: true; indeterminate: root.progress < 0; value: Math.max(0,root.progress) }
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Label {
+                        objectName: "jobLabel"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: root.jobTitle
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        font.bold: true
+                    }
+                    ProgressBar {
+                        objectName: "jobProgress"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        indeterminate: root.progress < 0
+                        value: Math.max(0, root.progress)
+                    }
                 }
-                Button { visible: ["backup","restore","benchmark"].includes(root.pending); text: qsTr("Cancel"); onClicked: root.backend.cancel() }
+                Button {
+                    objectName: "cancelJob"
+                    visible: ["backup","restore","benchmark"].includes(root.pending)
+                    icon.name: "dialog-cancel"
+                    text: qsTr("Cancel")
+                    onClicked: root.backend.cancel()
+                }
             }
         }
     }

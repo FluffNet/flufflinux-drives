@@ -15,6 +15,8 @@ Item {
         property var snapshot: null
         property int scans: 0
         property bool hold: false
+        property bool cancelled: false
+        function cancel() { cancelled = true }
         property string packet: ""
         property var last: ({})
         function submit(raw) {
@@ -344,6 +346,60 @@ Item {
             tryCompare(dialog,"visible",false)
             Qt.application.version=original
             Qt.application.organization=organization
+        }
+        function test_job_panel_follows_active_view() {
+            const details = child("details")
+            const list = child("driveList")
+            const panel = child("jobPanel")
+            const bar = child("jobProgress")
+            const cancel = child("cancelJob")
+            const label = child("jobLabel")
+            const fullHeight = details.height
+            compare(details.mapToItem(app, 0, fullHeight).y, app.height)
+            function checkFooter(item, view) {
+                const p = item.mapToItem(app, 0, 0)
+                const v = view.mapToItem(app, 0, 0)
+                verify(item.visible && view.visible && view.height > 0)
+                verify(p.x >= v.x + 16 && p.x + item.width <= v.x + view.width - 16)
+                verify(p.y >= v.y + view.height && p.y + item.height <= app.height)
+            }
+            verify(app.submit({op:"benchmark"}, "Benchmark Disk"))
+            compare(cancel.icon.name, "dialog-cancel")
+            verify(bar.indeterminate)
+            app.finish({progress:0.8})
+            compare(bar.value, 0.8)
+            for (const [w,h,listing] of [[1000,700,false], [760,420,false], [759,420,false],
+                                         [390,420,false], [390,420,true], [1600,800,true]]) {
+                scene.width = w
+                scene.height = h
+                app.listing = listing
+                wait(80)
+                checkFooter(panel, app.compact && listing ? list : details)
+                verify(bar.width > 0 && bar.height > 0 && cancel.visible)
+                verify(!label.truncated && label.paintedWidth <= label.width + 1)
+                const b = bar.mapToItem(panel, 0, 0)
+                const c = cancel.mapToItem(panel, 0, 0)
+                verify(b.x + bar.width <= c.x || c.x + cancel.width <= b.x)
+                verify(c.x >= 0 && c.x + cancel.width <= panel.width)
+            }
+            scene.width = 1000; scene.height = 700
+            wait(80)
+            mouseClick(cancel)
+            verify(fake.cancelled)
+            app.finish({message:"Cancelled"})
+            wait(150)
+            verify(!panel.visible)
+            checkFooter(child("statusBanner"), details)
+            child("statusBanner").visible = false
+            tryCompare(details, "height", fullHeight)
+
+            app.drives = []
+            scene.width = 390; scene.height = 420
+            verify(app.submit({op:"newImage"}, "New Disk Image"))
+            wait(80)
+            checkFooter(panel, list)
+            verify(!cancel.visible && bar.indeterminate)
+            app.finish({staleTarget:true})
         }
         function test_reports_and_cancellation() {
             let dialog=child("results")
