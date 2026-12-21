@@ -54,6 +54,12 @@ Item {
             verify(!!obj,name)
             return obj
         }
+        function initTestCase() {
+            // Popups move to the window overlay. Mirror it as Main.qml does.
+            const content = scene.Window.window.contentItem
+            content.LayoutMirroring.enabled = app.rtl
+            content.LayoutMirroring.childrenInherit = true
+        }
         function init() {
             tryVerify(()=>app.loaded && !app.pending)
             scene.width=1000; scene.height=700
@@ -65,6 +71,7 @@ Item {
             fake.hold = false
             fake.snapshot = null
             child("operation").close()
+            child("benchmark").close()
             wait(300)
         }
         function test_automatic_device_changes() {
@@ -471,14 +478,36 @@ Item {
             verify(!item("benchmarkStart").visible)
             verify(!item("benchmarkWorkload").visible)
             verify(!findChild(d.contentItem,"run-rnd1"))
+            for (const row of d.rows) {
+                const label = findChild(d.contentItem,"workload-" + row.key)
+                const button = findChild(d.contentItem,"graph-" + row.key)
+                const read = findChild(d.contentItem,"read-" + row.key)
+                verify(app.rtl ? read.x + read.width <= button.x && button.x + button.width <= label.x
+                               : label.x + label.width <= button.x && button.x + button.width <= read.x)
+            }
             mouseClick(findChild(d.contentItem,"graph-seq8"))
             tryVerify(()=>!!d.chart)
-            tryCompare(item("benchmarkPlot"),"visible",true)
+            const plot = item("benchmarkPlot")
+            tryCompare(plot,"visible",true)
             compare(item("benchmarkSubtitle").text,app.subtitle(app.disk))
+            tryVerify(fits)
+            tryVerify(()=>plot.innerHeight > 200 && plot.span > 650)
+            const fullHeight = plot.innerHeight
+            scene.height=590
+            tryVerify(()=>plot.innerHeight < fullHeight && plot.innerHeight > 100)
             tryVerify(fits)
             scene.width=390; scene.height=420
             wait(120)
             tryVerify(fits)
+            verify(plot.innerHeight >= 55 && plot.span >= 260 && plot.span < 350)
+            for (let index=0;index<4;++index) {
+                item("graphUnit").currentIndex=index
+                const value = d.value(sample,index)
+                const upper = item("benchmarkGraph").upper
+                verify(upper > value && upper < value * 1.3)
+                verify(plot.yPos(value) > plot.plotTop && plot.yPos(value) < plot.plotBottom)
+            }
+            compare(d.unitIndex,0)
             mouseClick(item("graphBack"))
             tryVerify(()=>!d.chart)
             wait(120)

@@ -11,14 +11,17 @@ ColumnLayout {
     readonly property int run: Math.max(0, passes.currentIndex)
     readonly property int points: bench.duration * 5
     readonly property var sides: bench.modes.filter(side => measurements[side]?.runs?.length)
+    readonly property int divisions: Math.max(2, Math.min(5, Math.floor(plot.innerHeight / 38)))
     readonly property real upper: {
         let peak = 0
         for (const side of sides) {
-            for (const sample of samples(side)) peak = Math.max(peak,bench.value(sample))
+            for (const sample of samples(side)) peak = Math.max(peak,bench.value(sample, metric.currentIndex))
         }
         if (!peak) return 1
-        const scale = Math.pow(10,Math.floor(Math.log10(peak))-1)
-        return Math.ceil(peak / (4*scale)) * 4 * scale
+        // Reserve room above peaks and round each tick to a readable interval.
+        const step = peak * 1.06 / divisions
+        const scale = Math.pow(10, Math.floor(Math.log10(step)) - 1)
+        return Math.ceil(step / scale) * scale * divisions
     }
     function samples(side) { return measurements[side]?.runs?.[run]?.samples || [] }
     function ink(side) {
@@ -29,7 +32,12 @@ ColumnLayout {
     function at(side) {
         return plot.pointer < 0 ? measurements[side]?.runs?.[run] : samples(side)[plot.pointer]
     }
-    function restart() { passes.currentIndex=0; plot.pointer=-1; plot.requestPaint() }
+    function restart() {
+        passes.currentIndex = 0
+        metric.currentIndex = row?.metric ?? bench.unitIndex
+        plot.pointer = -1
+        plot.requestPaint()
+    }
     spacing: graph.bench.shortView ? 5 : 12
 
     RowLayout {
@@ -74,14 +82,16 @@ ColumnLayout {
                     fontSizeMode: Text.Fit
                     minimumPixelSize: 10
                     font.bold: true
-                    text: graph.bench.displayValue(graph.at(key.modelData)) || "-"
+                    text: graph.bench.displayValue(graph.at(key.modelData), metric.currentIndex) || "-"
                 }
             }
         }
     }
     Rectangle {
         Layout.fillWidth: true
-        Layout.preferredHeight: graph.bench.shortView ? Math.min(230, Math.max(110, graph.bench.app.height - 310)) : 245
+        Layout.fillHeight: true
+        Layout.minimumHeight: 96
+        Layout.preferredHeight: 96
         radius: 8
         color: graph.bench.surface
         Canvas {
@@ -90,13 +100,27 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 10
             property int pointer: -1
-            readonly property int plotLeft: graph.bench.compact ? 57 : 74
-            readonly property real span: Math.max(1,width-plotLeft-11)
-            readonly property real plotTop: 13
-            readonly property real plotBottom: height-24
+            FontMetrics {
+                id: metrics
+                font.family: "sans-serif"
+                font.pixelSize: 11
+            }
+            function tickLabel(value) {
+                if (value >= 1e6) return Number((value/1e6).toPrecision(3)) + "M"
+                if (value >= 1e4) return Number((value/1e3).toPrecision(3)) + "k"
+                return Number(value.toPrecision(4)).toString()
+            }
+            readonly property var labels: Array.from({length:graph.divisions+1},
+                (_,i)=>tickLabel(i*graph.upper/graph.divisions))
+            readonly property real plotLeft: Math.ceil(Math.max(...labels.map(t=>metrics.advanceWidth(t)))) + 10
+            readonly property real span: Math.max(1,width-plotLeft-10)
+            readonly property real plotTop: Math.ceil(metrics.height/2) + 2
+            readonly property real innerHeight: Math.max(1, height - plotTop - metrics.height - 7)
+            readonly property real plotBottom: plotTop + innerHeight
             readonly property var series: graph.sides.map(side=>({
-                color:graph.ink(side), values:graph.samples(side).map(s=>graph.bench.value(s))
+                color:graph.ink(side), values:graph.samples(side).map(s=>graph.bench.value(s, metric.currentIndex))
             }))
+            onLabelsChanged: requestPaint()
             onPointerChanged: requestPaint()
             onSeriesChanged: requestPaint()
             onWidthChanged: requestPaint()
@@ -114,13 +138,12 @@ ColumnLayout {
                 const text=graph.bench.palette.windowText
                 ctx.fillStyle=Qt.alpha(text,0.78)
                 ctx.lineWidth=1
-                for(let i=0;i<=4;i++){
-                    const value=i*graph.upper/4
+                for(let i=0;i<=graph.divisions;i++){
+                    const value=i*graph.upper/graph.divisions
                     const y=yPos(value)
                     ctx.strokeStyle=Qt.alpha(text,0.14)
                     ctx.beginPath();ctx.moveTo(plotLeft,y);ctx.lineTo(plotLeft+span,y);ctx.stroke()
-                    const f=value>=1e6?(value/1e6).toFixed(1)+"M":value>=1e4?(value/1e3).toFixed(1)+"k":Number(value.toPrecision(4)).toString()
-                    ctx.fillText(f,plotLeft-8,y)
+                    ctx.fillText(labels[i],plotLeft-8,y)
                 }
                 ctx.textAlign="center"
                 for(let i=0;i<=5;i++)
@@ -135,7 +158,11 @@ ColumnLayout {
                     ctx.lineWidth=2.5
                     ctx.lineJoin="round"
                     ctx.beginPath()
-                    s.values.forEach((v,i)=>i?ctx.lineTo(xPos(i),yPos(v)):ctx.moveTo(xPos(i),yPos(v)))
+                    // A sample covers its entire 200 ms interval. Extend the
+                    // edge samples to the time boundaries without shifting the centers.
+                    ctx.moveTo(plotLeft,yPos(s.values[0]))
+                    s.values.forEach((v,i)=>ctx.lineTo(xPos(i),yPos(v)))
+                    ctx.lineTo(plotLeft+span*s.values.length/graph.points,yPos(s.values[s.values.length-1]))
                     ctx.stroke()
                     if(pointer>=0 && pointer<s.values.length){
                         ctx.fillStyle=s.color
@@ -162,11 +189,10 @@ ColumnLayout {
                 qsTr("%1 to %2 s").arg((plot.pointer/5).toFixed(1)).arg(((plot.pointer+1)/5).toFixed(1))
         }
         ComboBox {
+            id: metric
             objectName: "graphUnit"
             model: graph.bench.units
-            currentIndex: graph.bench.unitIndex
             Accessible.name: qsTr("Graph unit")
-            onActivated: graph.bench.unitIndex=currentIndex
         }
     }
 }

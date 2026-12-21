@@ -62,7 +62,7 @@ Dialog {
         return [seq, preset === "nvme" ? {key:"seq128", label:"SEQ128K", queue:"Q32T1"} : single, parallel, random]
     }
     readonly property bool hasResults: Object.keys(scores).length > 0
-    readonly property real columnWidth: compact ? (mixed ? 72 : 86) : 110
+    readonly property real columnWidth: compact ? 62 : 82
     readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : 66
 
     title: qsTr("Benchmark Drive")
@@ -70,10 +70,10 @@ Dialog {
     focus: true
     margins: 6
     anchors.centerIn: parent
-    width: Math.min(744, app.width - (compactWindow ? 12 : 24))
+    width: Math.min(chart ? 880 : 744, app.width - (compactWindow ? 12 : 24))
     readonly property bool compactWindow: app.width < 540 || shortView
     height: Math.min(app.height - (compactWindow ? 12 : 24),
-                     implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
+                     chart ? Math.min(810, 450 + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
                      + scroll.contentHeight + 18)
     topPadding: shortView ? 4 : 16
     bottomPadding: shortView ? 4 : 12
@@ -276,6 +276,7 @@ Dialog {
         ColumnLayout {
             id: body
             width: scroll.width - (scroll.contentHeight > scroll.height ? 24 : 0)
+            height: bench.chart ? Math.max(implicitHeight, scroll.height - 4) : implicitHeight
             x: bench.app.rtl ? scroll.width - width : 0
             spacing: bench.shortView ? 4 : 9
             RowLayout {
@@ -420,6 +421,7 @@ Dialog {
                     Layout.preferredHeight: bench.shortView ? 20 : 28
                     spacing: 7
                     Label { Layout.preferredWidth: bench.columnWidth; text: qsTr("Test"); font.bold: true }
+                    Item { Layout.preferredWidth: 36 }
                     Repeater {
                         model: bench.modes
                         Label {
@@ -432,7 +434,6 @@ Dialog {
                             text: bench.heading(modelData) + (bench.compact || bench.multiMetric ? "" : " (" + unit.currentText + ")")
                         }
                     }
-                    Item { Layout.preferredWidth: 36 }
                 }
                 Repeater {
                     model: bench.reportRows
@@ -443,6 +444,7 @@ Dialog {
                         Layout.preferredHeight: bench.rowHeight
                         spacing: 7
                         ColumnLayout {
+                            objectName: "workload-" + line.modelData.key
                             Layout.preferredWidth: bench.columnWidth
                             Layout.minimumWidth: bench.columnWidth
                             Layout.maximumWidth: bench.columnWidth
@@ -455,9 +457,6 @@ Dialog {
                                 font.pixelSize: 11
                             }
                         }
-                        Score { side:"read"; visible:bench.modes.includes("read"); row:line.modelData; objectName:"read-" + row.key }
-                        Score { side:"write"; visible:bench.modes.includes("write"); row:line.modelData; objectName:"write-" + row.key }
-                        Score { side:"mix"; row:line.modelData; visible:bench.modes.includes("mix") }
                         ActionButton {
                             objectName: "graph-" + line.modelData.key
                             symbol: "office-chart-line"
@@ -465,6 +464,9 @@ Dialog {
                             enabled: !bench.running && !!bench.scores[line.modelData.key]
                             onClicked: bench.showGraph(line.modelData)
                         }
+                        Score { side:"read"; visible:bench.modes.includes("read"); row:line.modelData; objectName:"read-" + row.key }
+                        Score { side:"write"; visible:bench.modes.includes("write"); row:line.modelData; objectName:"write-" + row.key }
+                        Score { side:"mix"; row:line.modelData; visible:bench.modes.includes("mix") }
                     }
                 }
                 Label {
@@ -479,7 +481,9 @@ Dialog {
             }
             BenchmarkGraph {
                 id: chartView
+                objectName: "benchmarkGraph"
                 Layout.fillWidth: true
+                Layout.fillHeight: true
                 visible: !!bench.chart
                 bench: bench
             }
