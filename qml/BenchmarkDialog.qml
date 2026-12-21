@@ -29,7 +29,7 @@ Dialog {
     }
     property string status: ""
     property string current: ""
-    property string sourceDevice: ""
+    property bool rawRead: false
     property bool stopping: false
     property string preset: "default"
     property string profile: "default"
@@ -44,13 +44,15 @@ Dialog {
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
         && ["gpt","dos"].includes(drive.table) && drive.volumes?.length === 1 && !!drive.volumes[0].free
         && drive.volumes[0].size >= (mib + Math.max(128,mib/8))*1048576
-    readonly property string testedDevice: sourceDevice && sourceDevice !== "raw" && !temporary ? sourceDevice : (drive.dev || "")
     readonly property bool canStart: !app.pending && !!drive.dev && !!drive.size && !!size.currentText
     readonly property int runs: count.currentIndex + 1
     readonly property int mib: 16 * Math.pow(2, size.currentIndex)
     readonly property int duration: preset === "flash" ? 1 : 5
-    readonly property int interval: preset === "flash" ? 30 : 5
-    readonly property var modes: mode === "read" || sourceDevice === "raw" ? ["read"] : mode === "write" ? ["write"] : mixed ? ["read","write","mix"] : ["read","write"]
+    readonly property string sampleSize: app.rtl ? app.ltr(size.currentText) : size.currentText
+    readonly property string summary: runs === 1 ? qsTr("1 run, %1 sample size").arg(sampleSize)
+                                                : qsTr("%1 runs, %2 sample size").arg(runs).arg(sampleSize)
+    readonly property bool sharedUnit: compact && mixed && !multiMetric
+    readonly property var modes: mode === "read" || rawRead ? ["read"] : mode === "write" ? ["write"] : mixed ? ["read","write","mix"] : ["read","write"]
     readonly property var rows: {
         const seq = {key:"seq8", label:"SEQ1M", queue:"Q8T1"}
         const single = {key:"seq1", label:"SEQ1M", queue:"Q1T1"}
@@ -106,7 +108,7 @@ Dialog {
         scores = {}
         status = ""
         current = ""
-        sourceDevice = ""
+        rawRead = false
         stopping = false
     }
     function start(key) {
@@ -134,10 +136,7 @@ Dialog {
         app.backend.cancel()
     }
     function merge(event) {
-        if (event.scratch !== undefined) {
-            const source = event.scratch || "raw"
-            sourceDevice = source
-        }
+        if (event.scratch !== undefined) rawRead = !event.scratch
         if (event.scores) scores = Object.assign({},scores,event.scores)
     }
     function update(event) {
@@ -156,7 +155,7 @@ Dialog {
             const row = rows.find(r => r.key === event.test)
             if (!row) return
             const step = event.pass ? qsTr("Run %1 of %2").arg(event.pass).arg(runs) : qsTr("Warm-up")
-            status = step + " · " + heading(event.mode) + " · " + app.ltr(row.label + " " + row.queue)
+            status = qsTr("%1, %2 %3").arg(step).arg(heading(event.mode)).arg(app.ltr(row.label + " " + row.queue))
         }
     }
     function complete(event) {
@@ -193,8 +192,7 @@ Dialog {
         scroll.contentY = 0
     }
     function copyResults() {
-        let lines = ["Drives " + Qt.application.version, app.title(drive) + "  " + app.subtitle(drive) + "  " + testedDevice,
-            size.currentText + " x " + runs + " · " + duration + " s / " + interval + " s · " + (zero ? "0 Fill" : "Random")]
+        let lines = ["Drives " + Qt.application.version, [app.title(drive),app.subtitle(drive)].filter(Boolean).join("  "), summary]
         for (const side of modes) {
             for (const row of rows) {
                 const c = scores[row.key]?.[side]
@@ -306,9 +304,9 @@ Dialog {
                         visible: !!text
                     }
                     Caption {
-                        visible: bench.report && !bench.chart && !bench.shortView
-                        text: bench.app.ltr(bench.testedDevice) + " · " + size.currentText + " · "
-                              + (bench.runs === 1 ? qsTr("1 run") : qsTr("%1 runs").arg(bench.runs))
+                        objectName: "benchmarkSummary"
+                        visible: bench.report && !bench.chart
+                        text: bench.summary
                     }
                 }
                 ActionButton {
@@ -422,7 +420,7 @@ Dialog {
                     Layout.fillWidth: true
                     Layout.preferredHeight: bench.shortView ? 20 : 28
                     spacing: bench.columnGap
-                    Label { Layout.preferredWidth: bench.columnWidth; text: qsTr("Test"); font.bold: true }
+                    Label { Layout.preferredWidth: bench.columnWidth; text: bench.sharedUnit ? unit.currentText : qsTr("Test"); font.bold: true }
                     Item { Layout.preferredWidth: 36 }
                     Repeater {
                         model: bench.modes
@@ -433,7 +431,7 @@ Dialog {
                             Layout.preferredWidth: 1
                             horizontalAlignment: Text.AlignHCenter
                             font.bold: true
-                            text: bench.heading(modelData) + (bench.compact || bench.multiMetric ? "" : " (" + unit.currentText + ")")
+                            text: bench.heading(modelData) + (bench.sharedUnit || bench.multiMetric ? "" : " (" + unit.currentText + ")")
                         }
                     }
                 }
@@ -475,10 +473,8 @@ Dialog {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     opacity: 0.77
-                    text: bench.sourceDevice === "raw" && bench.mode !== "read" && !bench.drive.ro
-                        ? qsTr("Read only. No writable test folder with enough free space was available.")
-                        : bench.shortView ? bench.app.ltr(bench.testedDevice) + " · " + size.currentText + " × " + bench.runs + " · " + unit.currentText
-                        : (bench.compact && !bench.multiMetric ? unit.currentText+" · " : "") + qsTr("%1 s per run · %2 s interval · %3").arg(bench.duration).arg(bench.interval).arg(bench.zero ? qsTr("Zero fill") : qsTr("Random data"))
+                    visible: bench.rawRead && bench.mode !== "read" && !bench.drive.ro
+                    text: qsTr("Read only. No writable test folder with enough free space was available.")
                 }
             }
             BenchmarkGraph {

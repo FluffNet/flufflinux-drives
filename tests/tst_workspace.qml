@@ -472,6 +472,10 @@ Item {
             scores.seq8.write=Object.assign({},writeSample,{runs:[Object.assign({},writeSample,{samples:[writeSample]})]})
             app.finish({scores:scores,scratch:"/dev/test0"})
             verify(d.hasResults && !d.running)
+            const summary = item("benchmarkSummary")
+            const sizeText = size => app.rtl ? app.ltr(size) : size
+            verify(summary.visible)
+            compare(summary.text,"3 runs, " + sizeText("1 GiB") + " sample size")
             item("benchmarkUnit").currentIndex=0
             wait(90)
             fake.cancelled=false
@@ -531,14 +535,18 @@ Item {
             tryVerify(()=>!d.chart)
             wait(120)
             tryVerify(fits)
+            verify(summary.visible && !summary.truncated)
             scene.width=1000; scene.height=700
             d.close()
             tryCompare(d,"visible",false)
             app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d,"opened",true)
+            item("benchmarkRuns").currentIndex=0
+            item("benchmarkSize").currentIndex=5
             item("benchmarkWorkload").currentIndex=4
             mouseClick(item("benchmarkStart"))
             compare(fake.last.test,"rnd1")
+            compare(summary.text,"1 run, " + sizeText("512 MiB") + " sample size")
             keyClick(Qt.Key_Escape)
             verify(d.visible)
             mouseClick(item("benchmarkClose"))
