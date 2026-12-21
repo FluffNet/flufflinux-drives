@@ -203,9 +203,6 @@ Rectangle {
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
                         Accessible.name: [modelLabel.text, summaryLabel.text, device].filter(Boolean).join(", ")
-                        ToolTip.visible: (hovered || visualFocus) && (modelLabel.truncated || summaryLabel.truncated || pathLabel.truncated)
-                        ToolTip.text: Accessible.name
-                        ToolTip.delay: 600
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)
@@ -225,13 +222,15 @@ Rectangle {
                             ColumnLayout {
                                 id: labels
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 spacing: 2
                                 Label {
                                     id: modelLabel
                                     objectName: "driveModel" + entry.index
                                     text: entry.modelName || root.title(entry.modelData)
                                     textFormat: Text.PlainText; font.bold: true
-                                    elide: Text.ElideMiddle; Layout.fillWidth: true
+                                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                 }
                                 Label {
                                     id: summaryLabel
@@ -239,14 +238,16 @@ Rectangle {
                                     text: entry.summary === modelLabel.text ? "" : entry.summary
                                     visible: text.length > 0
                                     textFormat: Text.PlainText; opacity: 0.9
-                                    elide: Text.ElideRight; Layout.fillWidth: true
+                                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                 }
                                 Label {
                                     id: pathLabel
                                     objectName: "drivePath" + entry.index
                                     text: entry.device
                                     textFormat: Text.PlainText; opacity: 0.72
-                                    elide: Text.ElideMiddle; Layout.fillWidth: true
+                                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                 }
                             }
                         }

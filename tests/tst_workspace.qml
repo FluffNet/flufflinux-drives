@@ -104,6 +104,32 @@ Item {
             compare(child("driveModel3").text, app.title(devices[3]))
             verify(!child("driveSummary3").visible)
         }
+        function test_sidebar_wraps_long_names() {
+            const devices = fixture(3, 1)
+            devices[0].model = "Example Fast Storage Pro 9000"
+            devices[1].model = "NVME0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+            devices[1].display = "/dev/mapper/0123456789abcdef0123456789abcdef"
+            app.drives = devices
+            for (const width of [760, 390, 1000]) {
+                scene.width = width
+                app.listing = app.compact
+                wait(100)
+                if (!app.compact) verify(child("driveModel0").lineCount > 1)
+                for (let i = 0; i < 2; ++i) {
+                    const entry = child("drive" + i)
+                    let bottom = 0
+                    for (const name of ["driveModel", "driveSummary", "drivePath"]) {
+                        const label = child(name + i)
+                        const pos = label.mapToItem(entry, 0, 0)
+                        verify(!label.truncated && label.contentWidth <= label.width + 1, name)
+                        verify(pos.y >= bottom, name)
+                        bottom = pos.y + label.contentHeight
+                    }
+                    verify(bottom <= entry.height)
+                    verify(entry.y + entry.height <= child("drive" + (i + 1)).y)
+                }
+            }
+        }
         function test_volume_action_icon() {
             const button = child("primaryVolumeAction")
             const dark = button.palette.window.hslLightness < 0.5
