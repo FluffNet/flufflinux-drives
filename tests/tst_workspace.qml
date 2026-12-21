@@ -67,8 +67,8 @@ Item {
                 mouseClick(child("drive"+i))
                 let header=child("headerIcon")
                 compare(header.mediaType,types[i])
-                if (types[i].startsWith("usb")) verify(app.title(app.disk).includes("USB"))
-                if (types[i] === "removable") verify(app.title(app.disk).includes("Removable drive"))
+                if (types[i].startsWith("usb")) verify(app.subtitle(app.disk).includes("USB"))
+                if (types[i] === "removable") verify(app.subtitle(app.disk).includes("Removable drive"))
                 if (["usb","usb_hdd","removable"].includes(types[i])) {
                     tryCompare(findChild(entry,"usbArtwork"),"status",Image.Ready)
                     tryCompare(findChild(header,"usbArtwork"),"status",Image.Ready)
@@ -141,6 +141,13 @@ Item {
             wait(90)
             const title = text => "Drives - " + (app.rtl ? app.ltr(text) : text)
             compare(app.windowTitle, title(name))
+            const model = child("headerModel")
+            const summary = child("headerSummary")
+            compare(model.text, child("driveModel0").text)
+            verify(model.font.bold && model.font.pixelSize > summary.font.pixelSize)
+            compare(summary.text, child("driveSummary0").text)
+            compare(summary.text, app.size(devices[0].size) + " NVMe SSD")
+            verify(model.y + model.height <= summary.y)
             const header = child("headerIcon")
             const menu = child("driveOptionsButton")
             verify(header.mapToItem(app, 0, 0).y < 40)
@@ -151,8 +158,12 @@ Item {
             tryCompare(child("driveMenu"), "visible", false)
             mouseClick(child("drive1"))
             compare(app.windowTitle, title("/dev/sdb"))
+            compare(model.text, child("driveModel1").text)
+            verify(!summary.visible)
             mouseClick(child("drive2"))
             compare(app.windowTitle, title("test.img"))
+            compare(model.text, "test.img")
+            compare(summary.text, child("driveSummary2").text)
             scene.width = 390
             wait(100)
             mouseClick(child("allDrivesButton"))
@@ -160,6 +171,8 @@ Item {
             wait(80)
             mouseClick(child("drive0"))
             compare(app.windowTitle, title(name))
+            wait(80)
+            verify(!model.truncated && !summary.truncated)
             app.drives = []
             compare(app.windowTitle, "Drives")
         }
@@ -249,7 +262,7 @@ Item {
             const gib = KCoreAddons.Format.formatByteSize(1073741824, 1)
             compare(app.size(0), KCoreAddons.Format.formatByteSize(0, 1))
             compare(app.size(137438953472), KCoreAddons.Format.formatByteSize(137438953472, 1))
-            verify(app.title(app.disk).includes(KCoreAddons.Format.formatByteSize(4294967296, 1)))
+            verify(app.subtitle(app.disk).includes(KCoreAddons.Format.formatByteSize(4294967296, 1)))
             for (let selected = 0; selected < parts.length; ++selected) {
                 mouseClick(child("tile"+selected))
                 for (let i = 0; i < parts.length; ++i) {

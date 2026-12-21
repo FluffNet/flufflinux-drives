@@ -48,7 +48,9 @@ ColumnLayout {
     Facts {
         Layout.fillWidth: true
         rows: [
+            [qsTr("Image file"),view.d.file],
             [qsTr("Serial number"),view.d.serial],
+            [qsTr("Firmware revision"),view.d.revision],
             [qsTr("World Wide Name"),view.d.wwn],
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],

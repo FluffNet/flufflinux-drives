@@ -1,5 +1,6 @@
 use cxx_qt_build::{CxxQtBuilder, QmlModule};
 fn main() {
+    println!("cargo:rerun-if-changed=src/window_icon.h");
     let mut module = QmlModule::new("com.flufflinux.drives");
     for name in [
         "Main",
@@ -17,6 +18,6 @@ fn main() {
     }
     CxxQtBuilder::new_qml_module(module)
         .qrc_resources(["assets/usb-storage.svg"])
-        .files(["src/backend.rs"])
+        .files(["src/backend.rs", "src/main.rs"])
         .build();
 }

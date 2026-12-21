@@ -78,9 +78,15 @@ Rectangle {
         return size(d.size) + " " + type
     }
     function title(d) {
-        if (d.optical) return driveModel(d) || qsTr("Optical drive")
-        if (d.file || !d.size) return driveModel(d) || qsTr("Drive")
+        const model = driveModel(d)
+        if (model) return model
+        if (d.optical) return qsTr("Optical drive")
+        if (!d.size) return qsTr("Drive")
         return driveSummary(d)
+    }
+    function subtitle(d) {
+        const summary = driveSummary(d)
+        return summary === title(d) ? "" : summary
     }
     function notice(message, failure) {
         banner.text = message.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
@@ -202,8 +208,6 @@ Rectangle {
                         width: list.width
                         leftInset: 10; rightInset: 10
                         leftPadding: 19; rightPadding: 19
-                        readonly property string modelName: root.driveModel(modelData)
-                        readonly property string summary: root.driveSummary(modelData)
                         readonly property string device: root.ltr(modelData.display || modelData.dev)
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
@@ -232,7 +236,7 @@ Rectangle {
                                 Label {
                                     id: modelLabel
                                     objectName: "driveModel" + entry.index
-                                    text: entry.modelName || root.title(entry.modelData)
+                                    text: root.title(entry.modelData)
                                     textFormat: Text.PlainText; font.bold: true
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
                                     Layout.minimumWidth: 0
@@ -240,7 +244,7 @@ Rectangle {
                                 Label {
                                     id: summaryLabel
                                     objectName: "driveSummary" + entry.index
-                                    text: entry.summary === modelLabel.text ? "" : entry.summary
+                                    text: root.subtitle(entry.modelData)
                                     visible: text.length > 0
                                     textFormat: Text.PlainText; opacity: 0.9
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
@@ -317,22 +321,22 @@ Rectangle {
                     Layout.minimumWidth: 0
                     spacing: 3
                     Label {
+                        objectName: "headerModel"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.title(root.disk)
                         font.pixelSize: root.compact ? 19 : 24
                         font.bold: true
-                        maximumLineCount: 2
+                        maximumLineCount: 3
                         elide: Text.ElideRight
                         textFormat: Text.PlainText; wrapMode: Text.Wrap
                     }
                     Label {
+                        objectName: "headerSummary"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        text: root.disk.file || [root.driveModel(root.disk),root.disk.revision].filter(Boolean).join(" ")
+                        text: root.subtitle(root.disk)
                         visible: text.length > 0
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
                         textFormat: Text.PlainText; wrapMode: Text.Wrap
                         opacity: 0.76
                     }

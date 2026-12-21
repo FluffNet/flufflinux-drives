@@ -3,6 +3,17 @@ mod backend;
 mod storage;
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QQuickStyle, QUrl};
 
+#[cxx::bridge]
+mod qt {
+    unsafe extern "C++" {
+        include!("cxx-qt-lib/qstring.h");
+        include!("src/window_icon.h");
+        type QString = cxx_qt_lib::QString;
+        #[rust_name = "set_window_icon"]
+        fn setWindowIconFromTheme(name: &QString, size: i32);
+    }
+}
+
 // Cargo requires a patch number. Fluff Linux displays year.month-release.
 const VERSION: &str = concat!(
     env!("CARGO_PKG_VERSION_MAJOR"),
@@ -22,6 +33,8 @@ fn main() {
     }
     QGuiApplication::set_desktop_file_name(&"com.flufflinux.drives".into());
     let mut app = QGuiApplication::new();
+    // Use the full-color device artwork even in small title bars.
+    qt::set_window_icon(&"drive-harddisk".into(), 64);
     app.pin_mut().set_application_version(&VERSION.into());
     QQuickStyle::set_style(&"org.kde.desktop".into());
     let mut engine = QQmlApplicationEngine::new();
