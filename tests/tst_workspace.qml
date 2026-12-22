@@ -337,7 +337,7 @@ Item {
                 ["usb", 5000, 0, "USB 5 Gb/s"],
                 ["usb", null, 0, "USB"],
                 ["sata", 1500, 0, "SATA 1.5 Gb/s"],
-                ["sata", 6000, 7200, "SATA 6 Gb/s, 7200 RPM"],
+                ["sata", 6000, 7200, "SATA 6 Gb/s"],
                 ["sas", 12000, 0, "SAS 12 Gb/s"],
                 ["scsi", null, 0, "SCSI"],
                 ["ide", null, 0, "IDE"],
@@ -348,6 +348,20 @@ Item {
                 app.drives = [Object.assign({},drive,{bus,linkMbps,rotation})]
                 compare(view.interfaceText, expected)
             }
+        }
+        function test_hdd_rotation_in_summary() {
+            const drive = Object.assign({},app.disk,{mediaType:"hdd",rotation:7200,bus:"sata",linkMbps:6000})
+            app.drives = [drive]
+            const capacity = app.size(drive.size)
+            const summary = capacity + " HDD (7200RPM)"
+            tryCompare(child("headerSummary"),"text",summary)
+            tryCompare(child("driveSummary0"),"text",summary)
+            compare(child("driveView").interfaceText,"SATA 6 Gb/s")
+            for (const rotation of [0,-1,undefined])
+                compare(app.driveSummary(Object.assign({},drive,{rotation})),capacity + " HDD")
+            compare(app.driveSummary(Object.assign({},drive,{mediaType:"usb_hdd",rotation:5400})),capacity + " USB HDD (5400RPM)")
+            compare(app.driveSummary(Object.assign({},drive,{mediaType:"ssd"})),capacity + " SSD")
+            compare(app.driveSummary(Object.assign({},drive,{optical:true})),capacity + " Optical drive")
         }
         function test_window_title_and_drive_header() {
             const devices = fixture(3, 1)

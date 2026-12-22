@@ -63,17 +63,20 @@ Rectangle {
     }
     function driveSummary(d) {
         if (!d.size) return qsTr("No media")
+        function hardDrive(name) {
+            return d.rotation > 0 ? qsTr("%1 (%2RPM)").arg(name).arg(d.rotation) : name
+        }
         const type = d.optical ? qsTr("Optical drive")
                  : d.file ? qsTr("Disk image")
                  : d.backing && d.backing !== "/" ? qsTr("Unlocked volume")
                  : d.mediaType === "sd" ? qsTr("SD card")
                  : d.mediaType === "mmc" ? qsTr("MMC")
                  : d.mediaType === "removable" ? qsTr("Removable drive")
-                 : d.mediaType === "usb_hdd" ? qsTr("USB HDD")
+                 : d.mediaType === "usb_hdd" ? hardDrive(qsTr("USB HDD"))
                  : d.mediaType === "usb" ? qsTr("USB drive")
                  : d.nvme || d.bus === "nvme" || d.dev?.startsWith("/dev/nvme") ? qsTr("NVMe SSD")
                  : d.mediaType === "ssd" ? qsTr("SSD")
-                 : d.mediaType === "hdd" || d.rotation > 0 ? qsTr("HDD") : qsTr("Disk")
+                 : d.mediaType === "hdd" || d.rotation > 0 ? hardDrive(qsTr("HDD")) : qsTr("Disk")
         return size(d.size) + " " + type
     }
     function title(d) {

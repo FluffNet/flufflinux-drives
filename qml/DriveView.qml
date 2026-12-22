@@ -31,8 +31,7 @@ ColumnLayout {
         const mbps = d.linkMbps
         const speed = mbps >= 1000 ? qsTr("%1 Gb/s").arg(mbps / 1000)
                     : mbps > 0 ? qsTr("%1 Mb/s").arg(mbps) : ""
-        const connection = [bus.toUpperCase(), speed].filter(Boolean).join(" ")
-        return d.rotation > 0 ? connection + ", " + d.rotation + " RPM" : connection
+        return [bus.toUpperCase(), speed].filter(Boolean).join(" ")
     }
     readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
     readonly property bool hasSmartData: !!(d.smart && d.smartEnabled && d.updated)
