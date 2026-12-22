@@ -310,6 +310,11 @@ Item {
             compare(view.temperatureText,"69 °C (high)")
             compare(view.assessment,"Warning (94% life remaining)")
             tryVerify(()=>!!findChild(app,"driveAlert0") && child("driveAlert0").visible)
+            const badge = child("driveAlert0")
+            const icon = child("sidebarIcon0")
+            compare(badge.parent,icon)
+            verify(badge.y <= 0 && badge.y + badge.height > 0)
+            verify(app.rtl ? badge.x <= 0 : badge.x + badge.width >= icon.width)
             compare(child("drive0").alertLevel,1)
             show({temperature:343,temperatureLevel:2})
             compare(view.temperatureText,"70 °C (critical)")
@@ -765,23 +770,28 @@ Item {
             tryVerify(()=>!item("Preset").visible)
         }
         function test_health_shortcut_and_live_updates() {
+            scene.width=780
+            scene.height=620
             const view = child("driveView")
             const d = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,mediaType:"hdd",badSectors:2,ata:true,
                 ataRows:[{id:"05",name:"reallocated-sector-ct",current:100,worst:99,threshold:5,value:"2",unit:3,level:0}]})
             app.drives = [d]
-            compare(view.assessment,"Healthy (2 bad sectors)")
+            compare(view.assessment,"Healthy")
             verify(!findChild(app,"healthShortcut"))
-            app.drives = [Object.assign({},d,{healthLevel:1,healthIssues:["selftest"]})]
-            compare(view.assessment,"Warning (2 bad sectors)")
+            app.drives = [Object.assign({},d,{healthLevel:1,healthIssues:["selftest"],badSectors:512})]
+            compare(view.displayAssessment,"Warning")
             const report = child("results")
             wait(140)
+            compare(child("driveSummary0").lineCount,1)
             compare(child("healthShortcut").text,"Check Drive Health")
             mouseClick(child("healthShortcut"))
             tryCompare(report,"visible",true)
+            compare(report.d.badSectors,512)
             compare(report.rows[0].cells.join("/"),"05/Reallocated sector ct/100/99/5/2")
             verify(report.explanations.join(" ").includes("self-test failed"))
             app.drives = [Object.assign({},d,{healthLevel:2,healthIssues:["failure"],badSectors:1})]
-            compare(view.assessment,"Critical (1 bad sector)")
+            compare(view.displayAssessment,"Critical")
+            compare(report.d.badSectors,1)
             verify(report.explanations.join(" ").includes("predicts"))
             app.pending="scan"
             app.finish({drives:[Object.assign({},d,{token:"changed"})]})

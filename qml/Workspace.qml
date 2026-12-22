@@ -282,6 +282,33 @@ Rectangle {
                                 drive: entry.modelData
                                 Layout.preferredWidth: 42
                                 Layout.preferredHeight: 42
+                                Rectangle {
+                                    objectName: "driveAlert" + entry.index
+                                    visible: entry.alertLevel > 0
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.topMargin: -2
+                                    anchors.rightMargin: -3
+                                    width: 20
+                                    height: width
+                                    radius: width / 2
+                                    color: entry.alertLevel === 2 ? Kirigami.Theme.negativeTextColor : root.surface
+                                    border.color: root.surface
+                                    border.width: 2
+                                    Accessible.ignored: true
+                                    Kirigami.Icon {
+                                        anchors.centerIn: parent
+                                        width: entry.alertLevel === 2 ? 14 : 20
+                                        height: width
+                                        isMask: true
+                                        source: entry.alertLevel === 2 ? "window-close-symbolic" : "dialog-warning-symbolic"
+                                        color: entry.alertLevel === 2 ? "white" : Kirigami.Theme.neutralTextColor
+                                    }
+                                    HoverHandler { id: alertHover }
+                                    ToolTip.visible: alertHover.hovered
+                                    ToolTip.delay: 400
+                                    ToolTip.text: entry.alertText
+                                }
                             }
                             ColumnLayout {
                                 id: labels
@@ -313,19 +340,6 @@ Rectangle {
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                 }
-                            }
-                            Kirigami.Icon {
-                                objectName: "driveAlert" + entry.index
-                                visible: entry.alertLevel > 0
-                                Layout.preferredWidth: 18
-                                Layout.preferredHeight: 18
-                                isMask: true
-                                source: entry.alertLevel === 2 ? "dialog-error-symbolic" : "dialog-warning-symbolic"
-                                color: entry.alertLevel === 2 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
-                                HoverHandler { id: alertHover }
-                                ToolTip.visible: alertHover.hovered
-                                ToolTip.delay: 400
-                                ToolTip.text: entry.alertText
                             }
                         }
                     }

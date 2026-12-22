@@ -66,10 +66,6 @@ ColumnLayout {
             const label = width < 540 ? qsTr("%1 (%2% life left)") : qsTr("%1 (%2% life remaining)")
             return label.arg(state).arg(d.lifeRemaining)
         }
-        if (!d.nvme && d.mediaType !== "ssd" && d.badSectors > 0) {
-            if (d.badSectors === 1) return qsTr("%1 (1 bad sector)").arg(state)
-            return qsTr("%1 (%2 bad sectors)").arg(state).arg(d.badSectors.toLocaleString(Qt.locale(),"f",0))
-        }
         return state
     }
     readonly property string selectedDrive: d.id || ""
