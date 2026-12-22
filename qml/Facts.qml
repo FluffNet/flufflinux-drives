@@ -11,7 +11,6 @@ Column {
         model: facts.rows
         RowLayout {
             required property var modelData
-            readonly property bool hasIndicator: !!modelData[2]
             width: facts.width
             visible: !!modelData[1]
             spacing: 14
@@ -25,7 +24,7 @@ Column {
                 opacity: 0.72
             }
             TextEdit {
-                Layout.fillWidth: !parent.hasIndicator
+                Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: "\u2066" + (modelData[1] || "") + "\u2069"
                 textFormat: TextEdit.PlainText
@@ -37,13 +36,6 @@ Column {
                 selectedTextColor: palette.highlightedText
                 selectionColor: palette.highlight
             }
-            Loader {
-                visible: active
-                active: parent.hasIndicator
-                sourceComponent: modelData[2] || null
-                Layout.minimumWidth: 0
-            }
-            Item { visible: parent.hasIndicator; Layout.fillWidth: true }
         }
     }
 }
