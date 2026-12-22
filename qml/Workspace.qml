@@ -364,7 +364,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.topMargin: 22
                 Layout.leftMargin: drivePane.inset
-                Layout.rightMargin: drivePane.inset
+                Layout.rightMargin: drivePane.inset - 14
                 spacing: 12
                 DiskIcon {
                     objectName: "headerIcon"
@@ -373,10 +373,12 @@ Rectangle {
                     Layout.preferredHeight: Layout.preferredWidth
                 }
                 ColumnLayout {
+                    id: headerText
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 3
                     Label {
+                        id: headerModel
                         objectName: "headerModel"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -397,9 +399,12 @@ Rectangle {
                         opacity: 0.76
                     }
                 }
-                Kirigami.Icon { visible: !!root.disk.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
                 RowLayout {
+                    Layout.alignment: Qt.AlignTop
+                    // Center on the first model line, even when the name wraps.
+                    Layout.topMargin: Math.round(headerText.y + (headerModel.height / Math.max(1, headerModel.lineCount) - implicitHeight) / 2)
                     spacing: 6
+                    Kirigami.Icon { visible: !!root.disk.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
                     ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
                     ActionButton { visible: !!root.disk.eject; symbol: "media-eject"; hint: qsTr("Eject"); onClicked: root.ask("eject",hint,true) }
                     ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
@@ -407,8 +412,15 @@ Rectangle {
                         objectName: "driveOptionsButton"
                         flat: true
                         symbol: "application-menu"; hint: qsTr("Drive options"); enabled: !root.working
-                        onClicked: driveMenu.popup()
-                        Operations { id: driveMenu; objectName: "driveMenu"; app: root; whole: true }
+                        onClicked: driveMenu.open()
+                        Operations {
+                            id: driveMenu
+                            objectName: "driveMenu"
+                            app: root
+                            whole: true
+                            x: root.rtl ? 0 : parent.width - width
+                            y: parent.height
+                        }
                     }
                 }
             }
