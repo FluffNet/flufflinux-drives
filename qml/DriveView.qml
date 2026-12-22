@@ -38,6 +38,9 @@ ColumnLayout {
     readonly property bool hasSmartData: !!(d.smart && d.smartEnabled && d.updated)
     readonly property bool hasLife: hasSmartData && Number.isInteger(d.lifeRemaining)
                                     && d.lifeRemaining >= 0 && d.lifeRemaining <= 100
+    readonly property string enduranceTip: hasLife
+        ? qsTr("About %1% of this SSD's rated write endurance remains.\nHealth also reflects temperature and drive errors.").arg(d.lifeRemaining)
+        : ""
     readonly property int heat: hasSmartData ? (d.temperatureLevel || 0) : 0
     readonly property int health: hasSmartData ? (d.healthLevel || 0) : 0
     readonly property string temperatureText: {
@@ -108,7 +111,7 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Health"),view.assessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : ""],
+            [qsTr("Health"),view.assessment,view.severity,view.enduranceTip,view.severity ? qsTr("Check Drive Health") : ""],
             [qsTr("Temperature"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]

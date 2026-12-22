@@ -14,6 +14,7 @@ Column {
         RowLayout {
             required property var modelData
             readonly property string actionText: modelData[4] || ""
+            readonly property bool fitValue: !!modelData[3] || !!actionText
             width: facts.width
             visible: !!modelData[1]
             spacing: 14
@@ -28,7 +29,7 @@ Column {
             }
             TextEdit {
                 readonly property int severity: modelData[2] || 0
-                Layout.fillWidth: !actionText
+                Layout.fillWidth: !fitValue
                 Layout.maximumWidth: actionText ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43) : Infinity
                 Layout.minimumWidth: 0
                 text: "\u2066" + (modelData[1] || "") + "\u2069"
@@ -40,6 +41,7 @@ Column {
                 ToolTip.visible: hover.hovered && !!modelData[3]
                 ToolTip.delay: 400
                 ToolTip.text: modelData[3] || ""
+                Accessible.description: ToolTip.text
                 readOnly: true
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap
@@ -59,7 +61,7 @@ Column {
                 ToolTip.visible: display === AbstractButton.IconOnly && (hovered || visualFocus)
                 onClicked: facts.actionRequested()
             }
-            Item { visible: !!actionText; Layout.fillWidth: true }
+            Item { visible: fitValue; Layout.fillWidth: true }
         }
     }
 }

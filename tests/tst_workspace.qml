@@ -297,6 +297,36 @@ Item {
             compare(view.assessment, "No SMART data")
             compare(view.temperatureText, "")
         }
+        function test_endurance_tooltip() {
+            const view = child("driveView")
+            const base = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true})
+            function valueIn(item) {
+                if (item.text === app.ltr(view.assessment)) return item
+                for (const c of item.children) {
+                    const match = valueIn(c)
+                    if (match) return match
+                }
+                return null
+            }
+            for (const data of [{lifeRemaining:94}, {lifeRemaining:85,temperature:343,temperatureLevel:2},
+                                {lifeRemaining:0,healthLevel:2}, {nvme:false,mediaType:"hdd"}]) {
+                app.drives = [Object.assign({},base,data)]
+                wait(100)
+                const value = valueIn(view)
+                verify(!!value)
+                mouseMove(value,8,value.height / 2)
+                if (data.lifeRemaining !== undefined) {
+                    tryVerify(()=>value.ToolTip.visible)
+                    verify(value.ToolTip.text.includes(data.lifeRemaining + "%"))
+                    verify(value.ToolTip.text.includes("write endurance"))
+                    compare(value.Accessible.description,value.ToolTip.text)
+                } else {
+                    compare(value.ToolTip.text,"")
+                }
+                mouseMove(scene,5,5)
+                tryVerify(()=>!value.ToolTip.visible)
+            }
+        }
         function test_warning_levels_and_recovery() {
             const view = child("driveView")
             const base = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,lifeRemaining:94,

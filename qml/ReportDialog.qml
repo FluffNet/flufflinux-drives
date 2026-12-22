@@ -220,6 +220,11 @@ Dialog {
                     caption: qsTr("Health")
                     reading: result.view.hasLife ? qsTr("%1 (%2%)").arg(result.view.status).arg(result.d.lifeRemaining) : result.view.status
                     level: result.view.hasSmartData ? result.view.severity : -1
+                    HoverHandler { id: healthHover; enabled: result.view.hasLife }
+                    ToolTip.visible: healthHover.hovered && result.view.hasLife
+                    ToolTip.delay: 400
+                    ToolTip.text: result.view.enduranceTip
+                    Accessible.description: ToolTip.text
                 }
                 Reading {
                     caption: qsTr("Temperature")
