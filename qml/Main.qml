@@ -9,8 +9,8 @@ ApplicationWindow {
     visible: true
     width: 1000
     height: 700
-    minimumWidth: 390
-    minimumHeight: 420
+    minimumWidth: workspace.implicitWidth
+    minimumHeight: workspace.implicitHeight
     title: workspace.windowTitle
     color: palette.window
     Storage { id: storage }

@@ -11,6 +11,10 @@ Rectangle {
     palette.window: Kirigami.Theme.backgroundColor
     palette.base: Kirigami.Theme.alternateBackgroundColor
     id: root
+    // Measured at 100% scale with both panes, a single-line NVMe title
+    // and all six detail rows of a mounted EFI volume.
+    implicitWidth: 806
+    implicitHeight: 666
     required property var backend
     property var drives: []
     property var formats: ["ext4","btrfs","vfat","exfat","ntfs","xfs","ext3","ext2","swap","empty"]
@@ -19,12 +23,10 @@ Rectangle {
     readonly property var disk: drives.find(d => d.id === diskId) || drives[0] || ({})
     readonly property var volumes: disk.volumes || []
     readonly property var vol: volumes.find(v => v.key === volumeKey) || volumes[0] || ({})
-    readonly property bool compact: width < 760
-    property bool listing: false
     readonly property bool rtl: Qt.locale().textDirection === Qt.RightToLeft
     readonly property string windowTitle: {
         const name = driveModel(disk) || disk.display || disk.dev
-        if (!name || (compact && listing)) return qsTr("Drives")
+        if (!name) return qsTr("Drives")
         return qsTr("Drives - %1").arg(rtl ? ltr(name) : name)
     }
     LayoutMirroring.enabled: rtl
@@ -100,7 +102,6 @@ Rectangle {
     function selectDrive(d) {
         diskId = d.id
         volumeKey = ""
-        listing = false
         details.contentY = 0
     }
     function submit(q, title) {
@@ -146,7 +147,7 @@ Rectangle {
             if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()
             if (msg.formats) formats = msg.formats
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
-            if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = ""; listing = false }
+            if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = "" }
             if (preferredVolume && volumes.some(v => v.key === preferredVolume)) { volumeKey = preferredVolume; preferredVolume = "" }
             diskId = disk.id || ""
             volumeKey = vol.key || ""
@@ -197,15 +198,13 @@ Rectangle {
     Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
     Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !benchmark.visible && !results.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
     Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !benchmark.visible && !results.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
-    Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible && !benchmark.visible && !results.visible; onActivated: root.listing = true }
 
     RowLayout {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            visible: !root.compact || root.listing || !root.disk.id
             Layout.fillWidth: !drivePane.visible
-            Layout.preferredWidth: root.compact ? root.width : Math.max(240, Math.min(310, root.width * 0.29))
+            Layout.preferredWidth: Math.max(240, Math.min(310, root.width * 0.29))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {
@@ -351,28 +350,23 @@ Rectangle {
                 }
             }
         }
-        Rectangle { visible: !root.compact && !!root.disk.id; color: root.line; width: 1; Layout.fillHeight: true }
+        Rectangle { visible: !!root.disk.id; color: root.line; width: 1; Layout.fillHeight: true }
         ColumnLayout {
             id: drivePane
-            visible: !!root.disk.id && (!root.compact || !root.listing)
+            visible: !!root.disk.id
             Layout.fillWidth: true; Layout.fillHeight: true
             spacing: 0
-            readonly property real inset: Math.max(root.compact ? 16 : 26, (width - 820) / 2)
+            readonly property real inset: Math.max(26, (width - 820) / 2)
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: root.compact ? 14 : 22
+                Layout.topMargin: 22
                 Layout.leftMargin: drivePane.inset
                 Layout.rightMargin: drivePane.inset
-                spacing: root.compact ? 6 : 12
-                ActionButton {
-                    objectName: "allDrivesButton"
-                    visible: root.compact; symbol: "go-previous"; hint: qsTr("All drives")
-                    onClicked: root.listing = true
-                }
+                spacing: 12
                 DiskIcon {
                     objectName: "headerIcon"
                     drive: root.disk
-                    Layout.preferredWidth: root.compact ? 42 : 58
+                    Layout.preferredWidth: 58
                     Layout.preferredHeight: Layout.preferredWidth
                 }
                 ColumnLayout {
@@ -384,7 +378,7 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.title(root.disk)
-                        font.pixelSize: root.compact ? 19 : 24
+                        font.pixelSize: 24
                         font.bold: true
                         maximumLineCount: 3
                         elide: Text.ElideRight
@@ -431,7 +425,7 @@ Rectangle {
         }
     }
     ColumnLayout {
-        // Reserve space below the active view, including the compact drive list.
+        // Use the full-width sidebar for jobs when no drive is selected.
         parent: drivePane.visible ? drivePane : sidebar
         Layout.alignment: Qt.AlignHCenter
         Layout.fillWidth: true

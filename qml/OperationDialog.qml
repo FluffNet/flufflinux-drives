@@ -129,7 +129,7 @@ Dialog {
             CheckBox { id: toggle; visible: ["smartEnable","autoclear"].includes(form.op); text: form.op === "autoclear" ? qsTr("Detach when no longer in use") : qsTr("Enable SMART") }
             RowLayout {
                 visible: ["newImage","create","resize"].includes(form.op)
-                Label { text: qsTr("Size (MiB)") }
+                Label { text: qsTr("Size (MiB):") }
                 Field { id: amount; Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
                 Label {
                     objectName: "allocationPreview"

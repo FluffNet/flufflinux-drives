@@ -104,20 +104,20 @@ ColumnLayout {
         Layout.fillWidth: true
         onActionRequested: view.app.ask("smart", "", true)
         rows: [
-            [qsTr("Image file"),view.d.file],
-            [qsTr("Serial number"),view.d.serial],
-            [qsTr("Firmware revision"),view.d.revision],
-            [qsTr("World Wide Name"),view.d.wwn],
-            [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
-            [qsTr("Partitioning"),view.table],
-            [qsTr("Interface"),view.interfaceText],
-            [qsTr("Health"),view.displayAssessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : "",view.healthy],
-            [qsTr("Temperature"),view.temperatureText,view.heat,
+            [qsTr("Image file:"),view.d.file],
+            [qsTr("Serial number:"),view.d.serial],
+            [qsTr("Firmware revision:"),view.d.revision],
+            [qsTr("World Wide Name:"),view.d.wwn],
+            [qsTr("Capacity:"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
+            [qsTr("Partitioning:"),view.table],
+            [qsTr("Interface:"),view.interfaceText],
+            [qsTr("Health:"),view.displayAssessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : "",view.healthy],
+            [qsTr("Temperature:"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]
     }
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
-    Label { text: qsTr("Volumes"); font.bold: true; font.pixelSize: 17 }
+    Label { text: qsTr("Volumes:"); font.bold: true; font.pixelSize: 17 }
     Kirigami.PlaceholderMessage {
         visible: !view.hasMedia
         Layout.fillWidth: true
@@ -301,15 +301,15 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 6
             rows: [
-                [qsTr("Size"),view.v.available != null
+                [qsTr("Size:"),view.v.available != null
                     ? qsTr("%1 (%2 available)").arg(view.app.size(view.v.size)).arg(view.app.size(view.v.available))
                     : view.app.size(view.v.size)],
-                [qsTr("Device"),view.v.display || view.v.dev],
-                [qsTr("UUID"),view.v.uuid],
-                [qsTr("Partition type"),view.partitionType(view.v.partType)],
-                [qsTr("Contents"),view.app.format(view.v)],
-                [qsTr("Mounted at"),(view.v.mounts || []).join(", ")],
-                [qsTr("Access"),view.v.ro ? qsTr("Read-only") : ""]
+                [qsTr("Device:"),view.v.display || view.v.dev],
+                [qsTr("UUID:"),view.v.uuid],
+                [qsTr("Partition type:"),view.partitionType(view.v.partType)],
+                [qsTr("Contents:"),view.app.format(view.v)],
+                [qsTr("Mounted at:"),(view.v.mounts || []).join(", ")],
+                [qsTr("Access:"),view.v.ro ? qsTr("Read-only") : ""]
             ]
         }
     }

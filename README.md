@@ -21,7 +21,7 @@ Use the information button beside **Drives** in the sidebar header for **About D
 
 Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. The selected partition uses a solid desktop highlight color. Available space appears in the details below the map.
 
-Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. On narrow screens use the back button to return to the device list.
+Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. The minimum window size is 806 × 666 logical pixels, excluding window decorations.
 
 - **Disk images** - Use the **+** menu in the sidebar to create a sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. Create or restore an image of an idle disk or partition from its menu.
 - **Volumes** - Create GPT or MBR partition tables, create and format partitions, edit names, types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.

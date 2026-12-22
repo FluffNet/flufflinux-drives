@@ -321,10 +321,10 @@ Dialog {
                     columnSpacing: 10
                     rowSpacing: bench.tightSetup ? 3 : 6
                     Layout.fillWidth: true
-                    Caption { text: qsTr("Runs") }
-                    Caption { text: qsTr("Test size") }
-                    Caption { text: qsTr("Unit") }
-                    Caption { visible: !bench.compact; text: qsTr("Workload") }
+                    Caption { text: qsTr("Runs:") }
+                    Caption { text: qsTr("Test size:") }
+                    Caption { text: qsTr("Unit:") }
+                    Caption { visible: !bench.compact; text: qsTr("Workload:") }
                     Picker {
                         id: count
                         objectName: "benchmarkRuns"
@@ -388,7 +388,7 @@ Dialog {
                         enabled: !bench.multiMetric
                         model: bench.units
                     }
-                    Caption { visible: bench.compact; text: qsTr("Workload") }
+                    Caption { visible: bench.compact; text: qsTr("Workload:") }
                     ComboBox {
                         id: workload
                         objectName: "benchmarkWorkload"
@@ -429,9 +429,9 @@ Dialog {
                     columns: bench.compact ? 2 : 3
                     columnSpacing: 10
                     rowSpacing: bench.tightSetup ? 3 : 6
-                    Caption { text: qsTr("Preset") }
-                    Caption { visible: !bench.compact; text: qsTr("Profile") }
-                    Caption { visible: !bench.compact; text: qsTr("Mode") }
+                    Caption { text: qsTr("Preset:") }
+                    Caption { visible: !bench.compact; text: qsTr("Profile:") }
+                    Caption { visible: !bench.compact; text: qsTr("Mode:") }
                     Picker {
                         objectName: "benchmarkPreset"
                         Accessible.name: qsTr("Preset")
@@ -442,7 +442,7 @@ Dialog {
                             workload.currentIndex = 0
                         }
                     }
-                    Caption { visible: bench.compact; text: qsTr("Profile") }
+                    Caption { visible: bench.compact; text: qsTr("Profile:") }
                     Picker {
                         objectName: "benchmarkProfile"
                         Accessible.name: qsTr("Profile")
@@ -454,7 +454,7 @@ Dialog {
                             workload.currentIndex = 0
                         }
                     }
-                    Caption { visible: bench.compact; text: qsTr("Mode") }
+                    Caption { visible: bench.compact; text: qsTr("Mode:") }
                     Picker {
                         objectName: "benchmarkMode"
                         Accessible.name: qsTr("Mode")

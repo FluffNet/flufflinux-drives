@@ -221,12 +221,12 @@ Dialog {
                 columnSpacing: 12
                 rowSpacing: 8
                 Reading {
-                    caption: qsTr("Health")
+                    caption: qsTr("Health:")
                     reading: result.view.hasLife ? result.view.displayAssessment : result.view.displayStatus
                     level: result.view.hasSmartData ? result.view.severity : -1
                 }
                 Reading {
-                    caption: qsTr("Temperature")
+                    caption: qsTr("Temperature:")
                     reading: result.view.hasSmartData && result.degrees(result.d.temperature) || qsTr("Unknown")
                     level: reading === qsTr("Unknown") ? -1 : result.view.heat
                 }
@@ -246,15 +246,15 @@ Dialog {
                 rowSpacing: 5
                 Repeater {
                     model: [
-                        [qsTr("Firmware"), result.d.revision],
-                        [qsTr("Power-on hours"), result.view.hasSmartData && result.d.hours != null ? result.number(result.d.hours) : ""],
-                        [qsTr("Serial number"), result.d.serial],
-                        [qsTr("Power cycles"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
-                        [qsTr("Interface"), result.view.interfaceText],
-                        [qsTr("Last self-test"), result.lastTest],
-                        [qsTr("Host reads"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
-                        [qsTr("Host writes"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
-                        [qsTr("Bad sectors"), result.d.badSectors > 0 ? result.number(result.d.badSectors) : ""]
+                        [qsTr("Firmware:"), result.d.revision],
+                        [qsTr("Power-on hours:"), result.view.hasSmartData && result.d.hours != null ? result.number(result.d.hours) : ""],
+                        [qsTr("Serial number:"), result.d.serial],
+                        [qsTr("Power cycles:"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
+                        [qsTr("Interface:"), result.view.interfaceText],
+                        [qsTr("Last self-test:"), result.lastTest],
+                        [qsTr("Host reads:"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
+                        [qsTr("Host writes:"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
+                        [qsTr("Bad sectors:"), result.d.badSectors > 0 ? result.number(result.d.badSectors) : ""]
                     ]
                     RowLayout {
                         required property var modelData
@@ -273,7 +273,7 @@ Dialog {
                     }
                 }
             }
-            Label { text: qsTr("SMART attributes"); font.bold: true; font.pixelSize: 16 }
+            Label { text: qsTr("SMART attributes:"); font.bold: true; font.pixelSize: 16 }
             Label {
                 visible: !result.rows.length
                 Layout.fillWidth: true

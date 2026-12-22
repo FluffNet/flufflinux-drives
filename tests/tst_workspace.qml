@@ -220,11 +220,10 @@ Item {
             devices[1].model = "NVME0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
             devices[1].display = "/dev/mapper/0123456789abcdef0123456789abcdef"
             app.drives = devices
-            for (const width of [760, 390, 1000]) {
+            for (const width of [app.implicitWidth, 1000]) {
                 scene.width = width
-                app.listing = app.compact
                 wait(100)
-                if (width === 760) verify(child("driveModel0").lineCount > 1)
+                if (width === app.implicitWidth) verify(child("driveModel0").lineCount > 1)
                 for (let i = 0; i < 2; ++i) {
                     const entry = child("drive" + i)
                     let bottom = 0
@@ -265,6 +264,29 @@ Item {
             compare(view.interfaceText, "PCIe")
             compare(view.assessment, "Healthy")
             compare(view.temperatureText, "")
+        }
+        function test_minimum_two_pane_layout() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const efi = {key:"esp",number:1,dev:"/dev/nvme0n1p1",size:1023*1048576,available:993735475,
+                         label:"EFI",partType:"c12a7328-f81f-11d2-ba4b-00a0c93ec93b",filesystem:true,fs:"vfat",version:"FAT32",
+                         mount:"/boot",mounts:["/boot"],busy:true,system:true,uuid:"94DA-454C"}
+            const linux = {key:"root",number:2,dev:"/dev/nvme0n1p2",size:254985000000,label:"Fluff Linux",filesystem:true,
+                           fs:"btrfs",mount:"/",mounts:["/"],busy:true,system:true}
+            const disk = {id:"a",dev:"/dev/nvme0n1",model:"SAMSUNG MZVLQ256HAJD-000H1",revision:"HPS4NFXV",serial:"SAMPLE0429221",size:256060514304,
+                          nvme:true,mediaType:"ssd",pcie:{generation:3,rate:8,lanes:4},table:"gpt",smart:true,smartEnabled:true,
+                          updated:1,lifeRemaining:94,temperature:277,warningC:60,criticalC:70,volumes:[efi,linux]}
+            app.drives = [disk]
+            app.selectDrive(disk)
+            wait(150)
+            const header = child("headerModel")
+            const details = child("details")
+            const map = child("volumeMap")
+            verify(child("driveList").visible && details.visible)
+            compare(header.lineCount, 1)
+            verify(!header.truncated)
+            compare(map.contentWidth, map.width)
+            verify(details.contentHeight <= details.height)
         }
         function test_drive_health() {
             const view = child("driveView")
@@ -402,11 +424,11 @@ Item {
             compare(app.windowTitle, title("test.img"))
             compare(model.text, "test.img")
             compare(summary.text, child("driveSummary2").text)
-            scene.width = 390
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
             wait(100)
-            mouseClick(child("allDrivesButton"))
-            compare(app.windowTitle, "Drives")
-            wait(80)
+            verify(child("driveList").visible && child("details").visible)
+            compare(app.windowTitle, title("test.img"))
             mouseClick(child("drive0"))
             compare(app.windowTitle, title(name))
             wait(80)
@@ -504,7 +526,7 @@ Item {
             Qt.application.version="2027.1-1"
             Qt.application.organization="FluffNet LLC"
             app.drives = []
-            scene.width = 390; scene.height = 420
+            scene.width = app.implicitWidth; scene.height = app.implicitHeight
             wait(80)
             const button = child("aboutButton")
             verify(button.mapToItem(app, 0, button.height / 2).y < 60)
@@ -542,13 +564,12 @@ Item {
             verify(bar.indeterminate)
             app.finish({progress:0.8})
             compare(bar.value, 0.8)
-            for (const [w,h,listing] of [[1000,700,false], [760,420,false], [759,420,false],
-                                         [390,420,false], [390,420,true], [1600,800,true]]) {
+            for (const [w,h] of [[1000,700], [app.implicitWidth,app.implicitHeight], [1600,800]]) {
                 scene.width = w
                 scene.height = h
-                app.listing = listing
                 wait(80)
-                checkFooter(panel, app.compact && listing ? list : details)
+                verify(list.visible)
+                checkFooter(panel, details)
                 verify(bar.width > 0 && bar.height > 0 && cancel.visible)
                 verify(!label.truncated && label.paintedWidth <= label.width + 1)
                 const b = bar.mapToItem(panel, 0, 0)
@@ -568,7 +589,7 @@ Item {
             tryCompare(details, "height", fullHeight)
 
             app.drives = []
-            scene.width = 390; scene.height = 420
+            scene.width = app.implicitWidth; scene.height = app.implicitHeight
             verify(app.submit({op:"newImage"}, "New Disk Image"))
             wait(80)
             checkFooter(panel, list)
@@ -770,8 +791,8 @@ Item {
             tryVerify(()=>!item("Preset").visible)
         }
         function test_health_shortcut_and_live_updates() {
-            scene.width=780
-            scene.height=620
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
             const view = child("driveView")
             const d = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,mediaType:"hdd",badSectors:2,ata:true,
                 ataRows:[{id:"05",name:"reallocated-sector-ct",current:100,worst:99,threshold:5,value:"2",unit:3,level:0}]})
@@ -799,7 +820,7 @@ Item {
         }
         function test_health_menu_and_nvme_details() {
             app.drives = [Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true,lifeRemaining:10,wearLevel:2,
-                healthLevel:2,healthIssues:["wear"],nvmeStats:{percent_used:90,media_errors:"0",sensors:[309,0]}})]
+                healthLevel:2,healthIssues:["wear"],nvmeStats:{percent_used:90,media_errors:"0",power_cycles:150,sensors:[309,310,311,312,313,314,315,316,0]}})]
             compare(child("driveView").assessment,"Critical (10% life remaining)")
             mouseClick(child("driveOptionsButton"))
             let menu = child("driveMenu")
@@ -813,9 +834,9 @@ Item {
             compare(report.rows[0].level,2)
             compare(report.rows[0].cells[1],"Life used")
             compare(report.rows[0].cells[2],"90%")
-            compare(report.rows.length,3)
-            scene.width=390
-            scene.height=445
+            compare(report.rows.length,11)
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
             tryCompare(report,"opened",true)
             tryCompare(child("driveView"),"assessment","Critical (10% life left)")
             wait(300)
@@ -910,7 +931,7 @@ Item {
                 disk.size = (count + 4) * 1024**3 + 64 * 1024**2
                 app.drives = devices
                 app.selectDrive(disk)
-                for (const width of [1001, 390]) {
+                for (const width of [1001, app.implicitWidth]) {
                     scene.width = width
                     wait(70)
                     compare(frame.width, map.contentWidth)
@@ -966,7 +987,7 @@ Item {
             tryCompare(findChild(dialog,"passphrase"),"text","")
         }
         function test_sizes_and_actions(){
-            scene.width=390;scene.height=420
+            scene.width = app.implicitWidth; scene.height = app.implicitHeight
             wait(60)
             for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name","selftest"]){
                 app.ask(op,op)
