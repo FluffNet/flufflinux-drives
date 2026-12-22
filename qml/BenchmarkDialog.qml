@@ -25,7 +25,12 @@ Dialog {
     readonly property var reportRows: {
         const enabled = rows.filter(r => selected==="all" || selected===r.key)
         if (!multiMetric) return enabled
-        return enabled.flatMap(row => row.label==="RND4K" ? [0,2,3].map(metric=>Object.assign({},row,{metric:metric})) : [Object.assign({},row,{metric:0})])
+        const metrics = []
+        for (const row of enabled) {
+            for (const metric of (row.label === "RND4K" ? [0,2,3] : [0]))
+                metrics.push(Object.assign({}, row, {metric:metric}))
+        }
+        return metrics
     }
     property string status: ""
     property string current: ""

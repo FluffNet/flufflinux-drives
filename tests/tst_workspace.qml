@@ -775,8 +775,14 @@ Item {
             }
             choose("Preset",1)
             compare(d.rows[1].key,"seq128")
-            choose("Profile",1)
-            compare(d.rows.length,2)
+            d.selected = "all"
+            for (const profile of [2,1]) {
+                choose("Profile",profile)
+                compare(d.rows.length,2)
+                compare(d.reportRows.map(row => row.metric), [0,0,2,3])
+                compare(d.reportRows.map(row => row.key), profile === 1
+                    ? ["seq8","rnd32","rnd32","rnd32"] : ["seq1","rnd1","rnd1","rnd1"])
+            }
             mouseClick(item("Mixed"))
             tryVerify(()=>item("Ratio").visible)
             choose("Ratio",3)
