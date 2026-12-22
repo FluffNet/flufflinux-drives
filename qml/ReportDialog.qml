@@ -123,18 +123,23 @@ Dialog {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         Layout.alignment: Qt.AlignTop
-        spacing: 4
+        leftPadding: 12
+        rightPadding: 12
+        topPadding: 9
+        bottomPadding: 9
+        spacing: 2
         Label {
-            width: parent.width
+            width: parent.width - parent.leftPadding - parent.rightPadding
             text: caption
             font.bold: true
             color: palette.text
             wrapMode: Text.Wrap
         }
         Label {
-            width: parent.width
+            width: parent.width - parent.leftPadding - parent.rightPadding
             text: reading
-            font.bold: level > 0
+            font.bold: true
+            font.pixelSize: 19
             color: level > 0 ? result.tone(level) : palette.text
             wrapMode: Text.Wrap
         }
@@ -212,8 +217,8 @@ Dialog {
             }
             GridLayout {
                 Layout.fillWidth: true
-                columns: result.width < 620 ? 1 : 2
-                columnSpacing: 20
+                columns: result.narrow ? 1 : 2
+                columnSpacing: 12
                 rowSpacing: 8
                 Reading {
                     caption: qsTr("Health")
