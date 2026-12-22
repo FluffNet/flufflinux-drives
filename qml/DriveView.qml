@@ -38,9 +38,6 @@ ColumnLayout {
     readonly property bool hasSmartData: !!(d.smart && d.smartEnabled && d.updated)
     readonly property bool hasLife: hasSmartData && Number.isInteger(d.lifeRemaining)
                                     && d.lifeRemaining >= 0 && d.lifeRemaining <= 100
-    readonly property string enduranceTip: hasLife
-        ? qsTr("About %1% of this SSD's rated write endurance remains.\nHealth also reflects temperature and drive errors.").arg(d.lifeRemaining)
-        : ""
     readonly property int heat: hasSmartData ? (d.temperatureLevel || 0) : 0
     readonly property int health: hasSmartData ? (d.healthLevel || 0) : 0
     readonly property string temperatureText: {
@@ -61,7 +58,10 @@ ColumnLayout {
         if (!d.smart) return ""
         if (!d.smartEnabled) return qsTr("SMART is disabled")
         if (!d.updated) return qsTr("No SMART data")
-        if (hasLife) return qsTr("%1 (%2%)").arg(status).arg(d.lifeRemaining)
+        if (hasLife) {
+            const label = width < 540 ? qsTr("%1 (%2% life left)") : qsTr("%1 (%2% life remaining)")
+            return label.arg(status).arg(d.lifeRemaining)
+        }
         if (!d.nvme && d.mediaType !== "ssd" && d.badSectors > 0) {
             if (d.badSectors === 1) return qsTr("%1 (1 bad sector)").arg(status)
             return qsTr("%1 (%2 bad sectors)").arg(status).arg(d.badSectors.toLocaleString(Qt.locale(),"f",0))
@@ -111,7 +111,7 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Health"),view.assessment,view.severity,view.enduranceTip,view.severity ? qsTr("Check Drive Health") : ""],
+            [qsTr("Health"),view.assessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : ""],
             [qsTr("Temperature"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]

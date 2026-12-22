@@ -68,8 +68,8 @@ Dialog {
             attributes: qsTr("One or more SMART attributes have reached their thresholds."),
             media: qsTr("The controller recorded unrecovered media or data integrity errors (%1).").arg(number(stats.media_errors)),
             selftest: qsTr("The last drive self-test failed."),
-            wear: qsTr("The SSD has %1% of its rated endurance remaining.").arg(d.lifeRemaining),
-            exhausted: qsTr("The SSD has used its rated write endurance.")
+            wear: qsTr("The SSD has an estimated %1% of its rated life remaining.").arg(d.lifeRemaining),
+            exhausted: qsTr("The SSD has reached the end of its rated write life.")
         }
         let lines = issues.map(key => info[key] || info.critical)
         if (view.heat) {
@@ -100,7 +100,7 @@ Dialog {
         add("02", qsTr("Composite temperature"), degrees(d.temperature), view.heat)
         if (stats.avail_spare != null) add("03", qsTr("Available spare"), stats.avail_spare + "%", issues.includes("spare") ? 2 : 0)
         if (stats.spare_thresh != null) add("04", qsTr("Spare threshold"), stats.spare_thresh + "%")
-        if (stats.percent_used != null) add("05", qsTr("Endurance used"), stats.percent_used + "%", d.wearLevel || 0)
+        if (stats.percent_used != null) add("05", qsTr("Life used"), stats.percent_used + "%", d.wearLevel || 0)
         if (stats.total_data_read != null) add("06", qsTr("Host reads"), app.size(Number(stats.total_data_read)))
         if (stats.total_data_written != null) add("07", qsTr("Host writes"), app.size(Number(stats.total_data_written)))
         if (stats.ctrl_busy_time != null) add("0A", qsTr("Controller busy time"), qsTr("%1 min").arg(number(stats.ctrl_busy_time)))
@@ -213,18 +213,15 @@ Dialog {
                     Label { text: result.app.ltr(result.app.subtitle(result.d)); opacity: 0.75 }
                 }
             }
-            RowLayout {
+            GridLayout {
                 Layout.fillWidth: true
-                spacing: 12
+                columns: result.width < 620 ? 1 : 2
+                columnSpacing: 12
+                rowSpacing: 8
                 Reading {
                     caption: qsTr("Health")
-                    reading: result.view.hasLife ? qsTr("%1 (%2%)").arg(result.view.status).arg(result.d.lifeRemaining) : result.view.status
+                    reading: result.view.hasLife ? result.view.assessment : result.view.status
                     level: result.view.hasSmartData ? result.view.severity : -1
-                    HoverHandler { id: healthHover; enabled: result.view.hasLife }
-                    ToolTip.visible: healthHover.hovered && result.view.hasLife
-                    ToolTip.delay: 400
-                    ToolTip.text: result.view.enduranceTip
-                    Accessible.description: ToolTip.text
                 }
                 Reading {
                     caption: qsTr("Temperature")

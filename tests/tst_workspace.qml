@@ -272,18 +272,18 @@ Item {
                                                    temperature:273, lifeRemaining:94, nvme:true})
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({})
-            compare(view.assessment, "Healthy (94%)")
+            compare(view.assessment, "Healthy (94% life remaining)")
             compare(view.temperatureText, "0 °C")
             show({lifeRemaining:100})
-            compare(view.assessment, "Healthy (100%)")
+            compare(view.assessment, "Healthy (100% life remaining)")
             show({lifeRemaining:21, nvme:false})
-            compare(view.assessment, "Healthy (21%)")
+            compare(view.assessment, "Healthy (21% life remaining)")
             show({lifeRemaining:20,healthIssues:["wear"],healthLevel:1})
-            compare(view.assessment, "Warning (20%)")
+            compare(view.assessment, "Warning (20% life remaining)")
             show({lifeRemaining:0,healthIssues:["exhausted"],healthLevel:2})
-            compare(view.assessment, "Critical (0%)")
+            compare(view.assessment, "Critical (0% life remaining)")
             show({lifeRemaining:5, healthLevel:2, healthIssues:["degraded","wear"]})
-            compare(view.assessment, "Critical (5%)")
+            compare(view.assessment, "Critical (5% life remaining)")
             show({lifeRemaining:null, healthLevel:2,healthIssues:["critical"]})
             compare(view.assessment, "Critical")
             show({nvme:false, healthLevel:2, healthIssues:["failure"], lifeRemaining:null})
@@ -297,36 +297,6 @@ Item {
             compare(view.assessment, "No SMART data")
             compare(view.temperatureText, "")
         }
-        function test_endurance_tooltip() {
-            const view = child("driveView")
-            const base = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true})
-            function valueIn(item) {
-                if (item.text === app.ltr(view.assessment)) return item
-                for (const c of item.children) {
-                    const match = valueIn(c)
-                    if (match) return match
-                }
-                return null
-            }
-            for (const data of [{lifeRemaining:94}, {lifeRemaining:85,temperature:343,temperatureLevel:2},
-                                {lifeRemaining:0,healthLevel:2}, {nvme:false,mediaType:"hdd"}]) {
-                app.drives = [Object.assign({},base,data)]
-                wait(100)
-                const value = valueIn(view)
-                verify(!!value)
-                mouseMove(value,8,value.height / 2)
-                if (data.lifeRemaining !== undefined) {
-                    tryVerify(()=>value.ToolTip.visible)
-                    verify(value.ToolTip.text.includes(data.lifeRemaining + "%"))
-                    verify(value.ToolTip.text.includes("write endurance"))
-                    compare(value.Accessible.description,value.ToolTip.text)
-                } else {
-                    compare(value.ToolTip.text,"")
-                }
-                mouseMove(scene,5,5)
-                tryVerify(()=>!value.ToolTip.visible)
-            }
-        }
         function test_warning_levels_and_recovery() {
             const view = child("driveView")
             const base = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,lifeRemaining:94,
@@ -334,16 +304,16 @@ Item {
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({temperature:342,temperatureLevel:1})
             compare(view.temperatureText,"69 °C (high)")
-            compare(view.assessment,"Warning (94%)")
+            compare(view.assessment,"Warning (94% life remaining)")
             tryVerify(()=>!!findChild(app,"driveAlert0") && child("driveAlert0").visible)
             compare(child("drive0").alertLevel,1)
             show({temperature:343,temperatureLevel:2})
             compare(view.temperatureText,"70 °C (critical)")
-            compare(view.assessment,"Critical (94%)")
+            compare(view.assessment,"Critical (94% life remaining)")
             tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:355,temperatureLevel:2,healthLevel:2,healthIssues:["wear"],lifeRemaining:8})
             compare(view.temperatureText,"82 °C (critical)")
-            compare(view.assessment,"Critical (8%)")
+            compare(view.assessment,"Critical (8% life remaining)")
             tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:0,temperatureLevel:2})
             compare(view.temperatureText,"Drive reports a temperature warning")
@@ -351,7 +321,7 @@ Item {
             compare(view.temperatureText,"32 °C (drive temperature alert)")
             show({temperature:305,temperatureLevel:0})
             compare(view.temperatureText,"32 °C")
-            compare(view.assessment,"Healthy (94%)")
+            compare(view.assessment,"Healthy (94% life remaining)")
             tryVerify(()=>!!findChild(app,"driveAlert0") && !child("driveAlert0").visible)
         }
         function test_drive_interface_speeds() {
@@ -801,7 +771,7 @@ Item {
         function test_health_menu_and_nvme_details() {
             app.drives = [Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true,lifeRemaining:10,wearLevel:2,
                 healthLevel:2,healthIssues:["wear"],nvmeStats:{percent_used:90,media_errors:"0",sensors:[309,0]}})]
-            compare(child("driveView").assessment,"Critical (10%)")
+            compare(child("driveView").assessment,"Critical (10% life remaining)")
             mouseClick(child("driveOptionsButton"))
             let menu = child("driveMenu")
             tryCompare(menu,"visible",true)
@@ -812,11 +782,13 @@ Item {
             let report = child("results")
             tryCompare(report,"visible",true)
             compare(report.rows[0].level,2)
+            compare(report.rows[0].cells[1],"Life used")
             compare(report.rows[0].cells[2],"90%")
             compare(report.rows.length,3)
             scene.width=390
             scene.height=445
             tryCompare(report,"opened",true)
+            tryCompare(child("driveView"),"assessment","Critical (10% life left)")
             wait(300)
             const scroll = child("healthScroll")
             verify(scroll.contentHeight > scroll.height)
