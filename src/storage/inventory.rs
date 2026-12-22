@@ -100,6 +100,76 @@ fn physical_media(drive: Option<&Props>, dev: &str) -> &'static str {
     )
 }
 
+fn attribute(dir: &Path, key: &str) -> Option<String> {
+    fs::read_to_string(dir.join(key))
+        .ok()
+        .map(|s| s.trim().to_owned())
+}
+
+fn pcie_link(speed: &str, width: &str) -> Json {
+    let mut fields = speed.split_whitespace();
+    let rate = fields
+        .next()
+        .and_then(|v| v.parse::<f64>().ok())
+        .filter(|v| v.is_finite() && *v > 0.0 && fields.next() == Some("GT/s"));
+    let generation = rate.and_then(|v| {
+        [2.5, 5.0, 8.0, 16.0, 32.0, 64.0, 128.0]
+            .iter()
+            .position(|&known| known == v)
+            .map(|i| i + 1)
+    });
+    let lanes = width.parse::<u8>().ok().filter(|&n| n > 0);
+    json!({"generation":generation, "lanes":lanes, "rate":rate})
+}
+
+fn composite_kelvin(controller: &Path) -> Option<f64> {
+    // Read only this controller's composite sensor, never a board or CPU sensor.
+    for entry in fs::read_dir(controller).ok()?.flatten() {
+        if !entry.file_name().as_encoded_bytes().starts_with(b"hwmon") {
+            continue;
+        }
+        let hw = entry.path();
+        if attribute(&hw, "name").as_deref() == Some("nvme")
+            && attribute(&hw, "temp1_label").as_deref() == Some("Composite")
+        {
+            let milli = attribute(&hw, "temp1_input")?.parse::<i32>().ok()?;
+            let kelvin = f64::from(milli) / 1000.0 + 273.15;
+            return (kelvin > 0.0).then_some(kelvin);
+        }
+    }
+    None
+}
+
+// UDisks can leave ConnectionBus empty and cache SMART samples for minutes.
+// Only enrich the display inventory, never probe sensors during storage operations.
+pub(super) fn add_nvme_details(drive: &mut Json) {
+    let Some(block) = s(drive, "dev")
+        .strip_prefix("/dev/")
+        .filter(|d| d.starts_with("nvme") && !d.contains('/'))
+    else {
+        return;
+    };
+    let controller = Path::new("/sys/class/block").join(block).join("device");
+    read_nvme_details(drive, &controller);
+}
+
+fn read_nvme_details(drive: &mut Json, controller: &Path) {
+    if attribute(controller, "transport").as_deref() != Some("pcie") {
+        return;
+    }
+    let pci = controller.join("device");
+    drive["pcie"] = pcie_link(
+        &attribute(&pci, "current_link_speed").unwrap_or_default(),
+        &attribute(&pci, "current_link_width").unwrap_or_default(),
+    );
+    if b(drive, "smartEnabled")
+        && attribute(&pci, "power/runtime_status").as_deref() == Some("active")
+        && let Some(temp) = composite_kelvin(controller)
+    {
+        drive["temperature"] = json!(temp);
+    }
+}
+
 fn volume(data: &ManagedObjects, id: &str) -> Json {
     let p = |i: &str| properties(data, id, i);
     let block = p("Block");
@@ -243,7 +313,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             "rotation":get::<i32>(d,"RotationRate"),"ata":ata.is_some(),"nvme":nv.is_some(),
             "smart":get::<bool>(ata,"SmartSupported")||nv.is_some(),"smartEnabled":get::<bool>(ata,"SmartEnabled")||nv.is_some(),
             "updated":get::<u64>(smart,"SmartUpdated"),"failing":get::<bool>(ata,"SmartFailing")||!warnings.is_empty(),
-            "temperature":get::<f64>(ata,"SmartTemperature")+get::<u16>(nv,"SmartTemperature") as f64,
+            "temperature": if nv.is_some() { f64::from(get::<u16>(nv,"SmartTemperature")) } else { get::<f64>(ata,"SmartTemperature") },
             "hours":get::<u64>(ata,"SmartPowerOnSeconds")/3600+get::<u64>(nv,"SmartPowerOnHours"),
             "badSectors":get::<i64>(ata,"SmartNumBadSectors"),"testStatus":get::<String>(smart,"SmartSelftestStatus"),
             "busy":busy,"system":system,"volumes":regions
@@ -266,6 +336,52 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pcie_negotiated_speed() {
+        assert_eq!(
+            pcie_link("8.0 GT/s PCIe", "4"),
+            json!({"generation":3,"lanes":4,"rate":8.0})
+        );
+        assert_eq!(pcie_link("2.5 GT/s PCIe", "1")["generation"], 1);
+        assert_eq!(pcie_link("32.0 GT/s PCIe", "2")["generation"], 5);
+        assert_eq!(
+            pcie_link("Unknown", "0"),
+            json!({"generation":null,"lanes":null,"rate":null})
+        );
+        assert_eq!(pcie_link("22 GT/s PCIe", "4")["generation"], Json::Null);
+    }
+
+    #[test]
+    fn nvme_sensor_and_transport_fallbacks() {
+        let root = std::env::temp_dir().join(format!("drives-nvme-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        fs::create_dir_all(root.join("device/power")).unwrap();
+        fs::create_dir(root.join("hwmon5")).unwrap();
+        let write = |name: &str, value: &str| fs::write(root.join(name), value).unwrap();
+        write("transport", "tcp\n");
+        let mut d = json!({"smartEnabled":true,"temperature":273});
+        read_nvme_details(&mut d, &root);
+        assert!(d.get("pcie").is_none());
+        write("transport", "pcie\n");
+        write("device/current_link_speed", "8.0 GT/s PCIe\n");
+        write("device/max_link_speed", "16.0 GT/s PCIe\n");
+        write("device/current_link_width", "4\n");
+        write("device/power/runtime_status", "active\n");
+        read_nvme_details(&mut d, &root);
+        assert_eq!(d["pcie"]["generation"], 3);
+        assert_eq!(d["temperature"], 273);
+        write("hwmon5/name", "nvme\n");
+        write("hwmon5/temp1_label", "Composite\n");
+        write("hwmon5/temp1_input", "2850\n");
+        read_nvme_details(&mut d, &root);
+        assert_eq!(d["temperature"], 276.0);
+        write("device/power/runtime_status", "suspended\n");
+        write("hwmon5/temp1_input", "31850\n");
+        read_nvme_details(&mut d, &root);
+        assert_eq!(d["temperature"], 276.0);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn installer_icon_types() {

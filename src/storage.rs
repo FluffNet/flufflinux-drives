@@ -81,6 +81,10 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
     let data = objects(&c)?;
     let drives = scan(&data);
     if s(&q, "op") == "scan" {
+        let mut drives = drives;
+        for drive in &mut drives {
+            inventory::add_nvme_details(drive);
+        }
         let mut formats: Vec<_> = [
             "ext4", "btrfs", "vfat", "exfat", "ntfs", "xfs", "ext3", "ext2",
         ]

@@ -5,11 +5,24 @@ import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: view
+    objectName: "driveView"
     required property var app
     required property var outerWheel
     readonly property var d: app.disk
     readonly property var v: app.vol
     readonly property bool hasMedia: !!d.size
+    readonly property string interfaceText: {
+        const link = d.pcie
+        if (link) {
+            let name = "PCIe"
+            if (link.generation) name += " Gen " + link.generation
+            if (link.lanes) name += " x" + link.lanes
+            return link.rate ? qsTr("%1 (%2 GT/s per lane)").arg(name).arg(link.rate) : name
+        }
+        const isNvme = d.nvme || d.dev?.startsWith("/dev/nvme")
+        const bus = d.bus === "nvme" ? "NVMe" : d.bus?.toUpperCase() || (isNvme ? "NVMe" : "")
+        return [bus, d.rotation > 0 ? d.rotation + " RPM" : ""].filter(Boolean).join(", ")
+    }
     readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
     readonly property string assessment: !d.smart ? "" : !d.smartEnabled ? qsTr("SMART is disabled") : !d.updated ? qsTr("No SMART data") :
         (d.failing ? qsTr("Disk failure predicted") : qsTr("Disk is OK")) + (d.temperature ? " (" + Math.round(d.temperature-273.15) + " °C)" : "")
@@ -54,7 +67,7 @@ ColumnLayout {
             [qsTr("World Wide Name"),view.d.wwn],
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
-            [qsTr("Interface"),[view.d.bus === "nvme" ? "NVMe" : view.d.bus?.toUpperCase(), view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(", ")],
+            [qsTr("Interface"),view.interfaceText],
             [qsTr("Assessment"),view.assessment]
         ]
     }

@@ -239,6 +239,23 @@ Item {
                 }
             }
         }
+        function test_nvme_interface_and_temperature() {
+            const view = child("driveView")
+            const drive = Object.assign({},app.disk,{dev:"/dev/nvme0n1", bus:"", nvme:true,
+                            smart:true, smartEnabled:true, updated:1, temperature:276})
+            app.drives = [drive]
+            compare(view.interfaceText, "NVMe")
+            compare(view.assessment, "Disk is OK (3 °C)")
+            app.drives = [Object.assign({},drive,{pcie:{ generation:3, lanes:4, rate:8 }})]
+            compare(view.interfaceText, "PCIe Gen 3 x4 (8 GT/s per lane)")
+            app.drives = [Object.assign({},drive,{pcie:{}, temperature:0})]
+            compare(view.interfaceText, "PCIe")
+            compare(view.assessment, "Disk is OK")
+            app.drives = [Object.assign({},drive,{bus:"usb"})]
+            compare(view.interfaceText, "USB")
+            app.drives = [Object.assign({},drive,{bus:"sata", rotation:7200})]
+            compare(view.interfaceText, "SATA, 7200 RPM")
+        }
         function test_window_title_and_drive_header() {
             const devices = fixture(3, 1)
             const name = "7335943:ICDPC5ED2ORA6.4T"
