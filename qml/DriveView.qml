@@ -25,9 +25,14 @@ ColumnLayout {
                 return qsTr("%1 (supports %2)").arg(current).arg(linkMode(max))
             return current
         }
-        const isNvme = d.nvme || d.dev?.startsWith("/dev/nvme")
-        const bus = d.bus === "nvme" ? "NVMe" : d.bus?.toUpperCase() || (isNvme ? "NVMe" : "")
-        return [bus, d.rotation > 0 ? d.rotation + " RPM" : ""].filter(Boolean).join(", ")
+        const bus = d.bus || (d.nvme ? "nvme" : "")
+        if (bus === "nvme") return "NVMe"
+        if (!["sata", "usb", "sas", "scsi", "ide"].includes(bus)) return ""
+        const mbps = d.linkMbps
+        const speed = mbps >= 1000 ? qsTr("%1 Gb/s").arg(mbps / 1000)
+                    : mbps > 0 ? qsTr("%1 Mb/s").arg(mbps) : ""
+        const connection = [bus.toUpperCase(), speed].filter(Boolean).join(" ")
+        return d.rotation > 0 ? connection + ", " + d.rotation + " RPM" : connection
     }
     readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
     readonly property string assessment: !d.smart ? "" : !d.smartEnabled ? qsTr("SMART is disabled") : !d.updated ? qsTr("No SMART data") :

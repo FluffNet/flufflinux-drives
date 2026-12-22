@@ -13,6 +13,7 @@ use zbus::{
 mod benchmark;
 mod inventory;
 mod transfer;
+mod transport;
 use inventory::{config, get, properties, scan};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -83,7 +84,7 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
     if s(&q, "op") == "scan" {
         let mut drives = drives;
         for drive in &mut drives {
-            inventory::add_nvme_details(drive);
+            transport::add_details(drive);
         }
         let mut formats: Vec<_> = [
             "ext4", "btrfs", "vfat", "exfat", "ntfs", "xfs", "ext3", "ext2",

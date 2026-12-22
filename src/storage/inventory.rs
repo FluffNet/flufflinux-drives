@@ -100,7 +100,7 @@ fn physical_media(drive: Option<&Props>, dev: &str) -> &'static str {
     )
 }
 
-fn attribute(dir: &Path, key: &str) -> Option<String> {
+pub(super) fn attribute(dir: &Path, key: &str) -> Option<String> {
     fs::read_to_string(dir.join(key))
         .ok()
         .map(|s| s.trim().to_owned())
@@ -140,20 +140,7 @@ fn composite_kelvin(controller: &Path) -> Option<f64> {
     None
 }
 
-// UDisks can leave ConnectionBus empty and cache SMART samples for minutes.
-// Only enrich the display inventory, never probe sensors during storage operations.
-pub(super) fn add_nvme_details(drive: &mut Json) {
-    let Some(block) = s(drive, "dev")
-        .strip_prefix("/dev/")
-        .filter(|d| d.starts_with("nvme") && !d.contains('/'))
-    else {
-        return;
-    };
-    let controller = Path::new("/sys/class/block").join(block).join("device");
-    read_nvme_details(drive, &controller);
-}
-
-fn read_nvme_details(drive: &mut Json, controller: &Path) {
+pub(super) fn read_nvme_details(drive: &mut Json, controller: &Path) {
     if attribute(controller, "transport").as_deref() != Some("pcie") {
         return;
     }

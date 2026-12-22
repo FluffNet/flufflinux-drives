@@ -262,10 +262,26 @@ Item {
             app.drives = [Object.assign({},drive,{pcie:{}, temperature:0})]
             compare(view.interfaceText, "PCIe")
             compare(view.assessment, "Disk is OK")
-            app.drives = [Object.assign({},drive,{bus:"usb"})]
-            compare(view.interfaceText, "USB")
-            app.drives = [Object.assign({},drive,{bus:"sata", rotation:7200})]
-            compare(view.interfaceText, "SATA, 7200 RPM")
+        }
+        function test_drive_interface_speeds() {
+            const view = child("driveView")
+            const drive = app.disk
+            for (const [bus, linkMbps, rotation, expected] of [
+                ["usb", 480, 0, "USB 480 Mb/s"],
+                ["usb", 5000, 0, "USB 5 Gb/s"],
+                ["usb", null, 0, "USB"],
+                ["sata", 1500, 0, "SATA 1.5 Gb/s"],
+                ["sata", 6000, 7200, "SATA 6 Gb/s, 7200 RPM"],
+                ["sas", 12000, 0, "SAS 12 Gb/s"],
+                ["scsi", null, 0, "SCSI"],
+                ["ide", null, 0, "IDE"],
+                ["ata", 0, 7200, ""],
+                ["other", 5000, 0, ""],
+                ["", null, 5400, ""]
+            ]) {
+                app.drives = [Object.assign({},drive,{bus,linkMbps,rotation})]
+                compare(view.interfaceText, expected)
+            }
         }
         function test_window_title_and_drive_header() {
             const devices = fixture(3, 1)
