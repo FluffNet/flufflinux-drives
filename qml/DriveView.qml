@@ -108,7 +108,7 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Assessment"),view.assessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : ""],
+            [qsTr("Health"),view.assessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : ""],
             [qsTr("Temperature"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]

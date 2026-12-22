@@ -300,13 +300,17 @@ Item {
         function test_warning_levels_and_recovery() {
             const view = child("driveView")
             const base = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,lifeRemaining:94,
-                                                    nvme:true,warningC:79,criticalC:82})
+                                                    nvme:true,warningC:60,criticalC:70})
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
-            show({temperature:352,temperatureLevel:1})
-            compare(view.temperatureText,"79 °C (high)")
+            show({temperature:342,temperatureLevel:1})
+            compare(view.temperatureText,"69 °C (high)")
             compare(view.assessment,"Warning (94%)")
             tryVerify(()=>!!findChild(app,"driveAlert0") && child("driveAlert0").visible)
             compare(child("drive0").alertLevel,1)
+            show({temperature:343,temperatureLevel:2})
+            compare(view.temperatureText,"70 °C (critical)")
+            compare(view.assessment,"Critical (94%)")
+            tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:355,temperatureLevel:2,healthLevel:2,healthIssues:["wear"],lifeRemaining:8})
             compare(view.temperatureText,"82 °C (critical)")
             compare(view.assessment,"Critical (8%)")

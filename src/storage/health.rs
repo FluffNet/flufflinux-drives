@@ -80,12 +80,19 @@ fn ata_limits(dev: &str) -> Option<(Option<i32>, Option<i32>)> {
 }
 
 fn temperature_limits(ssd: bool, warn: Option<i32>, critical: Option<i32>) -> (i32, i32) {
-    // Fallbacks are application alerts. Never move a reported critical limit up.
+    // The SSD alert is a ceiling. Honor lower hardware limits and keep a
+    // warning band even when the controller first warns at 70 °C or above.
+    const SSD_CRITICAL: i32 = 70;
     let default = if ssd { 60 } else { 50 };
     let valid = |v: &i32| (1..=125).contains(v);
-    let critical = critical.filter(valid);
-    let warn = warn.filter(valid).unwrap_or(default);
-    let critical = critical.unwrap_or(warn + 10);
+    let warn = warn
+        .filter(valid)
+        .filter(|&t| !ssd || t < SSD_CRITICAL)
+        .unwrap_or(default);
+    let mut critical = critical.filter(valid).unwrap_or(warn + 10);
+    if ssd {
+        critical = critical.min(SSD_CRITICAL);
+    }
     (warn.min(critical), critical)
 }
 
@@ -301,7 +308,10 @@ pub(super) fn add_details(c: &Connection, drive: &mut Json) {
         return;
     }
     let nvme = b(drive, "nvme");
-    let ssd = nvme || s(drive, "mediaType") == "ssd";
+    // A USB bridge can hide the SSD behind a generic USB drive icon.
+    let ssd = nvme
+        || s(drive, "mediaType") == "ssd"
+        || (b(drive, "ata") && drive["rotation"].as_i64() == Some(0));
     let mut attrs = Props::new();
     let (warn, critical) = if nvme {
         attrs = cached_attributes(c, drive, "NVMe.Controller")
@@ -333,14 +343,17 @@ mod tests {
         attrs.insert("cctemp".into(), OwnedValue::from(355u16));
         let (warn, critical) = nvme_limits(&attrs);
         let limits = temperature_limits(true, warn, critical);
-        assert_eq!(limits, (79, 82));
+        assert_eq!(limits, (60, 70));
         let mut d = json!({"lifeRemaining":94});
         for (kelvin, level) in [
-            (351, NORMAL),
-            (352, WARNING),
-            (354, WARNING),
+            (332, NORMAL),
+            (333, WARNING),
+            (342, WARNING),
+            (343, CRITICAL),
+            (344, CRITICAL),
             (355, CRITICAL),
-            (351, NORMAL),
+            (342, WARNING),
+            (332, NORMAL),
             (0, NORMAL),
             (65535, NORMAL),
         ] {
@@ -354,7 +367,11 @@ mod tests {
         assert_eq!(d["temperatureLevel"], CRITICAL);
         assert_eq!(temperature_limits(false, None, None), (50, 60));
         assert_eq!(temperature_limits(true, Some(-273), Some(65262)), (60, 70));
-        assert_eq!(temperature_limits(true, Some(72), None), (72, 82));
+        assert_eq!(temperature_limits(true, Some(72), None), (60, 70));
+        assert_eq!(temperature_limits(true, Some(70), Some(80)), (60, 70));
+        assert_eq!(temperature_limits(true, Some(65), Some(85)), (65, 70));
+        assert_eq!(temperature_limits(true, Some(55), Some(63)), (55, 63));
+        assert_eq!(temperature_limits(false, Some(65), Some(75)), (65, 75));
         assert_eq!(temperature_limits(false, None, Some(48)), (48, 48));
     }
 
