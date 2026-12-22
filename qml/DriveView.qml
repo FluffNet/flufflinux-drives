@@ -54,19 +54,24 @@ ColumnLayout {
     readonly property string status: !hasSmartData ? qsTr("Unknown")
                                       : severity === 2 ? qsTr("Critical")
                                       : severity === 1 ? qsTr("Warning") : qsTr("Healthy")
-    readonly property string assessment: {
+    readonly property bool healthy: hasSmartData && severity === 0
+    readonly property string displayStatus: healthy
+        ? "<font color=\"" + Kirigami.Theme.positiveTextColor + "\">" + status + "</font>" : status
+    readonly property string assessment: assessmentText(status)
+    readonly property string displayAssessment: assessmentText(displayStatus)
+    function assessmentText(state) {
         if (!d.smart) return ""
         if (!d.smartEnabled) return qsTr("SMART is disabled")
         if (!d.updated) return qsTr("No SMART data")
         if (hasLife) {
             const label = width < 540 ? qsTr("%1 (%2% life left)") : qsTr("%1 (%2% life remaining)")
-            return label.arg(status).arg(d.lifeRemaining)
+            return label.arg(state).arg(d.lifeRemaining)
         }
         if (!d.nvme && d.mediaType !== "ssd" && d.badSectors > 0) {
-            if (d.badSectors === 1) return qsTr("%1 (1 bad sector)").arg(status)
-            return qsTr("%1 (%2 bad sectors)").arg(status).arg(d.badSectors.toLocaleString(Qt.locale(),"f",0))
+            if (d.badSectors === 1) return qsTr("%1 (1 bad sector)").arg(state)
+            return qsTr("%1 (%2 bad sectors)").arg(state).arg(d.badSectors.toLocaleString(Qt.locale(),"f",0))
         }
-        return status
+        return state
     }
     readonly property string selectedDrive: d.id || ""
     onSelectedDriveChanged: if (map) map.contentX = 0
@@ -111,7 +116,7 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Health"),view.assessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : ""],
+            [qsTr("Health"),view.displayAssessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : "",view.healthy],
             [qsTr("Temperature"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]

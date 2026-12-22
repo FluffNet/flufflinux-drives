@@ -273,6 +273,8 @@ Item {
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({})
             compare(view.assessment, "Healthy (94% life remaining)")
+            verify(view.displayStatus.startsWith("<font color="))
+            verify(view.displayAssessment.endsWith("Healthy</font> (94% life remaining)"))
             compare(view.temperatureText, "0 °C")
             show({lifeRemaining:100})
             compare(view.assessment, "Healthy (100% life remaining)")
@@ -280,6 +282,7 @@ Item {
             compare(view.assessment, "Healthy (21% life remaining)")
             show({lifeRemaining:20,healthIssues:["wear"],healthLevel:1})
             compare(view.assessment, "Warning (20% life remaining)")
+            compare(view.displayAssessment, view.assessment)
             show({lifeRemaining:0,healthIssues:["exhausted"],healthLevel:2})
             compare(view.assessment, "Critical (0% life remaining)")
             show({lifeRemaining:5, healthLevel:2, healthIssues:["degraded","wear"]})
@@ -295,6 +298,7 @@ Item {
             compare(view.temperatureText, "")
             show({updated:0})
             compare(view.assessment, "No SMART data")
+            compare(view.displayAssessment, view.assessment)
             compare(view.temperatureText, "")
         }
         function test_warning_levels_and_recovery() {
@@ -310,6 +314,7 @@ Item {
             show({temperature:343,temperatureLevel:2})
             compare(view.temperatureText,"70 °C (critical)")
             compare(view.assessment,"Critical (94% life remaining)")
+            compare(view.displayAssessment, view.assessment)
             tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:355,temperatureLevel:2,healthLevel:2,healthIssues:["wear"],lifeRemaining:8})
             compare(view.temperatureText,"82 °C (critical)")

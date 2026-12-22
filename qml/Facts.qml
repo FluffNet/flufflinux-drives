@@ -33,7 +33,8 @@ Column {
                 Layout.maximumWidth: actionText ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43) : Infinity
                 Layout.minimumWidth: 0
                 text: "\u2066" + (modelData[1] || "") + "\u2069"
-                textFormat: TextEdit.PlainText
+                // Only the locally formatted health status contains markup.
+                textFormat: modelData[5] ? TextEdit.RichText : TextEdit.PlainText
                 color: severity === 2 ? Kirigami.Theme.negativeTextColor
                      : severity === 1 ? Kirigami.Theme.neutralTextColor : palette.text
                 font.bold: severity > 0

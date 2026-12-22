@@ -116,30 +116,27 @@ Dialog {
         return out
     }
 
-    component Reading: Rectangle {
+    component Reading: Column {
         required property string caption
         required property string reading
         required property int level
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        implicitHeight: labels.implicitHeight + 18
-        radius: 6
-        color: Qt.alpha(result.tone(level), 0.10)
-        Column {
-            id: labels
-            x: 12
-            width: parent.width - 24
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-            Label { text: caption; opacity: 0.85 }
-            Label {
-                width: parent.width
-                font.bold: true
-                font.pixelSize: 19
-                text: reading
-                color: result.tone(level)
-                wrapMode: Text.Wrap
-            }
+        Layout.alignment: Qt.AlignTop
+        spacing: 4
+        Label {
+            width: parent.width
+            text: caption
+            font.bold: true
+            color: palette.text
+            wrapMode: Text.Wrap
+        }
+        Label {
+            width: parent.width
+            text: reading
+            font.bold: level > 0
+            color: level > 0 ? result.tone(level) : palette.text
+            wrapMode: Text.Wrap
         }
     }
 
@@ -216,11 +213,11 @@ Dialog {
             GridLayout {
                 Layout.fillWidth: true
                 columns: result.width < 620 ? 1 : 2
-                columnSpacing: 12
+                columnSpacing: 20
                 rowSpacing: 8
                 Reading {
                     caption: qsTr("Health")
-                    reading: result.view.hasLife ? result.view.assessment : result.view.status
+                    reading: result.view.hasLife ? result.view.displayAssessment : result.view.displayStatus
                     level: result.view.hasSmartData ? result.view.severity : -1
                 }
                 Reading {
