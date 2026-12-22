@@ -391,12 +391,11 @@ fn run_timed(
                     stats.update_best(&mut scores[case.name][mode], case.block);
                 }
                 elapsed += duration.as_secs_f64();
-                if pass > 0 {
-                    emit(
-                        json!({"progress":(elapsed/total).min(1.),"scores":{(case.name):&scores[case.name]},"scratch":scratch_dev}),
-                    );
-                }
             }
+            // Publish the cell only once all measured passes for this mode have finished.
+            emit(
+                json!({"progress":(elapsed/total).min(1.),"scores":{(case.name):&scores[case.name]},"scratch":scratch_dev}),
+            );
         }
     }
     Ok(json!({"scores":scores,"scratch":scratch_dev}))
@@ -445,10 +444,11 @@ mod tests {
             .write(true)
             .custom_flags(libc::O_TMPFILE)
             .open(std::env::temp_dir())?;
-        let q = json!({"test":"all","runs":1,"rangeMiB":16,"mix":true,"mixWrite":30});
+        let q = json!({"test":"all","runs":3,"rangeMiB":16,"mix":true,"mixWrite":30});
         let timing = (Duration::from_millis(30), Duration::from_millis(1));
         let cancel = AtomicBool::new(false);
         let last = Cell::new(0.0);
+        let published = Cell::new(0);
         let result = run_timed(
             f.try_clone()?,
             16 * MIB,
@@ -458,14 +458,23 @@ mod tests {
                 let value = msg["progress"].as_f64().unwrap();
                 assert!((last.get()..=1.0).contains(&value));
                 last.set(value);
+                if let Some(rows) = msg["scores"].as_object() {
+                    published.set(published.get() + 1);
+                    for row in rows.values() {
+                        for cell in row.as_object().unwrap().values() {
+                            assert_eq!(cell["runs"].as_array().unwrap().len(), 3);
+                        }
+                    }
+                }
             },
             Some("test"),
             timing,
         )?;
+        assert_eq!(published.get(), profile(&q).len() * 3);
         for case in profile(&q) {
             for mode in ["read", "write", "mix"] {
                 let cell = &result["scores"][case.name][mode];
-                assert_eq!(cell["runs"].as_array().unwrap().len(), 1);
+                assert_eq!(cell["runs"].as_array().unwrap().len(), 3);
                 assert_eq!(cell["runs"][0]["samples"].as_array().unwrap().len(), 1);
                 assert!(cell["iops"].as_f64().unwrap() > 0.);
                 assert!(cell["micros"].as_f64().unwrap() > 0.);
@@ -502,7 +511,12 @@ mod tests {
             16 * MIB,
             &q,
             &cancel,
-            |_| cancel.store(true, Ordering::Release),
+            |msg| {
+                assert!(msg.get("scores").is_none());
+                if msg["pass"] == 2 {
+                    cancel.store(true, Ordering::Release);
+                }
+            },
             None,
             timing,
         )?;

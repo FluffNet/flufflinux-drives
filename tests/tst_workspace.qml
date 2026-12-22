@@ -652,15 +652,23 @@ Item {
             verify(fake.last.whole && fake.last.automatic && !fake.last.writeTest)
             compare(fake.last.test,"all")
             verify(!child("jobPanel").visible)
+            const readCell = findChild(d.contentItem,"read-seq8")
+            for (let pass = 0; pass <= d.runs; ++pass) {
+                app.finish({progress:pass * 0.03,test:"seq8",mode:"read",pass:pass,scratch:"/dev/test0"})
+                verify(readCell.active && !readCell.score && !d.hasResults)
+            }
             const sample={bytesPerSecond:234567890,iops:224,micros:450}
-            const scores = {seq8:{read:Object.assign({},sample,{runs:[Object.assign({},sample,{samples:[sample]})]})}}
-            app.finish({progress:0.2,test:"seq1",mode:"read",pass:1,scores:scores,scratch:"/dev/test0"})
+            const completed = value => Object.assign({},value,{runs:[1,2,3].map(() => Object.assign({},value,{samples:[value]}))})
+            const scores = {seq8:{read:completed(sample)}}
+            app.finish({progress:0.125,scores:scores,scratch:"/dev/test0"})
+            verify(!readCell.active && !!readCell.score && d.running)
+            app.finish({progress:0.2,test:"seq1",mode:"read",pass:1,scratch:"/dev/test0"})
             compare(d.current,"seq1read")
             compare(d.value(d.scores.seq8.read),234.56789)
             item("benchmarkUnit").currentIndex=2
             compare(d.value(d.scores.seq8.read),224)
             const writeSample={bytesPerSecond:100000000,iops:95,micros:410}
-            scores.seq8.write=Object.assign({},writeSample,{runs:[Object.assign({},writeSample,{samples:[writeSample]})]})
+            scores.seq8.write=completed(writeSample)
             app.finish({scores:scores,scratch:"/dev/test0"})
             verify(d.hasResults && !d.running)
             const summary = item("benchmarkSummary")
