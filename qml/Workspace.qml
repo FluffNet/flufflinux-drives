@@ -11,9 +11,10 @@ Rectangle {
     palette.window: Kirigami.Theme.backgroundColor
     palette.base: Kirigami.Theme.alternateBackgroundColor
     id: root
-    // Measured at 100% scale with both panes, a single-line NVMe title
-    // and all six detail rows of a mounted EFI volume.
-    implicitWidth: 806
+    // At 100% scale the sidebar fits "999.5 GiB HDD (7200RPM)" and the
+    // details pane fits a single-line NVMe title and six mounted EFI rows.
+    readonly property int minimumSidebarWidth: 252
+    implicitWidth: minimumSidebarWidth + 1 + 565
     implicitHeight: 666
     required property var backend
     property var drives: []
@@ -204,7 +205,7 @@ Rectangle {
         spacing: 0
         Rectangle {
             Layout.fillWidth: !drivePane.visible
-            Layout.preferredWidth: Math.max(240, Math.min(310, root.width * 0.29))
+            Layout.preferredWidth: Math.max(root.minimumSidebarWidth, Math.min(310, root.width * 0.29))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {

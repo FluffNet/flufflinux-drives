@@ -377,12 +377,20 @@ Item {
             }
         }
         function test_hdd_rotation_in_summary() {
-            const drive = Object.assign({},app.disk,{mediaType:"hdd",rotation:7200,bus:"sata",linkMbps:6000})
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const drive = Object.assign({},app.disk,{size:999.5 * 1024**3,mediaType:"hdd",rotation:7200,bus:"sata",linkMbps:6000})
             app.drives = [drive]
             const capacity = app.size(drive.size)
             const summary = capacity + " HDD (7200RPM)"
             tryCompare(child("headerSummary"),"text",summary)
             tryCompare(child("driveSummary0"),"text",summary)
+            wait(80)
+            for (const name of ["driveSummary0", "headerSummary"]) {
+                const label = child(name)
+                compare(label.lineCount, 1)
+                verify(!label.truncated && label.contentWidth <= label.width + 1)
+            }
             compare(child("driveView").interfaceText,"SATA 6 Gb/s")
             for (const rotation of [0,-1,undefined])
                 compare(app.driveSummary(Object.assign({},drive,{rotation})),capacity + " HDD")
