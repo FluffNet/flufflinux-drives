@@ -245,7 +245,9 @@ Item {
                             smart:true, smartEnabled:true, updated:1, temperature:276})
             app.drives = [drive]
             compare(view.interfaceText, "NVMe")
-            compare(view.assessment, "Disk is OK (3 °C)")
+            compare(view.assessment, "Drive is OK")
+            compare(view.temperatureText, "3 °C")
+            compare(view.healthText, "")
             app.drives = [Object.assign({},drive,{pcie:{ generation:3, lanes:4, rate:8 }})]
             compare(view.interfaceText, "PCIe Gen 3 x4")
             const maximum = {generation:3, lanes:4, rate:8}
@@ -261,7 +263,38 @@ Item {
             }
             app.drives = [Object.assign({},drive,{pcie:{}, temperature:0})]
             compare(view.interfaceText, "PCIe")
-            compare(view.assessment, "Disk is OK")
+            compare(view.assessment, "Drive is OK")
+            compare(view.temperatureText, "")
+        }
+        function test_drive_health() {
+            const view = child("driveView")
+            const base = Object.assign({},app.disk,{smart:true, smartEnabled:true, updated:1,
+                                                   temperature:273, lifeRemaining:94, nvme:true})
+            const show = changes => { app.drives = [Object.assign({},base,changes)] }
+            show({})
+            compare(view.assessment, "Drive is OK")
+            compare(view.temperatureText, "0 °C")
+            compare(view.healthText, "94%")
+            tryVerify(()=>!!findChild(app,"lifeMeter"))
+            show({lifeRemaining:10})
+            compare(view.assessment, "Drive endurance is low")
+            compare(view.healthText, "10%")
+            show({lifeRemaining:0})
+            compare(view.assessment, "Drive has reached its rated endurance")
+            compare(view.healthText, "0%")
+            show({lifeRemaining:5, failing:true})
+            compare(view.assessment, "Drive reports a critical warning")
+            show({nvme:false, failing:true, lifeRemaining:null})
+            compare(view.assessment, "Drive failure predicted")
+            compare(view.healthText, "")
+            show({smartEnabled:false})
+            compare(view.assessment, "SMART is disabled")
+            compare(view.healthText, "")
+            compare(view.temperatureText, "")
+            show({updated:0})
+            compare(view.assessment, "No SMART data")
+            compare(view.healthText, "")
+            compare(view.temperatureText, "")
         }
         function test_drive_interface_speeds() {
             const view = child("driveView")

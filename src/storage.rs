@@ -11,6 +11,7 @@ use zbus::{
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
 mod benchmark;
+mod health;
 mod inventory;
 mod transfer;
 mod transport;
@@ -85,6 +86,9 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
         let mut drives = drives;
         for drive in &mut drives {
             transport::add_details(drive);
+            if let Some(percent) = health::remaining(&c, drive) {
+                drive["lifeRemaining"] = json!(percent);
+            }
         }
         let mut formats: Vec<_> = [
             "ext4", "btrfs", "vfat", "exfat", "ntfs", "xfs", "ext3", "ext2",
@@ -360,8 +364,7 @@ fn execute(
                 }
                 rows.sort();
             } else {
-                type Attribute = (u8, String, u16, i32, i32, i32, i64, i32, Props);
-                let attrs: Vec<Attribute> = msg.body().deserialize()?;
+                let attrs: Vec<health::AtaAttribute> = msg.body().deserialize()?;
                 for (no, name, _, val, worst, threshold, raw, _, _) in attrs {
                     rows.push(format!(
                         "{no}   {name}   {val} / {worst} / {threshold}   ({raw})"

@@ -35,8 +35,22 @@ ColumnLayout {
         return d.rotation > 0 ? connection + ", " + d.rotation + " RPM" : connection
     }
     readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
-    readonly property string assessment: !d.smart ? "" : !d.smartEnabled ? qsTr("SMART is disabled") : !d.updated ? qsTr("No SMART data") :
-        (d.failing ? qsTr("Disk failure predicted") : qsTr("Disk is OK")) + (d.temperature ? " (" + Math.round(d.temperature-273.15) + " °C)" : "")
+    readonly property bool hasSmartData: !!(d.smart && d.smartEnabled && d.updated)
+    readonly property bool hasLife: hasSmartData && Number.isInteger(d.lifeRemaining)
+                                    && d.lifeRemaining >= 0 && d.lifeRemaining <= 100
+    readonly property bool lowLife: hasLife && d.lifeRemaining <= 10
+    readonly property string temperatureText: hasSmartData && d.temperature > 0
+        ? qsTr("%1 °C").arg(Math.round(d.temperature - 273.15)) : ""
+    readonly property string healthText: hasLife ? qsTr("%1%").arg(d.lifeRemaining) : ""
+    readonly property string assessment: {
+        if (!d.smart) return ""
+        if (!d.smartEnabled) return qsTr("SMART is disabled")
+        if (!d.updated) return qsTr("No SMART data")
+        if (d.failing) return d.nvme ? qsTr("Drive reports a critical warning") : qsTr("Drive failure predicted")
+        if (lowLife) return d.lifeRemaining === 0 ? qsTr("Drive has reached its rated endurance")
+                                                : qsTr("Drive endurance is low")
+        return qsTr("Drive is OK")
+    }
     readonly property string selectedDrive: d.id || ""
     onSelectedDriveChanged: if (map) map.contentX = 0
     readonly property var primary: v.filesystem ? (v.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
@@ -79,8 +93,32 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Assessment"),view.assessment]
+            [qsTr("Assessment"),view.assessment],
+            [qsTr("Drive health"),view.healthText,view.hasLife ? lifeMeter : null],
+            [qsTr("Temperature"),view.temperatureText]
         ]
+    }
+    Component {
+        id: lifeMeter
+        Rectangle {
+            objectName: "lifeMeter"
+            implicitWidth: 96
+            implicitHeight: 6
+            radius: height / 2
+            color: view.d.lifeRemaining === 0 ? Qt.alpha(Kirigami.Theme.negativeTextColor, 0.38) : view.app.line
+            Rectangle {
+                anchors.left: parent.left
+                width: parent.width * (view.hasLife ? view.d.lifeRemaining / 100 : 0)
+                height: parent.height
+                radius: parent.radius
+                color: view.d.failing ? Kirigami.Theme.negativeTextColor
+                     : view.lowLife ? Kirigami.Theme.neutralTextColor : "#3daee9"
+            }
+            HoverHandler { id: meterHover }
+            ToolTip.visible: meterHover.hovered
+            ToolTip.delay: 400
+            ToolTip.text: qsTr("Estimated remaining SSD endurance")
+        }
     }
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
     Label { text: qsTr("Volumes"); font.bold: true; font.pixelSize: 17 }
