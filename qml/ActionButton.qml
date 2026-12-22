@@ -18,7 +18,8 @@ Button {
     // Keep action feedback neutral even when the desktop accent is red.
     background: Rectangle {
         radius: 6
-        color: Qt.tint(control.palette.window, Qt.alpha(control.palette.windowText,
+        color: control.flat && !control.down && !control.hovered ? "transparent"
+             : Qt.tint(control.palette.window, Qt.alpha(control.palette.windowText,
             !control.enabled ? 0.06 : control.down ? 0.29 : control.hovered ? 0.21 : 0.13))
         border.width: control.visualFocus ? 2 : 0
         border.color: control.palette.windowText

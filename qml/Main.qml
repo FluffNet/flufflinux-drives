@@ -7,8 +7,8 @@ ApplicationWindow {
     LayoutMirroring.enabled: Qt.locale().textDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
     visible: true
-    width: 1000
-    height: 700
+    width: minimumWidth
+    height: minimumHeight
     minimumWidth: workspace.implicitWidth
     minimumHeight: workspace.implicitHeight
     title: workspace.windowTitle

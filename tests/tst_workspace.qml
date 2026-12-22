@@ -441,12 +441,22 @@ Item {
             const remove = child("deleteVolumeAction")
             mouseMove(scene, 500, 100)
             const idle = primary.background.color.toString()
-            for (const button of [primary, remove, child("driveOptionsButton"),
-                                  child("imageMenuButton"), child("aboutButton")]) {
+            for (const button of [primary, remove]) {
                 verify(!button.flat && !button.highlighted)
                 compare(button.background.color.a, 1)
                 compare(button.background.color.toString(), idle)
                 compare(button.background.border.width, 0)
+            }
+            for (const name of ["driveOptionsButton", "imageMenuButton", "aboutButton"]) {
+                const button = child(name)
+                verify(button.flat && !button.highlighted)
+                compare(button.background.color.a, 0)
+                compare(button.background.border.width, 0)
+                mouseMove(button, 12, 12)
+                tryCompare(button, "hovered", true)
+                verify(button.background.color.a > 0)
+                mouseMove(scene, 500, 100)
+                tryVerify(() => button.background.color.a === 0)
             }
             compare(remove.symbol, "user-trash-symbolic")
             mouseMove(remove, 12, 12)

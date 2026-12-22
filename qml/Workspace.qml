@@ -220,6 +220,7 @@ Rectangle {
                     Label { text: qsTr("Drives"); font.pixelSize: 19; font.bold: true }
                     ActionButton {
                         objectName: "aboutButton"
+                        flat: true
                         symbol: "help-about"
                         hint: qsTr("About Drives")
                         onClicked: about.open()
@@ -227,6 +228,7 @@ Rectangle {
                     Item { Layout.fillWidth: true }
                     ActionButton {
                         objectName: "imageMenuButton"
+                        flat: true
                         symbol: "list-add"; hint: qsTr("Disk images"); enabled: !root.working
                         onClicked: imageMenu.popup(root.rtl ? 0 : width - imageMenu.width, height)
                         Menu {
@@ -402,6 +404,7 @@ Rectangle {
                     ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
                     ActionButton {
                         objectName: "driveOptionsButton"
+                        flat: true
                         symbol: "application-menu"; hint: qsTr("Drive options"); enabled: !root.working
                         onClicked: driveMenu.popup()
                         Operations { id: driveMenu; objectName: "driveMenu"; app: root; whole: true }
