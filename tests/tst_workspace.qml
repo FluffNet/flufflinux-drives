@@ -632,9 +632,10 @@ Item {
             const d = child("benchmark")
             const item = name => findChild(d, name)
             const menu = child("driveMenu")
-            const entry = menu.items.find(i => i[0] === "benchmark")
-            compare(entry[1],"Benchmark Drive...")
-            app.ask("benchmark", "Benchmark Drive", true)
+            mouseClick(child("driveOptionsButton"))
+            tryCompare(menu, "opened", true)
+            compare(menu.itemAt(0).text, "Benchmark Drive...")
+            mouseClick(menu.itemAt(0))
             tryCompare(d, "opened", true)
             compare(d.title,"Benchmark Drive")
             verify(!item("benchmarkDevice"))
@@ -659,7 +660,9 @@ Item {
             }
             const sample={bytesPerSecond:234567890,iops:224,micros:450}
             const completed = value => Object.assign({},value,{runs:[1,2,3].map(run => Object.assign({},value,{
-                samples:Array.from({length:25}, (_,i)=>Object.assign({run:run,index:i},value))
+                samples:Array.from({length:25}, (_,i)=>Object.assign({},value,{
+                    run:run,index:i,bytesPerSecond:value.bytesPerSecond - run*1000000 - i
+                }))
             }))})
             const scores = {seq8:{read:completed(sample)}}
             app.finish({progress:0.125,scores:scores,scratch:"/dev/test0"})
@@ -706,7 +709,8 @@ Item {
             const passes = item("graphRun")
             compare(passes.currentText, "All runs")
             compare(graph.visibleRuns, 3)
-            compare(plot.series.length, 6)
+            compare(plot.series.length, 2)
+            for (const line of plot.series) compare(line.values.length, 75)
             for (let i = 0; i < graph.visibleRuns; ++i) {
                 const label = findChild(plot,"graphRunLabel-" + i)
                 compare(label.text, "Run " + (i+1))
@@ -715,17 +719,21 @@ Item {
                 plot.inspect(start + 0.1)
                 compare(graph.at("read").run, i+1)
                 compare(graph.at("read").index, 0)
+                compare(plot.series[0].values[25*i], d.value(graph.at("read")))
                 plot.inspect(start + plot.runWidth - 0.1)
                 compare(graph.at("write").run, i+1)
                 compare(graph.at("write").index, 24)
+                compare(plot.series[1].values[25*i+24], d.value(graph.at("write")))
             }
             passes.currentIndex = 2
             compare(plot.pointer, -1)
             compare(graph.visibleRuns, 1)
+            compare(plot.series[0].values.length, 25)
             compare(findChild(plot,"graphRunLabel-0").text, "Run 2")
             plot.inspect(plot.plotLeft + plot.span / 2)
             compare(graph.at("read").run, 2)
             compare(graph.at("read").index, 12)
+            compare(plot.series[0].values[12], d.value(graph.at("read")))
             passes.currentIndex = 0
             compare(plot.pointer, -1)
             compare(graph.at("read").bytesPerSecond, sample.bytesPerSecond)
@@ -892,6 +900,15 @@ Item {
             app.pending="scan"
             app.finish({drives:[Object.assign({},d,{token:"changed"})]})
             tryCompare(report,"visible",false)
+        }
+        function test_drive_menu_self_test_controls() {
+            const menu = child("driveMenu")
+            const drive = Object.assign({},app.disk,{smart:true,smartEnabled:true})
+            for (const status of ["success","inprogress","aborted"]) {
+                app.drives = [Object.assign({},drive,{testStatus:status})]
+                compare(menu.items[0][0], "benchmark")
+                verify(!menu.items.some(action => ["selftest","abortTest"].includes(action[0])))
+            }
         }
         function test_health_menu_and_nvme_details() {
             app.drives = [Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true,lifeRemaining:10,wearLevel:2,

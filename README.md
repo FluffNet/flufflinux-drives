@@ -28,7 +28,7 @@ Capacity labels use the KDE size-unit preference, with GiB and MiB by default. C
 - **Encryption** - Create LUKS2 filesystems, lock and unlock, or change the passphrase. Unlocked mappings appear as separate devices. Unmount the cleartext filesystem before locking the parent.
 - **Configuration** - Edit fstab and crypttab entries through UDisks2. Multiple entries and managed key files require manual administration. Review boot settings carefully before applying changes.
 - **Drive Health Status** - Open the drive menu or select **Check Drive Health** beside a warning. The percentage shows estimated SSD endurance remaining. Wear alone gives a warning at 20% and becomes critical at 10%. SMART faults and temperature alerts can raise the severity independently. An HDD's bad sector count includes remapped sectors. Pending, uncorrectable or unclassified bad sectors trigger warnings. The report uses cached UDisks data and only shows measurements the hardware exposes.
-- **Diagnostics** - Choose **Benchmark Drive** from the drive menu to measure read and write performance. Hardware-dependent controls include SMART data, self-tests, ATA configuration, standby, wake, eject and power-off.
+- **Diagnostics** - Choose **Benchmark Drive** from the drive menu to measure read and write performance. Hardware-dependent controls include SMART data, ATA configuration, standby, wake, eject and power-off.
 
 ## Benchmark Drive
 

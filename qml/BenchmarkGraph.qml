@@ -145,19 +145,15 @@ ColumnLayout {
             readonly property real plotTop: Math.ceil(metrics.height) + 9
             readonly property real innerHeight: Math.max(1, height - plotTop - metrics.height - 7)
             readonly property real plotBottom: plotTop + innerHeight
-            readonly property var series: {
-                const segments = []
-                for (const side of graph.sides) {
-                    for (let i = 0; i < graph.visibleRuns; ++i) {
-                        const run = graph.measurements[side].runs[graph.firstRun + i]
-                        if (run) segments.push({
-                            color: graph.ink(side), offset: i * graph.pointsPerRun,
-                            values: run.samples.map(s => graph.bench.value(s, metric.currentIndex))
-                        })
-                    }
+            readonly property var series: graph.sides.map(side => {
+                const values = []
+                const runs = graph.measurements[side].runs
+                for (const run of runs.slice(graph.firstRun, graph.firstRun + graph.visibleRuns)) {
+                    for (const sample of run.samples)
+                        values.push(graph.bench.value(sample, metric.currentIndex))
                 }
-                return segments
-            }
+                return {color: graph.ink(side), values: values}
+            })
             Repeater {
                 model: graph.visibleRuns
                 Label {
@@ -202,6 +198,7 @@ ColumnLayout {
                     ctx.fillText(labels[i],plotLeft-8,y)
                 }
                 ctx.strokeStyle=Qt.alpha(text,0.45)
+                ctx.lineWidth=1.5
                 for(let i=0;i<graph.visibleRuns;i++){
                     const x=Math.round(plotLeft+i*runWidth)+0.5
                     ctx.beginPath();ctx.moveTo(x,2);ctx.lineTo(x,plotBottom);ctx.stroke()
@@ -212,6 +209,7 @@ ColumnLayout {
                 for(let i=0;i<=ticks;i++)
                     ctx.fillText(Number((i*seconds/ticks).toFixed(1))+"s",plotLeft+i*span/ticks,height-7)
                 if(pointer>=0) {
+                    ctx.lineWidth=1
                     ctx.strokeStyle=Qt.alpha(text,0.55)
                     ctx.beginPath();ctx.moveTo(xPos(pointer),plotTop);ctx.lineTo(xPos(pointer),plotBottom);ctx.stroke()
                 }
@@ -221,15 +219,14 @@ ColumnLayout {
                     ctx.lineWidth=2.5
                     ctx.lineJoin="round"
                     ctx.beginPath()
-                    // Keep the 200 ms samples centered and never join separate runs.
-                    ctx.moveTo(xPos(s.offset-0.5),yPos(s.values[0]))
-                    s.values.forEach((v,i)=>ctx.lineTo(xPos(s.offset+i),yPos(v)))
-                    ctx.lineTo(xPos(s.offset+s.values.length-0.5),yPos(s.values[s.values.length-1]))
+                    // Connect sample centers across runs without adding points at the dividers.
+                    ctx.moveTo(plotLeft,yPos(s.values[0]))
+                    s.values.forEach((v,i)=>ctx.lineTo(xPos(i),yPos(v)))
+                    ctx.lineTo(xPos(s.values.length-0.5),yPos(s.values[s.values.length-1]))
                     ctx.stroke()
-                    const local=pointer-s.offset
-                    if(local>=0 && local<s.values.length){
+                    if(pointer>=0 && pointer<s.values.length){
                         ctx.fillStyle=s.color
-                        ctx.beginPath();ctx.arc(xPos(pointer),yPos(s.values[local]),4,0,2*Math.PI);ctx.fill()
+                        ctx.beginPath();ctx.arc(xPos(pointer),yPos(s.values[pointer]),4,0,2*Math.PI);ctx.fill()
                     }
                 }
             }

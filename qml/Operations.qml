@@ -13,6 +13,7 @@ Menu {
     readonly property bool writable: !!v.size && !v.ro && !v.system && !v.container
     readonly property bool offline: writable && !v.busy
     readonly property var items: [
+        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
         ["initialize",qsTr("Format Disk..."),"drive-harddisk",whole,offline],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole,offline],
         ["create",qsTr("Create Partition..."),"list-add",!whole && !!v.free,offline],
@@ -29,14 +30,11 @@ Menu {
         ["crypttab",qsTr("Edit Encryption Options..."),"configure",!whole && v.encrypted,writable],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
         ["smartEnable",d.smartEnabled ? qsTr("Disable SMART...") : qsTr("Enable SMART..."),"settings-configure",whole && d.smart && d.ata,true],
-        ["selftest",qsTr("Start SMART Self-Test..."),"media-playback-start",whole && d.smart,d.smartEnabled],
-        ["abortTest",qsTr("Stop SMART Self-Test..."),"media-playback-stop",whole && d.smart,d.testStatus === "inprogress"],
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata,true],
         ["standby",qsTr("Standby..."),"media-playback-pause",whole && d.ata,!d.busy],
         ["wake",qsTr("Wake Up..."),"media-playback-start",whole && d.ata,true],
         ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",true,!!v.size && !v.busy],
         ["restore",whole ? qsTr("Restore Disk Image...") : qsTr("Restore Partition Image..."),"document-open",true,offline],
-        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true]
     ].filter(item => !!item[3])
     Instantiator {
