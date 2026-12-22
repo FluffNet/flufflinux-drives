@@ -116,7 +116,7 @@ Dialog {
             spacing: 10
             Prompt {
                 visible: !["newImage","attach"].includes(form.op)
-                text: form.app.ltr(form.path) + " · " + form.app.size(form.v.size) + (form.v.label ? " · " + form.v.label : "")
+                text: [form.app.ltr(form.path), form.app.ltr(form.app.size(form.v.size)), form.v.label].filter(Boolean).join(", ")
                 font.bold: true
             }
             Prompt { visible: !!text; text: form.descriptions[form.op] || ""; opacity: 0.84 }

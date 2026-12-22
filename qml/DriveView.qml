@@ -12,7 +12,7 @@ ColumnLayout {
     readonly property bool hasMedia: !!d.size
     readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
     readonly property string assessment: !d.smart ? "" : !d.smartEnabled ? qsTr("SMART is disabled") : !d.updated ? qsTr("No SMART data") :
-        (d.failing ? qsTr("Disk failure predicted") : qsTr("Disk is OK")) + (d.temperature ? " · " + Math.round(d.temperature-273.15) + " °C" : "")
+        (d.failing ? qsTr("Disk failure predicted") : qsTr("Disk is OK")) + (d.temperature ? " (" + Math.round(d.temperature-273.15) + " °C)" : "")
     readonly property string selectedDrive: d.id || ""
     onSelectedDriveChanged: if (map) map.contentX = 0
     readonly property var primary: v.filesystem ? (v.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
@@ -54,7 +54,7 @@ ColumnLayout {
             [qsTr("World Wide Name"),view.d.wwn],
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
-            [qsTr("Interface"),[view.d.bus === "nvme" ? "NVMe" : view.d.bus?.toUpperCase(), view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(" · ")],
+            [qsTr("Interface"),[view.d.bus === "nvme" ? "NVMe" : view.d.bus?.toUpperCase(), view.d.rotation > 0 ? view.d.rotation + " RPM" : ""].filter(Boolean).join(", ")],
             [qsTr("Assessment"),view.assessment]
         ]
     }
@@ -243,7 +243,9 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: 6
             rows: [
-                [qsTr("Size"),view.app.size(view.v.size) + (view.v.available != null ? " · " + qsTr("%1 available").arg(view.app.size(view.v.available)) : "")],
+                [qsTr("Size"),view.v.available != null
+                    ? qsTr("%1 (%2 available)").arg(view.app.size(view.v.size)).arg(view.app.size(view.v.available))
+                    : view.app.size(view.v.size)],
                 [qsTr("Device"),view.v.display || view.v.dev],
                 [qsTr("UUID"),view.v.uuid],
                 [qsTr("Partition type"),view.partitionType(view.v.partType)],
