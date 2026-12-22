@@ -86,9 +86,7 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
         let mut drives = drives;
         for drive in &mut drives {
             transport::add_details(drive);
-            if let Some(percent) = health::remaining(&c, drive) {
-                drive["lifeRemaining"] = json!(percent);
-            }
+            health::add_details(&c, drive);
         }
         let mut formats: Vec<_> = [
             "ext4", "btrfs", "vfat", "exfat", "ntfs", "xfs", "ext3", "ext2",

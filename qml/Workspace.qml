@@ -260,9 +260,12 @@ Rectangle {
                         leftInset: 10; rightInset: 10
                         leftPadding: 19; rightPadding: 19
                         readonly property string device: root.ltr(modelData.display || modelData.dev)
+                        readonly property int alertLevel: Math.max(modelData.healthLevel || 0, modelData.temperatureLevel || 0)
+                        readonly property string alertText: alertLevel === 2 ? qsTr("Critical drive warning")
+                                                           : alertLevel === 1 ? qsTr("Drive needs attention") : ""
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
-                        Accessible.name: [modelLabel.text, summaryLabel.text, device].filter(Boolean).join(", ")
+                        Accessible.name: [modelLabel.text, summaryLabel.text, device, alertText].filter(Boolean).join(", ")
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)
@@ -309,6 +312,19 @@ Rectangle {
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                 }
+                            }
+                            Kirigami.Icon {
+                                objectName: "driveAlert" + entry.index
+                                visible: entry.alertLevel > 0
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                isMask: true
+                                source: entry.alertLevel === 2 ? "dialog-error-symbolic" : "dialog-warning-symbolic"
+                                color: entry.alertLevel === 2 ? Kirigami.Theme.negativeTextColor : Kirigami.Theme.neutralTextColor
+                                HoverHandler { id: alertHover }
+                                ToolTip.visible: alertHover.hovered
+                                ToolTip.delay: 400
+                                ToolTip.text: entry.alertText
                             }
                         }
                     }

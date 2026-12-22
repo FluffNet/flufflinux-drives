@@ -1,5 +1,8 @@
-//! Estimated SSD endurance, separate from SMART failure status.
-use super::{Connection, Json, Options, Props, SERVICE, Value, b, n, s};
+//! Evaluate current SMART warnings without changing the drive or running tests.
+use super::{
+    Connection, Json, Options, Props, SERVICE, Value, b, inventory::attribute, json, n, s,
+};
+use std::path::Path;
 
 pub(super) type AtaAttribute = (u8, String, u16, i32, i32, i32, i64, i32, Props);
 
@@ -34,42 +37,253 @@ fn ata_remaining(model: &str, attrs: &[AtaAttribute]) -> Option<u8> {
     })
 }
 
-pub(super) fn remaining(c: &Connection, drive: &Json) -> Option<u8> {
-    if !b(drive, "smartEnabled") || n(drive, "updated") == 0 {
-        return None;
-    }
-    let nvme = b(drive, "nvme");
-    let interface = if nvme {
-        "NVMe.Controller"
-    } else if b(drive, "ata") && s(drive, "mediaType") == "ssd" {
-        "Drive.Ata"
-    } else {
-        return None;
-    };
+fn cached_attributes(c: &Connection, drive: &Json, interface: &str) -> Option<zbus::Message> {
     // Use the cached report. A background inventory scan must not trigger
     // authorization prompts or a forced SMART update.
     let opts = Options::from([("auth.no_user_interaction", Value::from(true))]);
-    let reply = c
-        .call_method(
-            Some(SERVICE),
-            s(drive, "drive"),
-            Some(format!("{SERVICE}.{interface}").as_str()),
-            "SmartGetAttributes",
-            &opts,
-        )
-        .ok()?;
-    if nvme {
-        nvme_remaining(&reply.body().deserialize::<Props>().ok()?)
-    } else {
-        let attrs = reply.body().deserialize::<Vec<AtaAttribute>>().ok()?;
-        ata_remaining(s(drive, "model"), &attrs)
+    c.call_method(
+        Some(SERVICE),
+        s(drive, "drive"),
+        Some(format!("{SERVICE}.{interface}").as_str()),
+        "SmartGetAttributes",
+        &opts,
+    )
+    .ok()
+}
+
+// Levels shared with the two detail rows and the sidebar.
+const NORMAL: u8 = 0;
+const WARNING: u8 = 1;
+const CRITICAL: u8 = 2;
+
+fn ata_limits(dev: &str) -> Option<(Option<i32>, Option<i32>)> {
+    let name = dev.strip_prefix("/dev/")?;
+    if name.contains('/') || name.starts_with('.') {
+        return None;
     }
+    let dir = Path::new("/sys/class/block")
+        .join(name)
+        .join("device/hwmon");
+    let sensor = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|p| attribute(p, "name").as_deref() == Some("drivetemp"))?;
+    // Only read limits, not temp1_input, which can wake an idle disk.
+    let limit = |key| {
+        attribute(&sensor, key)?
+            .parse::<i32>()
+            .ok()
+            .map(|v| v / 1000)
+    };
+    Some((limit("temp1_max"), limit("temp1_crit")))
+}
+
+fn temperature_limits(ssd: bool, warn: Option<i32>, critical: Option<i32>) -> (i32, i32) {
+    // Fallbacks are application alerts. Never move a reported critical limit up.
+    let default = if ssd { 60 } else { 50 };
+    let valid = |v: &i32| (1..=125).contains(v);
+    let critical = critical.filter(valid);
+    let warn = warn.filter(valid).unwrap_or(default);
+    let critical = critical.unwrap_or(warn + 10);
+    (warn.min(critical), critical)
+}
+
+fn nvme_limits(attrs: &Props) -> (Option<i32>, Option<i32>) {
+    let limit = |key: &str| {
+        u16::try_from(attrs.get(key)?)
+            .ok()
+            .map(|v| i32::from(v) - 273)
+    };
+    (limit("wctemp"), limit("cctemp"))
+}
+
+fn evaluate(drive: &mut Json, attrs: &Props, limits: (i32, i32)) {
+    let (warn, critical) = limits;
+    let temp = drive["temperature"]
+        .as_f64()
+        .filter(|t| *t > 0.0 && *t < 65535.0)
+        .map(|k| (k - 273.15).round() as i32);
+    let mut heat = match temp {
+        Some(t) if t >= critical => CRITICAL,
+        Some(t) if t >= warn => WARNING,
+        _ => NORMAL,
+    };
+    let mut issues = Vec::new();
+    if b(drive, "failing") {
+        issues.push("failure");
+    }
+    if let Some(flags) = drive["criticalWarnings"].as_array() {
+        for flag in flags {
+            match flag.as_str() {
+                // The controller can also flag an *under*temperature or another sensor.
+                Some("temperature") => heat = CRITICAL,
+                Some(
+                    code @ ("spare" | "degraded" | "readonly" | "volatile_mem" | "pmr_readonly"),
+                ) => issues.push(code),
+                _ => issues.push("critical"),
+            }
+        }
+    }
+    let byte = |key: &str| {
+        attrs
+            .get(key)
+            .and_then(|v| u8::try_from(v).ok())
+            .filter(|v| *v <= 100)
+    };
+    if let (Some(spare), Some(threshold)) = (byte("avail_spare"), byte("spare_thresh"))
+        && spare < threshold
+        && !issues.contains(&"spare")
+    {
+        issues.push("spare");
+    }
+    let life = drive["lifeRemaining"].as_u64();
+    if life == Some(0) {
+        issues.push("exhausted");
+    }
+    let critical_health = !issues.is_empty();
+    if matches!(life, Some(1..=10)) {
+        issues.push("wear");
+    }
+    if n(drive, "badSectors") > 0 {
+        issues.push("sectors");
+    }
+    if n(drive, "failingAttributes") > 0 && !b(drive, "failing") {
+        issues.push("attributes");
+    }
+    if attrs
+        .get("media_errors")
+        .and_then(|v| u64::try_from(v).ok())
+        .is_some_and(|n| n > 0)
+    {
+        issues.push("media");
+    }
+    let test = s(drive, "testStatus");
+    if test.starts_with("error_")
+        || matches!(
+            test,
+            "fatal" | "fatal_error" | "unknown_seg_fail" | "known_seg_fail"
+        )
+    {
+        issues.push("selftest");
+    }
+    let health = if critical_health {
+        CRITICAL
+    } else if !issues.is_empty() {
+        WARNING
+    } else {
+        NORMAL
+    };
+    let codes = json!(issues);
+    drive["healthIssues"] = codes;
+    drive["healthLevel"] = json!(health);
+    drive["temperatureLevel"] = json!(heat);
+    drive["warningC"] = json!(warn);
+    drive["criticalC"] = json!(critical);
+}
+
+pub(super) fn add_details(c: &Connection, drive: &mut Json) {
+    if !b(drive, "smartEnabled") || n(drive, "updated") == 0 {
+        return;
+    }
+    let nvme = b(drive, "nvme");
+    let ssd = nvme || s(drive, "mediaType") == "ssd";
+    let mut attrs = Props::new();
+    let (warn, critical) = if nvme {
+        attrs = cached_attributes(c, drive, "NVMe.Controller")
+            .and_then(|m| m.body().deserialize().ok())
+            .unwrap_or_default();
+        if let Some(left) = nvme_remaining(&attrs) {
+            drive["lifeRemaining"] = json!(left);
+        }
+        nvme_limits(&attrs)
+    } else {
+        if ssd
+            && b(drive, "ata")
+            && let Some(left) = cached_attributes(c, drive, "Drive.Ata")
+                .and_then(|m| m.body().deserialize::<Vec<AtaAttribute>>().ok())
+                .and_then(|a| ata_remaining(s(drive, "model"), &a))
+        {
+            drive["lifeRemaining"] = json!(left);
+        }
+        ata_limits(s(drive, "dev")).unwrap_or_default()
+    };
+    evaluate(drive, &attrs, temperature_limits(ssd, warn, critical));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use zbus::zvariant::OwnedValue;
+
+    #[test]
+    fn temperature_boundaries_and_recovery() {
+        let mut attrs = Props::new();
+        attrs.insert("wctemp".into(), OwnedValue::from(352u16));
+        attrs.insert("cctemp".into(), OwnedValue::from(355u16));
+        let (warn, critical) = nvme_limits(&attrs);
+        let limits = temperature_limits(true, warn, critical);
+        assert_eq!(limits, (79, 82));
+        let mut d = json!({"lifeRemaining":94});
+        for (kelvin, level) in [
+            (351, NORMAL),
+            (352, WARNING),
+            (354, WARNING),
+            (355, CRITICAL),
+            (351, NORMAL),
+            (0, NORMAL),
+            (65535, NORMAL),
+        ] {
+            d["temperature"] = json!(kelvin);
+            evaluate(&mut d, &attrs, limits);
+            assert_eq!(d["temperatureLevel"], level);
+            assert_eq!(d["healthLevel"], NORMAL);
+        }
+        d["criticalWarnings"] = json!(["temperature"]);
+        evaluate(&mut d, &attrs, limits);
+        assert_eq!(d["temperatureLevel"], CRITICAL);
+        assert_eq!(temperature_limits(false, None, None), (50, 60));
+        assert_eq!(temperature_limits(true, Some(-273), Some(65262)), (60, 70));
+        assert_eq!(temperature_limits(true, Some(72), None), (72, 82));
+        assert_eq!(temperature_limits(false, None, Some(48)), (48, 48));
+    }
+
+    #[test]
+    fn wear_and_smart_alerts_are_independent() {
+        let mut attrs = Props::new();
+        let mut d = json!({"temperature":343,"testStatus":"aborted","badSectors":-1});
+        for (left, level) in [(11, NORMAL), (10, WARNING), (1, WARNING), (0, CRITICAL)] {
+            d["lifeRemaining"] = json!(left);
+            evaluate(&mut d, &attrs, (60, 70));
+            assert_eq!(d["healthLevel"], level);
+            assert_eq!(d["temperatureLevel"], CRITICAL);
+        }
+        d = json!({"lifeRemaining":4,"criticalWarnings":["degraded","readonly"]});
+        evaluate(&mut d, &attrs, (60, 70));
+        assert_eq!(d["healthLevel"], CRITICAL);
+        assert_eq!(d["healthIssues"], json!(["degraded", "readonly", "wear"]));
+        d = json!({"badSectors":1,"testStatus":"error_read","failingAttributes":1});
+        evaluate(&mut d, &attrs, (50, 60));
+        assert_eq!(d["healthLevel"], WARNING);
+        assert_eq!(
+            d["healthIssues"],
+            json!(["sectors", "attributes", "selftest"])
+        );
+        d = json!({"failing":true});
+        evaluate(&mut d, &attrs, (50, 60));
+        assert_eq!(d["healthIssues"], json!(["failure"]));
+        assert_eq!(d["healthLevel"], CRITICAL);
+        d = json!({});
+        attrs.insert("spare_thresh".into(), OwnedValue::from(5u8));
+        attrs.insert("num_err_log_entries".into(), OwnedValue::from(2322u64));
+        evaluate(&mut d, &attrs, (60, 70));
+        assert_eq!(d["healthLevel"], NORMAL);
+        attrs.insert("avail_spare".into(), OwnedValue::from(4u8));
+        attrs.insert("media_errors".into(), OwnedValue::from(1u64));
+        evaluate(&mut d, &attrs, (60, 70));
+        assert_eq!(d["healthLevel"], CRITICAL);
+        assert_eq!(d["healthIssues"], json!(["spare", "media"]));
+    }
 
     #[test]
     fn nvme_wear_is_optional_and_saturates() {

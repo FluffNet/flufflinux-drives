@@ -38,19 +38,53 @@ ColumnLayout {
     readonly property bool hasSmartData: !!(d.smart && d.smartEnabled && d.updated)
     readonly property bool hasLife: hasSmartData && Number.isInteger(d.lifeRemaining)
                                     && d.lifeRemaining >= 0 && d.lifeRemaining <= 100
-    readonly property string temperatureText: hasSmartData && d.temperature > 0
-        ? qsTr("%1 °C").arg(Math.round(d.temperature - 273.15)) : ""
+    readonly property int heat: hasSmartData ? (d.temperatureLevel || 0) : 0
+    readonly property int health: hasSmartData ? (d.healthLevel || 0) : 0
+    readonly property string temperatureText: {
+        if (!hasSmartData) return ""
+        if (!(d.temperature > 0 && d.temperature < 65535))
+            return heat ? qsTr("Drive reports a temperature warning") : ""
+        const degrees = Math.round(d.temperature - 273.15)
+        if (heat === 2) return degrees >= d.criticalC ? qsTr("%1 °C (critical)").arg(degrees)
+                                                     : qsTr("%1 °C (drive temperature alert)").arg(degrees)
+        if (heat === 1) return qsTr("%1 °C (high)").arg(degrees)
+        return qsTr("%1 °C").arg(degrees)
+    }
+    readonly property var issueText: ({
+        failure: qsTr("Drive failure predicted"),
+        critical: qsTr("Drive reports a critical warning"),
+        degraded: qsTr("Drive reliability is degraded"),
+        readonly: qsTr("Drive has switched to read-only mode"),
+        spare: qsTr("Spare capacity is below the drive's limit"),
+        volatile_mem: qsTr("Drive memory backup has failed"),
+        pmr_readonly: qsTr("Persistent memory is read-only or unreliable"),
+        sectors: qsTr("Drive has bad sectors"),
+        attributes: qsTr("SMART attributes are failing"),
+        media: qsTr("Drive has recorded media errors"),
+        selftest: qsTr("Last drive self-test failed")
+    })
     readonly property string assessment: {
         if (!d.smart) return ""
         if (!d.smartEnabled) return qsTr("SMART is disabled")
         if (!d.updated) return qsTr("No SMART data")
-        if (d.failing) {
-            const warning = d.nvme ? qsTr("Drive reports a critical warning") : qsTr("Drive failure predicted")
-            return hasLife ? qsTr("%1 (%2% endurance remaining)").arg(warning).arg(d.lifeRemaining) : warning
+        const messages = []
+        let wearShown = false
+        for (const issue of d.healthIssues || []) {
+            if (issue === "wear" || issue === "exhausted") {
+                messages.push(issue === "wear" ? qsTr("Drive endurance is low (%1% remaining)").arg(d.lifeRemaining)
+                                               : qsTr("Drive has reached its rated endurance (0% remaining)"))
+                wearShown = true
+            } else {
+                messages.push(issueText[issue] || issueText.critical)
+            }
+        }
+        if (!messages.length && heat) messages.push(qsTr("Drive needs attention"))
+        if (messages.length) {
+            if (hasLife && !wearShown)
+                messages[0] = qsTr("%1 (%2% endurance remaining)").arg(messages[0]).arg(d.lifeRemaining)
+            return messages.join("\n")
         }
         if (!hasLife) return qsTr("Drive is OK")
-        if (d.lifeRemaining === 0) return qsTr("Drive has reached its rated endurance (0% remaining)")
-        if (d.lifeRemaining <= 10) return qsTr("Drive endurance is low (%1% remaining)").arg(d.lifeRemaining)
         return qsTr("Drive is healthy (%1%)").arg(d.lifeRemaining)
     }
     readonly property string selectedDrive: d.id || ""
@@ -95,8 +129,9 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Assessment"),view.assessment],
-            [qsTr("Temperature"),view.temperatureText]
+            [qsTr("Assessment"),view.assessment,view.health],
+            [qsTr("Temperature"),view.temperatureText,view.heat,
+                view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]
     }
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 Column {
     id: facts
@@ -24,11 +25,18 @@ Column {
                 opacity: 0.72
             }
             TextEdit {
+                readonly property int severity: modelData[2] || 0
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 text: "\u2066" + (modelData[1] || "") + "\u2069"
                 textFormat: TextEdit.PlainText
-                color: palette.text
+                color: severity === 2 ? Kirigami.Theme.negativeTextColor
+                     : severity === 1 ? Kirigami.Theme.neutralTextColor : palette.text
+                font.bold: severity > 0
+                HoverHandler { id: hover; enabled: !!modelData[3] }
+                ToolTip.visible: hover.hovered && !!modelData[3]
+                ToolTip.delay: 400
+                ToolTip.text: modelData[3] || ""
                 readOnly: true
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap
