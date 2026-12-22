@@ -11,13 +11,19 @@ ColumnLayout {
     readonly property var d: app.disk
     readonly property var v: app.vol
     readonly property bool hasMedia: !!d.size
+    function linkMode(link) {
+        const speed = link.generation ? "Gen " + link.generation
+                    : link.rate ? qsTr("%1 GT/s").arg(link.rate) : ""
+        return [speed, link.lanes ? "x" + link.lanes : ""].filter(Boolean).join(" ")
+    }
     readonly property string interfaceText: {
         const link = d.pcie
         if (link) {
-            let name = "PCIe"
-            if (link.generation) name += " Gen " + link.generation
-            if (link.lanes) name += " x" + link.lanes
-            return link.rate ? qsTr("%1 (%2 GT/s per lane)").arg(name).arg(link.rate) : name
+            const current = ("PCIe " + linkMode(link)).trim()
+            const max = link.maximum
+            if (max && ((link.rate && max.rate > link.rate) || (link.lanes && max.lanes > link.lanes)))
+                return qsTr("%1 (supports %2)").arg(current).arg(linkMode(max))
+            return current
         }
         const isNvme = d.nvme || d.dev?.startsWith("/dev/nvme")
         const bus = d.bus === "nvme" ? "NVMe" : d.bus?.toUpperCase() || (isNvme ? "NVMe" : "")

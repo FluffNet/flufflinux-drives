@@ -247,7 +247,18 @@ Item {
             compare(view.interfaceText, "NVMe")
             compare(view.assessment, "Disk is OK (3 °C)")
             app.drives = [Object.assign({},drive,{pcie:{ generation:3, lanes:4, rate:8 }})]
-            compare(view.interfaceText, "PCIe Gen 3 x4 (8 GT/s per lane)")
+            compare(view.interfaceText, "PCIe Gen 3 x4")
+            const maximum = {generation:3, lanes:4, rate:8}
+            for (const [generation, rate, lanes, expected] of [
+                [3, 8, 4, "PCIe Gen 3 x4"],
+                [2, 5, 4, "PCIe Gen 2 x4 (supports Gen 3 x4)"],
+                [3, 8, 2, "PCIe Gen 3 x2 (supports Gen 3 x4)"],
+                [2, 5, 1, "PCIe Gen 2 x1 (supports Gen 3 x4)"],
+                [null, null, null, "PCIe"]
+            ]) {
+                app.drives = [Object.assign({},drive,{pcie:{generation, rate, lanes, maximum}})]
+                compare(view.interfaceText, expected)
+            }
             app.drives = [Object.assign({},drive,{pcie:{}, temperature:0})]
             compare(view.interfaceText, "PCIe")
             compare(view.assessment, "Disk is OK")

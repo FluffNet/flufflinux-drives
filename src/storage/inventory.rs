@@ -162,6 +162,11 @@ fn read_nvme_details(drive: &mut Json, controller: &Path) {
         &attribute(&pci, "current_link_speed").unwrap_or_default(),
         &attribute(&pci, "current_link_width").unwrap_or_default(),
     );
+    // The endpoint reports the SSD's capability, independent of the upstream slot.
+    drive["pcie"]["maximum"] = pcie_link(
+        &attribute(&pci, "max_link_speed").unwrap_or_default(),
+        &attribute(&pci, "max_link_width").unwrap_or_default(),
+    );
     if b(drive, "smartEnabled")
         && attribute(&pci, "power/runtime_status").as_deref() == Some("active")
         && let Some(temp) = composite_kelvin(controller)
@@ -367,9 +372,12 @@ mod tests {
         write("device/current_link_speed", "8.0 GT/s PCIe\n");
         write("device/max_link_speed", "16.0 GT/s PCIe\n");
         write("device/current_link_width", "4\n");
+        write("device/max_link_width", "4\n");
         write("device/power/runtime_status", "active\n");
         read_nvme_details(&mut d, &root);
         assert_eq!(d["pcie"]["generation"], 3);
+        assert_eq!(d["pcie"]["maximum"]["generation"], 4);
+        assert_eq!(d["pcie"]["maximum"]["lanes"], 4);
         assert_eq!(d["temperature"], 273);
         write("hwmon5/name", "nvme\n");
         write("hwmon5/temp1_label", "Composite\n");
