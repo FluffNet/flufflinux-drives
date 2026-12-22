@@ -658,7 +658,9 @@ Item {
                 verify(readCell.active && !readCell.score && !d.hasResults)
             }
             const sample={bytesPerSecond:234567890,iops:224,micros:450}
-            const completed = value => Object.assign({},value,{runs:[1,2,3].map(() => Object.assign({},value,{samples:[value]}))})
+            const completed = value => Object.assign({},value,{runs:[1,2,3].map(run => Object.assign({},value,{
+                samples:Array.from({length:25}, (_,i)=>Object.assign({run:run,index:i},value))
+            }))})
             const scores = {seq8:{read:completed(sample)}}
             app.finish({progress:0.125,scores:scores,scratch:"/dev/test0"})
             verify(!readCell.active && !!readCell.score && d.running)
@@ -700,6 +702,33 @@ Item {
             compare(item("benchmarkSubtitle").text,app.subtitle(app.disk))
             tryVerify(fits)
             tryVerify(()=>plot.innerHeight > 200 && plot.span > 650)
+            const graph = item("benchmarkGraph")
+            const passes = item("graphRun")
+            compare(passes.currentText, "All runs")
+            compare(graph.visibleRuns, 3)
+            compare(plot.series.length, 6)
+            for (let i = 0; i < graph.visibleRuns; ++i) {
+                const label = findChild(plot,"graphRunLabel-" + i)
+                compare(label.text, "Run " + (i+1))
+                const start = plot.plotLeft + plot.runWidth * i
+                verify(label.x > start && label.x + label.width < start + plot.runWidth)
+                plot.inspect(start + 0.1)
+                compare(graph.at("read").run, i+1)
+                compare(graph.at("read").index, 0)
+                plot.inspect(start + plot.runWidth - 0.1)
+                compare(graph.at("write").run, i+1)
+                compare(graph.at("write").index, 24)
+            }
+            passes.currentIndex = 2
+            compare(plot.pointer, -1)
+            compare(graph.visibleRuns, 1)
+            compare(findChild(plot,"graphRunLabel-0").text, "Run 2")
+            plot.inspect(plot.plotLeft + plot.span / 2)
+            compare(graph.at("read").run, 2)
+            compare(graph.at("read").index, 12)
+            passes.currentIndex = 0
+            compare(plot.pointer, -1)
+            compare(graph.at("read").bytesPerSecond, sample.bytesPerSecond)
             const checkReadings = index => {
                 const boxes = ["read","write"].map(side => {
                     const value = findChild(d.contentItem,"graphValue-" + side)

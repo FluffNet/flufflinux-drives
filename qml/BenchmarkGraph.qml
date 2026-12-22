@@ -8,29 +8,34 @@ ColumnLayout {
     required property var bench
     readonly property var row: bench.chart
     readonly property var measurements: bench.scores[row?.key] || ({})
-    readonly property int run: Math.max(0, passes.currentIndex)
-    readonly property int points: bench.duration * 5
     readonly property var sides: bench.modes.filter(side => measurements[side]?.runs?.length)
+    readonly property int runCount: Math.max(0, ...sides.map(side => measurements[side].runs.length))
+    readonly property int firstRun: Math.max(0, passes.currentIndex - 1)
+    readonly property int visibleRuns: passes.currentIndex > 0 ? 1 : Math.max(1, runCount)
+    readonly property int pointsPerRun: bench.duration * 5
+    readonly property int points: visibleRuns * pointsPerRun
     readonly property int divisions: Math.max(2, Math.min(5, Math.floor(plot.innerHeight / 38)))
     readonly property real upper: {
         let peak = 0
-        for (const side of sides) {
-            for (const sample of samples(side)) peak = Math.max(peak,bench.value(sample, metric.currentIndex))
-        }
+        for (const series of plot.series)
+            for (const value of series.values) peak = Math.max(peak, value)
         if (!peak) return 1
         // Reserve room above peaks and round each tick to a readable interval.
         const step = peak * 1.06 / divisions
         const scale = Math.pow(10, Math.floor(Math.log10(step)) - 1)
         return Math.ceil(step / scale) * scale * divisions
     }
-    function samples(side) { return measurements[side]?.runs?.[run]?.samples || [] }
+    function runName(index) { return qsTr("Run %1").arg(index + 1) }
     function ink(side) {
         return side === "read" ? bench.accent
             : side === "write" ? (bench.dark ? "#5dc9f6" : "#0873ac")
             : (bench.dark ? "#efbf60" : "#976300")
     }
     function at(side) {
-        return plot.pointer < 0 ? measurements[side]?.runs?.[run] : samples(side)[plot.pointer]
+        const score = measurements[side]
+        if (!score) return undefined
+        if (plot.pointer < 0) return passes.currentIndex > 0 ? score.runs[firstRun] : score
+        return score.runs[plot.pointerRun]?.samples[plot.pointer % pointsPerRun]
     }
     function restart() {
         passes.currentIndex = 0
@@ -52,9 +57,9 @@ ColumnLayout {
             id: passes
             objectName: "graphRun"
             Accessible.name: qsTr("Measured run")
-            model: Array.from({length: Math.max(0,...graph.sides.map(side => graph.measurements[side].runs.length))},
-                              (_,i)=>qsTr("Run %1").arg(i+1))
-            onActivated: plot.pointer = -1
+            visible: graph.runCount > 1
+            model: [qsTr("All runs"), ...Array.from({length:graph.runCount}, (_,i)=>graph.runName(i))]
+            onCurrentIndexChanged: plot.pointer = -1
         }
     }
     RowLayout {
@@ -121,6 +126,7 @@ ColumnLayout {
             anchors.fill: parent
             anchors.margins: 10
             property int pointer: -1
+            readonly property int pointerRun: graph.firstRun + Math.floor(pointer / graph.pointsPerRun)
             FontMetrics {
                 id: metrics
                 font.family: "sans-serif"
@@ -134,13 +140,42 @@ ColumnLayout {
             readonly property var labels: Array.from({length:graph.divisions+1},
                 (_,i)=>tickLabel(i*graph.upper/graph.divisions))
             readonly property real plotLeft: Math.ceil(Math.max(...labels.map(t=>metrics.advanceWidth(t)))) + 10
-            readonly property real span: Math.max(1,width-plotLeft-10)
-            readonly property real plotTop: Math.ceil(metrics.height/2) + 2
+            readonly property real span: Math.max(1,width-plotLeft-13)
+            readonly property real runWidth: span / graph.visibleRuns
+            readonly property real plotTop: Math.ceil(metrics.height) + 9
             readonly property real innerHeight: Math.max(1, height - plotTop - metrics.height - 7)
             readonly property real plotBottom: plotTop + innerHeight
-            readonly property var series: graph.sides.map(side=>({
-                color:graph.ink(side), values:graph.samples(side).map(s=>graph.bench.value(s, metric.currentIndex))
-            }))
+            readonly property var series: {
+                const segments = []
+                for (const side of graph.sides) {
+                    for (let i = 0; i < graph.visibleRuns; ++i) {
+                        const run = graph.measurements[side].runs[graph.firstRun + i]
+                        if (run) segments.push({
+                            color: graph.ink(side), offset: i * graph.pointsPerRun,
+                            values: run.samples.map(s => graph.bench.value(s, metric.currentIndex))
+                        })
+                    }
+                }
+                return segments
+            }
+            Repeater {
+                model: graph.visibleRuns
+                Label {
+                    required property int index
+                    objectName: "graphRunLabel-" + index
+                    x: plot.plotLeft + index * plot.runWidth + 6
+                    width: Math.max(0, plot.runWidth - 9)
+                    font.pixelSize: 12
+                    font.bold: true
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 10
+                    horizontalAlignment: Text.AlignLeft
+                    LayoutMirroring.enabled: false
+                    readonly property int runIndex: graph.firstRun + index
+                    text: width < 35 ? String(runIndex + 1) : graph.runName(runIndex)
+                    Accessible.name: graph.runName(runIndex)
+                }
+            }
             onLabelsChanged: requestPaint()
             onPointerChanged: requestPaint()
             onSeriesChanged: requestPaint()
@@ -166,9 +201,16 @@ ColumnLayout {
                     ctx.beginPath();ctx.moveTo(plotLeft,y);ctx.lineTo(plotLeft+span,y);ctx.stroke()
                     ctx.fillText(labels[i],plotLeft-8,y)
                 }
+                ctx.strokeStyle=Qt.alpha(text,0.45)
+                for(let i=0;i<graph.visibleRuns;i++){
+                    const x=Math.round(plotLeft+i*runWidth)+0.5
+                    ctx.beginPath();ctx.moveTo(x,2);ctx.lineTo(x,plotBottom);ctx.stroke()
+                }
                 ctx.textAlign="center"
-                for(let i=0;i<=5;i++)
-                    ctx.fillText(Number((i*graph.bench.duration/5).toFixed(1))+"s",plotLeft+i*span/5,height-7)
+                const ticks=graph.visibleRuns * (runWidth >= 190 ? 5 : 1)
+                const seconds=graph.visibleRuns * graph.bench.duration
+                for(let i=0;i<=ticks;i++)
+                    ctx.fillText(Number((i*seconds/ticks).toFixed(1))+"s",plotLeft+i*span/ticks,height-7)
                 if(pointer>=0) {
                     ctx.strokeStyle=Qt.alpha(text,0.55)
                     ctx.beginPath();ctx.moveTo(xPos(pointer),plotTop);ctx.lineTo(xPos(pointer),plotBottom);ctx.stroke()
@@ -179,15 +221,15 @@ ColumnLayout {
                     ctx.lineWidth=2.5
                     ctx.lineJoin="round"
                     ctx.beginPath()
-                    // A sample covers its entire 200 ms interval. Extend the
-                    // edge samples to the time boundaries without shifting the centers.
-                    ctx.moveTo(plotLeft,yPos(s.values[0]))
-                    s.values.forEach((v,i)=>ctx.lineTo(xPos(i),yPos(v)))
-                    ctx.lineTo(plotLeft+span*s.values.length/graph.points,yPos(s.values[s.values.length-1]))
+                    // Keep the 200 ms samples centered and never join separate runs.
+                    ctx.moveTo(xPos(s.offset-0.5),yPos(s.values[0]))
+                    s.values.forEach((v,i)=>ctx.lineTo(xPos(s.offset+i),yPos(v)))
+                    ctx.lineTo(xPos(s.offset+s.values.length-0.5),yPos(s.values[s.values.length-1]))
                     ctx.stroke()
-                    if(pointer>=0 && pointer<s.values.length){
+                    const local=pointer-s.offset
+                    if(local>=0 && local<s.values.length){
                         ctx.fillStyle=s.color
-                        ctx.beginPath();ctx.arc(xPos(pointer),yPos(s.values[pointer]),4,0,2*Math.PI);ctx.fill()
+                        ctx.beginPath();ctx.arc(xPos(pointer),yPos(s.values[local]),4,0,2*Math.PI);ctx.fill()
                     }
                 }
             }
@@ -207,7 +249,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             opacity: 0.78
             text: plot.pointer<0 ? qsTr("Samples every 200 ms") :
-                qsTr("%1 to %2 s").arg((plot.pointer/5).toFixed(1)).arg(((plot.pointer+1)/5).toFixed(1))
+                qsTr("Run %1, %2 to %3 s").arg(plot.pointerRun+1).arg((plot.pointer/5).toFixed(1)).arg(((plot.pointer+1)/5).toFixed(1))
         }
         ComboBox {
             id: metric
