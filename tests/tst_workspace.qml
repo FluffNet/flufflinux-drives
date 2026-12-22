@@ -70,6 +70,7 @@ Item {
         function cleanup(){
             fake.hold = false
             fake.snapshot = null
+            child("results").close()
             child("operation").close()
             child("benchmark").close()
             wait(300)
@@ -245,7 +246,7 @@ Item {
                             smart:true, smartEnabled:true, updated:1, temperature:276})
             app.drives = [drive]
             compare(view.interfaceText, "NVMe")
-            compare(view.assessment, "Drive is OK")
+            compare(view.assessment, "Healthy")
             compare(view.temperatureText, "3 °C")
             app.drives = [Object.assign({},drive,{pcie:{ generation:3, lanes:4, rate:8 }})]
             compare(view.interfaceText, "PCIe Gen 3 x4")
@@ -262,7 +263,7 @@ Item {
             }
             app.drives = [Object.assign({},drive,{pcie:{}, temperature:0})]
             compare(view.interfaceText, "PCIe")
-            compare(view.assessment, "Drive is OK")
+            compare(view.assessment, "Healthy")
             compare(view.temperatureText, "")
         }
         function test_drive_health() {
@@ -271,24 +272,24 @@ Item {
                                                    temperature:273, lifeRemaining:94, nvme:true})
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({})
-            compare(view.assessment, "Drive is healthy (94%)")
+            compare(view.assessment, "Healthy (94%)")
             compare(view.temperatureText, "0 °C")
             show({lifeRemaining:100})
-            compare(view.assessment, "Drive is healthy (100%)")
-            show({lifeRemaining:11, nvme:false})
-            compare(view.assessment, "Drive is healthy (11%)")
-            show({lifeRemaining:10,healthIssues:["wear"],healthLevel:1})
-            compare(view.assessment, "Drive endurance is low (10% remaining)")
+            compare(view.assessment, "Healthy (100%)")
+            show({lifeRemaining:21, nvme:false})
+            compare(view.assessment, "Healthy (21%)")
+            show({lifeRemaining:20,healthIssues:["wear"],healthLevel:1})
+            compare(view.assessment, "Warning (20%)")
             show({lifeRemaining:0,healthIssues:["exhausted"],healthLevel:2})
-            compare(view.assessment, "Drive has reached its rated endurance (0% remaining)")
+            compare(view.assessment, "Critical (0%)")
             show({lifeRemaining:5, healthLevel:2, healthIssues:["degraded","wear"]})
-            compare(view.assessment, "Drive reliability is degraded\nDrive endurance is low (5% remaining)")
+            compare(view.assessment, "Critical (5%)")
             show({lifeRemaining:null, healthLevel:2,healthIssues:["critical"]})
-            compare(view.assessment, "Drive reports a critical warning")
+            compare(view.assessment, "Critical")
             show({nvme:false, healthLevel:2, healthIssues:["failure"], lifeRemaining:null})
-            compare(view.assessment, "Drive failure predicted")
+            compare(view.assessment, "Critical")
             show({lifeRemaining:101})
-            compare(view.assessment, "Drive is OK")
+            compare(view.assessment, "Healthy")
             show({smartEnabled:false})
             compare(view.assessment, "SMART is disabled")
             compare(view.temperatureText, "")
@@ -303,12 +304,12 @@ Item {
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({temperature:352,temperatureLevel:1})
             compare(view.temperatureText,"79 °C (high)")
-            verify(!view.assessment.includes("healthy"))
+            compare(view.assessment,"Warning (94%)")
             tryVerify(()=>!!findChild(app,"driveAlert0") && child("driveAlert0").visible)
             compare(child("drive0").alertLevel,1)
-            show({temperature:355,temperatureLevel:2,healthLevel:1,healthIssues:["wear"],lifeRemaining:8})
+            show({temperature:355,temperatureLevel:2,healthLevel:2,healthIssues:["wear"],lifeRemaining:8})
             compare(view.temperatureText,"82 °C (critical)")
-            compare(view.assessment,"Drive endurance is low (8% remaining)")
+            compare(view.assessment,"Critical (8%)")
             tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:0,temperatureLevel:2})
             compare(view.temperatureText,"Drive reports a temperature warning")
@@ -316,7 +317,7 @@ Item {
             compare(view.temperatureText,"32 °C (drive temperature alert)")
             show({temperature:305,temperatureLevel:0})
             compare(view.temperatureText,"32 °C")
-            compare(view.assessment,"Drive is healthy (94%)")
+            compare(view.assessment,"Healthy (94%)")
             tryVerify(()=>!!findChild(app,"driveAlert0") && !child("driveAlert0").visible)
         }
         function test_drive_interface_speeds() {
@@ -740,10 +741,60 @@ Item {
             mouseClick(advanced)
             tryVerify(()=>!item("Preset").visible)
         }
+        function test_health_shortcut_and_live_updates() {
+            const view = child("driveView")
+            const d = Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,mediaType:"hdd",badSectors:2,ata:true,
+                ataRows:[{id:"05",name:"reallocated-sector-ct",current:100,worst:99,threshold:5,value:"2",unit:3,level:0}]})
+            app.drives = [d]
+            compare(view.assessment,"Healthy (2 bad sectors)")
+            verify(!findChild(app,"healthShortcut"))
+            app.drives = [Object.assign({},d,{healthLevel:1,healthIssues:["selftest"]})]
+            compare(view.assessment,"Warning (2 bad sectors)")
+            const report = child("results")
+            wait(140)
+            compare(child("healthShortcut").text,"Check Drive Health")
+            mouseClick(child("healthShortcut"))
+            tryCompare(report,"visible",true)
+            compare(report.rows[0].cells.join("/"),"05/Reallocated sector ct/100/99/5/2")
+            verify(report.explanations.join(" ").includes("self-test failed"))
+            app.drives = [Object.assign({},d,{healthLevel:2,healthIssues:["failure"],badSectors:1})]
+            compare(view.assessment,"Critical (1 bad sector)")
+            verify(report.explanations.join(" ").includes("predicts"))
+            app.pending="scan"
+            app.finish({drives:[Object.assign({},d,{token:"changed"})]})
+            tryCompare(report,"visible",false)
+        }
+        function test_health_menu_and_nvme_details() {
+            app.drives = [Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true,lifeRemaining:10,wearLevel:2,
+                healthLevel:2,healthIssues:["wear"],nvmeStats:{percent_used:90,media_errors:"0",sensors:[309,0]}})]
+            compare(child("driveView").assessment,"Critical (10%)")
+            mouseClick(child("driveOptionsButton"))
+            let menu = child("driveMenu")
+            tryCompare(menu,"visible",true)
+            let i = menu.items.findIndex(a=>a[0]==="smart")
+            compare(menu.itemAt(i).text,"Drive Health Status")
+            wait(180)
+            mouseClick(menu.itemAt(i))
+            let report = child("results")
+            tryCompare(report,"visible",true)
+            compare(report.rows[0].level,2)
+            compare(report.rows[0].cells[2],"90%")
+            compare(report.rows.length,3)
+            scene.width=390
+            scene.height=445
+            tryCompare(report,"opened",true)
+            wait(300)
+            const scroll = child("healthScroll")
+            verify(scroll.contentHeight > scroll.height)
+            mouseMove(scroll,60,60)
+            wait(80)
+            mouseWheel(scroll,60,60,0,-120)
+            tryVerify(()=>scroll.contentY > 0)
+            report.close()
+        }
         function test_reports_and_cancellation() {
             let dialog=child("results")
-            app.reportDevice=app.disk
-            app.finish({attributes:["1   Health  100", "2   Temperature  30 °C"]})
+            app.ask("smart","Drive Health Status",true)
             tryCompare(dialog,"visible",true)
             wait(100)
             dialog.close()

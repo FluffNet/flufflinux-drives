@@ -50,42 +50,20 @@ ColumnLayout {
         if (heat === 1) return qsTr("%1 °C (high)").arg(degrees)
         return qsTr("%1 °C").arg(degrees)
     }
-    readonly property var issueText: ({
-        failure: qsTr("Drive failure predicted"),
-        critical: qsTr("Drive reports a critical warning"),
-        degraded: qsTr("Drive reliability is degraded"),
-        readonly: qsTr("Drive has switched to read-only mode"),
-        spare: qsTr("Spare capacity is below the drive's limit"),
-        volatile_mem: qsTr("Drive memory backup has failed"),
-        pmr_readonly: qsTr("Persistent memory is read-only or unreliable"),
-        sectors: qsTr("Drive has bad sectors"),
-        attributes: qsTr("SMART attributes are failing"),
-        media: qsTr("Drive has recorded media errors"),
-        selftest: qsTr("Last drive self-test failed")
-    })
+    readonly property int severity: Math.max(health, heat)
+    readonly property string status: !hasSmartData ? qsTr("Unknown")
+                                      : severity === 2 ? qsTr("Critical")
+                                      : severity === 1 ? qsTr("Warning") : qsTr("Healthy")
     readonly property string assessment: {
         if (!d.smart) return ""
         if (!d.smartEnabled) return qsTr("SMART is disabled")
         if (!d.updated) return qsTr("No SMART data")
-        const messages = []
-        let wearShown = false
-        for (const issue of d.healthIssues || []) {
-            if (issue === "wear" || issue === "exhausted") {
-                messages.push(issue === "wear" ? qsTr("Drive endurance is low (%1% remaining)").arg(d.lifeRemaining)
-                                               : qsTr("Drive has reached its rated endurance (0% remaining)"))
-                wearShown = true
-            } else {
-                messages.push(issueText[issue] || issueText.critical)
-            }
+        if (hasLife) return qsTr("%1 (%2%)").arg(status).arg(d.lifeRemaining)
+        if (!d.nvme && d.mediaType !== "ssd" && d.badSectors > 0) {
+            if (d.badSectors === 1) return qsTr("%1 (1 bad sector)").arg(status)
+            return qsTr("%1 (%2 bad sectors)").arg(status).arg(d.badSectors.toLocaleString(Qt.locale(),"f",0))
         }
-        if (!messages.length && heat) messages.push(qsTr("Drive needs attention"))
-        if (messages.length) {
-            if (hasLife && !wearShown)
-                messages[0] = qsTr("%1 (%2% endurance remaining)").arg(messages[0]).arg(d.lifeRemaining)
-            return messages.join("\n")
-        }
-        if (!hasLife) return qsTr("Drive is OK")
-        return qsTr("Drive is healthy (%1%)").arg(d.lifeRemaining)
+        return status
     }
     readonly property string selectedDrive: d.id || ""
     onSelectedDriveChanged: if (map) map.contentX = 0
@@ -121,6 +99,7 @@ ColumnLayout {
     spacing: 16
     Facts {
         Layout.fillWidth: true
+        onActionRequested: view.app.ask("smart", "", true)
         rows: [
             [qsTr("Image file"),view.d.file],
             [qsTr("Serial number"),view.d.serial],
@@ -129,7 +108,7 @@ ColumnLayout {
             [qsTr("Capacity"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning"),view.table],
             [qsTr("Interface"),view.interfaceText],
-            [qsTr("Assessment"),view.assessment,view.health],
+            [qsTr("Assessment"),view.assessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : ""],
             [qsTr("Temperature"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]

@@ -1,33 +1,300 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import org.kde.kirigami as Kirigami
 
 Dialog {
     id: result
     required property var app
-    readonly property var r: app.report
-    title: qsTr("SMART Data")
+    required property var view
+    readonly property var d: view.d
+    readonly property var stats: d.nvmeStats || {}
+    readonly property var issues: d.healthIssues || []
+    readonly property bool narrow: width < 700
+    title: qsTr("Drive Health Status")
     anchors.centerIn: parent
-    width: Math.min(620,app.width-30)
-    height: Math.min(480,app.height-32)
+    width: Math.min(850, app.width - 24)
+    height: Math.min(730, app.height - 28)
     modal: true
     standardButtons: Dialog.Close
+    onAboutToShow: scroll.contentY = 0
+
+    function tone(level) {
+        return level === 2 ? Kirigami.Theme.negativeTextColor
+             : level === 1 ? Kirigami.Theme.neutralTextColor
+             : level === 0 ? Kirigami.Theme.positiveTextColor : palette.text
+    }
+    function number(v) {
+        if (v == null || v < 0) return "-"
+        return Number.isSafeInteger(Number(v)) ? Number(v).toLocaleString(Qt.locale(),"f",0) : String(v)
+    }
+    function degrees(k) {
+        return k > 0 && k < 65535 ? qsTr("%1 °C").arg(Math.round(k - 273.15)) : ""
+    }
+    function attributeValue(row) {
+        if (row.value == null) return "-"
+        if (row.unit === 4) return degrees(row.value / 1000) || "-"
+        if (row.unit === 2) return qsTr("%1 h").arg((row.value / 3600000).toLocaleString(Qt.locale(),"f",1))
+        if (row.unit === 3 || row.unit === 1) return number(row.value)
+        return "-"
+    }
+    function attributeName(row) {
+        const name = row.name.replace(/[-_]+/g, " ")
+        return name ? name[0].toUpperCase() + name.slice(1) : qsTr("Vendor specific")
+    }
+    readonly property string lastTest: {
+        const test = d.testStatus
+        if (!test) return ""
+        if (test === "inprogress") return qsTr("In progress")
+        if (test === "success") return qsTr("Passed")
+        if (test === "never") return qsTr("Never run")
+        if (test.startsWith("abort")) return qsTr("Aborted")
+        return test.replace(/_/g, " ")
+    }
+    readonly property var explanations: {
+        if (!visible || !view.hasSmartData) return []
+        const info = {
+            failure: qsTr("SMART predicts drive failure."),
+            critical: qsTr("The controller reports a critical fault."),
+            degraded: qsTr("The controller reports reduced reliability due to media or internal errors."),
+            readonly: qsTr("The controller has switched the drive to read-only mode."),
+            spare: qsTr("Spare capacity is below the drive's limit."),
+            volatile_mem: qsTr("The drive's memory backup failed. A power loss can erase pending writes."),
+            pmr_readonly: qsTr("The persistent memory region is read-only or unreliable."),
+            sectors: qsTr("SMART reports bad sectors. The drive did not identify how many were remapped."),
+            pending: qsTr("The drive could not read some sectors and will retry or remap them (%1 pending).").arg(number(d.pendingSectors)),
+            uncorrectable: qsTr("The drive recorded uncorrectable sectors (%1). Data in those sectors may be lost.").arg(number(d.uncorrectable)),
+            prefail: qsTr("A SMART pre-failure attribute has reached its failure threshold."),
+            attributes: qsTr("One or more SMART attributes have reached their thresholds."),
+            media: qsTr("The controller recorded unrecovered media or data integrity errors (%1).").arg(number(stats.media_errors)),
+            selftest: qsTr("The last drive self-test failed."),
+            wear: qsTr("The SSD has %1% of its rated endurance remaining.").arg(d.lifeRemaining),
+            exhausted: qsTr("The SSD has used its rated write endurance.")
+        }
+        let lines = issues.map(key => info[key] || info.critical)
+        if (view.heat) {
+            lines.unshift((d.criticalWarnings || []).includes("temperature")
+                ? qsTr("The controller reports a temperature outside its safe range. Check cooling and ambient temperature.")
+                : qsTr("The temperature has reached the %1 °C limit. Pause heavy use and check cooling.").arg(view.heat === 2 ? d.criticalC : d.warningC))
+        }
+        if (view.health === 2) lines.push(qsTr("Back up important files now and arrange a replacement."))
+        else if (view.health === 1) lines.push(issues.includes("wear")
+            ? qsTr("Check your backup and plan a replacement.")
+            : qsTr("Back up important files and run an extended SMART self-test."))
+        if (!view.health && d.reallocated > 0)
+            lines.push(qsTr("The drive remapped %1 sectors. Keep a backup and watch for increases.").arg(number(d.reallocated)))
+        return lines
+    }
+    readonly property var rows: {
+        if (!visible || !view.hasSmartData) return []
+        if (!d.nvme) return (d.ataRows || []).map(a => ({
+            level: a.unit === 4 ? Math.max(a.level, view.heat) : a.level,
+            cells: [a.id, attributeName(a), number(a.current), number(a.worst), number(a.threshold), attributeValue(a)]
+        }))
+        const out = []
+        function add(id, name, value, level = 0) {
+            if (value != null && value !== "") out.push({level:level, cells:[id, name, String(value)]})
+        }
+        const flags = d.criticalWarnings
+        if (flags) add("01", qsTr("Critical warnings"), flags.length ? number(flags.length) : qsTr("None"), flags.length ? 2 : 0)
+        add("02", qsTr("Composite temperature"), degrees(d.temperature), view.heat)
+        if (stats.avail_spare != null) add("03", qsTr("Available spare"), stats.avail_spare + "%", issues.includes("spare") ? 2 : 0)
+        if (stats.spare_thresh != null) add("04", qsTr("Spare threshold"), stats.spare_thresh + "%")
+        if (stats.percent_used != null) add("05", qsTr("Endurance used"), stats.percent_used + "%", d.wearLevel || 0)
+        if (stats.total_data_read != null) add("06", qsTr("Host reads"), app.size(Number(stats.total_data_read)))
+        if (stats.total_data_written != null) add("07", qsTr("Host writes"), app.size(Number(stats.total_data_written)))
+        if (stats.ctrl_busy_time != null) add("0A", qsTr("Controller busy time"), qsTr("%1 min").arg(number(stats.ctrl_busy_time)))
+        if (stats.power_cycles != null) add("0B", qsTr("Power cycles"), number(stats.power_cycles))
+        if (d.hours != null) add("0C", qsTr("Power-on hours"), number(d.hours))
+        if (stats.unsafe_shutdowns != null) add("0D", qsTr("Unsafe shutdowns"), number(stats.unsafe_shutdowns))
+        if (stats.media_errors != null) add("0E", qsTr("Media and data integrity errors"), number(stats.media_errors), issues.includes("media") ? 1 : 0)
+        if (stats.num_err_log_entries != null) add("0F", qsTr("Error log entries"), number(stats.num_err_log_entries))
+        if (stats.warning_temp_time != null) add("10", qsTr("Time at warning temperature"), qsTr("%1 min").arg(number(stats.warning_temp_time)))
+        if (stats.critical_temp_time != null) add("11", qsTr("Time at critical temperature"), qsTr("%1 min").arg(number(stats.critical_temp_time)))
+        const sensors = stats.sensors || []
+        sensors.forEach((k,i) => add((18+i).toString(16),qsTr("Temperature sensor %1").arg(i+1),degrees(k)))
+        return out
+    }
+
+    component Reading: Rectangle {
+        required property string caption
+        required property string reading
+        required property int level
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        implicitHeight: labels.implicitHeight + 18
+        radius: 6
+        color: Qt.alpha(result.tone(level), 0.10)
+        Column {
+            id: labels
+            x: 12
+            width: parent.width - 24
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Label { text: caption; opacity: 0.85 }
+            Label {
+                width: parent.width
+                font.bold: true
+                font.pixelSize: 19
+                text: reading
+                color: result.tone(level)
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+
+    component AttributeRow: Rectangle {
+        id: row
+        required property var cells
+        required property int level
+        property bool heading: false
+        property bool alternate: false
+        width: parent.width
+        implicitHeight: line.implicitHeight + 12
+        color: level > 0 ? Qt.alpha(result.tone(level),0.10)
+             : heading || alternate ? result.app.surface : "transparent"
+        RowLayout {
+            id: line
+            anchors.verticalCenter: parent.verticalCenter
+            x: 10
+            width: parent.width - 20
+            spacing: 8
+            Kirigami.Icon {
+                Layout.preferredWidth: 16
+                Layout.preferredHeight: 16
+                opacity: row.heading ? 0 : 1
+                source: row.level === 2 ? "dialog-error" : row.level === 1 ? "dialog-warning" : "dialog-ok"
+                isMask: true
+                color: result.tone(row.level)
+                Accessible.name: row.level === 2 ? qsTr("Critical") : row.level === 1 ? qsTr("Warning") : ""
+            }
+            Repeater {
+                model: row.cells
+                Label {
+                    required property int index
+                    required property string modelData
+                    visible: !result.narrow || index < 2 || index === row.cells.length-1
+                    Layout.fillWidth: index === 1
+                    Layout.preferredWidth: index === 0 ? 28 : index === 1 ? 1 : index === row.cells.length-1 ? (result.narrow ? 94 : 146) : 86
+                    Layout.minimumWidth: 0
+                    text: index === 1 || row.heading ? modelData : result.app.ltr(modelData)
+                    textFormat: Text.PlainText
+                    font.bold: row.heading || row.level > 0
+                    color: row.level > 0 ? result.tone(row.level) : palette.text
+                    horizontalAlignment: index < 2 ? Text.AlignLeft : Text.AlignRight
+                    wrapMode: Text.Wrap
+                }
+            }
+        }
+    }
     contentItem: PaneScroll {
         id: scroll
-        contentHeight: reportLayout.implicitHeight + 8
+        objectName: "healthScroll"
+        contentHeight: reportLayout.implicitHeight + 10
         ColumnLayout {
             id: reportLayout
-            width: scroll.width-14
+            width: scroll.width - 40
+            x: result.app.rtl ? 28 : 12
             spacing: 12
-            Label { text: result.app.ltr(result.app.reportDevice.dev); font.bold: true }
+            RowLayout {
+                spacing: 12
+                DiskIcon { drive: result.d; Layout.preferredWidth: 44; Layout.preferredHeight: 44 }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Label {
+                        text: result.app.ltr(result.app.title(result.d))
+                        textFormat: Text.PlainText
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        font.pixelSize: 19
+                        font.bold: true
+                    }
+                    Label { text: result.app.ltr(result.app.subtitle(result.d)); opacity: 0.75 }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 12
+                Reading {
+                    caption: qsTr("Health")
+                    reading: result.view.hasLife ? qsTr("%1 (%2%)").arg(result.view.status).arg(result.d.lifeRemaining) : result.view.status
+                    level: result.view.hasSmartData ? result.view.severity : -1
+                }
+                Reading {
+                    caption: qsTr("Temperature")
+                    reading: result.view.hasSmartData && result.degrees(result.d.temperature) || qsTr("Unknown")
+                    level: reading === qsTr("Unknown") ? -1 : result.view.heat
+                }
+            }
             Label {
-                visible: !!result.r.attributes
+                Layout.fillWidth: true
+                visible: !!text
+                text: result.explanations.join("\n")
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                lineHeight: 1.18
+            }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: result.narrow ? 1 : 2
+                columnSpacing: 20
+                rowSpacing: 5
+                Repeater {
+                    model: [
+                        [qsTr("Firmware"), result.d.revision],
+                        [qsTr("Power-on hours"), result.view.hasSmartData && result.d.hours != null ? result.number(result.d.hours) : ""],
+                        [qsTr("Serial number"), result.d.serial],
+                        [qsTr("Power cycles"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
+                        [qsTr("Interface"), result.view.interfaceText],
+                        [qsTr("Last self-test"), result.lastTest],
+                        [qsTr("Host reads"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
+                        [qsTr("Host writes"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
+                        [qsTr("Bad sectors"), result.d.badSectors > 0 ? result.number(result.d.badSectors) : ""]
+                    ]
+                    RowLayout {
+                        required property var modelData
+                        visible: !!modelData[1]
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        spacing: 10
+                        Label { Layout.preferredWidth: 124; text: modelData[0]; opacity: 0.72; wrapMode: Text.Wrap }
+                        Label {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: result.app.ltr(modelData[1])
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                }
+            }
+            Label { text: qsTr("SMART attributes"); font.bold: true; font.pixelSize: 16 }
+            Label {
+                visible: !result.rows.length
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                textFormat: Text.PlainText
-                text: [qsTr("Power-on hours  %1").arg(result.app.reportDevice.hours || 0), qsTr("Last self-test  %1").arg(result.app.reportDevice.testStatus || qsTr("Unknown")),
-                    result.app.reportDevice.nvme ? "" : qsTr("ID   Attribute   Value / Worst / Threshold   (Raw)"),...(result.r.attributes || [])].join("\n")
-                lineHeight: 1.35
+                text: !result.d.smartEnabled ? qsTr("SMART is disabled") : qsTr("No SMART attributes available")
+            }
+            Column {
+                visible: result.rows.length > 0
+                Layout.fillWidth: true
+                AttributeRow {
+                    heading: true
+                    level: -1
+                    cells: result.d.nvme ? [qsTr("ID"), qsTr("Attribute"), qsTr("Value")]
+                        : [qsTr("ID"), qsTr("Attribute"), qsTr("Current"), qsTr("Worst"), qsTr("Threshold"), qsTr("Value")]
+                }
+                Repeater {
+                    model: result.rows
+                    AttributeRow {
+                        required property var modelData
+                        required property int index
+                        cells: modelData.cells
+                        level: modelData.level
+                        alternate: index % 2 === 1
+                    }
+                }
             }
         }
     }

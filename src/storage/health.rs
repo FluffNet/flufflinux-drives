@@ -12,7 +12,7 @@ fn nvme_remaining(attrs: &Props) -> Option<u8> {
     Some(100u8.saturating_sub(used))
 }
 
-fn ata_remaining(model: &str, attrs: &[AtaAttribute]) -> Option<u8> {
+fn ata_lifetime(model: &str, attrs: &[AtaAttribute]) -> Option<(u8, u8)> {
     // ATA IDs are vendor-specific. Only use normalized lifetime values from
     // recognized attributes, never raw erase counts or available spare blocks.
     let model = model.to_ascii_uppercase();
@@ -33,7 +33,7 @@ fn ata_remaining(model: &str, attrs: &[AtaAttribute]) -> Option<u8> {
             233 => model.starts_with("INTEL") || name == "media-wearout-indicator",
             _ => false,
         };
-        (lifetime && (0..=100).contains(value)).then_some(*value as u8)
+        (lifetime && (0..=100).contains(value)).then_some((*id, *value as u8))
     })
 }
 
@@ -98,6 +98,106 @@ fn nvme_limits(attrs: &Props) -> (Option<i32>, Option<i32>) {
     (limit("wctemp"), limit("cctemp"))
 }
 
+fn wear_level(life: Option<u64>) -> u8 {
+    match life {
+        Some(0..=10) => CRITICAL,
+        Some(11..=20) => WARNING,
+        _ => NORMAL,
+    }
+}
+
+fn ata_details(drive: &mut Json, mut attrs: Vec<AtaAttribute>, ssd: bool) {
+    attrs.sort_by_key(|a| a.0);
+    let lifetime = ssd
+        .then(|| ata_lifetime(s(drive, "model"), &attrs))
+        .flatten();
+    if let Some((_, left)) = lifetime {
+        drive["lifeRemaining"] = json!(left);
+    }
+    let mut rows = Vec::new();
+    for (id, name, flags, current, worst, threshold, pretty, unit, _) in attrs {
+        let mut level = NORMAL;
+        if threshold > 0 && (0..=threshold).contains(&current) {
+            level = if flags & 1 == 1 { CRITICAL } else { WARNING };
+            drive[if level == CRITICAL {
+                "prefail"
+            } else {
+                "thresholdWarning"
+            }] = json!(true);
+        }
+        if let Some((life_id, left)) = lifetime
+            && id == life_id
+        {
+            level = level.max(wear_level(Some(left.into())));
+        }
+        // UDisks interprets these counters for us. Unit zero means unknown,
+        // and the normalized SMART score is never a count of sectors.
+        if matches!(unit, 1 | 3) && pretty >= 0 {
+            match id {
+                0x05 => drive["reallocated"] = json!(pretty),
+                0xc5 => drive["pendingSectors"] = json!(pretty),
+                0xc6 => drive["uncorrectable"] = json!(pretty),
+                0x0c => drive["cycles"] = json!(pretty.to_string()),
+                _ => {}
+            }
+            if matches!(id, 0xc5 | 0xc6) && pretty > 0 {
+                level = level.max(WARNING);
+            }
+        }
+        rows.push(json!({
+            "id":format!("{id:02X}"),"name":name,"current":current,"worst":worst,
+            "threshold":threshold,"level":level,"unit":unit,
+            "value":(unit != 0 && pretty >= 0).then(|| pretty.to_string())
+        }));
+    }
+    drive["ataRows"] = Json::Array(rows);
+    let known = n(drive, "reallocated").saturating_add(n(drive, "pendingSectors"));
+    if known > n(drive, "badSectors") {
+        drive["badSectors"] = json!(known);
+    }
+}
+
+fn nvme_details(drive: &mut Json, attrs: &Props) {
+    if let Some(left) = nvme_remaining(attrs) {
+        drive["lifeRemaining"] = json!(left);
+    }
+    // Keep 64-bit counters exact across the JavaScript boundary.
+    let mut stats = json!({});
+    for key in [
+        "total_data_read",
+        "total_data_written",
+        "ctrl_busy_time",
+        "power_cycles",
+        "unsafe_shutdowns",
+        "media_errors",
+        "num_err_log_entries",
+    ] {
+        if let Some(value) = attrs.get(key).and_then(|v| u64::try_from(v).ok()) {
+            stats[key] = json!(value.to_string());
+        }
+    }
+    for key in ["warning_temp_time", "critical_temp_time"] {
+        if let Some(value) = attrs.get(key).and_then(|v| u32::try_from(v).ok()) {
+            stats[key] = json!(value);
+        }
+    }
+    for key in ["avail_spare", "spare_thresh", "percent_used"] {
+        if let Some(value) = attrs.get(key).and_then(|v| u8::try_from(v).ok())
+            && (value <= 100 || key == "percent_used")
+        {
+            stats[key] = json!(value);
+        }
+    }
+    if let Some(sensors) = attrs
+        .get("temp_sensors")
+        .and_then(|v| v.try_clone().ok())
+        .and_then(|v| Vec::<u16>::try_from(v).ok())
+    {
+        stats["sensors"] = json!(sensors);
+    }
+    drive["nvmeStats"] = stats;
+}
+
 fn evaluate(drive: &mut Json, attrs: &Props, limits: (i32, i32)) {
     let (warn, critical) = limits;
     let temp = drive["temperature"]
@@ -137,18 +237,31 @@ fn evaluate(drive: &mut Json, attrs: &Props, limits: (i32, i32)) {
     {
         issues.push("spare");
     }
+    if b(drive, "prefail") {
+        issues.push("prefail");
+    }
     let life = drive["lifeRemaining"].as_u64();
-    if life == Some(0) {
-        issues.push("exhausted");
+    let wear = wear_level(life);
+    if wear == CRITICAL {
+        issues.push(if life == Some(0) { "exhausted" } else { "wear" });
     }
     let critical_health = !issues.is_empty();
-    if matches!(life, Some(1..=10)) {
+    if wear == WARNING {
         issues.push("wear");
     }
-    if n(drive, "badSectors") > 0 {
+    // Remapped sectors are history. Flag unresolved sectors or an
+    // unclassified aggregate, even if the overall SMART check passes.
+    if n(drive, "pendingSectors") > 0 {
+        issues.push("pending");
+    } else if n(drive, "badSectors") > n(drive, "reallocated") {
         issues.push("sectors");
     }
-    if n(drive, "failingAttributes") > 0 && !b(drive, "failing") {
+    if n(drive, "uncorrectable") > 0 {
+        issues.push("uncorrectable");
+    }
+    if b(drive, "thresholdWarning")
+        || (n(drive, "failingAttributes") > 0 && !b(drive, "failing") && !b(drive, "prefail"))
+    {
         issues.push("attributes");
     }
     if attrs
@@ -175,6 +288,7 @@ fn evaluate(drive: &mut Json, attrs: &Props, limits: (i32, i32)) {
         NORMAL
     };
     let codes = json!(issues);
+    drive["wearLevel"] = json!(wear);
     drive["healthIssues"] = codes;
     drive["healthLevel"] = json!(health);
     drive["temperatureLevel"] = json!(heat);
@@ -193,18 +307,14 @@ pub(super) fn add_details(c: &Connection, drive: &mut Json) {
         attrs = cached_attributes(c, drive, "NVMe.Controller")
             .and_then(|m| m.body().deserialize().ok())
             .unwrap_or_default();
-        if let Some(left) = nvme_remaining(&attrs) {
-            drive["lifeRemaining"] = json!(left);
-        }
+        nvme_details(drive, &attrs);
         nvme_limits(&attrs)
     } else {
-        if ssd
-            && b(drive, "ata")
-            && let Some(left) = cached_attributes(c, drive, "Drive.Ata")
+        if b(drive, "ata")
+            && let Some(rows) = cached_attributes(c, drive, "Drive.Ata")
                 .and_then(|m| m.body().deserialize::<Vec<AtaAttribute>>().ok())
-                .and_then(|a| ata_remaining(s(drive, "model"), &a))
         {
-            drive["lifeRemaining"] = json!(left);
+            ata_details(drive, rows, ssd);
         }
         ata_limits(s(drive, "dev")).unwrap_or_default()
     };
@@ -252,7 +362,14 @@ mod tests {
     fn wear_and_smart_alerts_are_independent() {
         let mut attrs = Props::new();
         let mut d = json!({"temperature":343,"testStatus":"aborted","badSectors":-1});
-        for (left, level) in [(11, NORMAL), (10, WARNING), (1, WARNING), (0, CRITICAL)] {
+        for (left, level) in [
+            (21, NORMAL),
+            (20, WARNING),
+            (11, WARNING),
+            (10, CRITICAL),
+            (1, CRITICAL),
+            (0, CRITICAL),
+        ] {
             d["lifeRemaining"] = json!(left);
             evaluate(&mut d, &attrs, (60, 70));
             assert_eq!(d["healthLevel"], level);
@@ -286,6 +403,56 @@ mod tests {
     }
 
     #[test]
+    fn sector_context_is_independent_of_failure() {
+        let attr = |id, count, unit| (id, String::new(), 1, 100, 99, 5, count, unit, Props::new());
+        for (id, count, unit, level) in [
+            (5, 2, 3, NORMAL),
+            (197, 1, 3, WARNING),
+            (198, 8, 1, WARNING),
+            (197, 1, 0, NORMAL),
+        ] {
+            let mut d = json!({});
+            ata_details(&mut d, vec![attr(id, count, unit)], false);
+            evaluate(&mut d, &Props::new(), (50, 60));
+            assert_eq!(d["healthLevel"], level);
+            assert_eq!(d["ataRows"][0]["level"], level);
+            if id == 5 {
+                assert_eq!(d["badSectors"], 2);
+            }
+            if unit == 0 {
+                assert!(d["ataRows"][0]["value"].is_null());
+            }
+        }
+        let mut d = json!({"badSectors":2});
+        let mut failing = attr(5, 2, 3);
+        failing.3 = 5;
+        ata_details(&mut d, vec![failing, attr(197, 1, 3)], false);
+        evaluate(&mut d, &Props::new(), (50, 60));
+        assert_eq!(d["healthLevel"], CRITICAL);
+        assert_eq!(d["healthIssues"], json!(["prefail", "pending"]));
+        assert_eq!(d["badSectors"], 3);
+        assert_eq!(d["ataRows"][1]["id"], "C5");
+    }
+
+    #[test]
+    fn nvme_health_can_override_high_endurance() {
+        let mut d = json!({});
+        let mut attrs = Props::new();
+        attrs.insert("percent_used".into(), OwnedValue::from(6u8));
+        attrs.insert("num_err_log_entries".into(), OwnedValue::from(u64::MAX));
+        attrs.insert("media_errors".into(), OwnedValue::from(1u64));
+        nvme_details(&mut d, &attrs);
+        evaluate(&mut d, &attrs, (60, 70));
+        assert_eq!(d["lifeRemaining"], 94);
+        assert_eq!(d["nvmeStats"]["num_err_log_entries"], u64::MAX.to_string());
+        assert_eq!(d["healthLevel"], WARNING);
+        d["criticalWarnings"] = json!(["readonly"]);
+        evaluate(&mut d, &attrs, (60, 70));
+        assert_eq!(d["healthLevel"], CRITICAL);
+        assert_eq!(d["healthIssues"], json!(["readonly", "media"]));
+    }
+
+    #[test]
     fn nvme_wear_is_optional_and_saturates() {
         let mut attrs = Props::new();
         attrs.insert("avail_spare".into(), OwnedValue::from(100u8));
@@ -299,10 +466,11 @@ mod tests {
     #[test]
     fn ata_wear_is_not_a_generic_attribute_number() {
         let life = |model, id, name: &str, value| {
-            ata_remaining(
+            ata_lifetime(
                 model,
                 &[(id, name.into(), 0, value, 0, 0, 4242, 0, Props::new())],
             )
+            .map(|(_, left)| left)
         };
         assert_eq!(
             life("Samsung SSD", 177, "wear-leveling-count", 91),

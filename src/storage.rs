@@ -351,26 +351,6 @@ fn execute(
             }
             call!(id, "Filesystem", "Resize", (0u64, opts));
         }
-        "smart" => {
-            call!(drive, health, "SmartUpdate", empty());
-            let msg = call!(drive, health, "SmartGetAttributes", opts);
-            let mut rows = vec![];
-            if b(disk, "nvme") {
-                let attrs: Props = msg.body().deserialize()?;
-                for (key, value) in attrs {
-                    rows.push(format!("{key}   {value:?}"))
-                }
-                rows.sort();
-            } else {
-                let attrs: Vec<health::AtaAttribute> = msg.body().deserialize()?;
-                for (no, name, _, val, worst, threshold, raw, _, _) in attrs {
-                    rows.push(format!(
-                        "{no}   {name}   {val} / {worst} / {threshold}   ({raw})"
-                    ))
-                }
-            }
-            return Ok(json!({"attributes":rows}));
-        }
         "smartEnable" => {
             call!(drive, health, "SmartSetEnabled", (b(q, "enabled"), opts));
         }
@@ -597,7 +577,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "standby"
                 | "wake"
                 | "settings"
-                | "smart"
                 | "smartEnable"
                 | "selftest"
                 | "abortTest"
@@ -621,7 +600,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "autoclear"
                 | "standby"
                 | "wake"
-                | "smart"
                 | "smartEnable"
                 | "selftest"
                 | "abortTest"

@@ -27,7 +27,7 @@ Menu {
         ["fstab",qsTr("Edit Mount Options..."),"configure",!whole && v.filesystem,writable],
         ["passphrase",qsTr("Change Passphrase..."),"document-encrypt",!whole && v.encrypted,writable],
         ["crypttab",qsTr("Edit Encryption Options..."),"configure",!whole && v.encrypted,writable],
-        ["smart",qsTr("SMART Data..."),"utilities-system-monitor",whole && d.smart,d.smartEnabled],
+        ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
         ["smartEnable",d.smartEnabled ? qsTr("Disable SMART...") : qsTr("Enable SMART..."),"settings-configure",whole && d.smart && d.ata,true],
         ["selftest",qsTr("Start SMART Self-Test..."),"media-playback-start",whole && d.smart,d.smartEnabled],
         ["abortTest",qsTr("Stop SMART Self-Test..."),"media-playback-stop",whole && d.smart,d.testStatus === "inprogress"],
@@ -45,7 +45,7 @@ Menu {
             required property var modelData
             text: modelData[1]; icon.name: modelData[2]
             enabled: !!modelData[4]
-            onTriggered: menu.app.ask(modelData[0],text.slice(0,-3),menu.whole)
+            onTriggered: menu.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),menu.whole)
         }
         onObjectAdded: (index, object) => menu.insertItem(index, object)
         onObjectRemoved: (index, object) => menu.removeItem(object)

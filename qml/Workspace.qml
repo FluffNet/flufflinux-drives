@@ -37,8 +37,6 @@ Rectangle {
     property bool loaded: false
     property string errorText: ""
     property var activeMenu: null
-    property var report: ({})
-    property var reportDevice: ({})
     property string jobTitle: ""
     property string preferred: ""
     property string preferredVolume: ""
@@ -104,7 +102,6 @@ Rectangle {
     }
     function submit(q, title) {
         if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
-        if (q.op === "smart") reportDevice = disk
         pending = q.op
         progress = -1
         jobTitle = title || ""
@@ -118,7 +115,8 @@ Rectangle {
     }
     function ask(op, title, whole = false) {
         if (working) return
-        if (op === "benchmark") benchmark.begin()
+        if (op === "smart") results.open()
+        else if (op === "benchmark") benchmark.begin()
         else editor.begin(op,title,whole)
     }
     function finish(msg) {
@@ -138,6 +136,7 @@ Rectangle {
             }
             const stillCurrent = previous => msg.drives.some(d => d.id === previous.id && d.token === previous.token)
             // Dismiss controls for an obsolete target before replacing the selection.
+            if (results.visible && !stillCurrent(disk)) results.close()
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
             if (editor.visible && !["attach", "newImage"].includes(editor.op) && !stillCurrent(editor.d))
                 editor.close()
@@ -161,7 +160,6 @@ Rectangle {
             return
         }
         if (msg.error) notice(msg.error, true)
-        else if (msg.attributes) { report = msg; results.open() }
         else {
             preferred = msg.select || ""
             preferredVolume = msg.volume || ""
@@ -194,9 +192,9 @@ Rectangle {
         }
     }
     Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
-    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !benchmark.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
-    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !benchmark.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
-    Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible && !benchmark.visible; onActivated: root.listing = true }
+    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !benchmark.visible && !results.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
+    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !benchmark.visible && !results.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
+    Shortcut { sequence: "Alt+Left"; enabled: root.compact && !editor.visible && !benchmark.visible && !results.visible; onActivated: root.listing = true }
 
     RowLayout {
         anchors.fill: parent
@@ -520,5 +518,5 @@ Rectangle {
     }
     OperationDialog { id: editor; objectName: "operation"; app: root }
     BenchmarkDialog { id: benchmark; objectName: "benchmark"; app: root }
-    ReportDialog { id: results; objectName: "results"; app: root }
+    ReportDialog { id: results; objectName: "results"; app: root; view: body }
 }
