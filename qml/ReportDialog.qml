@@ -26,6 +26,7 @@ Dialog {
     readonly property bool requesting: app.pending === "selftest" || app.pending === "abortTest"
     readonly property string badSectorCount: view.hasSmartData && !d.nvme && Number.isInteger(d.badSectors)
         && d.badSectors >= 0 ? number(d.badSectors) : ""
+    readonly property int badSectorLevel: badSectorCount && d.badSectors > 0 ? d.badSectorLevel || 0 : 0
     readonly property string tolerance: view.hasLife ? qsTr("%1% left").arg(d.lifeRemaining) : ""
     property string testMessage: ""
     function requestTest() {
@@ -109,10 +110,17 @@ Dialog {
     }
     readonly property var rows: {
         if (!visible || !view.hasSmartData) return []
-        if (!d.nvme) return (d.ataRows || []).map(a => ({
-            level: a.unit === 4 ? Math.max(a.level, view.heat) : a.level,
-            cells: [a.id, attributeName(a), number(a.current), number(a.worst), number(a.threshold), attributeValue(a)]
-        }))
+        if (!d.nvme) {
+            const attributes = (d.ataRows || []).map(a => ({
+                level: a.unit === 4 ? Math.max(a.level, view.heat) : a.level,
+                cells: [a.id, attributeName(a), number(a.current), number(a.worst), number(a.threshold), attributeValue(a)]
+            }))
+            // A total has no SMART ID or normalized scores of its own.
+            if (badSectorCount && d.badSectors > 0)
+                attributes.unshift({level: badSectorLevel,
+                    cells: ["", qsTr("Bad sectors (total)"), "", "", "", badSectorCount]})
+            return attributes
+        }
         const out = []
         function add(id, name, value, level = 0) {
             if (value != null && value !== "") out.push({level:level, cells:[id, name, String(value)]})
@@ -281,7 +289,7 @@ Dialog {
                         [qsTr("Interface:"), result.view.interfaceText],
                         [qsTr("Host reads:"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
                         [qsTr("Host writes:"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
-                        [qsTr("Bad sectors:"), result.badSectorCount]
+                        [qsTr("Bad sectors:"), result.badSectorCount, result.badSectorLevel]
                     ]
                     RowLayout {
                         required property var modelData
@@ -291,6 +299,10 @@ Dialog {
                         spacing: 10
                         Label { Layout.preferredWidth: 124; text: modelData[0]; opacity: 0.72; wrapMode: Text.Wrap }
                         Label {
+                            readonly property int level: modelData[2] || 0
+                            objectName: modelData.length === 3 ? "badSectorValue" : ""
+                            font.bold: level > 0
+                            color: level > 0 ? result.tone(level) : palette.text
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             text: result.app.ltr(modelData[1])

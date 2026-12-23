@@ -120,7 +120,9 @@ Rectangle {
     }
     function ask(op, title, whole = false) {
         if (working) return
-        if (op === "smart") results.open()
+        if (op === "mount") {
+            submit({op:op, disk:disk.id, token:disk.token, key:vol.key, whole:false}, title)
+        } else if (op === "smart") results.open()
         else if (op === "benchmark") benchmark.begin()
         else editor.begin(op,title,whole)
     }

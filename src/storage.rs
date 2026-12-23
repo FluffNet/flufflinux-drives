@@ -25,6 +25,10 @@ const SERVICE: &str = "org.freedesktop.UDisks2";
 const ROOT: &str = "/org/freedesktop/UDisks2";
 const MIB: u64 = 1024 * 1024;
 
+fn noninteractive_options() -> Options<'static> {
+    Options::from([("auth.no_user_interaction", Value::from(true))])
+}
+
 fn s<'a>(x: &'a Json, key: &str) -> &'a str {
     x[key].as_str().unwrap_or_default()
 }
@@ -169,7 +173,7 @@ fn execute(
     let empty = Options::new;
     match op {
         "mount" => {
-            let dir: String = call!(id, "Filesystem", "Mount", opts)
+            let dir: String = call!(id, "Filesystem", "Mount", noninteractive_options())
                 .body()
                 .deserialize()?;
             return Ok(json!({"message":format!("Mounted at {dir}")}));

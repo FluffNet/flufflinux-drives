@@ -495,6 +495,31 @@ Item {
             verify(!findChild(dialog, "apply").enabled)
             dialog.close()
         }
+        function test_mount_without_prompt() {
+            app.volumeKey = app.volumes[1].key
+            const selected = app.vol
+            const button = child("primaryVolumeAction")
+            mouseClick(button)
+            compare(app.pending,"mount")
+            compare(fake.last.key,selected.key)
+            compare(fake.last.disk,app.disk.id)
+            compare(fake.last.token,app.disk.token)
+            verify(!fake.last.whole && !child("operation").visible)
+            verify(!button.enabled)
+            app.finish({error:"Not authorized"})
+            verify(!child("operation").visible)
+            compare(child("statusBanner").text,"Not authorized")
+            child("statusBanner").visible = false
+            mouseClick(button)
+            compare(app.pending,"mount")
+            const devices = fixture(3,3)
+            devices[0].volumes[1].mount = "/mounted"
+            fake.snapshot = devices
+            app.finish({message:"Mounted at /mounted"})
+            tryCompare(button,"symbol","media-playback-stop")
+            verify(!child("operation").visible)
+            child("statusBanner").visible = false
+        }
         function test_volume_action_icon() {
             const button = child("primaryVolumeAction")
             const dark = button.palette.window.hslLightness < 0.5
@@ -893,8 +918,22 @@ Item {
             compare(report.d.badSectors,512)
             compare(report.tolerance,"")
             compare(report.badSectorCount,"512")
-            compare(report.rows[0].cells.join("/"),"05/Reallocated sector ct/100/99/5/2")
+            compare(report.rows[0].cells.join("/"),"/Bad sectors (total)////512")
+            compare(report.rows[0].level,0)
+            verify(!findChild(report.contentItem,"badSectorValue").font.bold)
+            compare(report.rows[1].cells.join("/"),"05/Reallocated sector ct/100/99/5/2")
             verify(report.explanations.join(" ").includes("self-test failed"))
+            app.drives = [Object.assign({},d,{badSectors:512,badSectorLevel:1,pendingSectors:4,
+                healthLevel:1,healthIssues:["pending"],ataRows:[
+                    Object.assign({},d.ataRows[0],{value:"508"}),
+                    {id:"C5",name:"current-pending-sector",current:100,worst:98,threshold:0,value:"4",unit:3,level:1}
+                ]})]
+            compare(report.rows[0].level,1)
+            compare(report.rows[1].level,0)
+            compare(report.rows[2].level,1)
+            const count = findChild(report.contentItem,"badSectorValue")
+            verify(count.font.bold)
+            compare(count.color,report.tone(1))
             app.drives = [Object.assign({},d,{healthLevel:2,healthIssues:["failure"],badSectors:1})]
             compare(view.displayAssessment,"Critical")
             compare(report.d.badSectors,1)

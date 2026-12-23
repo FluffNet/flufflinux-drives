@@ -1,6 +1,6 @@
 //! Evaluate current SMART warnings without changing the drive or running tests.
 use super::{
-    Connection, Json, Options, Props, SERVICE, Value, b, inventory::attribute, json, n, s,
+    Connection, Json, Props, SERVICE, b, inventory::attribute, json, n, noninteractive_options, s,
 };
 use std::path::Path;
 
@@ -40,13 +40,12 @@ fn ata_lifetime(model: &str, attrs: &[AtaAttribute]) -> Option<(u8, u8)> {
 fn cached_attributes(c: &Connection, drive: &Json, interface: &str) -> Option<zbus::Message> {
     // Use the cached report. A background inventory scan must not trigger
     // authorization prompts or a forced SMART update.
-    let opts = Options::from([("auth.no_user_interaction", Value::from(true))]);
     c.call_method(
         Some(SERVICE),
         s(drive, "drive"),
         Some(format!("{SERVICE}.{interface}").as_str()),
         "SmartGetAttributes",
-        &opts,
+        &noninteractive_options(),
     )
     .ok()
 }
@@ -258,10 +257,22 @@ fn evaluate(drive: &mut Json, attrs: &Props, limits: (i32, i32)) {
     }
     // Remapped sectors are history. Flag unresolved sectors or an
     // unclassified aggregate, even if the overall SMART check passes.
+    // Only 05 and C5 contribute to the total. A separate C6 failure,
+    // self-test result or temperature alert must not recolor remapped sectors.
+    let mut sector_level = drive["ataRows"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|row| matches!(s(row, "id"), "05" | "C5"))
+        .map(|row| n(row, "level") as u8)
+        .max()
+        .unwrap_or(NORMAL);
     if n(drive, "pendingSectors") > 0 {
         issues.push("pending");
+        sector_level = sector_level.max(WARNING);
     } else if n(drive, "badSectors") > n(drive, "reallocated") {
         issues.push("sectors");
+        sector_level = sector_level.max(WARNING);
     }
     if n(drive, "uncorrectable") > 0 {
         issues.push("uncorrectable");
@@ -295,6 +306,7 @@ fn evaluate(drive: &mut Json, attrs: &Props, limits: (i32, i32)) {
         NORMAL
     };
     let codes = json!(issues);
+    drive["badSectorLevel"] = json!(sector_level);
     drive["wearLevel"] = json!(wear);
     drive["healthIssues"] = codes;
     drive["healthLevel"] = json!(health);
@@ -448,7 +460,24 @@ mod tests {
         assert_eq!(d["healthLevel"], CRITICAL);
         assert_eq!(d["healthIssues"], json!(["prefail", "pending"]));
         assert_eq!(d["badSectors"], 3);
+        assert_eq!(d["badSectorLevel"], CRITICAL);
         assert_eq!(d["ataRows"][1]["id"], "C5");
+
+        let mut d = json!({"testStatus":"error_read"});
+        ata_details(&mut d, vec![attr(5, 508, 3), attr(197, 4, 3)], false);
+        evaluate(&mut d, &Props::new(), (50, 60));
+        assert_eq!(d["badSectors"], 512);
+        assert_eq!(d["badSectorLevel"], WARNING);
+        assert_eq!(d["ataRows"][0]["level"], NORMAL);
+        assert_eq!(d["ataRows"][1]["level"], WARNING);
+        let mut d = json!({"testStatus":"error_read"});
+        ata_details(&mut d, vec![attr(5, 512, 3)], false);
+        evaluate(&mut d, &Props::new(), (50, 60));
+        assert_eq!(d["healthLevel"], WARNING);
+        assert_eq!(d["badSectorLevel"], NORMAL);
+        let mut d = json!({"badSectors":512});
+        evaluate(&mut d, &Props::new(), (50, 60));
+        assert_eq!(d["badSectorLevel"], WARNING);
     }
 
     #[test]

@@ -266,6 +266,7 @@ ColumnLayout {
                 visible: !!view.primary.length
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
                 enabled: !(view.v.system && view.v.mount) && !(view.v.free && view.d.ro)
+                    && !(view.primary[0] === "mount" && view.app.pending === "scan")
                 onClicked: view.app.ask(view.primary[0], hint)
             }
             ActionButton {

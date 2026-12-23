@@ -85,7 +85,7 @@ impl Test<'_> {
             id,
             Some("org.freedesktop.UDisks2.Filesystem"),
             "Mount",
-            &Options::new(),
+            &noninteractive_options(),
         );
         let reply = match result {
             Ok(reply) => reply,
