@@ -1126,8 +1126,9 @@ Item {
             wait(120)
             const caption = child("usageCaption")
             const view = child("driveView")
-            const sizes = app.ltr(view.compactSize(128*gib)+"/"+view.compactSize(512*gib))
-            compare(caption.text,sizes+" ("+app.ltr(view.compactSize(300*gib))+" free)")
+            const sizes = "\u2066" + view.compactSize(128*gib) + " / " + view.compactSize(512*gib) + "\u2069"
+            compare(caption.text, sizes + " (\u2066" + view.compactSize(300*gib) + "\u2069 free)")
+            compare(caption.lineCount,1)
             const usage = child("partitionUsage")
             const track = child("usageTrack")
             compare(child("volumeFacts").rows[0][1],"")

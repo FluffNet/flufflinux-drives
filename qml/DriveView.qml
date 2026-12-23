@@ -333,8 +333,9 @@ ColumnLayout {
                     objectName: "usageCaption"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
+                    // Keep the slash and both quantities in one LTR isolate in RTL locales.
                     text: usage.visible ? qsTr("%1 (%2 free)")
-                        .arg(view.app.ltr(view.compactSize(view.v.fsUsed) + "/" + view.compactSize(view.v.fsTotal)))
+                        .arg(view.app.ltr(view.compactSize(view.v.fsUsed) + " / " + view.compactSize(view.v.fsTotal)))
                         .arg(view.app.ltr(view.compactSize(view.v.available))) : ""
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
