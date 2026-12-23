@@ -19,6 +19,12 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 - Visual review of desktop and narrow layouts, partition menu and encrypted format dialog. A virtual KWin Wayland session exercised the live drive view. The isolated compositor used software rendering.
 - Rust formatting and Clippy with warnings denied. Desktop file validation. Built the x86_64 Arch package with makepkg, extracted it and observed its Wayland window with the expected desktop application ID.
 
+## Partition map stress test
+
+Run `make stress-map` with the English and Hebrew locales installed. The test uses simulated drives in an offscreen Qt window and cannot issue storage operations. It exercises 11 partition counts from 1 to 128, partition sizes from 1 MiB to 16 TiB and 12 resize steps from 818 × 666 to 2560 × 1440, including a return to the minimum size. Each sequence runs at 100%, 125%, 150% and 200% in both directions.
+
+The checks cover label and icon bounds, paths, shared edges, selection, focus after resizing, expansion and collapse. A separate long-label case checks expansion when all tiles fit. Each locale and scale also runs 40 keyboard selections during resizing and checks that switching drives clears the expanded tile. The ordinary UI suite exercises synthetic wheel and touch events. Neither test measures physical input feel.
+
 ## Still needs hardware or an isolated system test
 
 - ATA and NVMe SMART data, self-tests and configuration, power states, physical hotplug, optical eject and actual USB power-off.

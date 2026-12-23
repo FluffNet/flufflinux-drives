@@ -78,7 +78,10 @@ ColumnLayout {
         return state
     }
     readonly property string selectedDrive: d.id || ""
-    onSelectedDriveChanged: if (map) map.contentX = 0
+    onSelectedDriveChanged: if (map) {
+        map.expandedKey = ""
+        Qt.callLater(map.revealCurrent)
+    }
     readonly property var primary: v.filesystem ? (v.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
         : v.swap ? (v.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
         : v.encrypted ? (v.unlocked ? ["lock","object-locked",qsTr("Lock")] : ["unlock","object-unlocked",qsTr("Unlock")])
@@ -136,6 +139,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 119
             FontMetrics { id: detailMetrics; font.pixelSize: 12 }
+            FontMetrics { id: titleMetrics; font.bold: true }
             readonly property int minimumSegment: 102
             readonly property int cornerRadius: 6
             readonly property int frameWidth: 2
@@ -147,17 +151,56 @@ ColumnLayout {
                 return Math.max(minimumSegment, Math.min(160, Math.ceil(textWidth) + 16))
             })
             readonly property int minimumTotal: minimumWidths.reduce((sum, w) => sum + w, 0)
-            contentWidth: Math.max(width, minimumTotal + 2 * frameWidth)
+            readonly property bool crowded: minimumTotal + 2 * frameWidth > width
+            property string expandedKey: ""
+            readonly property string currentKey: view.v.key || ""
+            readonly property int expansion: {
+                if (!expandedKey || expandedKey !== currentKey) return 0
+                const index = view.app.volumes.findIndex(part => part.key === expandedKey)
+                if (index < 0) return 0
+                const target = Math.max(176, titleMetrics.advanceWidth(view.app.partitionTitle(view.v)) + 16,
+                                        detailMetrics.advanceWidth(view.v.dev || "") + 16)
+                const increase = Math.max(0, Math.ceil(Math.min(target, width / 2)) - minimumWidths[index])
+                // When the map already fits, use only the space above neighboring tiles' minima.
+                return crowded ? increase : Math.min(increase, width - 2 * frameWidth - minimumTotal)
+            }
+            contentWidth: Math.max(width, minimumTotal + expansion + 2 * frameWidth)
+            onCrowdedChanged: if (!crowded) expandedKey = ""
+            onCurrentKeyChanged: {
+                if (expandedKey !== currentKey) expandedKey = ""
+                Qt.callLater(revealCurrent)
+            }
+            onWidthChanged: Qt.callLater(revealCurrent)
+            onContentWidthChanged: Qt.callLater(revealCurrent)
+            function reveal(tile) {
+                const left = tile.x
+                const right = left + tile.width + 2 * frameWidth
+                if (left < contentX) contentX = left
+                else if (right > contentX + width) contentX = right - width
+            }
+            function revealCurrent() {
+                if (!crowded || !segments.count) return
+                strip.forceLayout()
+                let selected = null
+                for (let i = 0; i < segments.count; ++i) {
+                    const tile = segments.itemAt(i)
+                    if (!tile) continue
+                    if (tile.activeFocus) return reveal(tile)
+                    if (tile.selected) selected = tile
+                }
+                if (selected) reveal(selected)
+            }
             // Round shared boundaries so reserved disk sectors and rounding never leave gaps.
             readonly property var segmentWidths: {
                 const parts = view.app.volumes
                 const total = parts.reduce((sum, part) => sum + part.size, 0)
-                const extra = strip.width - minimumTotal
+                const extra = strip.width - minimumTotal - expansion
                 let reserved = 0
                 let used = 0
                 let previous = 0
                 return parts.map((part, i) => {
                     reserved += minimumWidths[i]
+                    if (part.key === expandedKey) reserved += expansion
                     used += part.size
                     const fraction = total ? used / total : (i + 1) / parts.length
                     const end = i === parts.length - 1 ? strip.width
@@ -198,6 +241,7 @@ ColumnLayout {
                 anchors.fill: frame
                 anchors.margins: map.frameWidth
                 Repeater {
+                    id: segments
                     model: view.app.volumes
                     delegate: AbstractButton {
                         id: tile
@@ -217,13 +261,13 @@ ColumnLayout {
                         focusPolicy: Qt.StrongFocus
                         Accessible.name: [name, partitionSize.text, device].filter(Boolean).join(" ")
                         Accessible.selected: selected
-                        onClicked: view.app.volumeKey = modelData.key
-                        onActiveFocusChanged: {
-                            if (!activeFocus) return
-                            if (x < map.contentX) map.contentX = x
-                            else if (x + width + 2 * map.frameWidth > map.contentX + map.width)
-                                map.contentX = x + width + 2 * map.frameWidth - map.width
+                        onClicked: {
+                            view.app.volumeKey = modelData.key
+                            const squeezed = map.crowded || titleLabel.truncated || deviceLabel.truncated
+                            map.expandedKey = squeezed && map.expandedKey !== modelData.key ? modelData.key : ""
+                            Qt.callLater(map.revealCurrent)
                         }
+                        onActiveFocusChanged: if (activeFocus) map.reveal(tile)
                         background: Rectangle {
                             Kirigami.Theme.inherit: false
                             Kirigami.Theme.colorSet: Kirigami.Theme.View
@@ -261,6 +305,7 @@ ColumnLayout {
                             spacing: 3
                             Item { Layout.fillHeight: true; Layout.preferredHeight: 20 }
                             Label {
+                                id: titleLabel
                                 objectName: "partitionTitle" + tile.index
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
@@ -285,6 +330,7 @@ ColumnLayout {
                                 color: tile.ink
                             }
                             Label {
+                                id: deviceLabel
                                 objectName: "partitionDetail" + tile.index
                                 visible: !!tile.device
                                 Layout.alignment: Qt.AlignHCenter

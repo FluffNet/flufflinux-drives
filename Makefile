@@ -4,7 +4,7 @@ APP_ID = com.flufflinux.drives
 BIN = flufflinux-drives
 QMLTEST ?= /usr/lib/qt6/bin/qmltestrunner
 
-.PHONY: build check ui-test install
+.PHONY: build check ui-test stress-map install
 
 build:
 	cargo build --locked --release
@@ -15,6 +15,14 @@ check:
 
 ui-test:
 	QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software $(QMLTEST) -input tests -style org.kde.desktop
+
+stress-map:
+	@set -e; for locale in en_US he_IL; do for scale in 1 1.25 1.5 2; do \
+		echo "Testing partition map $$locale at $$scale"; \
+		LC_ALL=$$locale.UTF-8 QT_SCALE_FACTOR=$$scale QT_QPA_PLATFORM=offscreen \
+		QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORMTHEME=kde \
+		XDG_CURRENT_DESKTOP=KDE $(QMLTEST) -input stress -style org.kde.desktop; \
+	done; done
 
 install:
 	install -Dm755 target/release/$(BIN) "$(DESTDIR)$(PREFIX)/bin/$(BIN)"

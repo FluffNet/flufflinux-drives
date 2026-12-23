@@ -1559,8 +1559,10 @@ Item {
             let details=child("details")
             mouseWheel(list,50,50,0,-120)
             tryVerify(()=>list.contentY>0,1200,"vertical list wheel")
-            mouseWheel(map,75,45,-120,0)
-            tryVerify(()=>map.contentX>0,1200,"horizontal wheel")
+            const startX = map.contentX
+            const direction = app.rtl ? 1 : -1
+            mouseWheel(map,75,45,direction*120,0)
+            tryVerify(()=>Math.abs(map.contentX-startX)>0,1200,"horizontal wheel")
             wait(60)
             for(let i=0;i<8;i++) mouseWheel(map,75,45,0,-15)
             tryVerify(()=>details.contentY>0,1200,"handoff to vertical details")
@@ -1571,9 +1573,9 @@ Item {
             for (let y=240;y>50;y-=20){touch.move(0,list,45,y).commit();wait(15)}
             touch.release(0,list,45,50).commit()
             verify(list.contentY>before,"native touch drag")
-            for(let i=0;i<16;i++) mouseWheel(map,75,45,-1200,0)
+            for(let i=0;i<16;i++) mouseWheel(map,75,45,direction*1200,0)
             wait(550)
-            verify(map.contentX<=map.contentWidth-map.width+1)
+            verify(map.contentX>=-1 && map.contentX<=map.contentWidth-map.width+1)
             verify(list.contentY<=list.contentHeight-list.height+1)
             for(let i=0;i<18;i++) mouseWheel(list,40,50,0,1200)
             wait(350)
