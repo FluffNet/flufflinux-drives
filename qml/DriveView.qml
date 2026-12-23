@@ -190,13 +190,16 @@ ColumnLayout {
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
-                        readonly property string name: view.app.partitionName(modelData)
+                        readonly property bool unnamed: !view.app.partitionLabel(modelData)
+                        readonly property bool hasStatus: !!(modelData.mount || modelData.active || modelData.encrypted)
+                        readonly property string name: view.app.partitionTitle(modelData)
                         readonly property bool first: index === 0
                         readonly property bool last: index === view.app.volumes.length - 1
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
-                        Accessible.name: name + " " + view.app.size(modelData.size) + " " + view.app.format(modelData)
+                        Accessible.name: unnamed ? name
+                            : name + " " + (modelData.free ? view.app.size(modelData.size) : view.app.partitionSummary(modelData))
                         Accessible.selected: selected
                         onClicked: view.app.volumeKey = modelData.key
                         onActiveFocusChanged: {
@@ -227,26 +230,40 @@ ColumnLayout {
                             spacing: 3
                             Item { Layout.fillHeight: true }
                             Label {
+                                objectName: "partitionTitle" + tile.index
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
+                                wrapMode: tile.unnamed ? Text.WordWrap : Text.NoWrap
+                                maximumLineCount: tile.unnamed ? 3 : 1
                                 horizontalAlignment: Text.AlignHCenter
                             }
                             Label {
                                 objectName: "partitionSize" + tile.index
+                                visible: !tile.unnamed
                                 Layout.alignment: Qt.AlignHCenter
                                 color: tile.ink
                                 text: view.app.size(tile.modelData.size)
                             }
                             RowLayout {
+                                visible: !tile.unnamed || tile.hasStatus
                                 Layout.alignment: Qt.AlignHCenter
                                 Kirigami.Icon {
-                                    visible: !!(tile.modelData.mount || tile.modelData.active || tile.modelData.encrypted)
+                                    objectName: "partitionStatus" + tile.index
+                                    visible: tile.hasStatus
                                     isMask: true
                                     color: tile.ink
                                     source: tile.modelData.encrypted ? (tile.modelData.unlocked ? "object-unlocked" : "object-locked") : "media-playback-start"
                                     Layout.preferredWidth: 14; Layout.preferredHeight: 14
                                 }
-                                Label { text: tile.modelData.free ? "" : view.app.format(tile.modelData); font.pixelSize: 12; color: tile.ink; opacity: tile.selected ? 1 : 0.78 }
+                                Label {
+                                    objectName: "partitionDetail" + tile.index
+                                    visible: !tile.unnamed
+                                    text: tile.modelData.free ? "" : view.app.format(tile.modelData)
+                                    textFormat: Text.PlainText
+                                    font.pixelSize: 12
+                                    color: tile.ink
+                                    opacity: tile.selected ? 1 : 0.78
+                                }
                             }
                             Item { Layout.fillHeight: true }
                         }

@@ -49,9 +49,15 @@ Rectangle {
     function size(bytes) {
         return bytes == null ? qsTr("No media") : KCoreAddons.Format.formatByteSize(bytes, 1)
     }
-    function partitionName(v) {
+    function partitionLabel(v) {
         if (v.free) return qsTr("Free space")
-        return v.label || v.name || (v.number ? qsTr("Partition %1").arg(v.number) : qsTr("Partition"))
+        return (v.label || "").trim() || (v.name || "").trim()
+    }
+    function partitionSummary(v) {
+        return qsTr("%1 %2").arg(ltr(size(v.size))).arg(ltr(format(v)))
+    }
+    function partitionTitle(v) {
+        return partitionLabel(v) || qsTr("%1 Partition").arg(partitionSummary(v))
     }
     function canDeletePartition(d, v) {
         return !!v.number && !!v.dev && !v.free && !v.container && !d.ro && !v.ro && !v.system
@@ -433,13 +439,21 @@ Rectangle {
                     ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
                     ActionButton {
                         objectName: "ejectDrive"
+                        flat: true
                         visible: !!root.disk.eject
                         enabled: !root.pending && !root.disk.system
                         symbol: "media-eject"
                         hint: qsTr("Eject")
                         onClicked: root.submit({op:"eject", disk:root.disk.id, token:root.disk.token, whole:true}, hint)
                     }
-                    ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
+                    ActionButton {
+                        objectName: "powerOffDrive"
+                        flat: true
+                        visible: !!root.disk.power
+                        symbol: "system-shutdown"
+                        hint: qsTr("Power Off")
+                        onClicked: root.ask("power",hint,true)
+                    }
                     ActionButton {
                         objectName: "driveOptionsButton"
                         flat: true

@@ -108,13 +108,22 @@ Item {
         }
         function test_eject_mounted_drive() {
             const usb = fixture(1, 2)[0]
-            Object.assign(usb, {eject:true, busy:true, mediaType:"usb"})
+            Object.assign(usb, {eject:true, power:true, busy:true, mediaType:"usb"})
             usb.volumes[0].mount = "/run/media/test/USB"
             app.drives = [usb]
             app.selectDrive(usb)
             const eject = child("ejectDrive")
             tryCompare(eject, "enabled", true)
             wait(60)
+            mouseMove(scene, 500, 100)
+            for (const button of [eject, child("powerOffDrive")]) {
+                verify(button.visible && button.flat)
+                compare(button.background.color.a, 0)
+                mouseMove(button, 12, 12)
+                tryVerify(() => button.background.color.a > 0)
+                mouseMove(scene, 500, 100)
+                tryCompare(button.background, "color", Qt.rgba(0, 0, 0, 0))
+            }
             mouseClick(eject)
             compare(app.pending, "eject")
             verify(fake.last.whole && fake.last.disk === usb.id && fake.last.token === usb.token)
@@ -1081,12 +1090,38 @@ Item {
         function test_drive_overview_wording() {
             compare(child("driveOverview").text, "Drive overview:")
             compare(child("partitionOptionsButton").hint, "Partition options")
-            const devices = fixture(1, 1)
-            Object.assign(devices[0].volumes[0], {number:0,label:""})
-            app.drives = devices
-            tryCompare(child("tile0"), "name", "Partition")
             compare(app.driveSummary({backing:"/dev/test",size:1024**3}),
                     app.size(1024**3) + " Unlocked partition")
+        }
+        function test_unnamed_partition_tile() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1, 5)[0]
+            const parts = disk.volumes
+            Object.assign(parts[0], {label:"", name:"", dev:"/dev/sda1", size:1536 * 1024 ** 2})
+            Object.assign(parts[1], {label:"  ", name:"Boot"})
+            Object.assign(parts[2], {free:true, label:""})
+            Object.assign(parts[3], {label:"", dev:"/dev/nvme0n1p4", mount:"/data"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            wait(100)
+            const title = child("partitionTitle0")
+            compare(title.text, app.ltr(app.size(parts[0].size)) + " " + app.ltr("ext4") + " Partition")
+            verify(title.lineCount > 1 && !title.truncated)
+            verify(!child("partitionStatus0").visible)
+            verify(child("partitionStatus3").visible)
+            compare(child("tile1").name, "Boot")
+            compare(child("tile2").name, "Free space")
+            compare(child("tile4").name, parts[4].label)
+            for (const i of [1,2,4]) verify(child("partitionSize"+i).visible)
+            for (const i of [0,3]) {
+                const tile = child("tile"+i)
+                verify(!child("partitionSize"+i).visible && !child("partitionDetail"+i).visible)
+                compare(tile.Accessible.name, tile.name)
+                verify(!tile.name.includes(parts[i].dev))
+            }
+            mouseClick(child("tile3"))
+            compare(app.vol.key, parts[3].key)
         }
         function test_partition_format_details() {
             const devices = fixture(1,1)

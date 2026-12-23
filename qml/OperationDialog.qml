@@ -20,9 +20,6 @@ Dialog {
     readonly property bool formatting: op === "format" || op === "create"
     readonly property bool initializing: op === "initialize"
     readonly property bool deleting: op === "delete"
-    readonly property string partitionLabel: (v.label || "").trim() || (v.name || "").trim()
-    readonly property string partitionSummary: deleting
-        ? qsTr("%1 %2").arg(app.ltr(app.size(v.size))).arg(app.ltr(app.format(v))) : ""
     readonly property bool inlineConfirmation: initializing || deleting
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
@@ -165,16 +162,14 @@ Dialog {
                     spacing: 2
                     Prompt {
                         objectName: "targetTitle"
-                        text: form.deleting
-                            ? form.partitionLabel || qsTr("%1 Partition").arg(form.partitionSummary)
-                            : form.app.title(form.d)
+                        text: form.deleting ? form.app.partitionTitle(form.v) : form.app.title(form.d)
                         font.bold: true
                         font.pixelSize: 17
                     }
                     Prompt {
                         objectName: "targetSummary"
-                        text: form.deleting ? form.partitionSummary : form.app.subtitle(form.d)
-                        visible: !!text && (!form.deleting || !!form.partitionLabel)
+                        text: form.deleting ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
+                        visible: !!text && (!form.deleting || !!form.app.partitionLabel(form.v))
                         opacity: 0.9
                     }
                     Prompt {
