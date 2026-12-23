@@ -199,8 +199,7 @@ ColumnLayout {
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
-                        Accessible.name: [name, unnamed ? "" : modelData.free ? view.app.size(modelData.size)
-                            : view.app.partitionSummary(modelData), device].filter(Boolean).join(" ")
+                        Accessible.name: [name, partitionSize.text, device].filter(Boolean).join(" ")
                         Accessible.selected: selected
                         onClicked: view.app.volumeKey = modelData.key
                         onActiveFocusChanged: {
@@ -247,28 +246,32 @@ ColumnLayout {
                             Item { Layout.fillHeight: true; Layout.preferredHeight: 20 }
                             Label {
                                 objectName: "partitionTitle" + tile.index
+                                readonly property bool named: !tile.unnamed && !tile.modelData.free
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
+                                font.pixelSize: named ? Math.round(tile.font.pixelSize * 1.15) : tile.font.pixelSize
+                                fontSizeMode: named ? Text.HorizontalFit : Text.FixedSize
+                                minimumPixelSize: tile.font.pixelSize
                                 wrapMode: tile.unnamed ? Text.WordWrap : Text.NoWrap
                                 maximumLineCount: tile.unnamed ? 3 : 1
                                 horizontalAlignment: Text.AlignHCenter
                             }
                             Label {
+                                id: partitionSize
                                 objectName: "partitionSize" + tile.index
-                                visible: !tile.unnamed
-                                Layout.alignment: Qt.AlignHCenter
-                                color: tile.ink
-                                text: view.app.size(tile.modelData.size)
-                            }
-                            Label {
-                                visible: !tile.unnamed && !tile.modelData.free
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.maximumWidth: tile.width - 12
-                                text: view.app.format(tile.modelData)
+                                visible: !!text
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 6
+                                Layout.rightMargin: 6
+                                text: tile.unnamed ? "" : tile.modelData.free ? view.app.size(tile.modelData.size)
+                                    : qsTr("%1 %2").arg(view.app.ltr(view.app.format(tile.modelData)))
+                                        .arg(view.app.ltr(view.compactSize(tile.modelData.size)))
+                                textFormat: Text.PlainText
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
-                                font.pixelSize: 12
                                 color: tile.ink
-                                opacity: tile.selected ? 1 : 0.78
                             }
                             Label {
                                 objectName: "partitionDetail" + tile.index

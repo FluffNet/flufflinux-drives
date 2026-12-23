@@ -1099,7 +1099,7 @@ Item {
             const disk = fixture(1, 5)[0]
             const parts = disk.volumes
             Object.assign(parts[0], {label:"", name:"", dev:"/dev/sda1", size:1536 * 1024 ** 2})
-            Object.assign(parts[1], {label:"  ", name:"Boot", mount:"/boot"})
+            Object.assign(parts[1], {label:"  ", name:"Boot", mount:"/boot",fs:"vfat",version:"FAT32",size:8 * 1024 ** 3})
             Object.assign(parts[2], {free:true, label:""})
             Object.assign(parts[3], {label:"", dev:"/dev/nvme0n1p4", mount:"/data"})
             app.drives = [disk]
@@ -1112,6 +1112,13 @@ Item {
             verify(!child("partitionStatus0").visible)
             verify(child("partitionStatus3").visible)
             compare(child("tile1").name, "Boot")
+            const namedTitle = child("partitionTitle1")
+            verify(namedTitle.font.bold && namedTitle.font.weight === title.font.weight)
+            verify(namedTitle.font.pixelSize > title.font.pixelSize && !namedTitle.truncated)
+            const summary = child("partitionSize1")
+            compare(summary.text, app.ltr("FAT32") + " " + app.ltr(child("driveView").compactSize(parts[1].size)))
+            compare(summary.lineCount, 1)
+            verify(!summary.truncated)
             compare(child("tile2").name, "Free space")
             compare(child("tile4").name, parts[4].label)
             for (const i of [1,2,4]) verify(child("partitionSize"+i).visible)
@@ -1184,7 +1191,10 @@ Item {
                     let tile = child("tile"+i)
                     compare(tile.selected, selected === i)
                     compare(tile.background.color.toString(), selected === i ? highlight : neutral, "selected " + selected + ", tile " + i)
-                    compare(child("partitionSize"+i).text, gib)
+                    const summary = child("partitionSize"+i)
+                    compare(summary.text, parts[i].free ? gib : app.ltr(app.format(parts[i])) + " "
+                        + app.ltr(child("driveView").compactSize(parts[i].size)))
+                    verify(!summary.truncated)
                 }
             }
             app.ask("create","Create Partition")
@@ -1222,7 +1232,7 @@ Item {
                 compare(track.position, fraction)
                 compare(track.visualPosition, fraction)
                 compare(track.width, Math.round(caption.contentWidth) + 5)
-                compare(child("partitionSize"+index).text,app.size(parts[index].size))
+                compare(child("partitionSize"+index).text,app.ltr("ext4") + " " + app.ltr(view.compactSize(parts[index].size)))
                 compare(caption.lineCount,1)
             }
             mouseClick(child("tile3"))
