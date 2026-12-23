@@ -86,15 +86,6 @@ ColumnLayout {
         return a > 0.229 ? "black" : "white"
     }
 
-    function partitionType(t) {
-        return ({"c12a7328-f81f-11d2-ba4b-00a0c93ec93b":"EFI System",
-                 "0fc63daf-8483-4772-8e79-3d69d8477de4":"Linux filesystem",
-                 "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f":"Linux swap",
-                 "e6d6d379-f507-44c2-a23c-238f2a3df928":"Linux LVM",
-                 "ca7d7ccb-63ed-4c53-861c-1742536059cc":"Linux LUKS",
-                 "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7":"Microsoft basic data",
-                 "4f68bce3-e8cd-4db1-96e7-fbcaf984b709":"Linux root (x86-64)"})[t] || t
-    }
     spacing: 16
     Facts {
         Layout.fillWidth: true
@@ -295,6 +286,7 @@ ColumnLayout {
             }
         }
         Facts {
+            objectName: "volumeFacts"
             Layout.fillWidth: true
             Layout.topMargin: 6
             rows: [
@@ -303,8 +295,7 @@ ColumnLayout {
                     : view.app.size(view.v.size)],
                 [qsTr("Device:"),view.v.display || view.v.dev],
                 [qsTr("UUID:"),view.v.uuid],
-                [qsTr("Partition type:"),view.partitionType(view.v.partType)],
-                [qsTr("Contents:"),view.app.format(view.v)],
+                [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
                 [qsTr("Mounted at:"),(view.v.mounts || []).join(", ")],
                 [qsTr("Access:"),view.v.ro ? qsTr("Read-only") : ""]
             ]

@@ -51,11 +51,11 @@ Rectangle {
     }
     function format(v) {
         if (v.free) return qsTr("Free space")
-        if (v.encrypted) return qsTr("LUKS") + " " + (v.version || "")
+        if (v.encrypted) return v.version ? qsTr("LUKS %1").arg(v.version) : qsTr("LUKS")
         if (v.fs === "vfat") return v.version || "FAT"
         if (v.fs === "swap") return qsTr("Swap")
         if (v.container) return qsTr("Extended partition")
-        if (v.fs) return v.fs === "btrfs" ? "Btrfs" : v.fs.startsWith("ext") ? v.fs : v.fs.toUpperCase()
+        if (v.fs) return v.fs.startsWith("ext") ? v.fs : v.fs.toUpperCase()
         return v.size ? qsTr("Unknown") : qsTr("No media")
     }
     function driveModel(d) {

@@ -1055,6 +1055,28 @@ Item {
             tryCompare(operation,"visible",false)
             compare(fake.last.op,"scan")
         }
+        function test_partition_format_details() {
+            const devices = fixture(1,1)
+            const base = Object.assign({}, devices[0].volumes[0], {
+                partType:"ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"
+            })
+            const facts = child("volumeFacts")
+            for (const [props, expected] of [
+                [{fs:"vfat",version:"FAT32"},"FAT32"],
+                [{fs:"ntfs"},"NTFS"],
+                [{fs:"btrfs"},"BTRFS"],
+                [{fs:"ext4"},"ext4"],
+                [{fs:"swap",swap:true},"Swap"],
+                [{fs:"crypto_LUKS",encrypted:true,version:"2"},"LUKS 2"],
+                [{fs:""},"Unknown"],
+                [{free:true},""],
+                [{container:true},""]
+            ]) {
+                app.drives = [Object.assign({},devices[0],{volumes:[Object.assign({},base,props)]})]
+                compare(facts.rows.filter(r => r[0] === "Partition type:").map(r => r[1]), [expected])
+                verify(!facts.rows.some(r => r[0] === "Contents:"))
+            }
+        }
         function test_partition_selection_and_sizes() {
             const devices = fixture(1, 4)
             const parts = devices[0].volumes
