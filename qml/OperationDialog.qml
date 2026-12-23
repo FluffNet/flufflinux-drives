@@ -189,7 +189,7 @@ Dialog {
                     id: gpt
                     objectName: "tableGPT"
                     scheme: "gpt"
-                    text: "GPT"
+                    text: qsTr("GPT (Default)")
                     detail: qsTr("Recommended for modern systems")
                 }
                 TableChoice {
@@ -284,7 +284,7 @@ Dialog {
                         id: formatQuestion
                         objectName: "formatQuestion"
                         text: none.checked ? qsTr("Remove the partition table from this drive?")
-                              : qsTr("Format this drive using %1?").arg(form.app.ltr(tableGroup.checkedButton?.text))
+                              : qsTr("Format this drive using %1?").arg(form.app.ltr(mbr.checked ? "MBR" : "GPT"))
                         font.bold: true
                     }
                     Prompt {
