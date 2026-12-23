@@ -314,6 +314,7 @@ ColumnLayout {
                 ProgressBar {
                     id: usageBar
                     objectName: "usageTrack"
+                    LayoutMirroring.enabled: false
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     Layout.maximumWidth: 192

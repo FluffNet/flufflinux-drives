@@ -1143,7 +1143,7 @@ Item {
                 wait(40)
                 verify(usage.visible)
                 compare(track.position, fraction)
-                compare(track.visualPosition,app.rtl ? 1-fraction : fraction)
+                compare(track.visualPosition, fraction)
                 compare(child("partitionSize"+index).text,app.size(parts[index].size))
                 compare(caption.lineCount,1)
             }
