@@ -33,7 +33,25 @@ pub(super) fn byte_string(p: Option<&Props>, key: &str) -> String {
 pub(super) fn config(p: Option<&Props>) -> Vec<(String, Props)> {
     get(p, "Configuration")
 }
-fn available(mount: &str) -> Option<u64> {
+struct Space {
+    total: u64,
+    used: u64,
+    available: u64,
+}
+
+fn space_from_blocks(blocks: u64, free: u64, available: u64, bytes: u64) -> Option<Space> {
+    if blocks == 0 || bytes == 0 || available > free || free > blocks {
+        return None;
+    }
+    // Reserved blocks are free, but are unavailable to the current user.
+    Some(Space {
+        total: blocks.checked_mul(bytes)?,
+        used: (blocks - free) * bytes,
+        available: available * bytes,
+    })
+}
+
+fn filesystem_space(mount: &str) -> Option<Space> {
     let c = std::ffi::CString::new(mount).ok()?;
     let mut st = std::mem::MaybeUninit::uninit();
     // SAFETY: statvfs initializes the output structure on success.
@@ -41,7 +59,7 @@ fn available(mount: &str) -> Option<u64> {
         return None;
     }
     let st = unsafe { st.assume_init() };
-    Some(st.f_bavail.saturating_mul(st.f_frsize))
+    space_from_blocks(st.f_blocks, st.f_bfree, st.f_bavail, st.f_frsize)
 }
 
 // Keep the installer's classification order. A USB disk still uses its USB icon.
@@ -172,6 +190,7 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         .map(bytes)
         .collect();
     let mount = mounts.first().cloned().unwrap_or_default();
+    let space = mounts.iter().find_map(|path| filesystem_space(path));
     let system = mounts.iter().any(|m| {
         m == "/"
             || [
@@ -191,7 +210,8 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         "size":get::<u64>(block,"Size"),"ro":get::<bool>(block,"ReadOnly"),
         "label":get::<String>(block,"IdLabel"),"uuid":get::<String>(block,"IdUUID"),
         "fs":get::<String>(block,"IdType"),"version":get::<String>(block,"IdVersion"),
-        "mount":mount,"mounts":mounts,"available":if mount.is_empty(){None}else{available(&mount)},
+        "mount":mount,"mounts":mounts,"available":space.as_ref().map(|s|s.available),
+        "fsTotal":space.as_ref().map(|s|s.total),"fsUsed":space.as_ref().map(|s|s.used),
         "busy":!mount.is_empty()||active||held||unlocked,"system":system,"held":held,
         "swap":p("Swapspace").is_some(),"active":active,"filesystem":p("Filesystem").is_some(),
         "encrypted":p("Encrypted").is_some(),"unlocked":unlocked,
@@ -334,6 +354,20 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn filesystem_usage_excludes_reserved_blocks() {
+        let s = space_from_blocks(512, 384, 300, 4096).unwrap();
+        assert_eq!(
+            (s.used, s.total, s.available),
+            (128 * 4096, 512 * 4096, 300 * 4096)
+        );
+        assert_eq!(space_from_blocks(10, 0, 0, 512).unwrap().used, 5120);
+        assert_eq!(space_from_blocks(10, 10, 10, 512).unwrap().used, 0);
+        assert!(space_from_blocks(0, 0, 0, 512).is_none());
+        assert!(space_from_blocks(1, 2, 0, 512).is_none());
+        assert!(space_from_blocks(u64::MAX, 1, 1, 4096).is_none());
+    }
 
     #[test]
     fn pcie_negotiated_speed() {

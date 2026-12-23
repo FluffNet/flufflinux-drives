@@ -11,6 +11,14 @@ ColumnLayout {
     readonly property var d: app.disk
     readonly property var v: app.vol
     readonly property bool hasMedia: !!d.size
+    function compactSize(bytes) {
+        const locale = Qt.locale()
+        return app.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
+    }
+    function hasUsage(part) {
+        return !!part.mount && !!part.filesystem && !part.free && !part.container
+            && part.fsTotal > 0 && part.fsUsed != null && part.available != null
+    }
     function linkMode(link) {
         const speed = link.generation ? "Gen " + link.generation
                     : link.rate ? qsTr("%1 GT/s").arg(link.rate) : ""
@@ -122,7 +130,7 @@ ColumnLayout {
             objectName: "volumeMap"
             Layout.fillWidth: true
             Layout.preferredHeight: 119
-            readonly property int minimumSegment: 102
+            readonly property int minimumSegment: view.app.volumes.some(part => view.hasUsage(part)) ? 126 : 102
             readonly property int cornerRadius: 6
             readonly property int frameWidth: 2
             contentWidth: Math.max(width, view.app.volumes.length * minimumSegment + 2 * frameWidth)
@@ -181,6 +189,9 @@ ColumnLayout {
                         required property var modelData
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
+                        readonly property bool hasUsage: view.hasUsage(modelData)
+                        readonly property string capacity: hasUsage ? view.app.ltr(view.compactSize(modelData.fsUsed) + "/" + view.compactSize(modelData.fsTotal)) : view.app.size(modelData.size)
+                        readonly property string freeText: hasUsage ? qsTr("(%1 free)").arg(view.app.ltr(view.compactSize(modelData.available))) : ""
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Volume"))
                         readonly property bool first: index === 0
@@ -188,7 +199,7 @@ ColumnLayout {
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
-                        Accessible.name: name + " " + view.app.size(modelData.size) + " " + view.app.format(modelData)
+                        Accessible.name: name + " " + capacity + " " + freeText + " " + view.app.format(modelData)
                         Accessible.selected: selected
                         onClicked: view.app.volumeKey = modelData.key
                         onActiveFocusChanged: {
@@ -223,11 +234,44 @@ ColumnLayout {
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
-                            Label {
-                                objectName: "partitionSize" + tile.index
+                            Rectangle {
+                                id: usage
+                                objectName: "partitionUsage" + tile.index
+                                visible: tile.hasUsage
                                 Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: Math.min(228, tile.width - 24)
+                                Layout.preferredHeight: 11
+                                color: "#e5e5e5"
+                                border.width: 1
+                                border.color: "#aeaeae"
+                                Rectangle {
+                                    objectName: "partitionUsed" + tile.index
+                                    anchors.left: parent.left
+                                    anchors.leftMargin: 1
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: parent.height - 2
+                                    width: tile.hasUsage ? Math.round((parent.width - 2) * tile.modelData.fsUsed / tile.modelData.fsTotal) : 0
+                                    color: "#0078cc"
+                                }
+                            }
+                            Label {
+                                id: sizeLabel
+                                objectName: "partitionSize" + tile.index
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.leftMargin: 5
+                                Layout.rightMargin: 5
+                                horizontalAlignment: Text.AlignHCenter
+                                textFormat: Text.PlainText
+                                font.pixelSize: tile.hasUsage ? 12 : Qt.application.font.pixelSize
+                                wrapMode: Text.WordWrap
                                 color: tile.ink
-                                text: view.app.size(tile.modelData.size)
+                                text: tile.hasUsage ? tile.capacity + (width < captionMetrics.advanceWidth ? "\n" : " ") + tile.freeText : tile.capacity
+                                TextMetrics {
+                                    id: captionMetrics
+                                    font: sizeLabel.font
+                                    text: tile.capacity + " " + tile.freeText
+                                }
                             }
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter

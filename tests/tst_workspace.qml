@@ -1112,11 +1112,47 @@ Item {
             app.ask("create","Create Partition")
             compare(findChild(child("operation"),"allocationPreview").text, gib)
         }
+        function test_partition_usage() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const devices = fixture(1,4)
+            const gib = 1024**3
+            const parts = devices[0].volumes
+            Object.assign(parts[0],{size:512*gib,mount:"/data",fsTotal:512*gib,fsUsed:128*gib,available:300*gib})
+            Object.assign(parts[1],{mount:"/full",fsTotal:gib,fsUsed:gib,available:0})
+            Object.assign(parts[2],{mount:"/empty",fsTotal:gib,fsUsed:0,available:gib})
+            app.drives = devices
+            app.selectDrive(app.disk)
+            wait(120)
+            const caption = child("partitionSize0")
+            const view = child("driveView")
+            const sizes = app.ltr(view.compactSize(128*gib)+"/"+view.compactSize(512*gib))
+            compare(caption.text.replace("\n"," "),sizes+" ("+app.ltr(view.compactSize(300*gib))+" free)")
+            for (const [index, fraction] of [[0,0.25],[1,1],[2,0]]) {
+                const track = child("partitionUsage"+index)
+                const fill = child("partitionUsed"+index)
+                verify(track.visible)
+                compare(fill.width,Math.round((track.width-2)*fraction))
+                compare(fill.x,app.rtl ? track.width-fill.width-1 : 1)
+                verify(child("partitionSize"+index).lineCount <= 2)
+            }
+            verify(!child("partitionUsage3").visible)
+            compare(child("partitionSize3").text,app.size(gib))
+            const changed = JSON.parse(JSON.stringify(devices))
+            Object.assign(changed[0].volumes[0],{fsUsed:256*gib,available:172*gib})
+            changed[0].volumes[1].mount = ""
+            app.drives = changed
+            wait(80)
+            compare(child("partitionUsed0").width,Math.round((child("partitionUsage0").width-2)/2))
+            verify(!child("partitionUsage1").visible)
+        }
         function test_solid_selection_on_mounted_partition() {
             const devices = fixture(1, 3)
             const volume = devices[0].volumes[0]
             volume.mount = "/mounted"
             volume.available = volume.size / 4
+            volume.fsTotal = volume.size
+            volume.fsUsed = volume.size - volume.available
             app.drives = devices
             app.selectDrive(devices[0])
             wait(100)
@@ -1125,7 +1161,7 @@ Item {
             const origin = tile.mapToItem(scene, 0, 0)
             const snapshot = grabImage(scene)
             for (let y of [12, 48, 94])
-                compare(snapshot.pixel(Math.round(origin.x) + 18, Math.round(origin.y) + y).toString(),
+                compare(snapshot.pixel(Math.round(origin.x) + 6, Math.round(origin.y) + y).toString(),
                         app.palette.highlight.toString())
         }
         function test_selection() {
