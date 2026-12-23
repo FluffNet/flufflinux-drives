@@ -15,6 +15,11 @@ ColumnLayout {
         const locale = Qt.locale()
         return app.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
     }
+    function tileSummary(part) {
+        if (part.free) return app.size(part.size)
+        if (!app.partitionLabel(part)) return ""
+        return qsTr("%1 %2").arg(app.ltr(app.format(part))).arg(app.ltr(compactSize(part.size)))
+    }
     function hasUsage(part) {
         return !!part.mount && !!part.filesystem && !part.free && !part.container
             && part.fsTotal > 0 && part.fsUsed != null && part.available != null
@@ -130,22 +135,33 @@ ColumnLayout {
             objectName: "volumeMap"
             Layout.fillWidth: true
             Layout.preferredHeight: 119
+            FontMetrics { id: detailMetrics; font.pixelSize: 12 }
             readonly property int minimumSegment: 102
             readonly property int cornerRadius: 6
             readonly property int frameWidth: 2
-            contentWidth: Math.max(width, view.app.volumes.length * minimumSegment + 2 * frameWidth)
+            // Reserve enough space for each path and summary before distributing spare width.
+            readonly property var minimumWidths: view.app.volumes.map(part => {
+                const path = part.free ? "" : part.dev || ""
+                const textWidth = Math.max(detailMetrics.advanceWidth(path),
+                                           detailMetrics.advanceWidth(view.tileSummary(part)))
+                return Math.max(minimumSegment, Math.min(160, Math.ceil(textWidth) + 16))
+            })
+            readonly property int minimumTotal: minimumWidths.reduce((sum, w) => sum + w, 0)
+            contentWidth: Math.max(width, minimumTotal + 2 * frameWidth)
             // Round shared boundaries so reserved disk sectors and rounding never leave gaps.
             readonly property var segmentWidths: {
                 const parts = view.app.volumes
                 const total = parts.reduce((sum, part) => sum + part.size, 0)
-                const extra = strip.width - parts.length * minimumSegment
+                const extra = strip.width - minimumTotal
+                let reserved = 0
                 let used = 0
                 let previous = 0
                 return parts.map((part, i) => {
+                    reserved += minimumWidths[i]
                     used += part.size
                     const fraction = total ? used / total : (i + 1) / parts.length
                     const end = i === parts.length - 1 ? strip.width
-                        : (i + 1) * minimumSegment + Math.round(extra * fraction)
+                        : reserved + Math.round(extra * fraction)
                     const size = end - previous
                     previous = end
                     return size
@@ -246,12 +262,8 @@ ColumnLayout {
                             Item { Layout.fillHeight: true; Layout.preferredHeight: 20 }
                             Label {
                                 objectName: "partitionTitle" + tile.index
-                                readonly property bool named: !tile.unnamed && !tile.modelData.free
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
-                                font.pixelSize: named ? Math.round(tile.font.pixelSize * 1.15) : tile.font.pixelSize
-                                fontSizeMode: named ? Text.HorizontalFit : Text.FixedSize
-                                minimumPixelSize: tile.font.pixelSize
                                 wrapMode: tile.unnamed ? Text.WordWrap : Text.NoWrap
                                 maximumLineCount: tile.unnamed ? 3 : 1
                                 horizontalAlignment: Text.AlignHCenter
@@ -263,14 +275,13 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 6
                                 Layout.rightMargin: 6
-                                text: tile.unnamed ? "" : tile.modelData.free ? view.app.size(tile.modelData.size)
-                                    : qsTr("%1 %2").arg(view.app.ltr(view.app.format(tile.modelData)))
-                                        .arg(view.app.ltr(view.compactSize(tile.modelData.size)))
+                                text: view.tileSummary(tile.modelData)
                                 textFormat: Text.PlainText
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
+                                font.pixelSize: detailMetrics.font.pixelSize
                                 color: tile.ink
                             }
                             Label {
@@ -281,7 +292,7 @@ ColumnLayout {
                                 text: tile.device
                                 textFormat: Text.PlainText
                                 elide: Text.ElideMiddle
-                                font.pixelSize: 12
+                                font.pixelSize: detailMetrics.font.pixelSize
                                 color: tile.ink
                                 opacity: tile.selected ? 1 : 0.78
                             }

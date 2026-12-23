@@ -313,6 +313,13 @@ Item {
             compare(header.lineCount, 1)
             verify(!header.truncated)
             compare(map.contentWidth, map.width)
+            for (const i of [0,1]) {
+                const summary = child("partitionSize" + i)
+                const path = child("partitionDetail" + i)
+                compare(summary.lineCount, 1)
+                verify(!summary.truncated && !path.truncated)
+                verify(path.y + path.height <= child("partitionStatus" + i).y)
+            }
             verify(details.contentHeight <= details.height)
         }
         function test_drive_health() {
@@ -1114,8 +1121,10 @@ Item {
             compare(child("tile1").name, "Boot")
             const namedTitle = child("partitionTitle1")
             verify(namedTitle.font.bold && namedTitle.font.weight === title.font.weight)
-            verify(namedTitle.font.pixelSize > title.font.pixelSize && !namedTitle.truncated)
+            compare(namedTitle.font.pixelSize, title.font.pixelSize)
+            verify(!namedTitle.truncated)
             const summary = child("partitionSize1")
+            compare(summary.font.pixelSize, child("partitionDetail1").font.pixelSize)
             compare(summary.text, app.ltr("FAT32") + " " + app.ltr(child("driveView").compactSize(parts[1].size)))
             compare(summary.lineCount, 1)
             verify(!summary.truncated)
