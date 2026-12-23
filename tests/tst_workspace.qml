@@ -1232,6 +1232,7 @@ Item {
             const apply = findChild(dialog, "apply")
             const confirm = findChild(dialog, "confirmation")
             const zero = findChild(dialog, "zeroDrive")
+            const help = findChild(dialog, "zeroDriveHelp")
             const cancel = findChild(dialog, "cancelOperation")
             const yes = findChild(dialog, "formatYes")
             const no = findChild(dialog, "formatNo")
@@ -1239,6 +1240,9 @@ Item {
             tryCompare(dialog, "opened", true)
             const previous = fake.last
             verify(no.checked && !apply.enabled)
+            verify(help.visible && !help.truncated && !zero.checked)
+            compare(zero.Accessible.description, help.text)
+            const initialHeight = dialog.height
             mouseClick(yes)
             verify(yes.checked && apply.enabled)
             mouseClick(no)
@@ -1249,6 +1253,8 @@ Item {
             mouseClick(yes)
             mouseClick(zero)
             verify(no.checked && !apply.enabled)
+            verify(help.visible && zero.checked)
+            compare(dialog.height, initialHeight)
             mouseClick(yes)
             mouseClick(cancel)
             tryCompare(dialog, "visible", false)

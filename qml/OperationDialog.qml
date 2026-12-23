@@ -248,17 +248,24 @@ Dialog {
             }
             Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
-            CheckBox {
-                id: erase
-                objectName: "zeroDrive"
+            ColumnLayout {
                 visible: form.formatting || form.initializing
-                text: qsTr("Overwrite existing data with zeros")
-                onCheckedChanged: if (form.initializing && form.visible) declineFormat.checked = true
-            }
-            Prompt {
-                visible: form.initializing && erase.checked
-                text: qsTr("Writing zeros to the entire drive can take several hours.")
-                opacity: 0.8
+                Layout.fillWidth: true
+                spacing: 2
+                CheckBox {
+                    id: erase
+                    objectName: "zeroDrive"
+                    text: qsTr("Overwrite existing data with zeros")
+                    Accessible.description: eraseHelp.text
+                    onCheckedChanged: if (form.initializing && form.visible) declineFormat.checked = true
+                }
+                Prompt {
+                    id: eraseHelp
+                    objectName: "zeroDriveHelp"
+                    Layout.leftMargin: 24
+                    text: qsTr("Writing zeros makes old files harder to recover. It can add hours to formatting, especially on large or slow drives.")
+                    opacity: 0.8
+                }
             }
             CheckBox {
                 id: encryption; objectName: "encrypt"; visible: form.formatting && kind.currentText !== "empty"
