@@ -1079,7 +1079,7 @@ Item {
             compare(fake.last.op,"scan")
         }
         function test_drive_overview_wording() {
-            compare(child("driveOverview").text, "Drive overview")
+            compare(child("driveOverview").text, "Drive overview:")
             compare(child("partitionOptionsButton").hint, "Partition options")
             const devices = fixture(1, 1)
             Object.assign(devices[0].volumes[0], {number:0,label:""})

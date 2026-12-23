@@ -112,7 +112,7 @@ ColumnLayout {
         ]
     }
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
-    Label { objectName: "driveOverview"; text: qsTr("Drive overview"); font.bold: true; font.pixelSize: 17 }
+    Label { objectName: "driveOverview"; text: qsTr("Drive overview:"); font.bold: true; font.pixelSize: 17 }
     Kirigami.PlaceholderMessage {
         visible: !view.hasMedia
         Layout.fillWidth: true
