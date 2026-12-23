@@ -192,14 +192,15 @@ ColumnLayout {
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property bool unnamed: !view.app.partitionLabel(modelData)
                         readonly property bool hasStatus: !!(modelData.mount || modelData.active || modelData.encrypted)
+                        readonly property string device: !modelData.free && modelData.dev ? view.app.ltr(modelData.dev) : ""
                         readonly property string name: view.app.partitionTitle(modelData)
                         readonly property bool first: index === 0
                         readonly property bool last: index === view.app.volumes.length - 1
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
-                        Accessible.name: unnamed ? name
-                            : name + " " + (modelData.free ? view.app.size(modelData.size) : view.app.partitionSummary(modelData))
+                        Accessible.name: [name, unnamed ? "" : modelData.free ? view.app.size(modelData.size)
+                            : view.app.partitionSummary(modelData), device].filter(Boolean).join(" ")
                         Accessible.selected: selected
                         onClicked: view.app.volumeKey = modelData.key
                         onActiveFocusChanged: {
@@ -244,10 +245,22 @@ ColumnLayout {
                                 color: tile.ink
                                 text: view.app.size(tile.modelData.size)
                             }
+                            Label {
+                                visible: !tile.unnamed && !tile.modelData.free
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.maximumWidth: tile.width - 12
+                                text: view.app.format(tile.modelData)
+                                elide: Text.ElideRight
+                                font.pixelSize: 12
+                                color: tile.ink
+                                opacity: tile.selected ? 1 : 0.78
+                            }
                             RowLayout {
-                                visible: !tile.unnamed || tile.hasStatus
+                                id: detailRow
+                                visible: !!tile.device || tile.hasStatus
                                 Layout.alignment: Qt.AlignHCenter
                                 Kirigami.Icon {
+                                    id: stateIcon
                                     objectName: "partitionStatus" + tile.index
                                     visible: tile.hasStatus
                                     isMask: true
@@ -257,9 +270,10 @@ ColumnLayout {
                                 }
                                 Label {
                                     objectName: "partitionDetail" + tile.index
-                                    visible: !tile.unnamed
-                                    text: tile.modelData.free ? "" : view.app.format(tile.modelData)
+                                    Layout.maximumWidth: tile.width - 12 - (tile.hasStatus ? stateIcon.Layout.preferredWidth + detailRow.spacing : 0)
+                                    text: tile.device
                                     textFormat: Text.PlainText
+                                    elide: Text.ElideMiddle
                                     font.pixelSize: 12
                                     color: tile.ink
                                     opacity: tile.selected ? 1 : 0.78
