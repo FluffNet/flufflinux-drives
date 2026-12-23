@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -17,12 +18,13 @@ Dialog {
     readonly property string path: (v.free ? d.dev : v.dev) || ""
     readonly property bool destructive: ["delete","format","initialize","restore","resize","create","type","flags","ownership","fstab","crypttab","repair"].includes(op)
     readonly property bool formatting: op === "format" || op === "create"
+    readonly property bool initializing: op === "initialize"
+    readonly property bool typedConfirmation: destructive && !initializing
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase" || (formatting && encryption.checked)
     readonly property bool picking: ["attach","newImage","backup","restore"].includes(op)
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property var descriptions: ({
-        initialize: qsTr("All partitions and files on this disk will be lost."),
         delete: qsTr("Deleting this partition removes access to its files."),
         format: qsTr("Formatting erases the contents of this volume."),
         create: qsTr("A partition will be created in the selected free space."),
@@ -42,7 +44,7 @@ Dialog {
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted volume.")
     })
     anchors.centerIn: parent
-    width: Math.min(490, app.width - 28)
+    width: Math.min(initializing ? 520 : 490, app.width - 28)
     height: Math.min(app.height - 32, implicitHeight)
     modal: true
     focus: true
@@ -60,6 +62,8 @@ Dialog {
         readonlyBox.checked = true
         toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
         kind.currentIndex = 0
+        gpt.checked = true
+        declineFormat.checked = true
         label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? v.flags
             : op === "label" ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
@@ -68,10 +72,14 @@ Dialog {
         scroll.contentY = 0
         open()
     }
+    onOpened: if (initializing) gpt.forceActiveFocus()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,confirm:confirmation.text,
-            file:filePath.text,kind:kind.currentText,label:label.text,mib:Number(amount.text),
+        if (initializing && !confirmFormat.checked) return
+        let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
+            confirm:initializing ? path : confirmation.text,
+            file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentText,
+            label:label.text,mib:Number(amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:replacement.text,repeat:repeated.text,encrypt:encryption.checked,
             erase:erase.checked,recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
@@ -104,6 +112,31 @@ Dialog {
         wrapMode: Text.Wrap
         textFormat: Text.PlainText
     }
+    ButtonGroup {
+        id: tableGroup
+        onCheckedButtonChanged: if (form.visible) declineFormat.checked = true
+    }
+    component TableChoice: RadioButton {
+        id: choice
+        ButtonGroup.group: tableGroup
+        required property string scheme
+        required property string detail
+        Layout.fillWidth: true
+        Layout.minimumHeight: Math.max(30, explanation.implicitHeight + 6)
+        font.bold: true
+        Accessible.description: detail
+        Label {
+            id: explanation
+            anchors.left: parent.left
+            anchors.leftMargin: tableChoices.descriptionOffset
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: choice.detail
+            wrapMode: Text.Wrap
+            font.bold: false
+            opacity: 0.8
+        }
+    }
     contentItem: PaneScroll {
         id: scroll
         objectName: "dialogScroll"
@@ -112,10 +145,71 @@ Dialog {
         contentHeight: fields.implicitHeight + 6
         ColumnLayout {
             id: fields
-            width: scroll.width - 14
+            width: scroll.width - (form.initializing && scroll.contentHeight <= scroll.height ? 0 : 14)
             spacing: 10
+            RowLayout {
+                visible: form.initializing
+                spacing: 10
+                DiskIcon { drive: form.d }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Prompt {
+                        objectName: "formatModel"
+                        text: form.app.title(form.d)
+                        font.bold: true
+                        font.pixelSize: 17
+                    }
+                    Prompt {
+                        objectName: "formatSummary"
+                        text: form.app.subtitle(form.d)
+                        visible: !!text
+                        opacity: 0.9
+                    }
+                    Prompt {
+                        objectName: "formatDevice"
+                        text: form.app.ltr(form.path)
+                        opacity: 0.72
+                    }
+                }
+            }
+            Kirigami.Separator { visible: form.initializing; Layout.fillWidth: true }
             Prompt {
-                visible: !["newImage","attach"].includes(form.op)
+                visible: form.initializing
+                text: qsTr("Partition table:")
+                font.bold: true
+            }
+            ColumnLayout {
+                id: tableChoices
+                visible: form.initializing
+                Layout.fillWidth: true
+                spacing: 2
+                readonly property int descriptionOffset: Math.max(gpt.implicitWidth, mbr.implicitWidth, none.implicitWidth) + 24
+                TableChoice {
+                    id: gpt
+                    objectName: "tableGPT"
+                    scheme: "gpt"
+                    text: "GPT"
+                    detail: qsTr("Recommended for modern systems")
+                }
+                TableChoice {
+                    id: mbr
+                    objectName: "tableMBR"
+                    // UDisks calls the MBR partition table "dos".
+                    scheme: "dos"
+                    text: "MBR"
+                    detail: qsTr("For older computers and devices")
+                }
+                TableChoice {
+                    id: none
+                    objectName: "tableNone"
+                    scheme: "empty"
+                    text: qsTr("None")
+                    detail: qsTr("Leave the drive without a partition table")
+                }
+            }
+            Prompt {
+                visible: !form.initializing && !["newImage","attach"].includes(form.op)
                 text: [form.app.ltr(form.path), form.app.ltr(form.app.size(form.v.size)), form.v.label].filter(Boolean).join(", ")
                 font.bold: true
             }
@@ -140,11 +234,9 @@ Dialog {
             ComboBox {
                 id: kind
                 Layout.fillWidth: true
-                visible: form.formatting || ["initialize","settings"].includes(form.op)
-                model: form.op === "initialize" ? ["gpt","dos","empty"]
-                     : form.op === "settings" ? ["Standby","APM","AAM","Write cache"] : form.app.formats
-                displayText: currentText === "gpt" ? qsTr("GPT - Modern systems") : currentText === "dos" ? qsTr("MBR - Legacy systems")
-                    : currentText === "empty" ? qsTr("No filesystem or partition table") : currentText
+                visible: form.formatting || form.op === "settings"
+                model: form.op === "settings" ? ["Standby","APM","AAM","Write cache"] : form.app.formats
+                displayText: currentText === "empty" ? qsTr("No filesystem or partition table") : currentText
             }
             CheckBox { id: remove; visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
             Field {
@@ -156,7 +248,18 @@ Dialog {
             }
             Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
-            CheckBox { id: erase; visible: form.formatting || form.op === "initialize"; text: qsTr("Overwrite existing data with zeros") }
+            CheckBox {
+                id: erase
+                objectName: "zeroDrive"
+                visible: form.formatting || form.initializing
+                text: qsTr("Overwrite existing data with zeros")
+                onCheckedChanged: if (form.initializing && form.visible) declineFormat.checked = true
+            }
+            Prompt {
+                visible: form.initializing && erase.checked
+                text: qsTr("Writing zeros to the entire drive can take several hours.")
+                opacity: 0.8
+            }
             CheckBox {
                 id: encryption; objectName: "encrypt"; visible: form.formatting && kind.currentText !== "empty"
                 text: qsTr("Encrypt with LUKS2")
@@ -165,20 +268,68 @@ Dialog {
             Field { id: password; echoMode: TextInput.Password; visible: ["passphrase","unlock"].includes(form.op); placeholderText: qsTr("Current passphrase") }
             Field { id: replacement; objectName: "passphrase"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("New passphrase") }
             Field { id: repeated; objectName: "repeat"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("Confirm passphrase") }
+            Kirigami.Separator { visible: form.initializing; Layout.fillWidth: true }
+            RowLayout {
+                visible: form.initializing
+                spacing: 12
+                Kirigami.Icon {
+                    source: "dialog-warning"
+                    Layout.alignment: Qt.AlignTop
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                }
+                ColumnLayout {
+                    spacing: 5
+                    Prompt {
+                        id: formatQuestion
+                        objectName: "formatQuestion"
+                        text: none.checked ? qsTr("Remove the partition table from this drive?")
+                              : qsTr("Format this drive using %1?").arg(form.app.ltr(tableGroup.checkedButton?.text))
+                        font.bold: true
+                    }
+                    Prompt {
+                        text: qsTr("All partitions and files on this drive will be lost.")
+                    }
+                    RowLayout {
+                        spacing: 20
+                        Layout.topMargin: 4
+                        RadioButton {
+                            id: confirmFormat
+                            objectName: "formatYes"
+                            text: qsTr("Yes")
+                            Accessible.description: formatQuestion.text
+                        }
+                        RadioButton {
+                            id: declineFormat
+                            objectName: "formatNo"
+                            text: qsTr("No")
+                            Accessible.description: formatQuestion.text
+                        }
+                    }
+                }
+            }
             Prompt {
-                visible: form.destructive
+                visible: form.typedConfirmation
                 text: qsTr("Type %1 to confirm.").arg(form.app.ltr(form.path))
                 color: Kirigami.Theme.negativeTextColor
             }
-            Field { id: confirmation; objectName: "confirmation"; visible: form.destructive; placeholderText: form.path }
+            Field { id: confirmation; objectName: "confirmation"; visible: form.typedConfirmation; placeholderText: form.path }
         }
     }
     footer: DialogButtonBox {
-        Button { text: qsTr("Cancel"); DialogButtonBox.buttonRole: DialogButtonBox.RejectRole; onClicked: form.close() }
+        Button {
+            objectName: "cancelOperation"
+            text: qsTr("Cancel")
+            icon.name: form.initializing ? "dialog-cancel" : ""
+            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+            onClicked: form.close()
+        }
         Button {
             objectName: "apply"
-            text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "unlock" ? qsTr("Unlock") : form.op === "create" ? qsTr("Create") : form.formatting || form.op === "initialize" ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
-            enabled: !form.app.pending && (!form.destructive || confirmation.text === form.path)
+            icon.name: form.initializing ? "drive-harddisk" : ""
+            text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "unlock" ? qsTr("Unlock") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            enabled: !form.app.pending && (!form.typedConfirmation || confirmation.text === form.path)
+                && (!form.initializing || (form.whole && !!form.path && !!tableGroup.checkedButton && confirmFormat.checked))
                 && (!form.picking || filePath.text.startsWith("/"))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
                 && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)

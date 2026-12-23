@@ -47,7 +47,9 @@ On an idle, empty GPT or MBR partition table with sufficient space, setup announ
 
 ## Data safety and limits
 
-Back up important data before modifying a disk. Confirm the device path in destructive dialogs. Before dispatch, the backend checks the selection against a fresh device snapshot, including disk sequence, serial, partition layout and mount state. It rejects busy targets for offline operations. Unmount, deactivate swap or lock dependent volumes first. Device removal or power loss during a multi-step operation can still cause damage.
+Back up important data before modifying a disk. **Format Drive** lets you choose GPT, MBR or no partition table. Review the model, capacity and device path, then select **Yes** and click **Format**. This affects every partition on the drive. Changing the partition table selection or overwrite option resets the answer to **No**. Other destructive dialogs require typing the device path.
+
+Before dispatch, the backend checks the selection against a fresh device snapshot, including disk sequence, serial, partition layout and mount state. It rejects busy targets for offline operations. Unmount, deactivate swap or lock dependent volumes first. Device removal or power loss during a multi-step operation can still cause damage.
 
 Image restore writes raw sectors and leaves any trailing space unchanged. Interrupted copies leave partial destinations. Existing backup files are never overwritten. The supported resize workflow is offline ext2/3/4 partition and filesystem resize. Shrinking reduces the filesystem before the partition. Growing extends the partition first. A failed second step can leave unused space.
 

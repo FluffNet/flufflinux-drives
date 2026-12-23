@@ -14,7 +14,7 @@ Menu {
     readonly property bool offline: writable && !v.busy
     readonly property var items: [
         ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
-        ["initialize",qsTr("Format Disk..."),"drive-harddisk",whole,offline],
+        ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,offline],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole,offline],
         ["create",qsTr("Create Partition..."),"list-add",!whole && !!v.free,offline],
         ["name",qsTr("Edit Partition Name..."),"edit-rename",!whole && v.number && d.table === "gpt",writable],
