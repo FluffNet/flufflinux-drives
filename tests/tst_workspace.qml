@@ -1132,7 +1132,6 @@ Item {
             const usage = child("partitionUsage")
             const track = child("usageTrack")
             compare(child("volumeFacts").rows[0][1],"")
-            compare(track.width,192)
             compare(track.transform[0].yScale,1.5)
             compare(app.rtl ? track.x + track.width : track.x,
                     app.rtl ? caption.x + caption.width : caption.x)
@@ -1144,6 +1143,7 @@ Item {
                 verify(usage.visible)
                 compare(track.position, fraction)
                 compare(track.visualPosition, fraction)
+                compare(track.width, Math.round(caption.contentWidth) + 5)
                 compare(child("partitionSize"+index).text,app.size(parts[index].size))
                 compare(caption.lineCount,1)
             }

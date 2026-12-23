@@ -309,7 +309,6 @@ ColumnLayout {
             }
             ColumnLayout {
                 Layout.fillWidth: true
-                Layout.maximumWidth: 260
                 spacing: 2
                 ProgressBar {
                     id: usageBar
@@ -317,13 +316,16 @@ ColumnLayout {
                     LayoutMirroring.enabled: false
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    Layout.maximumWidth: 192
+                    Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5
                     Layout.alignment: Qt.AlignLeft
                     Layout.preferredHeight: usageCaption.implicitHeight
                     // Breeze draws a fixed-height groove inside the control.
                     transform: Scale { origin.y: usageBar.height / 2; yScale: 1.5 }
                     topInset: 0
                     bottomInset: 0
+                    // Align the visible groove past Breeze's two transparent edge pixels.
+                    leftInset: -2
+                    rightInset: -2
                     palette.highlight: view.accent
                     value: usage.visible ? view.v.fsUsed / view.v.fsTotal : 0
                     Accessible.name: qsTr("Used space")
@@ -342,7 +344,6 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                 }
             }
-            Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
         }
         Facts {
             id: volumeFacts
