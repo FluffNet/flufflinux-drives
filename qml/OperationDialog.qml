@@ -264,7 +264,7 @@ Dialog {
                     id: eraseHelp
                     objectName: "zeroDriveHelp"
                     Layout.leftMargin: 24
-                    text: qsTr("Writing zeros makes old files harder to recover. It can add hours to formatting, especially on large or slow drives.")
+                    text: qsTr("Helps protect your privacy if you sell or give away the drive. Overwriting can take several hours.")
                     opacity: 0.8
                 }
             }
