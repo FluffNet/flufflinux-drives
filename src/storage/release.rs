@@ -26,7 +26,7 @@ fn plan<'a>(drives: &'a [Json], disk: &'a Json) -> Result<Vec<Step<'a>>> {
     let mut locks = Vec::new();
     while let Some(d) = pending.pop() {
         if !seen.insert(s(d, "id")) || b(d, "system") {
-            return Err("Cannot release a volume in use by the system.".into());
+            return Err("Cannot release a partition in use by the system.".into());
         }
         // A filesystem directly on the device is also listed as its sole volume.
         let partitions = d["volumes"]
@@ -133,7 +133,7 @@ pub(super) fn prepare(
 ) -> Result<()> {
     let steps = plan(drives, selected)?;
     if steps.is_empty() && b(selected, "busy") {
-        return Err("Cannot release a volume that is still in use.".into());
+        return Err("Cannot release a partition that is still in use.".into());
     }
     for (index, step) in steps.iter().enumerate() {
         run_step(c, step, mode)?;
@@ -148,7 +148,7 @@ pub(super) fn prepare(
             }
             if remaining != steps[index..] || retry == 20 {
                 return Err(format!(
-                    "Could not release {} because its volumes changed or are still in use.",
+                    "Could not release {} because the partition layout changed or a partition is still in use.",
                     s(selected, "dev")
                 )
                 .into());

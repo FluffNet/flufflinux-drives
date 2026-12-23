@@ -26,8 +26,8 @@ Dialog {
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property var descriptions: ({
         delete: qsTr("Deleting this partition removes access to its files."),
-        format: v.busy ? qsTr("Formatting will force this volume offline and erase its contents. Unsaved changes will be lost.")
-                       : qsTr("Formatting erases the contents of this volume."),
+        format: v.busy ? qsTr("Formatting will force this partition offline and erase its contents. Unsaved changes will be lost.")
+                       : qsTr("Formatting erases the contents of this partition."),
         create: qsTr("A partition will be created in the selected free space."),
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         restore: qsTr("A raw image will overwrite this device from the first sector. Data past the end of the image is left in place."),
@@ -42,7 +42,7 @@ Dialog {
         ownership: qsTr("Change the filesystem owner to your account."),
         repair: qsTr("Repair may modify or remove damaged files. Back up important files first."),
         power: qsTr("Powering off can also disconnect other drives on the same device."),
-        passphrase: qsTr("Enter the current passphrase and a new one for this encrypted volume.")
+        passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
     width: Math.min(initializing ? 520 : 490, app.width - 28)
@@ -297,7 +297,7 @@ Dialog {
                     }
                     Prompt {
                         text: form.d.busy
-                            ? qsTr("Active volumes will be forced offline. All partitions, files and unsaved changes on this drive will be lost.")
+                            ? qsTr("Formatting will force active partitions offline and erase everything on this drive, including unsaved changes.")
                             : qsTr("All partitions and files on this drive will be lost.")
                     }
                     RowLayout {

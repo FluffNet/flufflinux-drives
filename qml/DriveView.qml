@@ -112,7 +112,7 @@ ColumnLayout {
         ]
     }
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
-    Label { text: qsTr("Volumes:"); font.bold: true; font.pixelSize: 17 }
+    Label { objectName: "driveOverview"; text: qsTr("Drive overview"); font.bold: true; font.pixelSize: 17 }
     Kirigami.PlaceholderMessage {
         visible: !view.hasMedia
         Layout.fillWidth: true
@@ -190,7 +190,7 @@ ColumnLayout {
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
-                        readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Volume"))
+                        readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Partition"))
                         readonly property bool first: index === 0
                         readonly property bool last: index === view.app.volumes.length - 1
                         width: map.segmentWidths[index] ?? map.minimumSegment
@@ -277,7 +277,8 @@ ColumnLayout {
             }
             ActionButton {
                 visible: !view.v.free
-                hint: qsTr("Volume options"); symbol: "configure"
+                objectName: "partitionOptionsButton"
+                hint: qsTr("Partition options"); symbol: "configure"
                 onClicked: volumeMenu.popup()
                 Operations { id: volumeMenu; objectName: "volumeMenu"; app: view.app; whole: false }
             }

@@ -442,7 +442,7 @@ fn execute(
                     || s(v, "uuid").is_empty()
                 {
                     return Err(
-                        "Provide a UUID-backed volume, a name and options without whitespace."
+                        "Choose a partition with a UUID and enter a name and options without whitespace."
                             .into(),
                     );
                 }
@@ -625,7 +625,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
         }
     }
     if (op == "create") != b(v, "free") || b(v, "container") {
-        return Err("Select a suitable volume or free space.".into());
+        return Err("Select a suitable partition or free space.".into());
     }
     if b(q, "whole")
         && !matches!(
@@ -646,7 +646,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "settings"
         )
     {
-        return Err("Choose an individual volume.".into());
+        return Err("Choose an individual partition.".into());
     }
     if op == "benchmark" && b(q, "writeTest") {
         return Err("Raw write benchmarks are not supported.".into());
@@ -670,13 +670,13 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "create"
     );
     if protected && (b(v, "ro") || b(v, "system") || b(disk, "ro")) {
-        return Err("The selected volume is read-only or in use by the system.".into());
+        return Err("The selected drive or partition is read-only or in use by the system.".into());
     }
     if op == "eject" && (!b(disk, "eject") || s(disk, "drive").len() <= 1) {
         return Err("This drive does not support ejecting media.".into());
     }
     if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject") {
-        return Err("System volume in use.".into());
+        return Err("System partition in use.".into());
     }
     if b(v, "busy")
         && matches!(
@@ -696,7 +696,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
         )
     {
         return Err(
-            "Unmount all affected volumes, deactivate swap and lock encrypted volumes first."
+            "Unmount the affected partitions, deactivate swap and lock encrypted partitions first."
                 .into(),
         );
     }

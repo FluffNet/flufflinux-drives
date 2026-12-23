@@ -3,7 +3,7 @@ name = "flufflinux-drives"
 version = "2027.1.0-1"
 edition = "2024"
 publish = false
-description = "Manage disks, partitions and encrypted volumes on Fluff Linux"
+description = "Manage drives, partitions and encryption on Fluff Linux"
 
 [dependencies]
 cxx = "1"

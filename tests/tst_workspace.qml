@@ -1078,6 +1078,16 @@ Item {
             tryCompare(operation,"visible",false)
             compare(fake.last.op,"scan")
         }
+        function test_drive_overview_wording() {
+            compare(child("driveOverview").text, "Drive overview")
+            compare(child("partitionOptionsButton").hint, "Partition options")
+            const devices = fixture(1, 1)
+            Object.assign(devices[0].volumes[0], {number:0,label:""})
+            app.drives = devices
+            tryCompare(child("tile0"), "name", "Partition")
+            compare(app.driveSummary({backing:"/dev/test",size:1024**3}),
+                    app.size(1024**3) + " Unlocked partition")
+        }
         function test_partition_format_details() {
             const devices = fixture(1,1)
             const base = Object.assign({}, devices[0].volumes[0], {

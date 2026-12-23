@@ -40,7 +40,7 @@ fn find<'a>(disk: &'a Json, part: &Json) -> Result<&'a Json> {
                 ],
             )
         })
-        .ok_or_else(|| "The benchmark volume changed.".into())
+        .ok_or_else(|| "The benchmark partition changed.".into())
 }
 
 pub(super) fn eligible(v: &Json) -> bool {
@@ -102,7 +102,7 @@ impl Test<'_> {
             let latest = find(&disk, part)?;
             if latest["mounts"] != json!([path]) || b(latest, "system") {
                 return Err(
-                    "The benchmark mount changed. Check the volume before unmounting it.".into(),
+                    "The benchmark mount changed. Check the partition before unmounting it.".into(),
                 );
             }
             Ok(latest.clone())
@@ -212,7 +212,7 @@ impl Test<'_> {
                 || !owned["fstab"].is_null()
                 || !eligible(owned)
             {
-                return Err("The temporary volume is in use.".into());
+                return Err("The temporary partition is in use.".into());
             }
             self.c.call_method(
                 Some(SERVICE),

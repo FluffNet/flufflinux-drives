@@ -334,7 +334,7 @@ fn run_timed(
         0
     } else {
         if s(q, "mode") == "write" {
-            return Err("Mount a writable volume with space for the test file.".into());
+            return Err("Mount a writable partition with space for the test file.".into());
         }
         ((size as usize - len) / 2) & !(MIB as usize - 1)
     };

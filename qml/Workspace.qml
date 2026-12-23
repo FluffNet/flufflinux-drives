@@ -71,7 +71,7 @@ Rectangle {
         }
         const type = d.optical ? qsTr("Optical drive")
                  : d.file ? qsTr("Disk image")
-                 : d.backing && d.backing !== "/" ? qsTr("Unlocked volume")
+                 : d.backing && d.backing !== "/" ? qsTr("Unlocked partition")
                  : d.mediaType === "sd" ? qsTr("SD card")
                  : d.mediaType === "mmc" ? qsTr("MMC")
                  : d.mediaType === "removable" ? qsTr("Removable drive")
@@ -554,7 +554,7 @@ Rectangle {
             Label {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Manage disks, partitions and encrypted volumes.")
+                text: qsTr("Manage drives, partitions and encryption.")
                 wrapMode: Text.Wrap
             }
             Label {

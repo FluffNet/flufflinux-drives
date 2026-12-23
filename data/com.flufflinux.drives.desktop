@@ -2,9 +2,9 @@
 Type=Application
 Name=Drives
 GenericName=Disk Management
-Comment=Manage disks, partitions and encrypted volumes
+Comment=Manage drives, partitions and encryption
 Icon=drive-harddisk
 Exec=flufflinux-drives
 Terminal=false
 Categories=Qt;KDE;System;Filesystem;
-Keywords=disk;partition;volume;LUKS;SMART;format;image;
+Keywords=disk;partition;encryption;LUKS;SMART;format;image;
