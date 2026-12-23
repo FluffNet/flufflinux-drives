@@ -17,7 +17,24 @@ Dialog {
     height: Math.min(730, app.height - 28)
     modal: true
     standardButtons: Dialog.Close
-    onAboutToShow: scroll.contentY = 0
+    onAboutToShow: {
+        scroll.contentY = 0
+        testType.currentIndex = 0
+        testMessage = ""
+    }
+    readonly property bool testing: d.testStatus === "inprogress"
+    readonly property bool requesting: app.pending === "selftest" || app.pending === "abortTest"
+    readonly property string badSectorCount: view.hasSmartData && !d.nvme && Number.isInteger(d.badSectors)
+        && d.badSectors >= 0 ? number(d.badSectors) : ""
+    readonly property string tolerance: view.hasLife ? qsTr("%1% left").arg(d.lifeRemaining) : ""
+    property string testMessage: ""
+    function requestTest() {
+        const op = testing ? "abortTest" : "selftest"
+        if (app.submit({op:op, disk:d.id, token:d.token, whole:true, kind:testType.currentIndex ? "extended" : "short"},
+                       testing ? qsTr("Stop SMART Self-Test") : qsTr("Start SMART Self-Test")))
+            testMessage = ""
+    }
+    onTestingChanged: testMessage = ""
 
     function tone(level) {
         return level === 2 ? Kirigami.Theme.negativeTextColor
@@ -44,12 +61,17 @@ Dialog {
     }
     readonly property string lastTest: {
         const test = d.testStatus
-        if (!test) return ""
-        if (test === "inprogress") return qsTr("In progress")
-        if (test === "success") return qsTr("Passed")
-        if (test === "never") return qsTr("Never run")
-        if (test.startsWith("abort")) return qsTr("Aborted")
-        return test.replace(/_/g, " ")
+        if (requesting) return testing ? qsTr("Stopping…") : qsTr("Starting…")
+        if (testMessage) return testMessage
+        if (testing) return Number.isInteger(d.testRemaining) && d.testRemaining >= 0 && d.testRemaining <= 100
+            ? qsTr("In progress, %1% complete").arg(100 - d.testRemaining) : qsTr("In progress")
+        if (!test || test === "never" || (test === "success" && !d.testObserved))
+            return qsTr("No result recorded by Drives")
+        const outcome = test === "success" ? qsTr("Passed") : issues.includes("selftest") ? qsTr("Failed")
+            : test.startsWith("abort") ? qsTr("Aborted") : qsTr("Interrupted")
+        if (!d.testObserved) return qsTr("Last result: %1").arg(outcome)
+        const date = new Date(d.testObserved * 1000).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
+        return qsTr("Last observed: %1 (%2)").arg(outcome).arg(date)
     }
     readonly property var explanations: {
         if (!visible || !view.hasSmartData) return []
@@ -68,7 +90,7 @@ Dialog {
             attributes: qsTr("One or more SMART attributes have reached their thresholds."),
             media: qsTr("The controller recorded unrecovered media or data integrity errors (%1).").arg(number(stats.media_errors)),
             selftest: qsTr("The last drive self-test failed."),
-            wear: qsTr("The SSD has an estimated %1% of its rated life remaining.").arg(d.lifeRemaining),
+            wear: qsTr("The SSD has used %1% of its rated endurance.").arg(100 - d.lifeRemaining),
             exhausted: qsTr("The SSD has reached the end of its rated write life.")
         }
         let lines = issues.map(key => info[key] || info.critical)
@@ -217,18 +239,24 @@ Dialog {
             }
             GridLayout {
                 Layout.fillWidth: true
-                columns: result.narrow ? 1 : 2
+                columns: result.narrow ? 1 : (result.tolerance ? 3 : 2)
                 columnSpacing: 12
                 rowSpacing: 8
                 Reading {
                     caption: qsTr("Health:")
-                    reading: result.view.hasLife ? result.view.displayAssessment : result.view.displayStatus
+                    reading: result.view.displayStatus
                     level: result.view.hasSmartData ? result.view.severity : -1
                 }
                 Reading {
                     caption: qsTr("Temperature:")
                     reading: result.view.hasSmartData && result.degrees(result.d.temperature) || qsTr("Unknown")
                     level: reading === qsTr("Unknown") ? -1 : result.view.heat
+                }
+                Reading {
+                    visible: !!result.tolerance
+                    caption: qsTr("Tolerance:")
+                    reading: result.tolerance
+                    level: result.d.wearLevel || 0
                 }
             }
             Label {
@@ -251,10 +279,9 @@ Dialog {
                         [qsTr("Serial number:"), result.d.serial],
                         [qsTr("Power cycles:"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
                         [qsTr("Interface:"), result.view.interfaceText],
-                        [qsTr("Last self-test:"), result.lastTest],
                         [qsTr("Host reads:"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
                         [qsTr("Host writes:"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
-                        [qsTr("Bad sectors:"), result.d.badSectors > 0 ? result.number(result.d.badSectors) : ""]
+                        [qsTr("Bad sectors:"), result.badSectorCount]
                     ]
                     RowLayout {
                         required property var modelData
@@ -271,6 +298,42 @@ Dialog {
                             wrapMode: Text.Wrap
                         }
                     }
+                }
+            }
+            RowLayout {
+                visible: !!result.d.smartEnabled && !!(result.d.ata || result.d.nvme)
+                Layout.fillWidth: true
+                Layout.topMargin: 5
+                Layout.bottomMargin: 5
+                spacing: 10
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 3
+                    Label { text: qsTr("SMART self-test:"); font.bold: true; font.pixelSize: 16 }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: result.lastTest
+                        textFormat: Text.PlainText
+                        opacity: 0.8
+                        wrapMode: Text.Wrap
+                    }
+                }
+                ComboBox {
+                    id: testType
+                    objectName: "selfTestType"
+                    Accessible.name: qsTr("Self-test type")
+                    visible: !result.testing
+                    enabled: !result.requesting
+                    model: [qsTr("Short"), qsTr("Extended")]
+                    Layout.preferredWidth: 142
+                }
+                Button {
+                    objectName: "selfTestButton"
+                    text: result.testing ? qsTr("Stop Test") : qsTr("Start Test")
+                    icon.name: result.testing ? "media-playback-stop" : "media-playback-start"
+                    enabled: !result.app.pending
+                    onClicked: result.requestTest()
                 }
             }
             Label { text: qsTr("SMART attributes:"); font.bold: true; font.pixelSize: 16 }

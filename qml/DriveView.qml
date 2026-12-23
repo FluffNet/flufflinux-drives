@@ -62,10 +62,6 @@ ColumnLayout {
         if (!d.smart) return ""
         if (!d.smartEnabled) return qsTr("SMART is disabled")
         if (!d.updated) return qsTr("No SMART data")
-        if (hasLife) {
-            const label = width < 540 ? qsTr("%1 (%2% life left)") : qsTr("%1 (%2% life remaining)")
-            return label.arg(state).arg(d.lifeRemaining)
-        }
         return state
     }
     readonly property string selectedDrive: d.id || ""

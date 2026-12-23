@@ -140,8 +140,8 @@ Dialog {
             ComboBox {
                 id: kind
                 Layout.fillWidth: true
-                visible: form.formatting || ["initialize","settings","selftest"].includes(form.op)
-                model: form.op === "initialize" ? ["gpt","dos","empty"] : form.op === "selftest" ? ["short","extended"]
+                visible: form.formatting || ["initialize","settings"].includes(form.op)
+                model: form.op === "initialize" ? ["gpt","dos","empty"]
                      : form.op === "settings" ? ["Standby","APM","AAM","Write cache"] : form.app.formats
                 displayText: currentText === "gpt" ? qsTr("GPT - Modern systems") : currentText === "dos" ? qsTr("MBR - Legacy systems")
                     : currentText === "empty" ? qsTr("No filesystem or partition table") : currentText

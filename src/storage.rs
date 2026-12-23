@@ -13,6 +13,7 @@ use zbus::{
 mod benchmark;
 mod health;
 mod inventory;
+pub(crate) mod self_tests;
 mod transfer;
 mod transport;
 use inventory::{config, get, properties, scan};
@@ -583,6 +584,17 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
         )
     {
         return Err("Select the entire drive.".into());
+    }
+    if matches!(op, "selftest" | "abortTest") {
+        if !b(disk, "smartEnabled") || !(b(disk, "ata") || b(disk, "nvme")) {
+            return Err("SMART self-tests are unavailable on this drive.".into());
+        }
+        if op == "selftest" && !matches!(s(q, "kind"), "short" | "extended") {
+            return Err("Choose a short or extended self-test.".into());
+        }
+        if (op == "abortTest") != (s(disk, "testStatus") == "inprogress") {
+            return Err(StaleTarget.into());
+        }
     }
     if (op == "create") != b(v, "free") || b(v, "container") {
         return Err("Select a suitable volume or free space.".into());

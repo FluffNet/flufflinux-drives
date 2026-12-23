@@ -29,6 +29,27 @@ fn refuse_stale_or_unsafe_targets() {
     assert!(target(&drives, &q).is_err());
 }
 #[test]
+fn self_tests_require_a_matching_drive_and_status() {
+    let mut disks =
+        [json!({"id":"d","token":"1","nvme":true,"smartEnabled":true,"testStatus":"success"})];
+    let mut q = json!({"op":"selftest","disk":"d","token":"1","whole":true,"kind":"short"});
+    assert!(target(&disks, &q).is_ok());
+    q["kind"] = json!("invalid");
+    assert!(target(&disks, &q).is_err());
+    q["kind"] = json!("extended");
+    assert!(target(&disks, &q).is_ok());
+    disks[0]["testStatus"] = json!("inprogress");
+    assert!(target(&disks, &q).unwrap_err().is::<StaleTarget>());
+    q["op"] = json!("abortTest");
+    assert!(target(&disks, &q).is_ok());
+    q["whole"] = json!(false);
+    assert!(target(&disks, &q).is_err());
+    q["whole"] = json!(true);
+    disks[0]["smartEnabled"] = json!(false);
+    assert!(target(&disks, &q).is_err());
+}
+
+#[test]
 fn validation() {
     for size in [0, u64::MAX] {
         assert!(request_size(&json!({"mib":size})).is_err())

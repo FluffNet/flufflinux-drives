@@ -294,6 +294,10 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             layout(parts, size, &table, id, b(&disk, "ro"))
         };
         let warnings = get::<Vec<String>>(nv, "SmartCriticalWarning");
+        let remaining = smart
+            .and_then(|props| props.get("SmartSelftestPercentRemaining"))
+            .and_then(|value| i32::try_from(value).ok())
+            .filter(|value| (0..=100).contains(value));
         let mut extra = json!({
             "token":identity.finish().to_string(),"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
             "mediaType":physical_media(d,s(&disk,"dev")),
@@ -308,7 +312,8 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             "criticalWarnings":warnings,"failingAttributes":get::<i32>(ata,"SmartNumAttributesFailing"),
             "temperature": if nv.is_some() { f64::from(get::<u16>(nv,"SmartTemperature")) } else { get::<f64>(ata,"SmartTemperature") },
             "hours":get::<u64>(ata,"SmartPowerOnSeconds")/3600+get::<u64>(nv,"SmartPowerOnHours"),
-            "badSectors":get::<i64>(ata,"SmartNumBadSectors"),"testStatus":get::<String>(smart,"SmartSelftestStatus"),
+            "badSectors":ata.and_then(|props|props.get("SmartNumBadSectors")).and_then(|v|i64::try_from(v).ok()),
+            "testStatus":get::<String>(smart,"SmartSelftestStatus"),"testRemaining":remaining,
             "busy":busy,"system":system,"volumes":regions
         });
         disk.as_object_mut()

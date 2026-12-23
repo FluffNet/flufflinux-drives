@@ -160,6 +160,16 @@ Rectangle {
             refresh()
             return
         }
+        if (was === "selftest" || was === "abortTest") {
+            if (msg.staleTarget) results.close()
+            else {
+                const text = msg.error || (was === "selftest" ? qsTr("Self-test requested.") : qsTr("Stop requested."))
+                if (results.visible) results.testMessage = text
+                else notice(text, !!msg.error)
+            }
+            refresh()
+            return
+        }
         if (msg.staleTarget) {
             refresh()
             return

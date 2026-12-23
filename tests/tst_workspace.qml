@@ -294,21 +294,21 @@ Item {
                                                    temperature:273, lifeRemaining:94, nvme:true})
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({})
-            compare(view.assessment, "Healthy (94% life remaining)")
+            compare(view.assessment, "Healthy")
             verify(view.displayStatus.startsWith("<font color="))
-            verify(view.displayAssessment.endsWith("Healthy</font> (94% life remaining)"))
+            verify(view.displayAssessment.endsWith("Healthy</font>"))
             compare(view.temperatureText, "0 °C")
             show({lifeRemaining:100})
-            compare(view.assessment, "Healthy (100% life remaining)")
+            compare(view.assessment, "Healthy")
             show({lifeRemaining:21, nvme:false})
-            compare(view.assessment, "Healthy (21% life remaining)")
+            compare(view.assessment, "Healthy")
             show({lifeRemaining:20,healthIssues:["wear"],healthLevel:1})
-            compare(view.assessment, "Warning (20% life remaining)")
+            compare(view.assessment, "Warning")
             compare(view.displayAssessment, view.assessment)
             show({lifeRemaining:0,healthIssues:["exhausted"],healthLevel:2})
-            compare(view.assessment, "Critical (0% life remaining)")
+            compare(view.assessment, "Critical")
             show({lifeRemaining:5, healthLevel:2, healthIssues:["degraded","wear"]})
-            compare(view.assessment, "Critical (5% life remaining)")
+            compare(view.assessment, "Critical")
             show({lifeRemaining:null, healthLevel:2,healthIssues:["critical"]})
             compare(view.assessment, "Critical")
             show({nvme:false, healthLevel:2, healthIssues:["failure"], lifeRemaining:null})
@@ -330,7 +330,7 @@ Item {
             const show = changes => { app.drives = [Object.assign({},base,changes)] }
             show({temperature:342,temperatureLevel:1})
             compare(view.temperatureText,"69 °C (high)")
-            compare(view.assessment,"Warning (94% life remaining)")
+            compare(view.assessment,"Warning")
             tryVerify(()=>!!findChild(app,"driveAlert0") && child("driveAlert0").visible)
             const badge = child("driveAlert0")
             const icon = child("sidebarIcon0")
@@ -340,12 +340,12 @@ Item {
             compare(child("drive0").alertLevel,1)
             show({temperature:343,temperatureLevel:2})
             compare(view.temperatureText,"70 °C (critical)")
-            compare(view.assessment,"Critical (94% life remaining)")
+            compare(view.assessment,"Critical")
             compare(view.displayAssessment, view.assessment)
             tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:355,temperatureLevel:2,healthLevel:2,healthIssues:["wear"],lifeRemaining:8})
             compare(view.temperatureText,"82 °C (critical)")
-            compare(view.assessment,"Critical (8% life remaining)")
+            compare(view.assessment,"Critical")
             tryCompare(child("drive0"),"alertLevel",2)
             show({temperature:0,temperatureLevel:2})
             compare(view.temperatureText,"Drive reports a temperature warning")
@@ -353,7 +353,7 @@ Item {
             compare(view.temperatureText,"32 °C (drive temperature alert)")
             show({temperature:305,temperatureLevel:0})
             compare(view.temperatureText,"32 °C")
-            compare(view.assessment,"Healthy (94% life remaining)")
+            compare(view.assessment,"Healthy")
             tryVerify(()=>!!findChild(app,"driveAlert0") && !child("driveAlert0").visible)
         }
         function test_drive_interface_speeds() {
@@ -891,15 +891,76 @@ Item {
             mouseClick(child("healthShortcut"))
             tryCompare(report,"visible",true)
             compare(report.d.badSectors,512)
+            compare(report.tolerance,"")
+            compare(report.badSectorCount,"512")
             compare(report.rows[0].cells.join("/"),"05/Reallocated sector ct/100/99/5/2")
             verify(report.explanations.join(" ").includes("self-test failed"))
             app.drives = [Object.assign({},d,{healthLevel:2,healthIssues:["failure"],badSectors:1})]
             compare(view.displayAssessment,"Critical")
             compare(report.d.badSectors,1)
+            compare(report.badSectorCount,"1")
             verify(report.explanations.join(" ").includes("predicts"))
+            app.drives = [Object.assign({},d,{badSectors:0})]
+            compare(report.badSectorCount,"0")
+            app.drives = [Object.assign({},d,{badSectors:-1})]
+            compare(report.badSectorCount,"")
             app.pending="scan"
             app.finish({drives:[Object.assign({},d,{token:"changed"})]})
             tryCompare(report,"visible",false)
+        }
+        function test_health_test_actions_and_history() {
+            const d = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1,
+                lifeRemaining:94, testStatus:"success"})
+            app.drives = [d]
+            const report = child("results")
+            app.ask("smart","",true)
+            tryCompare(report,"opened",true)
+            const picker = findChild(report.contentItem,"selfTestType")
+            const button = findChild(report.contentItem,"selfTestButton")
+            compare(report.tolerance,"94% left")
+            compare(report.badSectorCount,"")
+            compare(report.lastTest,"No result recorded by Drives")
+            compare(picker.currentText,"Short")
+            picker.currentIndex=1
+            mouseClick(button)
+            compare(fake.last.op,"selftest")
+            compare(fake.last.kind,"extended")
+            verify(fake.last.whole && fake.last.token===d.token && fake.last.disk===d.id)
+            verify(!button.enabled)
+            app.finish({ok:true})
+            app.drives = [Object.assign({},d,{testStatus:"inprogress",testRemaining:64})]
+            wait(80)
+            verify(!picker.visible && report.visible)
+            compare(button.text,"Stop Test")
+            compare(report.lastTest,"In progress, 36% complete")
+            app.drives = [Object.assign({},d,{testStatus:"inprogress",testRemaining:null})]
+            compare(report.lastTest,"In progress")
+            mouseClick(button)
+            compare(fake.last.op,"abortTest")
+            verify(fake.last.whole)
+            app.finish({ok:true})
+            app.drives = [Object.assign({},d,{testStatus:"aborted",testObserved:1767225600})]
+            const date = new Date(1767225600000).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
+            verify(report.lastTest.includes(date) && report.lastTest.includes("Aborted"))
+            report.close()
+            tryCompare(report,"visible",false)
+            app.ask("smart","",true)
+            tryCompare(report,"opened",true)
+            mouseClick(button)
+            compare(fake.last.kind,"short")
+            app.finish({error:"Test unavailable"})
+            compare(report.lastTest,"Test unavailable")
+            verify(button.enabled && report.visible)
+            app.drives = [Object.assign({},d,{smartEnabled:false})]
+            verify(!button.visible && !report.tolerance)
+            app.drives = [d]
+            mouseClick(button)
+            compare(app.pending,"selftest")
+            report.close()
+            tryCompare(report,"visible",false)
+            app.finish({ok:true})
+            compare(child("statusBanner").text,"Self-test requested.")
+            child("statusBanner").visible = false
         }
         function test_drive_menu_self_test_controls() {
             const menu = child("driveMenu")
@@ -913,7 +974,7 @@ Item {
         function test_health_menu_and_nvme_details() {
             app.drives = [Object.assign({},app.disk,{smart:true,smartEnabled:true,updated:1,nvme:true,lifeRemaining:10,wearLevel:2,
                 healthLevel:2,healthIssues:["wear"],nvmeStats:{percent_used:90,media_errors:"0",power_cycles:150,sensors:[309,310,311,312,313,314,315,316,0]}})]
-            compare(child("driveView").assessment,"Critical (10% life remaining)")
+            compare(child("driveView").assessment,"Critical")
             mouseClick(child("driveOptionsButton"))
             let menu = child("driveMenu")
             tryCompare(menu,"visible",true)
@@ -923,6 +984,7 @@ Item {
             mouseClick(menu.itemAt(i))
             let report = child("results")
             tryCompare(report,"visible",true)
+            compare(report.tolerance,"10% left")
             compare(report.rows[0].level,2)
             compare(report.rows[0].cells[1],"Life used")
             compare(report.rows[0].cells[2],"90%")
@@ -930,7 +992,7 @@ Item {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
             tryCompare(report,"opened",true)
-            tryCompare(child("driveView"),"assessment","Critical (10% life left)")
+            tryCompare(child("driveView"),"assessment","Critical")
             wait(300)
             const scroll = child("healthScroll")
             verify(scroll.contentHeight > scroll.height)
@@ -1081,7 +1143,7 @@ Item {
         function test_sizes_and_actions(){
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
             wait(60)
-            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name","selftest"]){
+            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name"]){
                 app.ask(op,op)
                 let dialog=child("operation")
                 wait(20)
