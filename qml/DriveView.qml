@@ -312,10 +312,15 @@ ColumnLayout {
                 Layout.maximumWidth: 260
                 spacing: 2
                 ProgressBar {
+                    id: usageBar
                     objectName: "usageTrack"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
+                    Layout.maximumWidth: 192
+                    Layout.alignment: Qt.AlignLeft
                     Layout.preferredHeight: usageCaption.implicitHeight
+                    // Breeze draws a fixed-height groove inside the control.
+                    transform: Scale { origin.y: usageBar.height / 2; yScale: 1.5 }
                     topInset: 0
                     bottomInset: 0
                     palette.highlight: view.accent

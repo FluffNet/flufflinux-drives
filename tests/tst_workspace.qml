@@ -1131,6 +1131,10 @@ Item {
             const usage = child("partitionUsage")
             const track = child("usageTrack")
             compare(child("volumeFacts").rows[0][1],"")
+            compare(track.width,192)
+            compare(track.transform[0].yScale,1.5)
+            compare(app.rtl ? track.x + track.width : track.x,
+                    app.rtl ? caption.x + caption.width : caption.x)
             compare(track.palette.highlight, app.palette.highlight)
             verify(usage.y + usage.height <= child("volumeFacts").y)
             for (const [index, fraction] of [[0,0.25],[1,1],[2,0]]) {
