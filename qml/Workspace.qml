@@ -94,33 +94,11 @@ Rectangle {
         return summary === title(d) ? "" : summary
     }
     function notice(message, failure) {
-        mountRetry = null
         banner.text = message.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
         banner.type = failure ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
         banner.visible = true
         if (!failure) dismiss.restart()
         else dismiss.stop()
-    }
-    property var mountRetry: null
-    function matchesMount(target) {
-        return !!target && target.disk === disk.id && target.token === disk.token
-            && target.key === vol.key && !!vol.filesystem && !vol.mount
-    }
-    readonly property bool canRetryMount: matchesMount(mountRetry)
-    onCanRetryMountChanged: if (mountRetry && !canRetryMount) Qt.callLater(hideStaleMount)
-    function hideStaleMount() {
-        if (mountRetry && !canRetryMount) banner.visible = false
-    }
-    Action {
-        id: authorizeMount
-        objectName: "authorizeMount"
-        text: qsTr("Authorize")
-        icon.name: "dialog-password"
-        enabled: root.canRetryMount && !root.pending
-        onTriggered: {
-            if (root.canRetryMount)
-                root.submit(Object.assign({}, root.mountRetry, {op:"mount", whole:false, authorize:true}), qsTr("Mount"))
-        }
     }
     function selectDrive(d) {
         diskId = d.id
@@ -132,10 +110,7 @@ Rectangle {
         pending = q.op
         progress = -1
         jobTitle = title || ""
-        if (working) {
-            mountRetry = null
-            banner.visible = false
-        }
+        if (working) banner.visible = false
         return true
     }
     property bool scanQueued: false
@@ -201,16 +176,8 @@ Rectangle {
             refresh()
             return
         }
-        if (was === "mount" && (msg.mountRetry || msg.mountCancelled || msg.mountDenied)) {
-            if (matchesMount(msg.mountRetry)) {
-                dismiss.stop()
-                mountRetry = msg.mountRetry
-                banner.type = Kirigami.MessageType.Information
-                banner.text = qsTr("Mounting this partition requires authorization.")
-                banner.visible = true
-            } else if (msg.mountDenied) {
-                notice(qsTr("You don’t have permission to mount this partition."), true)
-            }
+        if (was === "mount" && (msg.mountCancelled || msg.mountDenied)) {
+            if (msg.mountDenied) notice(qsTr("You don’t have permission to mount this partition."), true)
             refresh()
             return
         }
@@ -504,8 +471,6 @@ Rectangle {
         Kirigami.InlineMessage {
             id: banner
             objectName: "statusBanner"
-            actions: root.canRetryMount ? [authorizeMount] : []
-            onVisibleChanged: if (!visible) root.mountRetry = null
             Layout.fillWidth: true
             showCloseButton: true
             visible: false

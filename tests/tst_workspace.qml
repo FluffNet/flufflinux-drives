@@ -506,9 +506,14 @@ Item {
             compare(fake.last.token,app.disk.token)
             verify(!fake.last.whole && !child("operation").visible)
             verify(!button.enabled)
-            app.finish({error:"Not authorized"})
+            app.finish({mountCancelled:true})
+            verify(!child("statusBanner").visible && !child("operation").visible)
+            mouseClick(button)
+            compare(app.pending,"mount")
+            app.finish({mountDenied:true})
             verify(!child("operation").visible)
-            compare(child("statusBanner").text,"Not authorized")
+            verify(child("statusBanner").text.includes("permission"))
+            compare(child("statusBanner").actions.length,0)
             child("statusBanner").visible = false
             mouseClick(button)
             compare(app.pending,"mount")
@@ -519,45 +524,6 @@ Item {
             tryCompare(button,"symbol","media-playback-stop")
             verify(!child("operation").visible)
             child("statusBanner").visible = false
-        }
-        function test_mount_authorization_retry() {
-            const button = child("primaryVolumeAction")
-            const banner = child("statusBanner")
-            function challenge() {
-                mouseClick(button)
-                compare(app.pending,"mount")
-                verify(!fake.last.authorize)
-                const target = {disk:fake.last.disk,token:fake.last.token,key:fake.last.key}
-                app.finish({mountRetry:target})
-                tryCompare(banner,"visible",true)
-                compare(banner.actions.length,1)
-                compare(banner.actions[0].text,"Authorize")
-                verify(!child("operation").visible && !app.pending)
-                return target
-            }
-            const target = challenge()
-            banner.actions[0].trigger()
-            compare(app.pending,"mount")
-            verify(fake.last.authorize && !fake.last.whole)
-            compare(fake.last.token,target.token)
-            compare(fake.last.disk,target.disk)
-            compare(fake.last.key,target.key)
-            app.finish({mountCancelled:true})
-            verify(!banner.visible && !app.mountRetry)
-            challenge()
-            app.volumeKey = app.volumes[1].key
-            tryCompare(banner,"visible",false)
-            compare(banner.actions.length,0)
-            challenge()
-            app.drives = [Object.assign({},app.disk,{token:"replaced"})]
-            tryCompare(banner,"visible",false)
-            verify(!app.canRetryMount)
-            challenge()
-            banner.actions[0].trigger()
-            app.finish({mountDenied:true})
-            compare(banner.actions.length,0)
-            verify(banner.text.includes("permission"))
-            banner.visible = false
         }
         function test_volume_action_icon() {
             const button = child("primaryVolumeAction")
