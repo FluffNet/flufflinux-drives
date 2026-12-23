@@ -1099,7 +1099,7 @@ Item {
             const disk = fixture(1, 5)[0]
             const parts = disk.volumes
             Object.assign(parts[0], {label:"", name:"", dev:"/dev/sda1", size:1536 * 1024 ** 2})
-            Object.assign(parts[1], {label:"  ", name:"Boot"})
+            Object.assign(parts[1], {label:"  ", name:"Boot", mount:"/boot"})
             Object.assign(parts[2], {free:true, label:""})
             Object.assign(parts[3], {label:"", dev:"/dev/nvme0n1p4", mount:"/data"})
             app.drives = [disk]
@@ -1126,6 +1126,14 @@ Item {
                 const start = line.mapToItem(tile, 0, 0)
                 verify(start.x >= 0 && start.x + line.width <= tile.width)
                 verify(start.y + line.height <= tile.height)
+                verify(Math.abs(start.x + line.width / 2 - tile.width / 2) <= 1)
+                if (parts[i].mount) {
+                    const icon = child("partitionStatus"+i)
+                    const corner = icon.mapToItem(tile, 0, 0)
+                    verify(icon.visible && corner.y >= start.y + line.height)
+                    compare(tile.width - corner.x - icon.width, 5)
+                    compare(tile.height - corner.y - icon.height, 4)
+                }
             }
             mouseClick(child("tile3"))
             compare(app.vol.key, parts[3].key)

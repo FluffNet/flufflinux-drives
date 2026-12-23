@@ -226,10 +226,25 @@ ColumnLayout {
                                 height: parent.height
                                 color: Qt.alpha(view.app.palette.text, 0.23)
                             }
+                            Kirigami.Icon {
+                                id: stateIcon
+                                objectName: "partitionStatus" + tile.index
+                                visible: tile.hasStatus
+                                LayoutMirroring.enabled: false
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.rightMargin: 5
+                                anchors.bottomMargin: 4
+                                width: 16
+                                height: width
+                                isMask: true
+                                color: tile.ink
+                                source: tile.modelData.encrypted ? (tile.modelData.unlocked ? "object-unlocked" : "object-locked") : "media-playback-start"
+                            }
                         }
                         contentItem: ColumnLayout {
                             spacing: 3
-                            Item { Layout.fillHeight: true }
+                            Item { Layout.fillHeight: true; Layout.preferredHeight: 20 }
                             Label {
                                 objectName: "partitionTitle" + tile.index
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
@@ -255,31 +270,23 @@ ColumnLayout {
                                 color: tile.ink
                                 opacity: tile.selected ? 1 : 0.78
                             }
-                            RowLayout {
-                                id: detailRow
-                                visible: !!tile.device || tile.hasStatus
+                            Label {
+                                objectName: "partitionDetail" + tile.index
+                                visible: !!tile.device
                                 Layout.alignment: Qt.AlignHCenter
-                                Kirigami.Icon {
-                                    id: stateIcon
-                                    objectName: "partitionStatus" + tile.index
-                                    visible: tile.hasStatus
-                                    isMask: true
-                                    color: tile.ink
-                                    source: tile.modelData.encrypted ? (tile.modelData.unlocked ? "object-unlocked" : "object-locked") : "media-playback-start"
-                                    Layout.preferredWidth: 14; Layout.preferredHeight: 14
-                                }
-                                Label {
-                                    objectName: "partitionDetail" + tile.index
-                                    Layout.maximumWidth: tile.width - 12 - (tile.hasStatus ? stateIcon.Layout.preferredWidth + detailRow.spacing : 0)
-                                    text: tile.device
-                                    textFormat: Text.PlainText
-                                    elide: Text.ElideMiddle
-                                    font.pixelSize: 12
-                                    color: tile.ink
-                                    opacity: tile.selected ? 1 : 0.78
-                                }
+                                Layout.maximumWidth: tile.width - 12
+                                text: tile.device
+                                textFormat: Text.PlainText
+                                elide: Text.ElideMiddle
+                                font.pixelSize: 12
+                                color: tile.ink
+                                opacity: tile.selected ? 1 : 0.78
                             }
-                            Item { Layout.fillHeight: true }
+                            Item {
+                                Layout.fillHeight: true
+                                Layout.preferredHeight: 20
+                                Layout.minimumHeight: tile.hasStatus ? stateIcon.height + stateIcon.anchors.bottomMargin : 0
+                            }
                         }
                         ToolTip.visible: hovered
                         ToolTip.delay: 600
