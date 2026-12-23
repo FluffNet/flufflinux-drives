@@ -29,6 +29,31 @@ fn refuse_stale_or_unsafe_targets() {
     assert!(target(&drives, &q).is_err());
 }
 #[test]
+fn mount_authentication_is_explicit_and_scoped() {
+    let mut q = json!({"op":"mount","disk":"d","token":"1","key":"p1"});
+    let challenge = "org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain";
+    assert_eq!(
+        mount_options(&q)["auth.no_user_interaction"],
+        Value::from(true)
+    );
+    assert_eq!(
+        mount_auth_result(&q, challenge).unwrap()["mountRetry"],
+        json!({"disk":"d","token":"1","key":"p1"})
+    );
+    assert!(mount_auth_result(&q, "org.freedesktop.UDisks2.Error.DeviceBusy").is_none());
+    q["authorize"] = json!(true);
+    assert!(mount_options(&q).is_empty());
+    assert_eq!(
+        mount_auth_result(&q, challenge),
+        Some(json!({"mountDenied":true}))
+    );
+    assert_eq!(
+        mount_auth_result(&q, "org.freedesktop.UDisks2.Error.NotAuthorizedDismissed"),
+        Some(json!({"mountCancelled":true}))
+    );
+}
+
+#[test]
 fn self_tests_require_a_matching_drive_and_status() {
     let mut disks =
         [json!({"id":"d","token":"1","nvme":true,"smartEnabled":true,"testStatus":"success"})];

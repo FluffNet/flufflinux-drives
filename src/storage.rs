@@ -29,6 +29,25 @@ fn noninteractive_options() -> Options<'static> {
     Options::from([("auth.no_user_interaction", Value::from(true))])
 }
 
+fn mount_options(q: &Json) -> Options<'static> {
+    if b(q, "authorize") {
+        Options::new()
+    } else {
+        noninteractive_options()
+    }
+}
+
+fn mount_auth_result(q: &Json, name: &str) -> Option<Json> {
+    match name.strip_prefix("org.freedesktop.UDisks2.Error.")? {
+        "NotAuthorizedCanObtain" if !b(q, "authorize") => Some(json!({
+            "mountRetry":{"disk":q["disk"], "token":q["token"], "key":q["key"]}
+        })),
+        "NotAuthorizedDismissed" => Some(json!({"mountCancelled":true})),
+        "NotAuthorized" | "NotAuthorizedCanObtain" => Some(json!({"mountDenied":true})),
+        _ => None,
+    }
+}
+
 fn s<'a>(x: &'a Json, key: &str) -> &'a str {
     x[key].as_str().unwrap_or_default()
 }
@@ -173,9 +192,19 @@ fn execute(
     let empty = Options::new;
     match op {
         "mount" => {
-            let dir: String = call!(id, "Filesystem", "Mount", noninteractive_options())
-                .body()
-                .deserialize()?;
+            let reply = c.call_method(
+                Some(SERVICE),
+                id,
+                Some("org.freedesktop.UDisks2.Filesystem"),
+                "Mount",
+                &mount_options(q),
+            );
+            if let Err(zbus::Error::MethodError(name, _, _)) = &reply
+                && let Some(result) = mount_auth_result(q, name.as_str())
+            {
+                return Ok(result);
+            }
+            let dir: String = reply?.body().deserialize()?;
             return Ok(json!({"message":format!("Mounted at {dir}")}));
         }
         "unmount" => {
