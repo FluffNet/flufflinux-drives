@@ -14,8 +14,6 @@ Menu {
     readonly property bool offline: writable && !v.busy
     readonly property var items: [
         ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
-        ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,offline],
-        ["format",qsTr("Format Partition..."),"drive-harddisk",!whole,offline],
         ["create",qsTr("Create Partition..."),"list-add",!whole && !!v.free,offline],
         ["name",qsTr("Edit Partition Name..."),"edit-rename",!whole && v.number && d.table === "gpt",writable],
         ["type",qsTr("Edit Partition Type..."),"document-edit",!whole && v.number,offline],
@@ -35,7 +33,9 @@ Menu {
         ["wake",qsTr("Wake Up..."),"media-playback-start",whole && d.ata,true],
         ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",true,!!v.size && !v.busy],
         ["restore",whole ? qsTr("Restore Disk Image...") : qsTr("Restore Partition Image..."),"document-open",true,offline],
-        ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true]
+        ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
+        ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,writable],
+        ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]
     ].filter(item => !!item[3])
     Instantiator {
         model: menu.items

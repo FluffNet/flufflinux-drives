@@ -307,7 +307,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             get::<u64>(d, "TimeMediaDetected"),
         )
             .hash(&mut identity);
-        // Eject changes mount and activation state, but must keep the same media and layout.
+        // Releasing volumes changes mount state, but must keep the same media and layout.
         let layout_token = identity.finish().to_string();
         for v in std::iter::once(&disk).chain(&parts) {
             for k in ["mounts", "busy", "active", "unlocked"] {

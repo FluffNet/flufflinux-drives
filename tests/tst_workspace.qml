@@ -1242,6 +1242,36 @@ Item {
                 }
             }
         }
+        function test_active_format_menus() {
+            const driveMenu = child("driveMenu")
+            const volumeMenu = child("volumeMenu")
+            const d = fixture(1,2)[0]
+            Object.assign(d,{busy:true,smart:true,ata:true,file:"/tmp/test.img"})
+            Object.assign(d.volumes[0],{busy:true,mount:"/run/media/test"})
+            app.drives = [d]
+            app.selectDrive(d)
+            wait(60)
+            function last(menu, op) {
+                compare(menu.items[menu.items.length - 1][0], op)
+                return menu.itemAt(menu.count - 1)
+            }
+            verify(last(driveMenu,"initialize").enabled)
+            verify(last(volumeMenu,"format").enabled)
+            verify(!driveMenu.items.find(item => item[0] === "restore")[4])
+            driveMenu.open()
+            tryCompare(driveMenu,"opened",true)
+            mouseClick(last(driveMenu,"initialize"))
+            const dialog = child("operation")
+            tryCompare(dialog,"opened",true)
+            verify(dialog.initializing && !findChild(dialog,"apply").enabled)
+            compare(app.pending,"")
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            app.drives = [Object.assign({},d,{ro:true})]
+            verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
+            app.drives = [Object.assign({},d,{system:true,volumes:[Object.assign({},d.volumes[0],{system:true})]})]
+            verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
+        }
         function test_format_drive() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

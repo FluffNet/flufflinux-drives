@@ -26,6 +26,11 @@ fn refuse_stale_or_unsafe_targets() {
     q["op"] = json!("initialize");
     q["whole"] = json!(true);
     q["confirm"] = json!("/dev/test");
+    assert!(target(&drives, &q).is_ok());
+    q["confirm"] = json!("/dev/other");
+    assert!(target(&drives, &q).is_err());
+    q["op"] = json!("restore");
+    q["confirm"] = json!("/dev/test");
     assert!(target(&drives, &q).is_err());
 }
 #[test]
@@ -325,7 +330,7 @@ fn benchmark_temporary_partition() -> Result<()> {
 
 #[test]
 #[ignore = "needs UDisks2 privileges and a fresh directory for a disposable loop image"]
-fn eject_mounted_volumes() -> Result<()> {
+fn eject_and_format_mounted_volumes() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("eject.img");
     let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
     let id = s(&created, "select");
@@ -340,7 +345,7 @@ fn eject_mounted_volumes() -> Result<()> {
     };
     let prepare = || -> Result<()> {
         let d = current()?;
-        eject::prepare(&c, std::slice::from_ref(&d), &d)
+        release::prepare(&c, std::slice::from_ref(&d), &d, &d, release::Mode::Eject)
     };
     let result = (|| -> Result<()> {
         let d = current()?;
@@ -360,12 +365,16 @@ fn eject_mounted_volumes() -> Result<()> {
                 json!({"op":"create","disk":id,"token":d["token"],"key":gap["key"],"kind":kind,"mib":96,"confirm":d["dev"]}),
             )?;
         }
-        for _ in 0..3 {
+        let mount_both = || -> Result<()> {
             for index in 0..2 {
                 let d = current()?;
                 let v = &d["volumes"][index];
                 send(json!({"op":"mount","disk":id,"token":d["token"],"key":v["key"]}))?;
             }
+            Ok(())
+        };
+        for _ in 0..3 {
+            mount_both()?;
             let d = current()?;
             let parts = &d["volumes"];
             assert!(!s(&parts[1], "mount").is_empty());
@@ -377,6 +386,41 @@ fn eject_mounted_volumes() -> Result<()> {
             prepare()?;
             assert!(!b(&current()?, "busy"));
         }
+        mount_both()?;
+        let d = current()?;
+        let v = &d["volumes"][0];
+        let mut request = json!({"op":"format","disk":id,"token":d["token"],"key":v["key"],
+            "confirm":v["dev"],"kind":"invalid"});
+        assert!(send(request.clone()).is_err());
+        assert_eq!(current()?["token"], d["token"]);
+        request["kind"] = json!("vfat");
+        send(request)?;
+        let after = current()?;
+        assert_eq!(s(&after["volumes"][0], "fs"), "vfat");
+        assert!(!b(&after["volumes"][0], "busy"));
+        assert_eq!(after["volumes"][1]["mounts"], d["volumes"][1]["mounts"]);
+        send(
+            json!({"op":"mount","disk":id,"token":after["token"],"key":after["volumes"][0]["key"]}),
+        )?;
+        let d = current()?;
+        assert!(
+            d["volumes"].as_array().unwrap()[..2]
+                .iter()
+                .all(|v| b(v, "busy"))
+        );
+        send(
+            json!({"op":"initialize","disk":id,"whole":true,"token":d["token"],"kind":"dos","confirm":d["dev"]}),
+        )?;
+        let after = current()?;
+        assert_eq!(s(&after, "table"), "dos");
+        assert!(!b(&after, "busy"));
+        assert!(
+            after["volumes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|v| b(v, "free"))
+        );
         Ok(())
     })();
     if result.is_err() {

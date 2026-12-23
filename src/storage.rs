@@ -11,9 +11,9 @@ use zbus::{
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
 mod benchmark;
-mod eject;
 mod health;
 mod inventory;
+mod release;
 pub(crate) mod self_tests;
 mod transfer;
 mod transport;
@@ -227,7 +227,7 @@ fn execute(
             call!(drive, "Drive", "PowerOff", opts);
         }
         "eject" => {
-            eject::prepare(c, drives, disk)?;
+            release::prepare(c, drives, disk, disk, release::Mode::Eject)?;
             call!(drive, "Drive", "Eject", opts);
         }
         "standby" | "wake" => {
@@ -347,6 +347,8 @@ fn execute(
                 .deserialize()?;
                 return Ok(json!({"volume":created.as_str()}));
             }
+            // Only release volumes after validating the target, confirmation and format options.
+            release::prepare(c, drives, disk, v, release::Mode::Format)?;
             call!(id, "Block", "Format", (kind, opts));
         }
         "resize" => {
@@ -679,9 +681,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if b(v, "busy")
         && matches!(
             op,
-            "initialize"
-                | "format"
-                | "restore"
+            "restore"
                 | "backup"
                 | "resize"
                 | "delete"

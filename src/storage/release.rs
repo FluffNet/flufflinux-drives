@@ -1,7 +1,13 @@
-//! Release only the volumes belonging to the selected media, without forcing
-//! unmounts. UDisks still owns authorization and the final drive operation.
+//! Release the selected drive or partition and its dependent volumes before a
+//! UDisks operation. Only confirmed formatting may force an unmount.
 use super::*;
 use std::{cmp::Reverse, collections::HashSet, thread, time::Duration};
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Mode {
+    Eject,
+    Format,
+}
 
 #[derive(Debug, PartialEq)]
 struct Step<'a> {
@@ -20,7 +26,7 @@ fn plan<'a>(drives: &'a [Json], disk: &'a Json) -> Result<Vec<Step<'a>>> {
     let mut locks = Vec::new();
     while let Some(d) = pending.pop() {
         if !seen.insert(s(d, "id")) || b(d, "system") {
-            return Err("Cannot eject a drive in use by the system.".into());
+            return Err("Cannot release a volume in use by the system.".into());
         }
         // A filesystem directly on the device is also listed as its sole volume.
         let partitions = d["volumes"]
@@ -40,7 +46,7 @@ fn plan<'a>(drives: &'a [Json], disk: &'a Json) -> Result<Vec<Step<'a>>> {
                 mounts: &v["mounts"],
             };
             if b(v, "system") || (b(v, "held") && !b(v, "unlocked")) {
-                return Err(format!("Cannot eject while {dev} is in use by the system.").into());
+                return Err(format!("{dev} is in use by the system.").into());
             }
             if b(v, "unlocked") {
                 let mut children = drives.iter().filter(|child| s(child, "backing") == id);
@@ -76,17 +82,25 @@ fn plan<'a>(drives: &'a [Json], disk: &'a Json) -> Result<Vec<Step<'a>>> {
     Ok(steps)
 }
 
-fn release(c: &Connection, step: &Step) -> Result<()> {
+fn options(mode: Mode, step: &Step) -> Options<'static> {
+    let mut opts = Options::new();
+    if mode == Mode::Format && step.method == "Unmount" {
+        opts.insert("force", true.into());
+    }
+    opts
+}
+
+fn run_step(c: &Connection, step: &Step, mode: Mode) -> Result<()> {
     match c.call_method(
         Some(SERVICE),
         step.id,
         Some(format!("{SERVICE}.{}", step.interface).as_str()),
         step.method,
-        &Options::new(),
+        &options(mode, step),
     ) {
         Ok(_) => Ok(()),
         Err(zbus::Error::MethodError(name, _, _)) if name.ends_with(".DeviceBusy") => Err(format!(
-            "{} is still in use. Close any open files and try ejecting again.",
+            "{} is still in use. Close any open files and try again.",
             step.dev
         )
         .into()),
@@ -94,34 +108,53 @@ fn release(c: &Connection, step: &Step) -> Result<()> {
     }
 }
 
-pub(super) fn prepare(c: &Connection, drives: &[Json], disk: &Json) -> Result<()> {
-    let steps = plan(drives, disk)?;
+fn refresh<'a>(current: &'a [Json], disk: &Json, selected: &Json) -> Result<&'a Json> {
+    let latest = current
+        .iter()
+        .find(|d| d["id"] == disk["id"] && d["layoutToken"] == disk["layoutToken"])
+        .ok_or(StaleTarget)?;
+    if selected["id"] == disk["id"] {
+        return Ok(latest);
+    }
+    latest["volumes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|v| v["id"] == selected["id"] && v["key"] == selected["key"])
+        .ok_or_else(|| StaleTarget.into())
+}
+
+pub(super) fn prepare(
+    c: &Connection,
+    drives: &[Json],
+    disk: &Json,
+    selected: &Json,
+    mode: Mode,
+) -> Result<()> {
+    let steps = plan(drives, selected)?;
+    if steps.is_empty() && b(selected, "busy") {
+        return Err("Cannot release a volume that is still in use.".into());
+    }
     for (index, step) in steps.iter().enumerate() {
-        release(c, step)?;
+        run_step(c, step, mode)?;
         // A successful call can precede its property change on the bus.
         // Never act on newly mounted volumes or a replacement device.
         for retry in 0..=20 {
             let current = scan(&objects(c)?);
-            let latest = current
-                .iter()
-                .find(|d| d["id"] == disk["id"] && d["layoutToken"] == disk["layoutToken"])
-                .ok_or(StaleTarget)?;
+            let latest = refresh(&current, disk, selected)?;
             let remaining = plan(&current, latest)?;
             if remaining == steps[index + 1..] && (!remaining.is_empty() || !b(latest, "busy")) {
                 break;
             }
             if remaining != steps[index..] || retry == 20 {
                 return Err(format!(
-                    "Could not eject {} because its volumes changed or are still in use.",
-                    s(disk, "dev")
+                    "Could not release {} because its volumes changed or are still in use.",
+                    s(selected, "dev")
                 )
                 .into());
             }
             thread::sleep(Duration::from_millis(50));
         }
-    }
-    if steps.is_empty() && b(disk, "busy") {
-        return Err("Cannot eject while the drive is in use.".into());
     }
     Ok(())
 }
@@ -151,6 +184,27 @@ mod tests {
     }
 
     #[test]
+    fn format_releases_only_its_target_and_rejects_replacement_media() {
+        let d = json!({"id":"usb","layoutToken":"same","volumes":[
+            {"key":"a","id":"a","mount":"/run/media/a","busy":true},
+            {"key":"b","id":"b","mount":"/run/media/b","busy":true}
+        ]});
+        let selected = &d["volumes"][0];
+        let steps = plan(std::slice::from_ref(&d), selected).unwrap();
+        assert_eq!(steps.len(), 1);
+        assert_eq!(steps[0].id, "a");
+        assert!(options(Mode::Format, &steps[0]).contains_key("force"));
+        assert!(options(Mode::Eject, &steps[0]).is_empty());
+        let mut after = [d.clone()];
+        after[0]["volumes"][0]["busy"] = json!(false);
+        after[0]["volumes"][0]["mount"] = json!("");
+        let fresh = refresh(&after, &d, selected).unwrap();
+        assert!(plan(&after, fresh).unwrap().is_empty());
+        after[0]["layoutToken"] = json!("new");
+        assert!(refresh(&after, &d, selected).is_err());
+    }
+
+    #[test]
     fn release_selected_children_before_parents() {
         let mut drives = [
             json!({"id":"usb","volumes":[
@@ -162,6 +216,8 @@ mod tests {
             json!({"id":"other","mount":"/","system":true}),
         ];
         let steps = plan(&drives, &drives[0]).unwrap();
+        assert!(options(Mode::Format, &steps[2]).is_empty());
+        assert!(options(Mode::Format, &steps[3]).is_empty());
         assert_eq!(
             steps.iter().map(|s| (s.id, s.method)).collect::<Vec<_>>(),
             [

@@ -26,7 +26,8 @@ Dialog {
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property var descriptions: ({
         delete: qsTr("Deleting this partition removes access to its files."),
-        format: qsTr("Formatting erases the contents of this volume."),
+        format: v.busy ? qsTr("Formatting will force this volume offline and erase its contents. Unsaved changes will be lost.")
+                       : qsTr("Formatting erases the contents of this volume."),
         create: qsTr("A partition will be created in the selected free space."),
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         restore: qsTr("A raw image will overwrite this device from the first sector. Data past the end of the image is left in place."),
@@ -295,7 +296,9 @@ Dialog {
                         font.bold: true
                     }
                     Prompt {
-                        text: qsTr("All partitions and files on this drive will be lost.")
+                        text: form.d.busy
+                            ? qsTr("Active volumes will be forced offline. All partitions, files and unsaved changes on this drive will be lost.")
+                            : qsTr("All partitions and files on this drive will be lost.")
                     }
                     RowLayout {
                         spacing: 20
