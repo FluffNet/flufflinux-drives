@@ -34,6 +34,32 @@ fn refuse_stale_or_unsafe_targets() {
     assert!(target(&drives, &q).is_err());
 }
 #[test]
+fn only_confirmed_numbered_partitions_can_be_deleted() {
+    let mut disks = [json!({"id":"d","dev":"/dev/test","token":"1","volumes":[
+        {"id":"p","key":"part","number":1,"dev":"/dev/test1","busy":true,"mount":"/media/a"}
+    ]})];
+    let q = json!({"op":"delete","disk":"d","key":"part","token":"1","confirm":"/dev/test1"});
+    assert!(target(&disks, &q).is_ok());
+    for (field, value) in [
+        ("whole", json!(true)),
+        ("confirm", json!("/dev/test")),
+        ("token", json!("old")),
+        ("key", json!("missing")),
+    ] {
+        let mut bad = q.clone();
+        bad[field] = value;
+        assert!(target(&disks, &bad).is_err());
+    }
+    for field in ["system", "ro", "container", "free"] {
+        disks[0]["volumes"][0][field] = json!(true);
+        assert!(target(&disks, &q).is_err());
+        disks[0]["volumes"][0][field] = json!(false);
+    }
+    disks[0]["volumes"][0]["number"] = json!(0);
+    assert!(target(&disks, &q).is_err());
+}
+
+#[test]
 fn mount_policy_responses_have_no_retry_step() {
     for name in ["NotAuthorized", "NotAuthorizedCanObtain"] {
         assert_eq!(
@@ -150,7 +176,7 @@ fn loop_round_trip() -> Result<()> {
         let dir = s(&mount, "message").strip_prefix("Mounted at ").unwrap();
         let payload = vec![41u8; 4096 * 65];
         fs::write(std::path::Path::new(dir).join("proof"), &payload)?;
-        assert!(action("delete", false, json!({})).is_err());
+        assert!(action("delete", false, json!({"confirm":""})).is_err());
         assert!(action("benchmark", true, json!({"writeTest":true})).is_err());
         let write_report = action(
             "benchmark",
@@ -330,7 +356,7 @@ fn benchmark_temporary_partition() -> Result<()> {
 
 #[test]
 #[ignore = "needs UDisks2 privileges and a fresh directory for a disposable loop image"]
-fn eject_and_format_mounted_volumes() -> Result<()> {
+fn eject_format_and_delete_mounted_partitions() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("eject.img");
     let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
     let id = s(&created, "select");
@@ -408,6 +434,26 @@ fn eject_and_format_mounted_volumes() -> Result<()> {
                 .iter()
                 .all(|v| b(v, "busy"))
         );
+        let first = &d["volumes"][0];
+        let second = &d["volumes"][1];
+        let proof = std::path::Path::new(s(second, "mount")).join("keep.txt");
+        fs::write(&proof, "still mounted")?;
+        let mut delete = json!({"op":"delete","disk":id,"token":d["token"],
+            "key":first["key"],"confirm":second["dev"]});
+        assert!(send(delete.clone()).is_err());
+        assert_eq!(current()?["token"], d["token"]);
+        delete["confirm"] = first["dev"].clone();
+        send(delete)?;
+        let d = current()?;
+        let remaining = d["volumes"].as_array().unwrap();
+        assert!(remaining.iter().all(|v| v["key"] != first["key"]));
+        let sibling = remaining
+            .iter()
+            .find(|v| v["key"] == second["key"])
+            .unwrap();
+        assert_eq!(sibling["mounts"], second["mounts"]);
+        assert_eq!(fs::read_to_string(proof)?, "still mounted");
+        println!("Deleted mounted partition, sibling still mounted and readable");
         send(
             json!({"op":"initialize","disk":id,"whole":true,"token":d["token"],"kind":"dos","confirm":d["dev"]}),
         )?;

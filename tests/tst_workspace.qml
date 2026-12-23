@@ -1282,6 +1282,77 @@ Item {
             app.drives = [Object.assign({},d,{system:true,volumes:[Object.assign({},d.volumes[0],{system:true})]})]
             verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
         }
+        function test_delete_partition() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1, 2)[0]
+            const part = disk.volumes[1]
+            Object.assign(part, {label:"מסמכים (Fluff Linux)", busy:true, mount:"/media/test"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.volumeKey = part.key
+            const dialog = child("operation")
+            const remove = child("deleteVolumeAction")
+            const apply = findChild(dialog, "apply")
+            const yes = findChild(dialog, "confirmYes")
+            const no = findChild(dialog, "confirmNo")
+            const scroll = findChild(dialog, "dialogScroll")
+            verify(remove.enabled)
+            mouseClick(remove)
+            tryCompare(dialog, "opened", true)
+            verify(no.checked && !yes.checked && !apply.enabled)
+            verify(!findChild(dialog, "confirmation").visible && !findChild(dialog, "tableGPT").visible)
+            verify(!findChild(dialog, "zeroDrive").visible)
+            compare(findChild(dialog, "targetTitle").text, part.label)
+            compare(findChild(dialog, "targetDevice").text, app.ltr(part.dev))
+            verify(findChild(dialog, "targetSummary").text.includes(app.size(part.size)))
+            verify(findChild(dialog, "confirmQuestion").text.includes(disk.model))
+            compare(findChild(dialog, "confirmWarning").text, "All files on this partition will be removed.")
+            verify(scroll.contentHeight <= scroll.height)
+            compare(apply.text, "Delete")
+            dialog.perform()
+            verify(dialog.visible && !app.pending)
+            mouseClick(yes)
+            verify(apply.enabled && dialog.visible && !app.pending)
+            mouseClick(no)
+            verify(!apply.enabled)
+            mouseClick(yes)
+            mouseClick(findChild(dialog, "cancelOperation"))
+            tryCompare(dialog, "visible", false)
+            verify(!app.pending)
+            mouseClick(remove)
+            tryCompare(dialog, "opened", true)
+            verify(no.checked && !apply.enabled)
+            mouseClick(yes)
+            mouseClick(apply)
+            compare(fake.last.op, "delete")
+            compare(fake.last.key, part.key)
+            compare(fake.last.confirm, part.dev)
+            verify(!fake.last.whole && fake.last.disk === disk.id && fake.last.token === disk.token)
+            app.finish({staleTarget:true})
+            tryCompare(dialog, "visible", false)
+            tryVerify(() => !app.pending)
+        }
+        function test_delete_partition_protections() {
+            const disk = fixture(1, 1)[0]
+            const part = disk.volumes[0]
+            for (const flag of ["system","ro","held","container","free"])
+                verify(!app.canDeletePartition(disk, Object.assign({}, part, {[flag]:true})))
+            verify(!app.canDeletePartition(Object.assign({}, disk, {ro:true}), part))
+            Object.assign(part, {label:"",name:""})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.ask("delete", "Delete Partition")
+            const dialog = child("operation")
+            tryCompare(dialog, "opened", true)
+            compare(findChild(dialog, "targetTitle").text, "Partition 1")
+            compare(findChild(dialog, "confirmWarning").text, "All files on this partition will be removed.")
+            mouseClick(findChild(dialog, "confirmYes"))
+            app.pending = "scan"
+            app.finish({drives:[Object.assign({}, disk, {token:"replacement"})]})
+            tryCompare(dialog, "visible", false)
+            verify(!app.pending)
+        }
         function test_format_drive() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -1292,12 +1363,13 @@ Item {
             const zero = findChild(dialog, "zeroDrive")
             const help = findChild(dialog, "zeroDriveHelp")
             const cancel = findChild(dialog, "cancelOperation")
-            const yes = findChild(dialog, "formatYes")
-            const no = findChild(dialog, "formatNo")
+            const yes = findChild(dialog, "confirmYes")
+            const no = findChild(dialog, "confirmNo")
             app.ask("initialize", "Format Drive", true)
             tryCompare(dialog, "opened", true)
             const previous = fake.last
             verify(no.checked && !apply.enabled)
+            compare(findChild(dialog, "confirmWarning").text, "All partitions and files on this drive will be removed.")
             verify(help.visible && !help.truncated && !zero.checked)
             compare(zero.Accessible.description, help.text)
             const initialHeight = dialog.height
@@ -1320,9 +1392,9 @@ Item {
             for (const [name, kind] of [["MBR","dos"], ["None","empty"], ["GPT","gpt"]]) {
                 app.ask("initialize", "Format Drive", true)
                 tryCompare(dialog, "opened", true)
-                compare(findChild(dialog, "formatModel").text, app.title(app.disk))
-                const summary = findChild(dialog, "formatSummary")
-                const device = findChild(dialog, "formatDevice")
+                compare(findChild(dialog, "targetTitle").text, app.title(app.disk))
+                const summary = findChild(dialog, "targetSummary")
+                const device = findChild(dialog, "targetDevice")
                 compare(device.text, app.ltr(app.disk.dev))
                 compare(device.x, summary.x)
                 verify(device.y >= summary.y + summary.height)
@@ -1340,7 +1412,7 @@ Item {
                 verify(scroll.contentHeight <= scroll.height)
                 compare(app.pending, "")
                 verify(choice.visible && device.visible && !confirm.visible)
-                const question = findChild(dialog, "formatQuestion")
+                const question = findChild(dialog, "confirmQuestion")
                 verify(question.visible && question.text.includes(name === "None" ? "partition table" : name))
                 verify(!question.text.includes("(Default)"))
                 verify(!apply.enabled)

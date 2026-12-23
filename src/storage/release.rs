@@ -1,12 +1,12 @@
 //! Release the selected drive or partition and its dependent volumes before a
-//! UDisks operation. Only confirmed formatting may force an unmount.
+//! UDisks operation. Only confirmed formatting and deletion may force an unmount.
 use super::*;
 use std::{cmp::Reverse, collections::HashSet, thread, time::Duration};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Mode {
     Eject,
-    Format,
+    ForceUnmount,
 }
 
 #[derive(Debug, PartialEq)]
@@ -84,7 +84,7 @@ fn plan<'a>(drives: &'a [Json], disk: &'a Json) -> Result<Vec<Step<'a>>> {
 
 fn options(mode: Mode, step: &Step) -> Options<'static> {
     let mut opts = Options::new();
-    if mode == Mode::Format && step.method == "Unmount" {
+    if mode == Mode::ForceUnmount && step.method == "Unmount" {
         opts.insert("force", true.into());
     }
     opts
@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn format_releases_only_its_target_and_rejects_replacement_media() {
+    fn forced_unmount_releases_only_its_target_and_rejects_replacement_media() {
         let d = json!({"id":"usb","layoutToken":"same","volumes":[
             {"key":"a","id":"a","mount":"/run/media/a","busy":true},
             {"key":"b","id":"b","mount":"/run/media/b","busy":true}
@@ -193,7 +193,7 @@ mod tests {
         let steps = plan(std::slice::from_ref(&d), selected).unwrap();
         assert_eq!(steps.len(), 1);
         assert_eq!(steps[0].id, "a");
-        assert!(options(Mode::Format, &steps[0]).contains_key("force"));
+        assert!(options(Mode::ForceUnmount, &steps[0]).contains_key("force"));
         assert!(options(Mode::Eject, &steps[0]).is_empty());
         let mut after = [d.clone()];
         after[0]["volumes"][0]["busy"] = json!(false);
@@ -216,8 +216,8 @@ mod tests {
             json!({"id":"other","mount":"/","system":true}),
         ];
         let steps = plan(&drives, &drives[0]).unwrap();
-        assert!(options(Mode::Format, &steps[2]).is_empty());
-        assert!(options(Mode::Format, &steps[3]).is_empty());
+        assert!(options(Mode::ForceUnmount, &steps[2]).is_empty());
+        assert!(options(Mode::ForceUnmount, &steps[3]).is_empty());
         assert_eq!(
             steps.iter().map(|s| (s.id, s.method)).collect::<Vec<_>>(),
             [

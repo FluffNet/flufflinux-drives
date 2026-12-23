@@ -48,7 +48,9 @@ On an idle, empty GPT or MBR partition table with sufficient space, setup announ
 
 ## Data safety and limits
 
-Back up important data before modifying a disk. **Format Drive** lets you choose GPT, MBR or no partition table. Review the model, capacity and device path, then select **Yes** and click **Format**. This affects every partition on the drive. Changing the partition table selection or overwrite option resets the answer to **No**. Other destructive dialogs require typing the device path.
+Back up important data before modifying a disk. **Format Drive** lets you choose GPT, MBR or no partition table. Review the model, capacity and device path, then select **Yes** and click **Format**. This affects every partition on the drive. Changing the partition table selection or overwrite option resets the answer to **No**.
+
+**Delete Partition** opens with **No** selected. Check the partition name, size, filesystem, device path and parent drive before selecting **Yes** and clicking **Delete**. Drives requests a forced unmount of the selected partition and releases its dependencies first. If that fails or the drive layout changes, deletion stops. Other destructive dialogs require typing the device path.
 
 After you confirm formatting, Drives requests forced unmounts, deactivates swap and locks encrypted partitions on the target. **Format Drive** affects the entire drive. **Format Partition** releases only the selected partition and its dependencies. Save any open files first. If a partition cannot be released, formatting stops and previously released partitions may remain offline.
 

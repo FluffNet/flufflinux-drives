@@ -49,6 +49,14 @@ Rectangle {
     function size(bytes) {
         return bytes == null ? qsTr("No media") : KCoreAddons.Format.formatByteSize(bytes, 1)
     }
+    function partitionName(v) {
+        if (v.free) return qsTr("Free space")
+        return v.label || v.name || (v.number ? qsTr("Partition %1").arg(v.number) : qsTr("Partition"))
+    }
+    function canDeletePartition(d, v) {
+        return !!v.number && !!v.dev && !v.free && !v.container && !d.ro && !v.ro && !v.system
+            && (!v.held || !!v.unlocked)
+    }
     function format(v) {
         if (v.free) return qsTr("Free space")
         if (v.encrypted) return v.version ? qsTr("LUKS %1").arg(v.version) : qsTr("LUKS")

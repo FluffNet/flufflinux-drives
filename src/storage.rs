@@ -270,6 +270,7 @@ fn execute(
             call!(id, "Partition", "SetFlags", (label.parse::<u64>()?, opts));
         }
         "delete" => {
+            release::prepare(c, drives, disk, v, release::Mode::ForceUnmount)?;
             call!(id, "Partition", "Delete", opts);
         }
         "check" | "repair" => {
@@ -348,7 +349,7 @@ fn execute(
                 return Ok(json!({"volume":created.as_str()}));
             }
             // Only release volumes after validating the target, confirmation and format options.
-            release::prepare(c, drives, disk, v, release::Mode::Format)?;
+            release::prepare(c, drives, disk, v, release::Mode::ForceUnmount)?;
             call!(id, "Block", "Format", (kind, opts));
         }
         "resize" => {
@@ -627,6 +628,9 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if (op == "create") != b(v, "free") || b(v, "container") {
         return Err("Select a suitable partition or free space.".into());
     }
+    if op == "delete" && (n(v, "number") == 0 || s(v, "dev").is_empty() || v["id"] == disk["id"]) {
+        return Err("Select a partition to delete.".into());
+    }
     if b(q, "whole")
         && !matches!(
             op,
@@ -684,7 +688,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             "restore"
                 | "backup"
                 | "resize"
-                | "delete"
                 | "check"
                 | "repair"
                 | "detach"

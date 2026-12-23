@@ -190,7 +190,7 @@ ColumnLayout {
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
-                        readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Partition"))
+                        readonly property string name: view.app.partitionName(modelData)
                         readonly property bool first: index === 0
                         readonly property bool last: index === view.app.volumes.length - 1
                         width: map.segmentWidths[index] ?? map.minimumSegment
@@ -272,7 +272,7 @@ ColumnLayout {
                 objectName: "deleteVolumeAction"
                 visible: !!view.v.number
                 symbol: "user-trash-symbolic"; hint: qsTr("Delete Partition")
-                enabled: !view.v.busy && !view.v.ro && !view.v.container
+                enabled: view.app.canDeletePartition(view.d, view.v)
                 onClicked: view.app.ask("delete",hint)
             }
             ActionButton {
