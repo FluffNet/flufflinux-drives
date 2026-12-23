@@ -8,6 +8,7 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 - 250 live inventory scans. The initial run took about 0.61 seconds on this VM.
 - GPT initialization, partition creation, label and partition name edits, ext4 checking and repair, growing and shrinking an ext4 volume, mounting, file I/O and unmounting.
 - Rejection of delete requests while mounted and legacy raw write benchmarks, plus refusal to overwrite an existing image.
+- Three eject preparation cycles on a disposable loop image with mounted ext4 and FAT partitions. An open directory blocked unmounting each time. After closing it, Drives released both partitions without forcing an unmount. This test does not issue a physical eject command.
 - A full three-pass benchmark on a mounted Btrfs data volume. All four workloads returned read and write results and 25 samples per measured run.
 - Creation and removal of a temporary partition on disposable GPT and MBR images, including cancellation during I/O. Automatic mounting and release of existing ext4 and FAT volumes.
 - The image round-trip test wrote a 266,240-byte payload, imaged the volume's entire virtual disk, deleted the partition, restored the image and compared the payload byte for byte.

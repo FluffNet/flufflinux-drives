@@ -322,3 +322,70 @@ fn benchmark_temporary_partition() -> Result<()> {
     }
     result
 }
+
+#[test]
+#[ignore = "needs UDisks2 privileges and a fresh directory for a disposable loop image"]
+fn eject_mounted_volumes() -> Result<()> {
+    let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("eject.img");
+    let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
+    let id = s(&created, "select");
+    assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+    let c = Connection::system()?;
+    let current = || -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(350));
+        scan(&objects(&c)?)
+            .into_iter()
+            .find(|d| s(d, "id") == id && s(d, "file") == image.to_str().unwrap())
+            .ok_or_else(|| "missing test loop".into())
+    };
+    let prepare = || -> Result<()> {
+        let d = current()?;
+        eject::prepare(&c, std::slice::from_ref(&d), &d)
+    };
+    let result = (|| -> Result<()> {
+        let d = current()?;
+        send(
+            json!({"op":"initialize","disk":id,"whole":true,"token":d["token"],"kind":"gpt","confirm":d["dev"]}),
+        )?;
+        for kind in ["ext4", "vfat"] {
+            let d = current()?;
+            let gap = d["volumes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .rev()
+                .find(|v| b(v, "free"))
+                .ok_or("no space")?;
+            send(
+                json!({"op":"create","disk":id,"token":d["token"],"key":gap["key"],"kind":kind,"mib":96,"confirm":d["dev"]}),
+            )?;
+        }
+        for _ in 0..3 {
+            for index in 0..2 {
+                let d = current()?;
+                let v = &d["volumes"][index];
+                send(json!({"op":"mount","disk":id,"token":d["token"],"key":v["key"]}))?;
+            }
+            let d = current()?;
+            let parts = &d["volumes"];
+            assert!(!s(&parts[1], "mount").is_empty());
+            let held = File::open(s(&parts[0], "mount"))?;
+            let err = prepare().unwrap_err();
+            println!("Open directory prevented release: {err}");
+            assert!(b(&current()?["volumes"][0], "busy"));
+            drop(held);
+            prepare()?;
+            assert!(!b(&current()?, "busy"));
+        }
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = prepare();
+    }
+    let d = current()?;
+    if !b(&d, "busy") {
+        send(json!({"op":"detach","disk":id,"whole":true,"token":d["token"]}))?;
+        fs::remove_file(image)?;
+    }
+    result
+}

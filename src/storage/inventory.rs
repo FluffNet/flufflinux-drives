@@ -293,8 +293,8 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         let mut identity = std::collections::hash_map::DefaultHasher::new();
         for v in std::iter::once(&disk).chain(&parts) {
             for k in [
-                "sequence", "dev", "size", "offset", "uuid", "partUuid", "fs", "mount", "busy",
-                "label", "ro", "name", "flags", "partType", "fstab", "crypttab",
+                "sequence", "dev", "size", "offset", "uuid", "partUuid", "fs", "label", "ro",
+                "name", "flags", "partType", "fstab", "crypttab",
             ] {
                 v[k].to_string().hash(&mut identity);
             }
@@ -307,6 +307,13 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             get::<u64>(d, "TimeMediaDetected"),
         )
             .hash(&mut identity);
+        // Eject changes mount and activation state, but must keep the same media and layout.
+        let layout_token = identity.finish().to_string();
+        for v in std::iter::once(&disk).chain(&parts) {
+            for k in ["mounts", "busy", "active", "unlocked"] {
+                v[k].to_string().hash(&mut identity);
+            }
+        }
         let regions = if table.is_empty() && parts.is_empty() {
             disk["key"] = json!(id);
             vec![disk.clone()]
@@ -319,7 +326,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             .and_then(|value| i32::try_from(value).ok())
             .filter(|value| (0..=100).contains(value));
         let mut extra = json!({
-            "token":identity.finish().to_string(),"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
+            "token":identity.finish().to_string(),"layoutToken":layout_token,"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
             "mediaType":physical_media(d,s(&disk,"dev")),
             "model":get::<String>(d,"Model"),"vendor":get::<String>(d,"Vendor"),
             "serial":serial,"revision":get::<String>(d,"Revision"),"bus":get::<String>(d,"ConnectionBus"),

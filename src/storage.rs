@@ -11,6 +11,7 @@ use zbus::{
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
 mod benchmark;
+mod eject;
 mod health;
 mod inventory;
 pub(crate) mod self_tests;
@@ -226,6 +227,7 @@ fn execute(
             call!(drive, "Drive", "PowerOff", opts);
         }
         "eject" => {
+            eject::prepare(c, drives, disk)?;
             call!(drive, "Drive", "Eject", opts);
         }
         "standby" | "wake" => {
@@ -668,7 +670,10 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if protected && (b(v, "ro") || b(v, "system") || b(disk, "ro")) {
         return Err("The selected volume is read-only or in use by the system.".into());
     }
-    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby") {
+    if op == "eject" && (!b(disk, "eject") || s(disk, "drive").len() <= 1) {
+        return Err("This drive does not support ejecting media.".into());
+    }
+    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject") {
         return Err("System volume in use.".into());
     }
     if b(v, "busy")
@@ -682,7 +687,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "delete"
                 | "check"
                 | "repair"
-                | "eject"
                 | "detach"
                 | "power"
                 | "standby"

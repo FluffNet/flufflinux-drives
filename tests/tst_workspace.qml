@@ -106,6 +106,24 @@ Item {
             tryCompare(child("driveList"), "count", 1)
             compare(app.disk.id, "d0")
         }
+        function test_eject_mounted_drive() {
+            const usb = fixture(1, 2)[0]
+            Object.assign(usb, {eject:true, busy:true, mediaType:"usb"})
+            usb.volumes[0].mount = "/run/media/test/USB"
+            app.drives = [usb]
+            app.selectDrive(usb)
+            const eject = child("ejectDrive")
+            tryCompare(eject, "enabled", true)
+            wait(60)
+            mouseClick(eject)
+            compare(app.pending, "eject")
+            verify(fake.last.whole && fake.last.disk === usb.id && fake.last.token === usb.token)
+            verify(!eject.enabled && !child("operation").visible)
+            fake.snapshot = []
+            app.finish({ok:true})
+            tryCompare(child("driveList"), "count", 0)
+            child("statusBanner").visible = false
+        }
         function test_media_insertion_and_ejection() {
             const tray = fixture(1, 0)[0]
             Object.assign(tray, {dev:"/dev/sr0", optical:true, model:"DVD drive", token:"empty"})

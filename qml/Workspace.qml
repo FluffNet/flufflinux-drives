@@ -423,7 +423,14 @@ Rectangle {
                     spacing: 6
                     Kirigami.Icon { visible: !!root.disk.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
                     ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
-                    ActionButton { visible: !!root.disk.eject; symbol: "media-eject"; hint: qsTr("Eject"); onClicked: root.ask("eject",hint,true) }
+                    ActionButton {
+                        objectName: "ejectDrive"
+                        visible: !!root.disk.eject
+                        enabled: !root.pending && !root.disk.system
+                        symbol: "media-eject"
+                        hint: qsTr("Eject")
+                        onClicked: root.submit({op:"eject", disk:root.disk.id, token:root.disk.token, whole:true}, hint)
+                    }
                     ActionButton { visible: !!root.disk.power; symbol: "system-shutdown"; hint: qsTr("Power Off"); onClicked: root.ask("power",hint,true) }
                     ActionButton {
                         objectName: "driveOptionsButton"
