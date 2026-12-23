@@ -21,7 +21,7 @@ Use the information button beside **Drives** in the sidebar header for **About D
 
 Select a disk on the left and a region in its volume map. The top menu acts on the whole disk. The gear beneath the map acts on the selected volume. A plus button appears for unallocated space. The selected partition uses a solid desktop highlight color.
 
-Each mounted filesystem with usage information shows a blue bar for used space and a used/total label with available space in parentheses. The filesystem may reserve space, so used and available space can add up to less than its total capacity. The details below the map show the partition size. Drives does not mount partitions to collect usage data.
+For a mounted filesystem, the **Size** row in the details pane shows a usage bar in the KDE highlight color. The caption shows used/total with available space in parentheses. The filesystem may reserve space, so used and available space can add up to less than its total capacity. If usage is unavailable, the row shows the partition size. Drives does not mount partitions to collect usage data.
 
 Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. Drives opens at its minimum size of 818 × 666 logical pixels, excluding window decorations.
 

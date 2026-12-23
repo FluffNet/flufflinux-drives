@@ -130,7 +130,7 @@ ColumnLayout {
             objectName: "volumeMap"
             Layout.fillWidth: true
             Layout.preferredHeight: 119
-            readonly property int minimumSegment: view.app.volumes.some(part => view.hasUsage(part)) ? 126 : 102
+            readonly property int minimumSegment: 102
             readonly property int cornerRadius: 6
             readonly property int frameWidth: 2
             contentWidth: Math.max(width, view.app.volumes.length * minimumSegment + 2 * frameWidth)
@@ -189,9 +189,6 @@ ColumnLayout {
                         required property var modelData
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
-                        readonly property bool hasUsage: view.hasUsage(modelData)
-                        readonly property string capacity: hasUsage ? view.app.ltr(view.compactSize(modelData.fsUsed) + "/" + view.compactSize(modelData.fsTotal)) : view.app.size(modelData.size)
-                        readonly property string freeText: hasUsage ? qsTr("(%1 free)").arg(view.app.ltr(view.compactSize(modelData.available))) : ""
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property string name: modelData.free ? qsTr("Free space") : modelData.label || modelData.name || (modelData.number ? qsTr("Partition %1").arg(modelData.number) : qsTr("Volume"))
                         readonly property bool first: index === 0
@@ -199,7 +196,7 @@ ColumnLayout {
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
-                        Accessible.name: name + " " + capacity + " " + freeText + " " + view.app.format(modelData)
+                        Accessible.name: name + " " + view.app.size(modelData.size) + " " + view.app.format(modelData)
                         Accessible.selected: selected
                         onClicked: view.app.volumeKey = modelData.key
                         onActiveFocusChanged: {
@@ -234,44 +231,11 @@ ColumnLayout {
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
                                 horizontalAlignment: Text.AlignHCenter
                             }
-                            Rectangle {
-                                id: usage
-                                objectName: "partitionUsage" + tile.index
-                                visible: tile.hasUsage
-                                Layout.alignment: Qt.AlignHCenter
-                                Layout.preferredWidth: Math.min(228, tile.width - 24)
-                                Layout.preferredHeight: 11
-                                color: "#e5e5e5"
-                                border.width: 1
-                                border.color: "#aeaeae"
-                                Rectangle {
-                                    objectName: "partitionUsed" + tile.index
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 1
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    height: parent.height - 2
-                                    width: tile.hasUsage ? Math.round((parent.width - 2) * tile.modelData.fsUsed / tile.modelData.fsTotal) : 0
-                                    color: "#0078cc"
-                                }
-                            }
                             Label {
-                                id: sizeLabel
                                 objectName: "partitionSize" + tile.index
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                Layout.leftMargin: 5
-                                Layout.rightMargin: 5
-                                horizontalAlignment: Text.AlignHCenter
-                                textFormat: Text.PlainText
-                                font.pixelSize: tile.hasUsage ? 12 : Qt.application.font.pixelSize
-                                wrapMode: Text.WordWrap
+                                Layout.alignment: Qt.AlignHCenter
                                 color: tile.ink
-                                text: tile.hasUsage ? tile.capacity + (width < captionMetrics.advanceWidth ? "\n" : " ") + tile.freeText : tile.capacity
-                                TextMetrics {
-                                    id: captionMetrics
-                                    font: sizeLabel.font
-                                    text: tile.capacity + " " + tile.freeText
-                                }
+                                text: view.app.size(tile.modelData.size)
                             }
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter
@@ -329,14 +293,57 @@ ColumnLayout {
                 onClicked: Qt.openUrlExternally("file://" + view.v.mount.split("/").map(encodeURIComponent).join("/"))
             }
         }
-        Facts {
-            objectName: "volumeFacts"
+        RowLayout {
+            id: usage
+            objectName: "partitionUsage"
+            visible: view.hasUsage(view.v)
             Layout.fillWidth: true
             Layout.topMargin: 6
+            spacing: 14
+            Label {
+                Layout.preferredWidth: volumeFacts.labelWidth
+                Layout.alignment: Qt.AlignTop
+                text: qsTr("Size:")
+                horizontalAlignment: Text.AlignRight
+                opacity: 0.72
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.maximumWidth: 260
+                spacing: 2
+                ProgressBar {
+                    objectName: "usageTrack"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.preferredHeight: usageCaption.implicitHeight
+                    topInset: 0
+                    bottomInset: 0
+                    palette.highlight: view.accent
+                    value: usage.visible ? view.v.fsUsed / view.v.fsTotal : 0
+                    Accessible.name: qsTr("Used space")
+                    Accessible.description: usageCaption.text
+                }
+                Label {
+                    id: usageCaption
+                    objectName: "usageCaption"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: usage.visible ? qsTr("%1 (%2 free)")
+                        .arg(view.app.ltr(view.compactSize(view.v.fsUsed) + "/" + view.compactSize(view.v.fsTotal)))
+                        .arg(view.app.ltr(view.compactSize(view.v.available))) : ""
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                }
+            }
+            Item { Layout.fillWidth: true; Layout.preferredWidth: 0 }
+        }
+        Facts {
+            id: volumeFacts
+            objectName: "volumeFacts"
+            Layout.fillWidth: true
+            Layout.topMargin: usage.visible ? 0 : 6
             rows: [
-                [qsTr("Size:"),view.v.available != null
-                    ? qsTr("%1 (%2 available)").arg(view.app.size(view.v.size)).arg(view.app.size(view.v.available))
-                    : view.app.size(view.v.size)],
+                [qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
                 [qsTr("Device:"),view.v.display || view.v.dev],
                 [qsTr("UUID:"),view.v.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],

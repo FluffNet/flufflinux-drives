@@ -268,7 +268,7 @@ Item {
         function test_minimum_two_pane_layout() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
-            const efi = {key:"esp",number:1,dev:"/dev/nvme0n1p1",size:1023*1048576,available:993735475,
+            const efi = {key:"esp",number:1,dev:"/dev/nvme0n1p1",size:1023*1048576,available:993735475,fsUsed:76844237,fsTotal:1070579712,
                          label:"EFI",partType:"c12a7328-f81f-11d2-ba4b-00a0c93ec93b",filesystem:true,fs:"vfat",version:"FAT32",
                          mount:"/boot",mounts:["/boot"],busy:true,system:true,uuid:"94DA-454C"}
             const linux = {key:"root",number:2,dev:"/dev/nvme0n1p2",size:254985000000,label:"Fluff Linux",filesystem:true,
@@ -1124,27 +1124,36 @@ Item {
             app.drives = devices
             app.selectDrive(app.disk)
             wait(120)
-            const caption = child("partitionSize0")
+            const caption = child("usageCaption")
             const view = child("driveView")
             const sizes = app.ltr(view.compactSize(128*gib)+"/"+view.compactSize(512*gib))
-            compare(caption.text.replace("\n"," "),sizes+" ("+app.ltr(view.compactSize(300*gib))+" free)")
+            compare(caption.text,sizes+" ("+app.ltr(view.compactSize(300*gib))+" free)")
+            const usage = child("partitionUsage")
+            const track = child("usageTrack")
+            compare(child("volumeFacts").rows[0][1],"")
+            compare(track.palette.highlight, app.palette.highlight)
+            verify(usage.y + usage.height <= child("volumeFacts").y)
             for (const [index, fraction] of [[0,0.25],[1,1],[2,0]]) {
-                const track = child("partitionUsage"+index)
-                const fill = child("partitionUsed"+index)
-                verify(track.visible)
-                compare(fill.width,Math.round((track.width-2)*fraction))
-                compare(fill.x,app.rtl ? track.width-fill.width-1 : 1)
-                verify(child("partitionSize"+index).lineCount <= 2)
+                mouseClick(child("tile"+index))
+                wait(40)
+                verify(usage.visible)
+                compare(track.position, fraction)
+                compare(track.visualPosition,app.rtl ? 1-fraction : fraction)
+                compare(child("partitionSize"+index).text,app.size(parts[index].size))
+                compare(caption.lineCount,1)
             }
-            verify(!child("partitionUsage3").visible)
-            compare(child("partitionSize3").text,app.size(gib))
+            mouseClick(child("tile3"))
+            verify(!usage.visible)
+            compare(child("volumeFacts").rows[0][1],app.size(gib))
+            mouseClick(child("tile0"))
             const changed = JSON.parse(JSON.stringify(devices))
             Object.assign(changed[0].volumes[0],{fsUsed:256*gib,available:172*gib})
             changed[0].volumes[1].mount = ""
             app.drives = changed
             wait(80)
-            compare(child("partitionUsed0").width,Math.round((child("partitionUsage0").width-2)/2))
-            verify(!child("partitionUsage1").visible)
+            compare(track.position,0.5)
+            mouseClick(child("tile1"))
+            verify(!usage.visible)
         }
         function test_solid_selection_on_mounted_partition() {
             const devices = fixture(1, 3)
@@ -1161,7 +1170,7 @@ Item {
             const origin = tile.mapToItem(scene, 0, 0)
             const snapshot = grabImage(scene)
             for (let y of [12, 48, 94])
-                compare(snapshot.pixel(Math.round(origin.x) + 6, Math.round(origin.y) + y).toString(),
+                compare(snapshot.pixel(Math.round(origin.x) + 18, Math.round(origin.y) + y).toString(),
                         app.palette.highlight.toString())
         }
         function test_selection() {
