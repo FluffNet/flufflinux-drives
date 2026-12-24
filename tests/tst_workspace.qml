@@ -1813,6 +1813,30 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
+        function test_btrfs_mount_defaults() {
+            const dialog = child("operation")
+            const options = findChild(dialog,"mountOptions")
+            const base = "compress=zstd:3,noatime"
+            for (const [flags, encrypted, saved] of [
+                [base,false,""], [base + ",nossd",false,""], [base + ",nossd",true,""],
+                [base,true,"subvol=projects,ro,noauto"], ["",false,""]
+            ]) {
+                const disk = fixture(1,1)[0]
+                const part = disk.volumes[0]
+                const fs = {fs:flags ? "btrfs" : "ext4",mountDefaults:flags,filesystem:true,
+                    uuid:"test-volume",dev:"/dev/test1",key:"fs",id:"fs",token:"fs-token"}
+                if (saved) fs.fstab = {dir:"/mnt/Projects",options:saved}
+                if (encrypted) Object.assign(part,{encrypted:true,unlocked:true,cleartext:fs})
+                else Object.assign(part,fs)
+                app.drives = [disk]
+                app.selectDrive(disk)
+                app.ask("fstab","Edit Mount Options")
+                tryCompare(dialog,"opened",true)
+                compare(options.text,saved || (flags || "defaults") + ",nofail")
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+        }
         function test_filesystem_groups() {
             const dialog = child("operation")
             const picker = findChild(dialog,"filesystem")

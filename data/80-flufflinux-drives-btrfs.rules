@@ -1,0 +1,14 @@
+# UDisks replaces the entire per-filesystem list. Preserve the stock Btrfs
+# options and permit nossd for rotating media and dm-crypt mappings. Leave
+# administrator policies, default options and authorization unchanged.
+ACTION!="add|change", GOTO="fluff_drives_end"
+SUBSYSTEM!="block", GOTO="fluff_drives_end"
+ENV{ID_FS_TYPE}!="btrfs", GOTO="fluff_drives_end"
+TEST=="/etc/udisks2/mount_options.conf", GOTO="fluff_drives_end"
+ENV{UDISKS_MOUNT_OPTIONS_BTRFS_ALLOW}!="", GOTO="fluff_drives_end"
+ATTRS{queue/rotational}=="1", GOTO="fluff_drives_nossd"
+ENV{ID_ATA_ROTATION_RATE_RPM}=="[1-9]*", GOTO="fluff_drives_nossd"
+ENV{DM_UUID}!="CRYPT-*", GOTO="fluff_drives_end"
+LABEL="fluff_drives_nossd"
+ENV{UDISKS_MOUNT_OPTIONS_BTRFS_ALLOW}="compress,compress-force,datacow,nodatacow,datasum,nodatasum,autodefrag,noautodefrag,degraded,device,discard,nodiscard,subvol,subvolid,space_cache,nossd"
+LABEL="fluff_drives_end"

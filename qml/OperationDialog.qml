@@ -157,7 +157,8 @@ Dialog {
         label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? v.flags
             : (op === "label" || formattingPartition) ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
-        options.text = v[op]?.options || (op === "crypttab" ? "luks,nofail" : "defaults,nofail")
+        options.text = v[op]?.options ?? (op === "crypttab" ? "luks,nofail"
+            : op === "fstab" && v.mountDefaults ? v.mountDefaults + ",nofail" : "defaults,nofail")
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
         scroll.contentY = 0
         open()
@@ -540,7 +541,7 @@ Dialog {
                 text: form.formatIssue
                 color: Kirigami.Theme.negativeTextColor
             }
-            Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
+            Field { id: options; objectName: "mountOptions"; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
             Prompt {
                 objectName: "conversionInfo"

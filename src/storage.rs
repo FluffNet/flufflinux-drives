@@ -27,6 +27,8 @@ type Options<'a> = HashMap<&'a str, Value<'a>>;
 const SERVICE: &str = "org.freedesktop.UDisks2";
 const ROOT: &str = "/org/freedesktop/UDisks2";
 const MIB: u64 = 1024 * 1024;
+const BTRFS_MOUNT: &str = "compress=zstd:3,noatime";
+const BTRFS_HDD_MOUNT: &str = "compress=zstd:3,noatime,nossd";
 
 // Only pass fixed formatter arguments derived from the scanned device.
 fn partition_mkfs_args(
@@ -67,6 +69,42 @@ fn partition_mkfs_args(
 
 fn noninteractive_options() -> Options<'static> {
     Options::from([("auth.no_user_interaction", Value::from(true))])
+}
+
+fn mount_filesystem(
+    c: &Connection,
+    v: &Json,
+    mut opts: Options<'static>,
+) -> zbus::Result<zbus::Message> {
+    let mount = |options: &Options<'_>| {
+        c.call_method(
+            Some(SERVICE),
+            s(v, "id"),
+            Some("org.freedesktop.UDisks2.Filesystem"),
+            "Mount",
+            options,
+        )
+    };
+    // UDisks uses the existing fstab entry verbatim.
+    if !v["fstab"].is_null() || s(v, "fs") != "btrfs" {
+        return mount(&opts);
+    }
+    let hdd = s(v, "mountDefaults") == BTRFS_HDD_MOUNT;
+    opts.insert(
+        "options",
+        Value::from(if hdd { BTRFS_HDD_MOUNT } else { BTRFS_MOUNT }),
+    );
+    let result = mount(&opts);
+    // Older UDisks policies may reject nossd. Leave rotation detection to
+    // Btrfs in that case, without retrying authorization or other failures.
+    if hdd
+        && matches!(&result, Err(zbus::Error::MethodError(name, _, _))
+        if name.as_str() == "org.freedesktop.UDisks2.Error.OptionNotPermitted")
+    {
+        opts.insert("options", Value::from(BTRFS_MOUNT));
+        return mount(&opts);
+    }
+    result
 }
 
 fn mount_auth_result(name: &str) -> Option<Json> {
@@ -224,13 +262,7 @@ fn execute(
         "mount" => {
             // A direct user request follows desktop policy. Background
             // benchmark mounts still use noninteractive_options().
-            let reply = c.call_method(
-                Some(SERVICE),
-                id,
-                Some("org.freedesktop.UDisks2.Filesystem"),
-                "Mount",
-                &opts,
-            );
+            let reply = mount_filesystem(c, v, Options::new());
             if let Err(zbus::Error::MethodError(name, _, _)) = &reply
                 && let Some(result) = mount_auth_result(name.as_str())
             {

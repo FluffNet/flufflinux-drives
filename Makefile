@@ -30,6 +30,7 @@ stress-map:
 	done; done
 
 install:
+	install -Dm644 data/80-flufflinux-drives-btrfs.rules "$(DESTDIR)$(PREFIX)/lib/udev/rules.d/80-flufflinux-drives-btrfs.rules"
 	install -Dm755 target/release/drives-encrypt "$(DESTDIR)$(PREFIX)/lib/flufflinux-drives/drives-encrypt"
 	install -Dm644 LICENSE.fluffinstall "$(DESTDIR)$(PREFIX)/share/licenses/$(BIN)/LICENSE.fluffinstall"
 	install -Dm755 target/release/$(BIN) "$(DESTDIR)$(PREFIX)/bin/$(BIN)"

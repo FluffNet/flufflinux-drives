@@ -80,13 +80,7 @@ impl Test<'_> {
         }
         (self.emit)(json!({"progress":0,"stage":"mount"}));
         let id = s(v, "id");
-        let result = self.c.call_method(
-            Some(SERVICE),
-            id,
-            Some("org.freedesktop.UDisks2.Filesystem"),
-            "Mount",
-            &noninteractive_options(),
-        );
+        let result = mount_filesystem(self.c, v, noninteractive_options());
         let reply = match result {
             Ok(reply) => reply,
             Err(zbus::Error::MethodError(name, _, _))

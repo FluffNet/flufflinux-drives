@@ -365,6 +365,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         disk["btrfsMin"] = json!(109 * MIB);
         out.push(disk);
     }
+    set_mount_defaults(&mut out);
     out.sort_by_key(|v| {
         (
             !s(v, "file").is_empty(),
@@ -373,6 +374,41 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         )
     });
     out
+}
+
+// Resolve the physical drive before folding the cleartext mapping for the UI.
+// dm-crypt's own queue can report different rotation information.
+fn set_mount_defaults(drives: &mut [Json]) {
+    let mut backing = HashMap::new();
+    for disk in drives.iter() {
+        for v in disk["volumes"].as_array().into_iter().flatten() {
+            if b(v, "unlocked") {
+                backing.insert(
+                    (s(v, "id").to_owned(), s(v, "cleartextId").to_owned()),
+                    b(disk, "rotational"),
+                );
+            }
+        }
+    }
+    for disk in drives {
+        let rotational = if s(disk, "backing").len() > 1 {
+            backing
+                .get(&(s(disk, "backing").to_owned(), s(disk, "id").to_owned()))
+                .copied()
+        } else {
+            None
+        }
+        .unwrap_or_else(|| b(disk, "rotational"));
+        for v in disk["volumes"].as_array_mut().into_iter().flatten() {
+            if s(v, "fs") == "btrfs" {
+                v["mountDefaults"] = json!(if rotational {
+                    BTRFS_HDD_MOUNT
+                } else {
+                    BTRFS_MOUNT
+                });
+            }
+        }
+    }
 }
 
 // Combine only direct filesystem/swap mappings in the presentation snapshot.
@@ -419,6 +455,30 @@ pub(super) fn fold_cleartext(drives: &mut Vec<Json>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn btrfs_mount_defaults_follow_the_physical_disk() {
+        for (rotational, expected) in [
+            (true, "compress=zstd:3,noatime,nossd"),
+            (false, "compress=zstd:3,noatime"),
+        ] {
+            let mut drives = vec![
+                json!({"id":"mapped","backing":"luks","rotational":!rotational,
+                    "volumes":[{"id":"mapped","filesystem":true,"fs":"btrfs"}]}),
+                json!({"id":"disk","rotational":rotational,"volumes":[
+                    {"fs":"btrfs"},{"fs":"ext4"},
+                    {"id":"luks","encrypted":true,"unlocked":true,"cleartextId":"mapped"}
+                ]}),
+            ];
+            set_mount_defaults(&mut drives);
+            assert_eq!(drives[0]["volumes"][0]["mountDefaults"], expected);
+            fold_cleartext(&mut drives);
+            let parts = &drives[0]["volumes"];
+            assert_eq!(parts[0]["mountDefaults"], expected);
+            assert!(parts[1]["mountDefaults"].is_null());
+            assert_eq!(parts[2]["cleartext"]["mountDefaults"], expected);
+        }
+    }
 
     #[test]
     fn only_fold_the_matching_unlocked_filesystem() {
