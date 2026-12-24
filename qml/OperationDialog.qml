@@ -360,6 +360,21 @@ Dialog {
                         value: Math.max(1, Math.min(to, Number(createSize.text) || 1))
                         Accessible.name: qsTr("Partition size in MiB")
                         onMoved: createSize.text = String(Math.round(value))
+                        // Follow the handle's travel, keeping the exact 1 MiB step.
+                        Repeater {
+                            model: sizeSlider.enabled ? 21 : 0
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property bool major: index % 5 === 0
+                                x: Math.round(sizeSlider.leftPadding + sizeSlider.handle.width / 2
+                                    + (sizeSlider.availableWidth - sizeSlider.handle.width) * index / 20)
+                                y: Math.round(sizeSlider.handle.y + sizeSlider.handle.height + 1)
+                                width: 1
+                                height: major ? 7 : 4
+                                color: sizeSlider.palette.windowText
+                                opacity: major ? 0.55 : 0.3
+                            }
+                        }
                     }
                     Field {
                         id: createSize
