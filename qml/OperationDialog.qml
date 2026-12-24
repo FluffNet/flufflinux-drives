@@ -431,7 +431,8 @@ Dialog {
                 id: encryptionOption
                 objectName: "encrypt"
                 visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsLiveUsb)
-                text: qsTr("Drive encryption: ") + encryption.statusText
+                readonly property string caption: qsTr("Encryption:")
+                text: caption + " " + encryption.statusText
                 Accessible.name: text
                 contentItem: Row {
                     spacing: 5
@@ -442,7 +443,7 @@ Dialog {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: qsTr("Drive encryption:")
+                        text: encryptionOption.caption
                         font: encryptionOption.font
                         color: encryptionOption.palette.buttonText
                     }

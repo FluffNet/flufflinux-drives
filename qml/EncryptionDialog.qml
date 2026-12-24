@@ -16,7 +16,7 @@ Dialog {
     property string key: ""
     property bool replacing: false
 
-    title: "Drive encryption"
+    title: qsTr("Encryption")
     anchors.centerIn: parent
     width: Math.min(enabledBox.checked ? 680 : 560, parent ? parent.width - 24 : 680)
     padding: 20
@@ -76,7 +76,7 @@ Dialog {
         CheckBox {
             id: enabledBox
             objectName: "enable"
-            text: "Enable Drive encryption (LUKS)"
+            text: qsTr("Enable encryption (LUKS)")
             font.bold: true
         }
         Label {
