@@ -200,6 +200,8 @@ Item {
             app.selectDrive(drives[0])
             wait(120)
             verify(child("standbyIcon0").visible)
+            compare(child("standbyIcon0").x,child("driveAlert0").x)
+            compare(child("standbyIcon0").y,child("driveAlert0").y)
             verify(!child("standbyIcon1").visible)
             verify(child("drive0").Accessible.name.includes("standby"))
             app.drives = [Object.assign({},drives[0],{healthLevel:1}),drives[1]]
@@ -207,11 +209,10 @@ Item {
             const standby = child("standbyIcon0")
             const warning = child("driveAlert0")
             verify(standby.visible && warning.visible)
+            verify(standby.y + standby.height <= warning.y + warning.height / 2 + 1)
             const summaryLines = child("driveSummary0").lineCount
             verify(!child("driveSummary0").truncated)
-            const label = child("drivePath0")
-            const x = standby.mapToItem(label,0,0).x
-            verify(app.rtl ? x + standby.width <= 0 : x >= label.width)
+            verify(standby.x + standby.width <= warning.x || warning.x + warning.width <= standby.x)
             app.drives = [Object.assign({},drives[0],{sleeping:false}),drives[1]]
             wait(80)
             verify(!child("standbyIcon0").visible)
