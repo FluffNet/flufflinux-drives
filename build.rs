@@ -13,6 +13,7 @@ fn main() {
         "DiskIcon",
         "Operations",
         "OperationDialog",
+        "EncryptionDialog",
         "ReportDialog",
         "BenchmarkDialog",
         "BenchmarkGraph",

@@ -11,6 +11,7 @@ use zbus::{
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
 mod benchmark;
+pub(crate) mod encryption;
 mod health;
 mod inventory;
 mod release;
@@ -363,8 +364,8 @@ fn execute(
             if b(q, "erase") {
                 opts.insert("erase", "zero".into());
             }
+            encryption::validate(q)?;
             if b(q, "encrypt") {
-                check_password(q)?;
                 opts.insert("encrypt.passphrase", new.into());
                 opts.insert("encrypt.type", "luks2".into());
             }
@@ -384,11 +385,13 @@ fn execute(
                 )
                 .body()
                 .deserialize()?;
+                encryption::finish(c, created.as_str(), q)?;
                 return Ok(json!({"volume":created.as_str()}));
             }
             // Only release volumes after validating the target, confirmation and format options.
             release::prepare(c, drives, disk, v, release::Mode::ForceUnmount)?;
             call!(id, "Block", "Format", (kind, opts));
+            encryption::finish(c, id, q)?;
         }
         "resize" => {
             let len = request_size(q)?;
@@ -512,6 +515,7 @@ fn execute(
                     put(&mut fields, "name", label)?;
                     put(&mut fields, "options", options)?;
                     put(&mut fields, "passphrase-path", "")?;
+                    put(&mut fields, "passphrase-contents", "")?;
                 }
                 if let Some(old) = old {
                     call!(

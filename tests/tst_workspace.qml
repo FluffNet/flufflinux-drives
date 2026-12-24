@@ -17,6 +17,8 @@ Item {
         property bool hold: false
         property bool cancelled: false
         function cancel() { cancelled = true }
+        function tpmAvailable() { return true }
+        function newRecoveryKey() { return "0123-4567-89AB-CDEF-0123-4567-89AB-CDEF" }
         property string packet: ""
         property var last: ({})
         function submit(raw) {
@@ -1533,6 +1535,88 @@ Item {
                 tryCompare(dialog, "visible", false)
             }
         }
+        function setEncryptionPassword(dialog) {
+            const editor = dialog.encryptionDialog
+            mouseClick(findChild(dialog, "encrypt"))
+            tryCompare(editor, "opened", true)
+            const control = name => findChild(editor.contentItem, name)
+            control("enable").click()
+            compare(control("password").checked, dialog.portable)
+            control("password").click()
+            wait(50)
+            const first = control("first")
+            const eye = control("firstEye")
+            verify(eye.x >= first.width - first.rightPadding && eye.x + eye.width <= first.width)
+            control("first").text = "test"
+            control("second").text = "mismatch"
+            verify(!control("apply").enabled)
+            control("second").text = "test"
+            verify(control("apply").enabled)
+            control("apply").click()
+            tryCompare(editor, "visible", false)
+            compare(editor.mode,"password")
+            compare(control("first").text, "")
+            compare(control("second").text, "")
+        }
+        function test_partition_encryption_tpm() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const dialog = child("operation")
+            const editor = dialog.encryptionDialog
+            const control = name => findChild(editor.contentItem, name)
+            app.ask("format","Format Partition")
+            tryCompare(dialog,"opened",true)
+            const option = findChild(dialog,"encrypt")
+            const state = findChild(option,"encryptionState")
+            const erase = findChild(dialog,"zeroDrive")
+            verify(option.mapToItem(erase,0,option.height).y <= 0)
+            compare(state.text,"Off")
+            compare(state.color,option.palette.buttonText)
+            verify(!state.font.bold)
+            mouseClick(findChild(dialog,"confirmYes"))
+            mouseClick(option)
+            tryCompare(editor,"opened",true)
+            control("enable").click()
+            verify(control("tpm").checked && !control("apply").enabled)
+            verify(editor.height <= scene.height && editor.width <= scene.width)
+            control("saved").click()
+            control("apply").click()
+            tryCompare(editor,"visible",false)
+            compare(state.text,"On")
+            compare(state.color,Qt.color("#27ae60"))
+            verify(state.font.bold && option.text.includes("(TPM)"))
+            verify(findChild(dialog,"confirmNo").checked)
+            mouseClick(option)
+            tryCompare(editor,"opened",true)
+            control("enable").click()
+            editor.reject()
+            tryCompare(editor,"visible",false)
+            compare(editor.mode,"tpm")
+            mouseClick(findChild(dialog,"confirmYes"))
+            mouseClick(findChild(dialog,"apply"))
+            compare(fake.last.encryptionMode,"tpm")
+            compare(fake.last.newPassword, fake.newRecoveryKey())
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            compare(editor.key,"")
+        }
+        function test_encryption_target_removed() {
+            const dialog = child("operation")
+            app.ask("create","Create Partition")
+            tryCompare(dialog,"opened",true)
+            const editor = dialog.encryptionDialog
+            mouseClick(findChild(dialog,"encrypt"))
+            tryCompare(editor,"opened",true)
+            findChild(editor.contentItem,"enable").click()
+            const recovery = findChild(editor.contentItem,"recovery")
+            verify(recovery.length > 0)
+            app.pending = "scan"
+            app.finish({drives:[]})
+            tryCompare(dialog,"visible",false)
+            tryCompare(editor,"visible",false)
+            compare(recovery.text,"")
+            compare(editor.key,"")
+        }
         function test_partition_format_limits() {
             const disk = fixture(1,1)[0]
             Object.assign(disk, {mediaType:"usb", fat32Min:33*1024**2, fat32Max:4294967295*512})
@@ -1547,7 +1631,7 @@ Item {
             verify(dialog.formatIssue.includes("11"))
             findChild(dialog,"volumeLabel").text = "FILES"
             compare(dialog.formatIssue,"")
-            findChild(dialog,"encrypt").checked = true
+            setEncryptionPassword(dialog)
             verify(dialog.formatIssue.includes("FAT32"))
             picker.currentIndex = picker.indexOfValue("exfat")
             compare(dialog.formatIssue,"")
@@ -1584,13 +1668,12 @@ Item {
             picker.currentIndex = picker.indexOfValue("exfat")
             verify(no.checked && !apply.enabled)
             compare(picker.currentText, "exFAT")
-            mouseClick(encrypt)
-            findChild(dialog,"passphrase").text = "test"
-            findChild(dialog,"repeat").text = "test"
+            setEncryptionPassword(dialog)
             mouseClick(yes)
             verify(apply.enabled)
             picker.currentIndex = picker.indexOfValue("empty")
-            tryVerify(()=>!field.visible && !encrypt.visible && !encrypt.checked)
+            tryVerify(()=>!field.visible && !encrypt.visible && !dialog.encrypting)
+            compare(dialog.encryptionDialog.key, "")
             compare(findChild(dialog,"passphrase").text,"")
             compare(findChild(dialog,"repeat").text,"")
             verify(no.checked && !apply.enabled)
@@ -1630,14 +1713,7 @@ Item {
             compare(name.selectedText,"f")
             mouseClick(yes)
             verify(button.enabled)
-            findChild(dialog,"encrypt").checked=true
-            verify(!button.enabled)
-            findChild(dialog,"passphrase").text="first"
-            findChild(dialog,"repeat").text="second"
-            wait(60)
-            mouseClick(yes)
-            verify(!button.enabled)
-            findChild(dialog,"repeat").text="first"
+            setEncryptionPassword(dialog)
             verify(!button.enabled)
             wait(60)
             const scroll = findChild(dialog,"dialogScroll")
@@ -1645,8 +1721,14 @@ Item {
             mouseClick(yes)
             verify(button.enabled)
             verify(findChild(dialog,"confirmQuestion").text.includes("LUKS2"))
-            dialog.close()
-            tryCompare(findChild(dialog,"passphrase"),"text","")
+            mouseClick(button)
+            verify(fake.last.encrypt && fake.last.encryptionMode === "password")
+            compare(fake.last.newPassword, "test")
+            compare(fake.last.repeat, "test")
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            compare(dialog.encryptionDialog.key, "")
+            tryVerify(()=>!app.pending)
             app.ask("resize","Resize Partition")
             tryCompare(dialog,"opened",true)
             const field = findChild(dialog,"confirmation")

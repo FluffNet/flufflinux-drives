@@ -25,5 +25,6 @@ stress-map:
 	done; done
 
 install:
+	install -Dm644 LICENSE.fluffinstall "$(DESTDIR)$(PREFIX)/share/licenses/$(BIN)/LICENSE.fluffinstall"
 	install -Dm755 target/release/$(BIN) "$(DESTDIR)$(PREFIX)/bin/$(BIN)"
 	install -Dm644 data/$(APP_ID).desktop "$(DESTDIR)$(PREFIX)/share/applications/$(APP_ID).desktop"

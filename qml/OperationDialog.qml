@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Controls.impl as ControlsImpl
 import QtQuick.Dialogs as Dialogs
 import org.kde.kirigami as Kirigami
 
@@ -25,7 +26,11 @@ Dialog {
     readonly property bool inlineConfirmation: initializing || partitionTarget
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
-    readonly property bool passwords: op === "passphrase" || (formatting && encryption.checked)
+    readonly property bool passwords: op === "passphrase"
+    readonly property bool encrypting: formatting && encryption.mode !== "off"
+    readonly property bool portable: !!d.removable || ["usb","usb_hdd","sd","removable"].includes(d.mediaType)
+        || ["usb","firewire","thunderbolt"].includes(d.bus)
+    readonly property alias encryptionDialog: encryption
     readonly property bool picking: ["attach","newImage","backup","restore"].includes(op)
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
@@ -33,7 +38,7 @@ Dialog {
         if (!formattingPartition) return ""
         const fs = kind.currentValue
         if (!fs) return qsTr("Choose a filesystem.")
-        if (encryption.checked) {
+        if (encrypting) {
             const usable = v.size - 16 * 1024 ** 2
             if (fs === "btrfs" && usable < d.btrfsMin)
                 return qsTr("This partition is too small for encrypted BTRFS.")
@@ -78,12 +83,10 @@ Dialog {
         let codes = settings ? ["Standby","APM","AAM","Write cache"] : app.formats.slice()
         let preferred = codes[0]
         if (formattingPartition) {
-            const external = d.removable || ["usb","usb_hdd","sd","removable"].includes(d.mediaType)
-                || ["usb","firewire","thunderbolt"].includes(d.bus)
             const aboveFatLimit = v.size > d.fat32Max
             if (aboveFatLimit) codes = codes.filter(code => code !== "vfat")
             if (v.size < d.btrfsMin) codes = codes.filter(code => code !== "btrfs")
-            const defaults = external
+            const defaults = portable
                 ? (aboveFatLimit ? ["exfat","ntfs"] : ["vfat","exfat"])
                 : ["btrfs","ext4"]
             preferred = defaults.find(code => codes.includes(code))
@@ -98,7 +101,7 @@ Dialog {
         if (!kind.currentValue) return qsTr("Format this partition?")
         if (kind.currentValue === "empty") return qsTr("Remove the filesystem from this partition?")
         const name = app.ltr(kind.currentText)
-        return encryption.checked ? qsTr("Format this partition as %1 with LUKS2 encryption?").arg(name)
+        return encrypting ? qsTr("Format this partition as %1 with LUKS2 encryption?").arg(name)
                                   : qsTr("Format this partition as %1?").arg(name)
     }
     function begin(operation, caption, onDisk) {
@@ -109,7 +112,8 @@ Dialog {
         v = whole ? d : app.vol
         filePath.clear()
         password.clear(); replacement.clear(); repeated.clear(); confirmation.clear()
-        erase.checked = encryption.checked = recursive.checked = remove.checked = false
+        encryption.clearSettings()
+        erase.checked = recursive.checked = remove.checked = false
         readonlyBox.checked = true
         toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
         setupFormats()
@@ -128,6 +132,7 @@ Dialog {
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
     }
+    onAboutToHide: encryption.clearSettings()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
         if (!opened || !apply.enabled) return
@@ -136,9 +141,19 @@ Dialog {
             file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
             label:label.visible ? label.text : "",mib:Number(amount.text),
             readOnly:readonlyBox.checked,
-            password:password.text,newPassword:replacement.text,repeat:repeated.text,encrypt:encryption.checked,
+            password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
+            repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             erase:erase.checked,recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
         if (app.submit(payload,title)) close()
+    }
+    EncryptionDialog {
+        id: encryption
+        parent: Overlay.overlay
+        encryptionBackend: form.app.backend
+        onAccepted: {
+            form.resetAnswer()
+            if (form.typedConfirmation) confirmation.clear()
+        }
     }
     Dialogs.FileDialog {
         id: chooser
@@ -306,7 +321,7 @@ Dialog {
                     popup.width: kind.width
                     onCurrentValueChanged: {
                         form.resetAnswer()
-                        if (currentValue === "empty") encryption.checked = false
+                        if (currentValue === "empty") encryption.clearSettings()
                     }
                 }
                 Label { visible: form.formattingPartition && label.visible; text: qsTr("Name:") }
@@ -327,6 +342,45 @@ Dialog {
             }
             Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
+            Button {
+                id: encryptionOption
+                objectName: "encrypt"
+                visible: form.formatting && kind.currentValue !== "empty"
+                text: qsTr("Drive encryption: ") + encryption.statusText
+                Accessible.name: text
+                contentItem: Row {
+                    spacing: 5
+                    ControlsImpl.IconImage {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18
+                        height: 18
+                        name: form.encrypting ? "object-locked" : "object-unlocked"
+                        color: encryptionOption.palette.buttonText
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: qsTr("Drive encryption:")
+                        font: encryptionOption.font
+                        color: encryptionOption.palette.buttonText
+                    }
+                    Text {
+                        objectName: "encryptionState"
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: form.encrypting ? qsTr("On") : qsTr("Off")
+                        font.pixelSize: encryptionOption.font.pixelSize
+                        font.bold: form.encrypting
+                        color: form.encrypting ? "#27ae60" : encryptionOption.palette.buttonText
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: form.encrypting
+                        text: encryption.mode === "tpm" ? qsTr("(TPM)") : qsTr("(Password)")
+                        font: encryptionOption.font
+                        color: encryptionOption.palette.buttonText
+                    }
+                }
+                onClicked: encryption.configure(form.portable)
+            }
             ColumnLayout {
                 visible: form.formatting || form.initializing
                 Layout.fillWidth: true
@@ -344,14 +398,6 @@ Dialog {
                     Layout.leftMargin: 24
                     text: qsTr("Helps protect your privacy if you sell or give away the drive. Overwriting can take a long while.")
                     opacity: 0.8
-                }
-            }
-            CheckBox {
-                id: encryption; objectName: "encrypt"; visible: form.formatting && kind.currentValue !== "empty"
-                text: qsTr("Encrypt with LUKS2")
-                onCheckedChanged: {
-                    form.resetAnswer()
-                    if (!checked) { replacement.clear(); repeated.clear() }
                 }
             }
             Field { id: password; echoMode: TextInput.Password; visible: ["passphrase","unlock"].includes(form.op); placeholderText: qsTr("Current passphrase") }
@@ -427,7 +473,7 @@ Dialog {
             objectName: "apply"
             icon.name: form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "unlock" ? qsTr("Unlock") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
-            enabled: !form.app.pending && (!form.typedConfirmation || confirmation.text === form.path)
+            enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
