@@ -414,13 +414,41 @@ Rectangle {
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                 }
-                                Label {
-                                    id: pathLabel
-                                    objectName: "drivePath" + entry.index
-                                    text: entry.device
-                                    textFormat: Text.PlainText; opacity: 0.72
-                                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                                RowLayout {
+                                    Layout.fillWidth: true
                                     Layout.minimumWidth: 0
+                                    Label {
+                                        id: pathLabel
+                                        objectName: "drivePath" + entry.index
+                                        text: entry.device
+                                        textFormat: Text.PlainText; opacity: 0.72
+                                        wrapMode: Text.Wrap; Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                    }
+                                    Item {
+                                        objectName: "standbyIcon" + entry.index
+                                        visible: !!entry.modelData.sleeping
+                                        Layout.preferredWidth: 22
+                                        Layout.preferredHeight: 18
+                                        Repeater {
+                                            model: 3
+                                            Label {
+                                                required property int index
+                                                text: "Z"
+                                                x: index * 7
+                                                y: index * 5 - 3
+                                                rotation: -10
+                                                font.pixelSize: 13 - index * 2
+                                                font.weight: Font.Bold
+                                                color: entry.palette.window.hslLightness < 0.5 ? "#569fff" : "#2366c5"
+                                                Accessible.ignored: true
+                                            }
+                                        }
+                                        HoverHandler { id: standbyHover }
+                                        ToolTip.visible: standbyHover.hovered
+                                        ToolTip.delay: 400
+                                        ToolTip.text: qsTr("Drive is in standby")
+                                    }
                                 }
                             }
                         }

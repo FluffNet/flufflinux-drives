@@ -95,33 +95,4 @@ Item {
         font.pixelSize: Math.round(8 * root.unit)
         font.weight: Font.Bold
     }
-
-    Rectangle {
-        objectName: "standbyBadge"
-        visible: !!root.drive.sleeping
-        // Leave the opposite corner free for health warnings.
-        anchors.left: parent.left
-        anchors.top: parent.top
-        anchors.leftMargin: -3
-        anchors.topMargin: -2
-        width: Math.round(23 * root.unit)
-        height: width
-        radius: width / 2
-        color: Kirigami.Theme.backgroundColor
-        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.3)
-        Kirigami.Icon {
-            anchors.centerIn: parent
-            width: parent.width - 2
-            height: width
-            source: "system-suspend-symbolic"
-            isMask: true
-            color: Kirigami.Theme.textColor
-        }
-        HoverHandler { id: standbyHover }
-        ToolTip.visible: standbyHover.hovered
-        ToolTip.delay: 400
-        ToolTip.text: qsTr("Drive is in standby")
-        Accessible.role: Accessible.Graphic
-        Accessible.name: ToolTip.text
-    }
 }
