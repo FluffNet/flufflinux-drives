@@ -149,6 +149,11 @@ Rectangle {
         return ["mount","unmount","startSwap","stopSwap","label","check","repair","ownership","fstab"].includes(op)
             ? vol.cleartext : null
     }
+    // Follow live status without changing a dialog's operation target.
+    function currentDrive(snapshot) {
+        return drives.find(d => d.id === snapshot.id && d.serial === snapshot.serial
+                           && d.model === snapshot.model) || snapshot
+    }
     function ask(op, title, whole = false) {
         if (working) return
         if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {
@@ -342,13 +347,9 @@ Rectangle {
                         leftInset: 10; rightInset: 10
                         leftPadding: 19; rightPadding: 19
                         readonly property string device: root.ltr(modelData.display || modelData.dev)
-                        readonly property int alertLevel: Math.max(modelData.healthLevel || 0, modelData.temperatureLevel || 0)
-                        readonly property string alertText: alertLevel === 2 ? qsTr("Critical drive warning")
-                                                           : alertLevel === 1 ? qsTr("Drive needs attention") : ""
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
-                        Accessible.name: [modelLabel.text, summaryLabel.text, device,
-                            modelData.sleeping ? qsTr("Drive is in standby") : "", alertText].filter(Boolean).join(", ")
+                        Accessible.name: [modelLabel.text, summaryLabel.text, device, entryIcon.statusText].filter(Boolean).join(", ")
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)
@@ -360,68 +361,12 @@ Rectangle {
                         contentItem: RowLayout {
                             spacing: 12
                             DiskIcon {
+                                id: entryIcon
                                 objectName: "sidebarIcon" + entry.index
                                 drive: entry.modelData
+                                Accessible.ignored: true
                                 Layout.preferredWidth: 42
                                 Layout.preferredHeight: 42
-                                Rectangle {
-                                    id: alertBadge
-                                    objectName: "driveAlert" + entry.index
-                                    visible: entry.alertLevel > 0
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.topMargin: -2
-                                    anchors.rightMargin: -3
-                                    width: 20
-                                    height: width
-                                    radius: width / 2
-                                    color: entry.alertLevel === 2 ? Kirigami.Theme.negativeTextColor : root.surface
-                                    border.color: root.surface
-                                    border.width: 2
-                                    Accessible.ignored: true
-                                    Kirigami.Icon {
-                                        anchors.centerIn: parent
-                                        width: entry.alertLevel === 2 ? 14 : 20
-                                        height: width
-                                        isMask: true
-                                        source: entry.alertLevel === 2 ? "window-close-symbolic" : "dialog-warning-symbolic"
-                                        color: entry.alertLevel === 2 ? "white" : Kirigami.Theme.neutralTextColor
-                                    }
-                                    HoverHandler { id: alertHover }
-                                    ToolTip.visible: alertHover.hovered
-                                    ToolTip.delay: 400
-                                    ToolTip.text: entry.alertText
-                                }
-                                Item {
-                                    objectName: "standbyIcon" + entry.index
-                                    visible: !!entry.modelData.sleeping
-                                    width: alertBadge.width
-                                    height: alertBadge.height
-                                    anchors.top: alertBadge.top
-                                    anchors.topMargin: alertBadge.visible ? -9 : 0
-                                    anchors.left: alertBadge.visible ? parent.left : undefined
-                                    anchors.right: alertBadge.visible ? undefined : parent.right
-                                    anchors.leftMargin: alertBadge.anchors.rightMargin
-                                    anchors.rightMargin: alertBadge.anchors.rightMargin
-                                    Repeater {
-                                        model: 3
-                                        Label {
-                                            required property int index
-                                            text: "Z"
-                                            x: index * 7
-                                            y: index * 5 - 3
-                                            rotation: -10
-                                            font.pixelSize: 13 - index * 2
-                                            font.weight: Font.Bold
-                                            color: entry.palette.window.hslLightness < 0.5 ? "#569fff" : "#2366c5"
-                                            Accessible.ignored: true
-                                        }
-                                    }
-                                    HoverHandler { id: standbyHover }
-                                    ToolTip.visible: standbyHover.hovered
-                                    ToolTip.delay: 400
-                                    ToolTip.text: qsTr("Drive is in standby")
-                                }
                             }
                             ColumnLayout {
                                 id: labels

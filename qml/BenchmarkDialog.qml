@@ -288,7 +288,13 @@ Dialog {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 10
-                DiskIcon { drive: bench.drive; Layout.preferredWidth: bench.shortView ? 38 : 48; Layout.preferredHeight: Layout.preferredWidth }
+                DiskIcon {
+                    objectName: "benchmarkIcon"
+                    inDialog: true
+                    drive: bench.app.currentDrive(bench.drive)
+                    Layout.preferredWidth: bench.shortView ? 38 : 48
+                    Layout.preferredHeight: Layout.preferredWidth
+                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0

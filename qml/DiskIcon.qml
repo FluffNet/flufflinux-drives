@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 // Adapted from FluffNet/fluffinstall qml/DiskIcon.qml.
@@ -7,6 +8,22 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
     required property var drive
+    property bool inDialog: false
+    readonly property bool sleeping: !!drive.sleeping
+    readonly property int alertLevel: Math.max(drive.healthLevel || 0, drive.temperatureLevel || 0)
+    readonly property string alertText: alertLevel === 2 ? qsTr("Critical drive warning")
+                                      : alertLevel === 1 ? qsTr("Drive needs attention") : ""
+    readonly property string statusText: [sleeping ? qsTr("Drive is in standby") : "", alertText].filter(Boolean).join(", ")
+    readonly property color badgeSurface: Qt.tint(palette.window, Qt.alpha(palette.text, 0.045))
+    Accessible.role: Accessible.Graphic
+    Accessible.name: statusText
+    Accessible.ignored: !statusText
+
+    // Dialogs clip the first row at the edges of their scroll view.
+    Layout.topMargin: !inDialog ? 0 : sleeping ? (alertLevel ? 14 : 5) : alertLevel ? 2 : 0
+    Layout.leftMargin: inDialog && sleeping && alertLevel ? 3 : 0
+    Layout.rightMargin: Layout.leftMargin
+
     readonly property string mediaType: drive.optical ? "optical"
         : drive.file ? "image"
         : drive.backing && drive.backing !== "/" ? "unlocked"
@@ -94,5 +111,64 @@ Item {
         color: Kirigami.Theme.textColor
         font.pixelSize: Math.round(8 * root.unit)
         font.weight: Font.Bold
+    }
+
+    Rectangle {
+        id: alertBadge
+        objectName: "driveAlert"
+        visible: root.alertLevel > 0
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: -2
+        anchors.rightMargin: -3
+        width: 20
+        height: width
+        radius: width / 2
+        color: root.alertLevel === 2 ? Kirigami.Theme.negativeTextColor : root.badgeSurface
+        border.color: root.badgeSurface
+        border.width: 2
+        Accessible.ignored: true
+        Kirigami.Icon {
+            anchors.centerIn: parent
+            width: root.alertLevel === 2 ? 14 : 20
+            height: width
+            isMask: true
+            source: root.alertLevel === 2 ? "window-close-symbolic" : "dialog-warning-symbolic"
+            color: root.alertLevel === 2 ? "white" : Kirigami.Theme.neutralTextColor
+        }
+        HoverHandler { id: alertHover }
+        ToolTip.visible: alertHover.hovered
+        ToolTip.delay: 400
+        ToolTip.text: root.alertText
+    }
+    Item {
+        objectName: "standbyIcon"
+        visible: root.sleeping
+        width: alertBadge.width
+        height: alertBadge.height
+        anchors.top: alertBadge.top
+        anchors.topMargin: alertBadge.visible ? -9 : 0
+        // Keep one anchor so a live warning change never stretches the badge.
+        anchors.right: parent.right
+        anchors.rightMargin: alertBadge.visible ? parent.width - width - alertBadge.anchors.rightMargin
+                                               : alertBadge.anchors.rightMargin
+        Repeater {
+            model: 3
+            Label {
+                required property int index
+                text: "Z"
+                x: index * 7
+                y: index * 5 - 3
+                rotation: -10
+                font.pixelSize: 13 - index * 2
+                font.weight: Font.Bold
+                color: root.palette.window.hslLightness < 0.5 ? "#569fff" : "#2366c5"
+                Accessible.ignored: true
+            }
+        }
+        HoverHandler { id: standbyHover }
+        ToolTip.visible: standbyHover.hovered
+        ToolTip.delay: 400
+        ToolTip.text: qsTr("Drive is in standby")
     }
 }

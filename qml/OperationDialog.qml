@@ -13,6 +13,7 @@ Dialog {
     required property var app
     property string op: ""
     property var d: ({})
+    property var physicalDrive: ({})
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
@@ -140,7 +141,8 @@ Dialog {
         title = caption
         whole = onDisk
         const mapped = whole ? null : app.filesystemTarget(operation)
-        d = mapped || app.disk
+        physicalDrive = app.disk
+        d = mapped || physicalDrive
         v = whole ? d : (mapped || app.vol)
         filePath.clear()
         password.clear(); replacement.clear(); repeated.clear(); confirmation.clear()
@@ -283,7 +285,11 @@ Dialog {
             RowLayout {
                 visible: form.targetHeader
                 spacing: 10
-                DiskIcon { drive: form.d }
+                DiskIcon {
+                    objectName: "operationIcon"
+                    inDialog: true
+                    drive: form.app.currentDrive(form.physicalDrive)
+                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2

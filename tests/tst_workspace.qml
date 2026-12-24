@@ -199,15 +199,15 @@ Item {
             app.drives = drives
             app.selectDrive(drives[0])
             wait(120)
-            verify(child("standbyIcon0").visible)
-            compare(child("standbyIcon0").x,child("driveAlert0").x)
-            compare(child("standbyIcon0").y,child("driveAlert0").y)
-            verify(!child("standbyIcon1").visible)
+            verify(findChild(child("sidebarIcon0"),"standbyIcon").visible)
+            compare(findChild(child("sidebarIcon0"),"standbyIcon").x,findChild(child("sidebarIcon0"),"driveAlert").x)
+            compare(findChild(child("sidebarIcon0"),"standbyIcon").y,findChild(child("sidebarIcon0"),"driveAlert").y)
+            verify(!findChild(child("sidebarIcon1"),"standbyIcon").visible)
             verify(child("drive0").Accessible.name.includes("standby"))
             app.drives = [Object.assign({},drives[0],{healthLevel:1}),drives[1]]
             wait(80)
-            const standby = child("standbyIcon0")
-            const warning = child("driveAlert0")
+            const standby = findChild(child("sidebarIcon0"),"standbyIcon")
+            const warning = findChild(child("sidebarIcon0"),"driveAlert")
             verify(standby.visible && warning.visible)
             verify(standby.y + standby.height <= warning.y + warning.height / 2 + 1)
             const summaryLines = child("driveSummary0").lineCount
@@ -215,8 +215,58 @@ Item {
             verify(standby.x + standby.width <= warning.x || warning.x + warning.width <= standby.x)
             app.drives = [Object.assign({},drives[0],{sleeping:false}),drives[1]]
             wait(80)
-            verify(!child("standbyIcon0").visible)
+            verify(!findChild(child("sidebarIcon0"),"standbyIcon").visible)
             compare(child("driveSummary0").lineCount,summaryLines)
+        }
+        function test_shared_drive_icon() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = Object.assign({},fixture(1,1)[0],{mediaType:"hdd",model:"WDC WD82PURZ-85TEUY0",
+                dev:"/dev/sda",size:8001563222016,rotation:7200,sleeping:true,healthLevel:1,
+                smart:true,smartEnabled:true,updated:1,ata:true})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            wait(100)
+            function checkStatus(icon, sleeping, level) {
+                compare(icon.mediaType,"hdd")
+                compare(icon.alertLevel,level)
+                const sleep = findChild(icon,"standbyIcon")
+                const alert = findChild(icon,"driveAlert")
+                compare(sleep.visible,sleeping)
+                compare(alert.visible,level > 0)
+                if (sleeping && level) {
+                    verify(sleep.y < alert.y)
+                    compare(sleep.width,alert.width)
+                    verify(Math.abs(sleep.x - alert.x) >= sleep.width)
+                }
+            }
+            checkStatus(child("sidebarIcon0"),true,1)
+            checkStatus(child("headerIcon"),true,1)
+            for (const [op,title,name,iconName] of [
+                ["smart","Drive Health Status","results","reportIcon"],
+                ["benchmark","Benchmark Drive","benchmark","benchmarkIcon"],
+                ["initialize","Format Drive","operation","operationIcon"]
+            ]) {
+                app.ask(op,title,true)
+                const dialog = child(name)
+                tryCompare(dialog,"opened",true)
+                const icon = findChild(dialog.contentItem,iconName)
+                checkStatus(icon,true,1)
+                const sleep = findChild(icon,"standbyIcon")
+                tryVerify(() => {
+                    const position = sleep.mapToItem(dialog.contentItem,0,0)
+                    return position.x >= 0 && position.y >= 0
+                        && position.x + sleep.width <= dialog.contentItem.width
+                })
+                app.drives = [Object.assign({},disk,{sleeping:false,temperatureLevel:2})]
+                checkStatus(icon,false,2)
+                checkStatus(child("headerIcon"),false,2)
+                app.drives = [Object.assign({},disk,{healthLevel:0})]
+                checkStatus(icon,true,0)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+                app.drives = [disk]
+            }
         }
         function test_drive_icons() {
             let devices = fixture(7, 1)
@@ -468,22 +518,22 @@ Item {
             show({temperature:342,temperatureLevel:1})
             compare(view.temperatureText,"69 °C (high)")
             compare(view.assessment,"Warning")
-            tryVerify(()=>!!findChild(app,"driveAlert0") && child("driveAlert0").visible)
-            const badge = child("driveAlert0")
+            tryVerify(()=>!!findChild(app,"sidebarIcon0") && findChild(child("sidebarIcon0"),"driveAlert").visible)
+            const badge = findChild(child("sidebarIcon0"),"driveAlert")
             const icon = child("sidebarIcon0")
             compare(badge.parent,icon)
             verify(badge.y <= 0 && badge.y + badge.height > 0)
             verify(app.rtl ? badge.x <= 0 : badge.x + badge.width >= icon.width)
-            compare(child("drive0").alertLevel,1)
+            compare(child("sidebarIcon0").alertLevel,1)
             show({temperature:343,temperatureLevel:2})
             compare(view.temperatureText,"70 °C (critical)")
             compare(view.assessment,"Critical")
             compare(view.displayAssessment, view.assessment)
-            tryCompare(child("drive0"),"alertLevel",2)
+            tryCompare(child("sidebarIcon0"),"alertLevel",2)
             show({temperature:355,temperatureLevel:2,healthLevel:2,healthIssues:["wear"],lifeRemaining:8})
             compare(view.temperatureText,"82 °C (critical)")
             compare(view.assessment,"Critical")
-            tryCompare(child("drive0"),"alertLevel",2)
+            tryCompare(child("sidebarIcon0"),"alertLevel",2)
             show({temperature:0,temperatureLevel:2})
             compare(view.temperatureText,"Drive reports a temperature warning")
             show({temperature:305,temperatureLevel:2})
@@ -491,7 +541,7 @@ Item {
             show({temperature:305,temperatureLevel:0})
             compare(view.temperatureText,"32 °C")
             compare(view.assessment,"Healthy")
-            tryVerify(()=>!!findChild(app,"driveAlert0") && !child("driveAlert0").visible)
+            tryVerify(()=>!!findChild(app,"sidebarIcon0") && !findChild(child("sidebarIcon0"),"driveAlert").visible)
         }
         function test_drive_interface_speeds() {
             const view = child("driveView")

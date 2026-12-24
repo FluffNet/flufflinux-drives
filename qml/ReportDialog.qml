@@ -230,7 +230,13 @@ Dialog {
             spacing: 12
             RowLayout {
                 spacing: 12
-                DiskIcon { drive: result.d; Layout.preferredWidth: 44; Layout.preferredHeight: 44 }
+                DiskIcon {
+                    objectName: "reportIcon"
+                    inDialog: true
+                    drive: result.d
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
