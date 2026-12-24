@@ -67,7 +67,7 @@ Dialog {
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
-    width: Math.min(inlineConfirmation ? 520 : 490, app.width - 28)
+    width: Math.min(op === "create" ? 540 : inlineConfirmation ? 520 : 490, app.width - 28)
     height: Math.min(app.height - 32, implicitHeight)
     modal: true
     focus: true
@@ -396,7 +396,7 @@ Dialog {
                     id: eraseHelp
                     objectName: "zeroDriveHelp"
                     Layout.leftMargin: 24
-                    text: qsTr("Helps protect your privacy if you sell or give away the drive.\nOverwriting can take a long time.")
+                    text: qsTr("Helps protect your privacy if you discard or transfer ownership of the drive.\nThis process can take a long time.")
                     opacity: 0.8
                 }
             }
