@@ -11,6 +11,7 @@ use zbus::{
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
 mod benchmark;
+mod convert;
 pub(crate) mod encryption;
 mod health;
 mod inventory;
@@ -306,6 +307,7 @@ fn execute(
         "flags" => {
             call!(id, "Partition", "SetFlags", (label.parse::<u64>()?, opts));
         }
+        "encrypt" => return convert::run(c, drives, disk, v, q, progress),
         "delete" => {
             release::prepare(c, drives, disk, v, release::Mode::ForceUnmount)?;
             call!(id, "Partition", "Delete", opts);
@@ -706,6 +708,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "initialize"
             | "restore"
             | "delete"
+            | "encrypt"
             | "resize"
             | "repair"
             | "label"
@@ -754,6 +757,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "format"
             | "restore"
             | "delete"
+            | "encrypt"
             | "create"
             | "resize"
             | "repair"

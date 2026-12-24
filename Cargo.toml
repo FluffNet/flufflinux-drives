@@ -15,3 +15,7 @@ libc = "0.2"
 
 [build-dependencies]
 cxx-qt-build = { version = "0.10", default-features = false }
+
+[workspace]
+members = ["encrypt"]
+default-members = [".", "encrypt"]

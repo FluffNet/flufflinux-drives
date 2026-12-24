@@ -22,13 +22,15 @@ Dialog {
     readonly property bool initializing: op === "initialize"
     readonly property bool deleting: op === "delete"
     readonly property bool unlocking: op === "unlock"
-    readonly property bool partitionTarget: deleting || formattingPartition || unlocking
+    readonly property bool converting: op === "encrypt"
+    readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
+    readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting
     readonly property bool targetHeader: initializing || partitionTarget
-    readonly property bool inlineConfirmation: initializing || deleting || formattingPartition
+    readonly property bool inlineConfirmation: initializing || deleting || formattingPartition || (converting && !needsLiveUsb)
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase"
-    readonly property bool encrypting: formatting && encryption.mode !== "off"
+    readonly property bool encrypting: (formatting || converting) && encryption.mode !== "off"
     readonly property bool portable: !!d.removable || ["usb","usb_hdd","sd","removable"].includes(d.mediaType)
         || ["usb","firewire","thunderbolt"].includes(d.bus)
     readonly property alias encryptionDialog: encryption
@@ -132,13 +134,21 @@ Dialog {
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
         else if (unlocking) password.forceActiveFocus()
+        else if (converting && !needsLiveUsb) encryptionOption.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
     }
     onAboutToHide: encryption.clearSettings()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        if (!opened || !(unlocking ? unlockButton : apply).enabled) return
+        if (!opened || needsLiveUsb || !(unlocking ? unlockButton : apply).enabled) return
+        if (converting) {
+            if (app.submit({op:"encrypt", disk:d.id, key:v.key, token:d.token, confirm:path,
+                    encrypt:true,
+                    encryptionMode:encryption.mode, newPassword:encryption.key, repeat:encryption.key},title))
+                close()
+            return
+        }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation ? path : confirmation.text,
             file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
@@ -351,10 +361,21 @@ Dialog {
             }
             Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
+            Prompt {
+                objectName: "conversionInfo"
+                visible: form.converting
+                text: form.needsLiveUsb
+                    ? qsTr("This partition is in use by the running system. Start from a Fluff Linux live USB, open Drives and choose Encrypt Partition again.")
+                    : qsTr("Drives will encrypt your existing files with LUKS2. Close any open files before continuing.")
+            }
+            Prompt {
+                visible: form.converting && !form.needsLiveUsb && !!form.v.fstab
+                text: qsTr("Drives will keep the existing mount point and configure unlocking at startup or on first access.")
+            }
             Button {
                 id: encryptionOption
                 objectName: "encrypt"
-                visible: form.formatting && kind.currentValue !== "empty"
+                visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsLiveUsb)
                 text: qsTr("Drive encryption: ") + encryption.statusText
                 Accessible.name: text
                 contentItem: Row {
@@ -386,7 +407,7 @@ Dialog {
                         color: encryptionOption.palette.buttonText
                     }
                 }
-                onClicked: encryption.configure(form.portable)
+                onClicked: encryption.configure(form.portable, form.converting)
             }
             ColumnLayout {
                 visible: form.formatting || form.initializing
@@ -443,6 +464,7 @@ Dialog {
                         id: confirmQuestion
                         objectName: "confirmQuestion"
                         text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
+                              : form.converting ? qsTr("Encrypt this partition?")
                               : form.formattingPartition ? form.partitionQuestion()
                               : none.checked ? qsTr("Remove the partition table from this drive?")
                               : qsTr("Format this drive using %1?").arg(form.app.ltr(mbr.checked ? "MBR" : "GPT"))
@@ -450,8 +472,13 @@ Dialog {
                     }
                     Prompt {
                         objectName: "confirmWarning"
-                        text: form.partitionTarget ? form.partitionWarning
+                        text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
+                            : form.partitionTarget ? form.partitionWarning
                             : qsTr("All partitions and files on this drive will be removed.")
+                    }
+                    Prompt {
+                        visible: form.converting && !form.v.fstab
+                        text: qsTr("Drives updates startup settings for supported Fluff Linux installations. Other systems may need manual setup to boot.")
                     }
                     RowLayout {
                         spacing: 20
@@ -483,7 +510,7 @@ Dialog {
         Button {
             id: cancelButton
             objectName: "cancelOperation"
-            text: qsTr("Cancel")
+            text: form.needsLiveUsb ? qsTr("Close") : qsTr("Cancel")
             icon.name: "dialog-cancel"
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             onClicked: form.close()
@@ -516,12 +543,13 @@ Dialog {
         Button {
             id: apply
             objectName: "apply"
-            visible: !form.unlocking
+            visible: !form.unlocking && !form.needsLiveUsb
             width: visible ? implicitWidth : 0
             height: cancelButton.height
-            icon.name: form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
-            text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            icon.name: form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
+            text: form.converting ? qsTr("Encrypt") : form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
+                && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))

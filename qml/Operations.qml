@@ -26,6 +26,11 @@ Menu {
         ["repair",qsTr("Repair Filesystem..."),"tools-wizard",!whole && fs.filesystem,fsWritable && !fs.busy],
         ["ownership",qsTr("Take Ownership..."),"user-identity",!whole && fs.filesystem,fsWritable],
         ["fstab",qsTr("Edit Mount Options..."),"configure",!whole && fs.filesystem,fsWritable],
+        ["encrypt",qsTr("Encrypt Partition..."),"document-encrypt",
+            !whole && v.filesystem && !v.encrypted && !v.free && !v.container
+                && (!v.backing || v.backing === "/") && (!d.backing || d.backing === "/")
+                && ["btrfs","ext4","ext3","ext2"].includes(v.fs),
+            !d.ro && !v.ro && !v.held && !v.crypttab && v.size >= 320 * 1024 ** 2],
         ["passphrase",qsTr("Change Passphrase..."),"document-encrypt",!whole && v.encrypted,writable],
         ["crypttab",qsTr("Edit Encryption Options..."),"configure",!whole && v.encrypted,writable],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],

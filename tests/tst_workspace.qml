@@ -531,6 +531,63 @@ Item {
             verify(!findChild(dialog, "apply").enabled)
             dialog.close()
         }
+        function test_encrypt_existing_partition() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const d = fixture(1,2)[0]
+            const v = d.volumes[0]
+            Object.assign(v,{fs:"btrfs",busy:true,mount:"/mnt/Projects",fstab:{dir:"/mnt/Projects"}})
+            d.volumes[1].fs = "vfat"
+            app.drives = [d]
+            app.selectDrive(d)
+            const menu = child("volumeMenu")
+            const action = () => menu.items.findIndex(row => row[0] === "encrypt")
+            const dialog = child("operation")
+            const editor = dialog.encryptionDialog
+            const apply = findChild(dialog,"apply")
+            const option = findChild(dialog,"encrypt")
+            const control = name => findChild(editor.contentItem,name)
+            tryVerify(()=>action() >= 0)
+            menu.itemAt(action()).click()
+            tryCompare(dialog,"opened",true)
+            compare(dialog.op,"encrypt")
+            verify(!apply.enabled && option.visible && !findChild(dialog,"zeroDrive").visible)
+            verify(!findChild(dialog,"filesystem").visible)
+            verify(!findChild(dialog,"confirmWarning").text.includes("removed"))
+            mouseClick(option)
+            tryCompare(editor,"opened",true)
+            verify(control("enable").checked && control("tpm").checked)
+            control("password").click()
+            control("first").text = "example"
+            control("second").text = "example"
+            control("apply").click()
+            tryCompare(editor,"visible",false)
+            verify(!apply.enabled && findChild(dialog,"confirmNo").checked)
+            mouseClick(findChild(dialog,"confirmYes"))
+            verify(apply.enabled)
+            mouseClick(apply)
+            compare(fake.last.op,"encrypt")
+            compare(fake.last.confirm,v.dev)
+            compare(fake.last.newPassword,"example")
+            compare(fake.last.key,v.key)
+            verify(!fake.last.erase && !fake.last.kind)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            compare(editor.key,"")
+            Object.assign(v,{system:true,mount:"/"})
+            app.drives = JSON.parse(JSON.stringify([d]))
+            app.ask("encrypt","Encrypt Partition")
+            tryCompare(dialog,"opened",true)
+            verify(!apply.visible && !option.visible)
+            verify(findChild(dialog,"conversionInfo").text.includes("live USB"))
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            for (const changes of [{fs:"xfs"},{fs:"btrfs",encrypted:true},{fs:"ext4",encrypted:false,backing:"/luks"}]) {
+                Object.assign(v,changes)
+                app.drives = JSON.parse(JSON.stringify([d]))
+                compare(action(),-1)
+            }
+        }
         function test_encrypted_partition_card() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

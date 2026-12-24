@@ -16,7 +16,9 @@ pub fn recovery_key() -> std::io::Result<String> {
     let mut bytes = [0u8; 16];
     fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
     Ok(bytes
-        .chunks_exact(2)
+        .as_chunks::<2>()
+        .0
+        .iter()
         .map(|b| format!("{:02X}{:02X}", b[0], b[1]))
         .collect::<Vec<_>>()
         .join("-"))

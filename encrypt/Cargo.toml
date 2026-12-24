@@ -1,0 +1,9 @@
+[package]
+name = "drives-encrypt"
+version = "2027.1.0-1"
+edition = "2024"
+publish = false
+
+[dependencies]
+libc = "0.2"
+serde_json = "1"

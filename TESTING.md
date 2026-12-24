@@ -20,6 +20,14 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 - Visual review of desktop and narrow layouts, partition menu and encrypted format dialog. A virtual KWin Wayland session exercised the live drive view. The isolated compositor used software rendering.
 - Rust formatting and Clippy with warnings denied. Desktop file validation. Built the x86_64 Arch package with makepkg, extracted it and observed its Wayland window with the expected desktop application ID.
 
+## Existing partition encryption
+
+- A release build and staged install on the dev VM passed 33 Rust tests and 65 UI tests. Six opt-in integration tests were skipped. The new menu and confirmation tests also ran under a Hebrew locale.
+- The Rust helper rejected mounted loop devices. After clean unmounts it converted ext4 and Btrfs images, verified the original filesystem UUIDs and produced identical SHA-256 checksums for the test payloads after unlocking.
+- A private mount namespace with disposable fstab and crypttab files verified the mapping, nofail and on-demand options. The virtual TPM unlocked the converted ext4 image without the recovery key. This did not exercise a real startup automount.
+- A synthetic GPT disk with an EFI partition and a Btrfs root used the stock Fluff Linux GRUB layout. QEMU booted the generated initramfs directly, unlocked the root, mounted it and reached a disposable Rust PID 1. Software CPU emulation exceeded the initial device timeout, so the handoff test used an extended timeout. Firmware, GRUB execution and a complete desktop boot remain untested.
+- A separate image with an unfamiliar OS marker used ordinary encryption via pkexec under an administrator test session. The marker and payload retained their checksums. No conversion was run on a physical drive or the VM's own system installation.
+
 ## Partition map stress test
 
 Run `make stress-map` with the English and Hebrew locales installed. The test uses simulated drives in an offscreen Qt window and cannot issue storage operations. It exercises 11 partition counts from 1 to 128, partition sizes from 1 MiB to 16 TiB and 12 resize steps from 818 × 666 to 2560 × 1440, including a return to the minimum size. Each sequence runs at 100%, 125%, 150% and 200% in both directions.

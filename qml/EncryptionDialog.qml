@@ -36,11 +36,11 @@ Dialog {
         implicitHeight: 36
     }
 
-    function configure(isPortable) {
+    function configure(isPortable, enableByDefault = false) {
         portable = isPortable
         tpmAvailable = encryptionBackend.tpmAvailable()
         // Opening the dialog only proposes a method. Apply commits it.
-        enabledBox.checked = mode !== "off"
+        enabledBox.checked = enableByDefault || mode !== "off"
         tpm.checked = tpmAvailable && (mode === "tpm" || (mode === "off" && !portable))
         password.checked = !tpm.checked
         replacing = mode === "password"
