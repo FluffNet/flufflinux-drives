@@ -1677,6 +1677,72 @@ Item {
                 tryCompare(dialog, "visible", false)
             }
         }
+        function test_partition_units() {
+            const dialog = child("operation")
+            const unit = findChild(dialog,"partitionUnit")
+            const size = findChild(dialog,"partitionMiB")
+            const slider = findChild(dialog,"partitionSlider")
+            const apply = findChild(dialog,"apply")
+            const loc = Qt.locale()
+            loc.numberOptions = Locale.OmitGroupSeparator
+            const number = (value, digits=0) => value.toLocaleString(loc,"f",digits)
+            for (const [limit, count] of [[1023,1],[1024,2],[1048575,2],[1048576,3],[4194303,3]]) {
+                const disk = fixture(1,1)[0]
+                disk.size = limit * 1048576
+                Object.assign(disk.volumes[0], {free:true, key:"gap", dev:"", size:disk.size, fs:"", label:"", filesystem:false})
+                app.drives = [disk]
+                app.selectDrive(disk)
+                app.ask("create","Create Partition")
+                tryCompare(dialog,"opened",true)
+                compare(unit.count,count)
+                compare(unit.enabled,count > 1)
+                compare(unit.currentText,"MiB")
+                compare(slider.value,limit)
+                unit.currentIndex = count-1
+                compare(slider.value,limit)
+                verify(apply.enabled)
+                if (limit === 4194303) break
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            compare(unit.currentText,"TiB")
+            size.text = number(1.5,1)
+            compare(slider.value,1572864)
+            const trackWidth = slider.width
+            unit.forceActiveFocus()
+            keyClick(Qt.Key_Up)
+            tryCompare(unit,"currentIndex",1)
+            compare(size.text,number(1536))
+            compare(slider.value,1572864)
+            compare(slider.width,trackWidth)
+            size.text = number(8)
+            compare(slider.value,8192)
+            size.text = number(4)
+            compare(slider.value,4096)
+            size.text = number(4096)
+            verify(!apply.enabled)
+            verify(dialog.formatIssue.includes("GiB"))
+            unit.currentIndex = 0
+            for (const mib of [1, 511, 1023, 14942, 1048577, 4194303]) {
+                size.text = number(mib)
+                for (const index of [1,2,0]) {
+                    unit.currentIndex = index
+                    compare(slider.value,mib)
+                    verify(apply.enabled)
+                }
+                compare(size.text,number(mib))
+            }
+            unit.currentIndex = 2
+            mouseClick(slider,slider.mirrored ? slider.width-1 : 1,slider.height/2)
+            compare(slider.value,1)
+            compare(size.text,number(0.000001,6))
+            size.text = number(1.25,2)
+            compare(slider.value,1310720)
+            mouseClick(apply)
+            compare(fake.last.mib,1310720)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
         function test_create_partition() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -1706,7 +1772,7 @@ Item {
             verify(apply.enabled)
             mouseClick(slider,slider.width/2,slider.height/2)
             verify(slider.value > 1 && slider.value < slider.to)
-            compare(Number(size.text),slider.value)
+            compare(Number.fromLocaleString(Qt.locale(),size.text),slider.value)
             verify(apply.enabled)
             size.text = "8192"
             compare(slider.value,8192)

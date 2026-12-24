@@ -21,8 +21,8 @@ Dialog {
     readonly property bool formatting: formattingPartition || creating
     readonly property bool formattingPartition: op === "format"
     readonly property real maximumMiB: Math.floor((v.size || 0) / 1048576)
-    readonly property real partitionBytes: creating ? Number(createSize.text) * 1048576 : v.size || 0
-    readonly property bool validSize: !creating || (createSize.acceptableInput && partitionBytes <= v.size)
+    readonly property real partitionBytes: creating ? createSize.mib * 1048576 : v.size || 0
+    readonly property bool validSize: !creating || (createSize.mib >= 1 && createSize.mib <= maximumMiB)
     // Rebuild the menu only when a size limit is crossed during a drag.
     readonly property int formatRange: !validSize ? -1 : (partitionBytes >= d.fat32Min ? 1 : 0)
         + (partitionBytes > d.fat32Max ? 2 : 0) + (partitionBytes >= d.btrfsMin ? 4 : 0)
@@ -49,7 +49,9 @@ Dialog {
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
     readonly property string formatIssue: {
         if (!formatting) return ""
-        if (!validSize) return qsTr("Enter a size between 1 and %1 MiB.").arg(maximumMiB)
+        if (!validSize) return qsTr("Enter a size between %1 and %2.")
+            .arg(app.ltr(createSize.sizeText(1) + " " + sizeUnit.currentText))
+            .arg(app.ltr(createSize.sizeText(maximumMiB) + " " + sizeUnit.currentText))
         const fs = kind.currentValue
         if (!fs) return qsTr("Choose a filesystem.")
         if (encrypting) {
@@ -132,7 +134,10 @@ Dialog {
         readonlyBox.checked = true
         toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
         chosenFormat = ""
-        createSize.text = String(maximumMiB)
+        if (creating) {
+            sizeUnit.currentIndex = 0
+            createSize.showMiB(maximumMiB)
+        }
         setupFormats()
         gpt.checked = true
         confirmNo.checked = true
@@ -166,7 +171,7 @@ Dialog {
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation || creating ? path : confirmation.text,
             file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
-            label:label.visible ? label.text : "",mib:Number(creating ? createSize.text : amount.text),
+            label:label.visible ? label.text : "",mib:creating ? createSize.mib : Number(amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
@@ -359,9 +364,9 @@ Dialog {
                         // The scale below supplies the ticks independently of the MiB step.
                         Kirigami.StyleHints.tickMarkStepSize: -1
                         snapMode: Slider.SnapAlways
-                        value: Math.max(1, Math.min(to, Number(createSize.text) || 1))
+                        value: Math.max(1, Math.min(to, createSize.mib))
                         Accessible.name: qsTr("Partition size in MiB")
-                        onMoved: createSize.text = String(Math.round(value))
+                        onMoved: createSize.showMiB(Math.round(value))
                         // Follow the handle's travel, keeping the exact 1 MiB step.
                         Repeater {
                             model: sizeSlider.enabled ? 21 : 0
@@ -381,14 +386,69 @@ Dialog {
                     Field {
                         id: createSize
                         objectName: "partitionMiB"
+                        // Keep the slider, filesystem checks and storage request in whole MiB.
+                        property real mib: 0
+                        property bool updating: false
+                        // Enough decimal places to round-trip every 1 MiB slider position.
+                        function digits(index) { return index === 2 ? 7 : index === 1 ? 4 : 0 }
+                        readonly property var numberLocale: {
+                            const loc = Qt.locale()
+                            loc.numberOptions = Locale.OmitGroupSeparator | Locale.RejectGroupSeparator
+                            return loc
+                        }
+                        function sizeText(value) {
+                            const index = Math.max(0, sizeUnit.currentIndex)
+                            const precision = digits(index)
+                            let result = (value / (1024 ** index)).toLocaleString(numberLocale, "f", precision)
+                            if (precision) {
+                                while (result.endsWith(numberLocale.zeroDigit)) result = result.slice(0, -1)
+                                if (result.endsWith(numberLocale.decimalPoint)) result = result.slice(0, -1)
+                            }
+                            return result
+                        }
+                        function showMiB(value) {
+                            updating = true
+                            mib = value
+                            text = value > 0 ? sizeText(value) : ""
+                            updating = false
+                        }
+                        onTextChanged: {
+                            if (updating) return
+                            try {
+                                mib = acceptableInput ? Math.round(Number.fromLocaleString(numberLocale, text)
+                                    * (1024 ** sizeUnit.currentIndex)) : 0
+                            } catch (error) {
+                                mib = 0
+                            }
+                        }
                         Layout.fillWidth: false
-                        Layout.preferredWidth: Math.max(85, sizeMetrics.advanceWidth(String(form.maximumMiB)) + 22)
+                        // Reserve room for the finest available unit display so the track stays still.
+                        Layout.preferredWidth: {
+                            const index = Math.max(0, sizeUnit.count - 1)
+                            const widest = (form.maximumMiB / (1024 ** index)).toFixed(digits(index))
+                            return Math.max(85, sizeMetrics.advanceWidth(widest) + 24)
+                        }
                         horizontalAlignment: TextInput.AlignRight
-                        Accessible.name: qsTr("Partition size in MiB")
-                        validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ }
+                        Accessible.name: qsTr("Partition size in %1").arg(sizeUnit.currentText)
+                        inputMethodHints: Qt.ImhFormattedNumbersOnly
+                        validator: DoubleValidator {
+                            bottom: 0
+                            decimals: createSize.digits(sizeUnit.currentIndex)
+                            notation: DoubleValidator.StandardNotation
+                        }
                         FontMetrics { id: sizeMetrics; font: createSize.font }
                     }
-                    Label { text: "MiB" }
+                    ComboBox {
+                        id: sizeUnit
+                        objectName: "partitionUnit"
+                        Layout.preferredWidth: Math.max(76, sizeMetrics.advanceWidth("MiB") + 48)
+                        Accessible.name: qsTr("Partition size unit")
+                        model: form.maximumMiB >= 1048576 ? ["MiB", "GiB", "TiB"]
+                             : form.maximumMiB >= 1024 ? ["MiB", "GiB"] : ["MiB"]
+                        enabled: count > 1
+                        popup.width: width
+                        onCurrentIndexChanged: if (currentIndex >= 0) createSize.showMiB(createSize.mib)
+                    }
                 }
                 Item { visible: form.creating }
                 Prompt {
