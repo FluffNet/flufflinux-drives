@@ -116,7 +116,9 @@ Rectangle {
         return summary === title(d) ? "" : summary
     }
     function notice(message, failure) {
-        banner.text = message.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+        // Escape device-provided text before adding explicit line breaks.
+        const escapeText = text => text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+        banner.text = Array.isArray(message) ? message.map(escapeText).join("<br>") : escapeText(message)
         banner.type = failure ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
         banner.visible = true
         if (!failure) dismiss.restart()
@@ -227,10 +229,16 @@ Rectangle {
             // Use the submitted partition even if the selection has since changed.
             const part = msg.partition
             const type = part.fs === "crypto_LUKS" ? luksName(part) : part.fs
-            const details = [partitionLabel(part), driveModel(msg.drive), ltr(size(part.size)), type]
-                .filter(Boolean).map(value => "\u2068" + value + "\u2069").join(qsTr(", "))
-            notice(qsTr("Unable to mount encrypted partition %1 (%2).").arg(ltr(part.dev)).arg(details)
-                + "\n" + qsTr("Incorrect password or recovery key."), true)
+            const model = driveModel(msg.drive)
+            const label = partitionLabel(part)
+            const details = [label && "\u2068" + label + "\u2069", ltr(part.dev), ltr(size(part.size)), type]
+                .filter(Boolean).join(qsTr(", "))
+            notice([
+                qsTr("Unable to mount encrypted partition."),
+                model && "\u2068" + model + "\u2069",
+                details,
+                qsTr("Incorrect password or recovery key.")
+            ].filter(Boolean), true)
             refresh()
             return
         }

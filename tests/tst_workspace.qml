@@ -719,16 +719,19 @@ Item {
             const part = {dev:"/dev/sda1",size:15669919744,fs:"crypto_LUKS",version:"2",label:""}
             for (const name of ["", "פרויקטים <USB>"]) {
                 part.name = name
+                if (name) part.dev = "/dev/mapper/very-long-encrypted-partition-path"
                 app.pending = "mount"
                 app.selectDrive(app.drives[1])
                 app.finish({incorrectPassphrase:true,drive:{vendor:"SanDisk",model:"Cruzer Blade"},partition:part})
                 tryVerify(() => banner.visible && banner.height > 0)
-                verify(banner.text.includes("Unable to mount encrypted partition"))
-                verify(banner.text.includes(app.ltr(part.dev)))
-                verify(banner.text.includes("SanDisk Cruzer Blade"))
-                verify(banner.text.includes(app.size(part.size)) && banner.text.includes("LUKS2"))
-                if (name) verify(banner.text.includes("פרויקטים &lt;USB&gt;"))
-                verify(banner.text.endsWith("Incorrect password or recovery key."))
+                const lines = banner.text.split("<br>")
+                compare(lines.length,4)
+                compare(lines[0],"Unable to mount encrypted partition.")
+                compare(lines[1],"\u2068SanDisk Cruzer Blade\u2069")
+                verify(lines[2].includes(app.ltr(part.dev)))
+                verify(lines[2].includes(app.size(part.size)) && lines[2].includes("LUKS2"))
+                if (name) verify(lines[2].includes("פרויקטים &lt;USB&gt;"))
+                compare(lines[3],"Incorrect password or recovery key.")
                 verify(!banner.text.includes("org.freedesktop"))
                 tryVerify(() => banner.mapToItem(scene,0,banner.height).y <= scene.height)
                 banner.visible = false
