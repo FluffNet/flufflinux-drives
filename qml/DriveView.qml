@@ -378,12 +378,9 @@ ColumnLayout {
                                 border.color: tile.ink
                             }
                             contentItem: Item {
-                                Kirigami.Icon {
+                                PadlockIcon {
                                     anchors.centerIn: parent
-                                    width: 20
-                                    height: width
-                                    isMask: true
-                                    source: lockButton.unlocked ? "object-unlocked" : "object-locked"
+                                    unlocked: lockButton.unlocked
                                     color: tile.ink
                                 }
                             }

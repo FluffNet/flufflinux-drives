@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
-import QtQuick.Controls.impl as ControlsImpl
 import QtQuick.Dialogs as Dialogs
 import org.kde.kirigami as Kirigami
 
@@ -137,7 +136,7 @@ Dialog {
     onAboutToHide: encryption.clearSettings()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        if (!opened || !apply.enabled) return
+        if (!opened || !(op === "unlock" ? unlockButton : apply).enabled) return
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation ? path : confirmation.text,
             file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
@@ -352,11 +351,9 @@ Dialog {
                 Accessible.name: text
                 contentItem: Row {
                     spacing: 5
-                    ControlsImpl.IconImage {
+                    PadlockIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 18
-                        height: 18
-                        name: form.encrypting ? "object-locked" : "object-unlocked"
+                        unlocked: !form.encrypting
                         color: encryptionOption.palette.buttonText
                     }
                     Text {
@@ -471,6 +468,7 @@ Dialog {
     }
     footer: DialogButtonBox {
         Button {
+            id: cancelButton
             objectName: "cancelOperation"
             text: qsTr("Cancel")
             icon.name: "dialog-cancel"
@@ -478,10 +476,38 @@ Dialog {
             onClicked: form.close()
         }
         Button {
+            id: unlockButton
+            objectName: "unlockButton"
+            visible: form.op === "unlock"
+            width: visible ? implicitWidth : 0
+            height: cancelButton.height
+            enabled: !form.app.pending && password.length > 0
+            text: qsTr("Unlock")
+            contentItem: Row {
+                spacing: 5
+                PadlockIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    unlocked: true
+                    color: unlockButton.palette.buttonText
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: unlockButton.text
+                    font: unlockButton.font
+                    color: unlockButton.palette.buttonText
+                }
+            }
+            DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+            onClicked: form.perform()
+        }
+        Button {
             id: apply
             objectName: "apply"
+            visible: form.op !== "unlock"
+            width: visible ? implicitWidth : 0
+            height: cancelButton.height
             icon.name: form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
-            text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "unlock" ? qsTr("Unlock") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))

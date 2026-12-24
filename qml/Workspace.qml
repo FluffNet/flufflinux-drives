@@ -446,7 +446,11 @@ Rectangle {
                     // Center on the first model line, even when the name wraps.
                     Layout.topMargin: Math.round(headerText.y + (headerModel.height / Math.max(1, headerModel.lineCount) - implicitHeight) / 2)
                     spacing: 6
-                    Kirigami.Icon { visible: !!root.disk.ro; source: "object-locked"; Layout.preferredWidth: 20; Layout.preferredHeight: 20 }
+                    PadlockIcon {
+                        visible: !!root.disk.ro
+                        unlocked: false
+                        color: Kirigami.Theme.textColor
+                    }
                     ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
                     ActionButton {
                         objectName: "ejectDrive"
