@@ -21,7 +21,8 @@ ColumnLayout {
             url: "file://" + parts.map(encodeURIComponent).join("/")
         }
     }
-    readonly property bool hasMedia: !!d.size
+    readonly property bool hasMedia: app.hasMedia(d)
+    readonly property bool hasPartitions: !!d.size && app.volumes.length > 0
     function compactSize(bytes) {
         const locale = Qt.locale()
         return app.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
@@ -133,8 +134,7 @@ ColumnLayout {
             [qsTr("Image file:"),view.d.file],
             [qsTr("Serial number:"),view.d.serial],
             [qsTr("Firmware revision:"),view.d.revision],
-            [qsTr("World Wide Name:"),view.d.wwn],
-            [qsTr("Capacity:"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
+            [qsTr("Capacity:"),view.d.size ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning:"),view.table],
             [qsTr("Interface:"),view.interfaceText],
             [qsTr("Health:"),view.displayAssessment,view.severity,"",view.severity ? healthAction : null,view.healthy],
@@ -145,7 +145,7 @@ ColumnLayout {
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
     Label {
         objectName: "driveOverview"
-        visible: view.hasMedia
+        visible: view.hasPartitions
         text: qsTr("Drive overview:")
         font.bold: true
         font.pixelSize: 17
@@ -159,7 +159,7 @@ ColumnLayout {
         explanation: qsTr("Insert a disc to view its contents.")
     }
     ColumnLayout {
-        visible: view.hasMedia && !!view.v.key
+        visible: view.hasPartitions
         Layout.fillWidth: true
         spacing: 8
         Flickable {
@@ -218,6 +218,7 @@ ColumnLayout {
                     if (tile.selected) selected = tile
                 }
                 if (selected) reveal(selected)
+                else contentX = view.app.rtl ? contentWidth - width : 0
             }
             // Round shared boundaries so reserved disk sectors and rounding never leave gaps.
             readonly property var segmentWidths: {
@@ -283,7 +284,6 @@ ColumnLayout {
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
-                        readonly property bool unnamed: !view.app.partitionLabel(modelData)
                         readonly property var filesystem: modelData.cleartext || modelData
                         readonly property bool hasStatus: !!(filesystem.mount || filesystem.active)
                         readonly property string device: !modelData.free && modelData.dev ? view.app.ltr(modelData.dev) : ""
@@ -344,8 +344,10 @@ ColumnLayout {
                                 objectName: "partitionTitle" + tile.index
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
-                                wrapMode: tile.unnamed ? Text.WordWrap : Text.NoWrap
-                                maximumLineCount: tile.unnamed ? 3 : 1
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: partitionSize.visible && (tile.hasStatus || lockIndicator.visible) ? 2 : 3
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: detailMetrics.font.pixelSize
                                 horizontalAlignment: Text.AlignHCenter
                             }
                             Label {
@@ -398,26 +400,21 @@ ColumnLayout {
                         }
                         ToolTip.visible: hovered
                         ToolTip.delay: 600
-                        ToolTip.text: modelData.dev || name
+                        ToolTip.text: titleLabel.truncated ? name : modelData.dev || name
                     }
                 }
             }
         }
         RowLayout {
+            objectName: "partitionActions"
+            visible: !!view.v.key
+            Layout.fillWidth: true
             enabled: !view.app.working
             spacing: 6
             ActionButton {
-                objectName: "primaryVolumeAction"
-                visible: !!view.primary.length
-                symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
-                enabled: !(view.fs.system && view.fs.mount) && !(view.v.free && view.d.ro)
-                    && !(view.v.encrypted && (view.v.system || view.fs.system))
-                    && !((view.primary[0] === "mount" || view.v.encrypted) && view.app.pending === "scan")
-                onClicked: view.app.ask(view.primary[0], hint)
-            }
-            ActionButton {
                 objectName: "deleteVolumeAction"
                 visible: !!view.v.number
+                iconColor: "#d84050" // App Center uninstall icon
                 symbol: "user-trash-symbolic"; hint: qsTr("Delete Partition")
                 enabled: view.app.canDeletePartition(view.d, view.v)
                 onClicked: view.app.ask("delete",hint)
@@ -429,7 +426,17 @@ ColumnLayout {
                 onClicked: volumeMenu.popup()
                 Operations { id: volumeMenu; objectName: "volumeMenu"; app: view.app; whole: false }
             }
-            Item { Layout.fillWidth: true }
+            Item { Layout.fillWidth: true; visible: !view.v.free }
+            ActionButton {
+                objectName: "primaryVolumeAction"
+                visible: !!view.primary.length
+                symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
+                enabled: !(view.fs.system && view.fs.mount) && !(view.v.free && view.d.ro)
+                    && !(view.v.encrypted && (view.v.system || view.fs.system))
+                    && !((view.primary[0] === "mount" || view.v.encrypted) && view.app.pending === "scan")
+                onClicked: view.app.ask(view.primary[0], hint)
+            }
+            Item { Layout.fillWidth: true; visible: !!view.v.free }
         }
         RowLayout {
             id: usage
@@ -485,6 +492,7 @@ ColumnLayout {
         }
         Facts {
             id: volumeFacts
+            visible: !!view.v.key
             objectName: "volumeFacts"
             Layout.fillWidth: true
             Layout.topMargin: usage.visible ? 0 : 6

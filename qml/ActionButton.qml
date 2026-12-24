@@ -6,6 +6,7 @@ Button {
     id: control
     required property string symbol
     required property string hint
+    property color iconColor: palette.window.hslLightness < 0.5 ? "white" : palette.windowText
 
     implicitWidth: 36
     implicitHeight: 34
@@ -31,8 +32,7 @@ Button {
             height: width
             source: control.symbol
             isMask: true
-            color: control.enabled && control.palette.window.hslLightness < 0.5
-                ? "white" : control.palette.windowText
+            color: control.enabled ? control.iconColor : control.palette.windowText
         }
     }
 }

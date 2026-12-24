@@ -292,6 +292,7 @@ Dialog {
                         [qsTr("Power-on hours:"), result.view.hasSmartData && result.d.hours != null ? result.number(result.d.hours) : ""],
                         [qsTr("Serial number:"), result.d.serial],
                         [qsTr("Power cycles:"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
+                        [qsTr("WWN:"), result.d.wwn],
                         [qsTr("Interface:"), result.view.interfaceText],
                         [qsTr("Host reads:"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
                         [qsTr("Host writes:"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],

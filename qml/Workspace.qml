@@ -18,7 +18,8 @@ Rectangle {
     readonly property int minimumSidebarWidth: Math.max(276,
         Math.ceil(driveSummaryMetrics.advanceWidth) + 42 + 12 + 38 + list.scrollInset)
     implicitWidth: minimumSidebarWidth + 1 + 565
-    implicitHeight: 666
+    // Fit SMART details and a mounted partition with its usage bar.
+    implicitHeight: 724
     required property var backend
     signal openFolder(string url)
     property var drives: []
@@ -27,7 +28,7 @@ Rectangle {
     property string volumeKey: ""
     readonly property var disk: drives.find(d => d.id === diskId) || drives[0] || ({})
     readonly property var volumes: disk.volumes || []
-    readonly property var vol: volumes.find(v => v.key === volumeKey) || volumes[0] || ({})
+    readonly property var vol: volumes.find(v => v.key === volumeKey) || ({})
     readonly property bool rtl: Qt.locale().textDirection === Qt.RightToLeft
     readonly property string windowTitle: {
         const name = driveModel(disk) || disk.display || disk.dev
@@ -46,7 +47,6 @@ Rectangle {
     property var activeMenu: null
     property string jobTitle: ""
     property string preferred: ""
-    property string preferredVolume: ""
 
     function ltr(text) { return "\u2066" + (text || "") + "\u2069" }
     // KDE applies the user's binary unit dialect and number locale to raw bytes.
@@ -90,12 +90,15 @@ Rectangle {
         const model = (d.model || "").trim()
         return model.toLowerCase().startsWith(vendor.toLowerCase()) ? model : (vendor + " " + model).trim()
     }
+    function hasMedia(d) {
+        return !!d.size || !!(d.optical && d.mediaAvailable)
+    }
     function driveSummary(d) {
-        if (!d.size) return qsTr("No media")
+        if (!hasMedia(d)) return qsTr("No media")
         function hardDrive(name) {
             return d.rotation > 0 ? qsTr("%1 (%2RPM)").arg(name).arg(d.rotation) : name
         }
-        const type = d.optical ? qsTr("Optical drive")
+        const type = d.optical ? (d.discType || qsTr("Optical disc"))
                  : d.file ? qsTr("Disk image")
                  : d.backing && d.backing !== "/" ? qsTr("Unlocked partition")
                  : d.mediaType === "sd" ? qsTr("SD card")
@@ -106,7 +109,8 @@ Rectangle {
                  : d.nvme || d.bus === "nvme" || d.dev?.startsWith("/dev/nvme") ? qsTr("NVMe SSD")
                  : d.mediaType === "ssd" ? qsTr("SSD")
                  : d.mediaType === "hdd" || d.rotation > 0 ? hardDrive(qsTr("HDD")) : qsTr("Disk")
-        return size(d.size) + " " + type
+        const access = d.ro ? " " + qsTr("(read only)").replace(/ /g, "\u00a0") : ""
+        return (d.size ? size(d.size) + " " : "") + type + access
     }
     function title(d) {
         const model = driveModel(d)
@@ -197,9 +201,8 @@ Rectangle {
             if (msg.formats) formats = msg.formats
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = "" }
-            if (preferredVolume && volumes.some(v => v.key === preferredVolume)) { volumeKey = preferredVolume; preferredVolume = "" }
+            if (diskId !== disk.id || !vol.key) volumeKey = ""
             diskId = disk.id || ""
-            volumeKey = vol.key || ""
             return
         }
         if (was === "benchmark" && benchmark.visible) {
@@ -254,7 +257,6 @@ Rectangle {
         if (msg.error) notice(msg.error, true)
         else {
             preferred = msg.select || ""
-            preferredVolume = msg.volume || ""
             notice(msg.message || qsTr("%1 completed.").arg(jobTitle), false)
         }
         refresh()
@@ -401,7 +403,7 @@ Rectangle {
                                     text: root.subtitle(entry.modelData)
                                     visible: text.length > 0
                                     textFormat: Text.PlainText; opacity: 0.9
-                                    wrapMode: Text.Wrap; Layout.fillWidth: true
+                                    wrapMode: Text.WordWrap; Layout.fillWidth: true
                                     Layout.minimumWidth: 0
                                 }
                                 Label {
@@ -465,7 +467,7 @@ Rectangle {
                         Layout.minimumWidth: 0
                         text: root.subtitle(root.disk)
                         visible: text.length > 0
-                        textFormat: Text.PlainText; wrapMode: Text.Wrap
+                        textFormat: Text.PlainText; wrapMode: Text.WordWrap
                         opacity: 0.76
                     }
                 }
@@ -474,11 +476,6 @@ Rectangle {
                     // Center on the first model line, even when the name wraps.
                     Layout.topMargin: Math.round(headerText.y + (headerModel.height / Math.max(1, headerModel.lineCount) - implicitHeight) / 2)
                     spacing: 6
-                    PadlockIcon {
-                        visible: !!root.disk.ro
-                        unlocked: false
-                        color: Kirigami.Theme.textColor
-                    }
                     ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
                     ActionButton {
                         objectName: "ejectDrive"
@@ -486,7 +483,7 @@ Rectangle {
                         visible: !!root.disk.eject
                         enabled: !root.pending && !root.disk.system
                         symbol: "media-eject"
-                        hint: qsTr("Eject")
+                        hint: root.disk.optical && !root.hasMedia(root.disk) ? qsTr("Open Tray") : qsTr("Eject")
                         onClicked: root.submit({op:"eject", disk:root.disk.id, token:root.disk.token, whole:true}, hint)
                     }
                     ActionButton {

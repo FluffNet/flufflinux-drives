@@ -80,7 +80,7 @@ Item {
                         edge += tile.width
                         verify(tile.width >= map.minimumSegment, tag)
                         compare(path.visible,!drive.volumes[i].free,tag)
-                        compare(tile.selected,i === 0,tag)
+                        verify(!tile.selected,tag)
                         let bottom = 0
                         for (const line of [title,size,path]) {
                             if (!line.visible) continue
@@ -139,7 +139,8 @@ Item {
             win.height = 666
             const map = findChild(app,"volumeMap")
             const drive = disk(6)
-            drive.volumes[1].label = "Project backups 2026"
+            // A single long word still needs click-to-expand after font fitting.
+            drive.volumes[1].label = "ProjectBackups2026"
             app.drives = [drive]
             app.selectDrive(drive)
             wait(100)
@@ -206,7 +207,7 @@ Item {
             app.drives = [next]
             app.selectDrive(next)
             tryCompare(map,"expandedKey","")
-            tryCompare(findChild(app,"tile0"),"selected",true)
+            tryCompare(findChild(app,"tile0"),"selected",false)
         }
     }
 }

@@ -149,6 +149,32 @@ fn is_rotational(flag: Option<&str>, rpm: i32) -> bool {
     rpm > 0 || flag == Some("1") || (flag.is_none() && rpm == -1)
 }
 
+// Drive.Media describes the inserted disc. MediaCompatibility lists the
+// formats the reader supports, which can be different from this disc.
+fn disc_type(media: &str) -> Option<&'static str> {
+    Some(match media {
+        "optical_cd" => "CD",
+        "optical_cd_r" => "CD-R",
+        "optical_cd_rw" => "CD-RW",
+        "optical_dvd" => "DVD",
+        "optical_dvd_r" => "DVD-R",
+        "optical_dvd_rw" => "DVD-RW",
+        "optical_dvd_ram" => "DVD-RAM",
+        "optical_dvd_plus_r" => "DVD+R",
+        "optical_dvd_plus_rw" => "DVD+RW",
+        "optical_dvd_plus_r_dl" => "DVD+R DL",
+        "optical_dvd_plus_rw_dl" => "DVD+RW DL",
+        "optical_bd" => "Blu-ray",
+        "optical_bd_r" => "BD-R",
+        "optical_bd_re" => "BD-RE",
+        "optical_hddvd" => "HD DVD",
+        "optical_hddvd_r" => "HD DVD-R",
+        "optical_hddvd_rw" => "HD DVD-RW",
+        "optical_mo" => "MO",
+        _ => return None,
+    })
+}
+
 fn physical_media(drive: Option<&Props>, dev: &str) -> (&'static str, bool) {
     let mut media = get::<String>(drive, "Media");
     let sys = Path::new("/sys/class/block").join(dev.trim_start_matches("/dev/"));
@@ -442,6 +468,8 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             "wwn":get::<String>(d,"WWN"),"removable":get::<bool>(d,"Removable"),
             "eject":get::<bool>(d,"Ejectable"),"power":get::<bool>(d,"CanPowerOff"),
             "optical":get::<bool>(d,"Optical")||s(&disk,"dev").starts_with("/dev/sr"),
+            "mediaAvailable":get::<bool>(d,"MediaAvailable"),
+            "discType":disc_type(&get::<String>(d,"Media")),
             "rotation":get::<i32>(d,"RotationRate"),"ata":ata.is_some(),"nvme":nv.is_some(),
             "pmSupported":get::<bool>(ata,"PmSupported"),
             "smart":get::<bool>(ata,"SmartSupported")||nv.is_some(),"smartEnabled":get::<bool>(ata,"SmartEnabled")||nv.is_some(),
@@ -583,6 +611,16 @@ fn fold_cleartext(drives: &mut Vec<Json>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inserted_disc_format() {
+        assert_eq!(disc_type("optical_cd"), Some("CD"));
+        assert_eq!(disc_type("optical_dvd"), Some("DVD"));
+        assert_eq!(disc_type("optical_dvd_plus_r_dl"), Some("DVD+R DL"));
+        assert_eq!(disc_type("optical_bd_re"), Some("BD-RE"));
+        assert_eq!(disc_type("optical"), None);
+        assert_eq!(disc_type(""), None);
+    }
 
     #[test]
     fn root_first_without_zram_or_reordering_other_disks() {

@@ -66,12 +66,15 @@ Item {
             const content = scene.Window.window.contentItem
             content.LayoutMirroring.enabled = app.rtl
             content.LayoutMirroring.childrenInherit = true
+            tryVerify(() => app.loaded && !app.pending)
+            verify(!app.vol.key && !child("partitionActions").visible && !child("volumeFacts").visible)
         }
         function init() {
             tryVerify(()=>app.loaded && !app.pending)
             scene.width=1000; scene.height=700
             app.drives=fixture(3,3)
             app.selectDrive(app.drives[0])
+            app.volumeKey = app.volumes[0].key
             wait(70)
         }
         function cleanup(){
@@ -103,7 +106,8 @@ Item {
             fake.hold = false
             tryCompare(child("driveList"), "count", 1)
             compare(app.disk.id, "d0")
-            compare(app.vol.key, "d00")
+            compare(app.volumeKey, "")
+            verify(!app.vol.key)
             fake.snapshot = []
             fake.inventoryChanged()
             tryCompare(child("driveList"), "count", 0)
@@ -142,17 +146,25 @@ Item {
         }
         function test_media_insertion_and_ejection() {
             const tray = fixture(1, 0)[0]
-            Object.assign(tray, {dev:"/dev/sr0", optical:true, model:"DVD drive", token:"empty"})
+            Object.assign(tray, {dev:"/dev/sr0", optical:true, eject:true, ro:true, model:"DVD drive", token:"empty"})
             app.drives = [tray]
             app.selectDrive(tray)
             verify(!child("driveOverview").visible)
+            compare(child("headerSummary").text, "No media")
+            compare(child("ejectDrive").hint, "Open Tray")
             const disc = fixture(1, 1)[0]
-            Object.assign(disc, {dev:tray.dev, optical:true, model:tray.model, token:"inserted"})
+            Object.assign(disc, {dev:tray.dev, optical:true, eject:true, discType:"DVD", ro:true, model:tray.model, token:"inserted"})
             fake.snapshot = [disc]
             fake.inventoryChanged()
             tryCompare(child("volumeMap"), "visible", true)
             verify(child("driveOverview").visible)
             compare(child("headerSummary").text, app.driveSummary(disc))
+            compare(child("headerSummary").text, app.size(disc.size) + " DVD (read\u00a0only)")
+            compare(app.driveSummary(Object.assign({},disc,{discType:"CD-RW", ro:false})), app.size(disc.size) + " CD-RW")
+            compare(app.driveSummary(Object.assign({},tray,{mediaAvailable:true, discType:"CD"})), "CD (read\u00a0only)")
+            compare(child("driveSummary0").text, child("headerSummary").text)
+            compare(child("ejectDrive").hint, "Eject")
+            verify(!app.vol.key)
             app.ask("backup", "Create Disk Image", true)
             tryCompare(child("operation"), "visible", true)
             fake.snapshot = [tray]
@@ -160,6 +172,7 @@ Item {
             tryCompare(child("volumeMap"), "visible", false)
             tryCompare(child("operation"), "visible", false)
             compare(child("headerSummary").text, "No media")
+            compare(child("ejectDrive").hint, "Open Tray")
             verify(!child("driveOverview").visible)
             compare(app.disk.id, tray.id)
             verify(!child("statusBanner").visible)
@@ -174,7 +187,8 @@ Item {
             fake.inventoryChanged()
             tryCompare(menu, "visible", false)
             compare(app.volumes.length, 1)
-            compare(app.vol.key, "d00")
+            compare(app.volumeKey, "")
+            verify(!app.vol.key)
             tryCompare(child("tile0"), "width", child("volumeFrame").width - 4)
             verify(!child("statusBanner").visible)
         }
@@ -420,6 +434,28 @@ Item {
             compare(view.assessment, "Healthy")
             compare(view.temperatureText, "")
         }
+        function test_full_drive_at_minimum_height() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = {id:"hdd",dev:"/dev/sdb",model:"TOSHIBA DT01ACA200",serial:"453WZZMAS",revision:"MX4OABB0",
+                wwn:"0x5000039ffaf700db",size:2000398934016,table:"gpt",rotation:7200,mediaType:"hdd",bus:"sata",linkMbps:6000,
+                smart:true,smartEnabled:true,updated:1,temperature:306,volumes:[{key:"data",dev:"/dev/sdb1",number:1,
+                    size:2000396836864,filesystem:true,fs:"ext4",label:"2tb-hdd",uuid:"b1fb0fe9-b785-4a5d-a57f-a949cd022c9c"}]}
+            const details = child("details")
+            for (const mounted of [false, true]) {
+                const part = disk.volumes[0]
+                if (mounted) Object.assign(part, {mount:"/mnt/2tb-hdd", fsTotal:part.size,
+                                                 fsUsed:500000000000, available:part.size - 500000000000})
+                app.drives = [Object.assign({},disk,{volumes:[Object.assign({},part)]})]
+                app.selectDrive(app.disk)
+                wait(60)
+                mouseClick(child("tile0"))
+                wait(100)
+                compare(child("partitionUsage").visible, mounted)
+                verify(details.contentHeight <= details.height, details.contentHeight + " > " + details.height)
+                compare(child("primaryVolumeAction").hint, mounted ? "Unmount" : "Mount")
+            }
+        }
         function test_minimum_two_pane_layout() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -433,6 +469,7 @@ Item {
                           updated:1,lifeRemaining:94,temperature:277,warningC:60,criticalC:70,volumes:[efi,linux]}
             app.drives = [disk]
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             wait(150)
             const header = child("headerModel")
             const details = child("details")
@@ -468,6 +505,7 @@ Item {
             Object.assign(disk.volumes[0],{mount:path,mounts:[path,"/"]})
             app.drives = [disk]
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             wait(100)
             const links = child("volumeFacts").children.map(row => findChild(row,"factLink")).filter(Boolean)
             compare(links.length,2)
@@ -624,7 +662,7 @@ Item {
                 compare(app.driveSummary(Object.assign({},drive,{rotation})),capacity + " HDD")
             compare(app.driveSummary(Object.assign({},drive,{mediaType:"usb_hdd",rotation:5400})),capacity + " USB HDD (5400RPM)")
             compare(app.driveSummary(Object.assign({},drive,{mediaType:"ssd"})),capacity + " SSD")
-            compare(app.driveSummary(Object.assign({},drive,{optical:true})),capacity + " Optical drive")
+            compare(app.driveSummary(Object.assign({},drive,{optical:true})),capacity + " Optical disc")
         }
         function test_window_title_and_drive_header() {
             const devices = fixture(3, 1)
@@ -732,6 +770,7 @@ Item {
             d.volumes[1].fs = "vfat"
             app.drives = [d]
             app.selectDrive(d)
+            app.volumeKey = app.volumes[0].key
             const menu = child("volumeMenu")
             const action = () => menu.items.findIndex(row => row[0] === "encrypt")
             const dialog = child("operation")
@@ -788,6 +827,7 @@ Item {
             Object.assign(part,{label:"",filesystem:false,fs:"crypto_LUKS",version:"2",encrypted:true})
             app.drives = JSON.parse(JSON.stringify([disk]))
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             wait(70)
             const dialog = child("operation")
             const primary = child("primaryVolumeAction")
@@ -937,6 +977,7 @@ Item {
             Object.assign(disk.volumes[0],{encrypted:true,filesystem:false,fs:"crypto_LUKS"})
             app.drives = [disk]
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             const part = app.vol
             app.ask("mount","Mount")
             app.volumeKey = disk.volumes[1].key
@@ -1557,7 +1598,7 @@ Item {
                 const tile = child("tile"+i)
                 const line = child("partitionDetail"+i)
                 verify(line.visible)
-                compare(child("partitionSize"+i).visible, !tile.unnamed)
+                compare(child("partitionSize"+i).visible, !!app.partitionLabel(parts[i]))
                 compare(line.text, app.ltr(parts[i].dev))
                 verify(tile.Accessible.name.endsWith(line.text))
                 const start = line.mapToItem(tile, 0, 0)
@@ -1643,6 +1684,7 @@ Item {
             Object.assign(parts[2],{mount:"/empty",fsTotal:gib,fsUsed:0,available:gib})
             app.drives = devices
             app.selectDrive(app.disk)
+            app.volumeKey = app.volumes[0].key
             wait(120)
             const caption = child("usageCaption")
             const view = child("driveView")
@@ -1694,6 +1736,7 @@ Item {
             volume.fsUsed = volume.size - volume.available
             app.drives = devices
             app.selectDrive(devices[0])
+            app.volumeKey = app.volumes[0].key
             wait(100)
             const tile = child("tile0")
             verify(tile.selected)
@@ -1703,9 +1746,40 @@ Item {
                 compare(snapshot.pixel(Math.round(origin.x) + 18, Math.round(origin.y) + y).toString(),
                         app.palette.highlight.toString())
         }
+        function test_unselected_partition_map() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,3)[0]
+            const parts = disk.volumes
+            Object.assign(parts[0], {label:"",name:"Microsoft reserved partition",size:16*1048576,fs:"",filesystem:false})
+            Object.assign(parts[1], {label:"",name:"Basic data partition",size:3199830000000,fs:"ntfs"})
+            Object.assign(parts[2], {label:"",size:741*1048576,fs:"ntfs"})
+            parts.forEach((part,i) => part.dev = "/dev/nvme0n1p" + (i+1))
+            app.drives = [disk]
+            app.selectDrive(disk)
+            wait(100)
+            verify(child("volumeMap").visible)
+            verify(!child("partitionActions").visible && !child("volumeFacts").visible)
+            for (let i=0; i<3; ++i) {
+                verify(!child("tile"+i).selected)
+                verify(!child("partitionTitle"+i).truncated && !child("partitionDetail"+i).truncated)
+            }
+            verify(child("partitionTitle0").lineCount > 1)
+            mouseClick(child("tile1"))
+            tryCompare(child("partitionActions"), "visible", true)
+            verify(child("volumeFacts").visible)
+            const mount = child("primaryVolumeAction")
+            const trash = child("deleteVolumeAction")
+            compare(trash.iconColor.toString(), "#d84050")
+            tryVerify(() => app.rtl ? mount.x < trash.x : mount.x > trash.x + 100)
+            mouseClick(child("tile0"))
+            verify(!child("partitionTitle0").truncated)
+            verify(!mount.visible)
+        }
         function test_selection() {
             mouseClick(child("drive1"))
             compare(app.disk.id,"d1")
+            verify(!app.vol.key)
             mouseClick(child("tile2"))
             compare(app.vol.key,"d12")
             let m=child("volumeMenu")
@@ -1763,6 +1837,7 @@ Item {
             Object.assign(d.volumes[0],{busy:true,mount:"/run/media/test"})
             app.drives = [d]
             app.selectDrive(d)
+            app.volumeKey = app.volumes[0].key
             wait(60)
             function last(menu, op) {
                 compare(menu.items[menu.items.length - 1][0], op)
@@ -1846,6 +1921,7 @@ Item {
             Object.assign(part, {label:"",name:"",size:1536 * 1024 ** 2,dev:"/dev/sda1"})
             app.drives = [disk]
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             app.ask("delete", "Delete Partition")
             const dialog = child("operation")
             tryCompare(dialog, "opened", true)
@@ -1954,6 +2030,7 @@ Item {
                 Object.assign(disk.volumes[0], {free:true, key:"gap", dev:"", size:disk.size, fs:"", label:"", filesystem:false})
                 app.drives = [disk]
                 app.selectDrive(disk)
+                app.volumeKey = app.volumes[0].key
                 app.ask("create","Create Partition")
                 tryCompare(dialog,"opened",true)
                 compare(unit.count,count)
@@ -2015,6 +2092,7 @@ Item {
                 fs:"", label:"", filesystem:false})
             app.drives = [disk]
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             const dialog = child("operation")
             const control = name => findChild(dialog,name)
             app.ask("create","Create Partition")
@@ -2109,6 +2187,7 @@ Item {
                 else Object.assign(part,fs)
                 app.drives = [disk]
                 app.selectDrive(disk)
+                app.volumeKey = app.volumes[0].key
                 app.ask("fstab","Edit Mount Options")
                 tryCompare(dialog,"opened",true)
                 compare(options.text,saved || (flags || "defaults") + ",nofail")
@@ -2228,6 +2307,7 @@ Item {
                 Object.assign(disk.volumes[0], {size:size, label:"", busy:true})
                 app.drives = [disk]
                 app.selectDrive(disk)
+                app.volumeKey = app.volumes[0].key
                 app.ask("format","Format Partition")
                 tryCompare(dialog, "opened", true)
                 compare(picker.currentText, expected, media)
@@ -2335,6 +2415,7 @@ Item {
             Object.assign(disk.volumes[0], {size:40*1024**2, label:"Long previous label"})
             app.drives = [disk]
             app.selectDrive(disk)
+            app.volumeKey = app.volumes[0].key
             const dialog = child("operation")
             app.ask("format","Format Partition")
             tryCompare(dialog,"opened",true)
