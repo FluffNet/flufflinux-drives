@@ -96,22 +96,35 @@ Dialog {
         // Keep this selection stable when a background scan updates app.formats.
         const settings = op === "settings"
         if (!settings && !formatting) return
-        let codes = settings ? ["Standby","APM","AAM","Write cache"] : app.formats.slice()
-        let preferred = codes[0]
-        if (formatting) {
-            const aboveFatLimit = partitionBytes > d.fat32Max
-            if (aboveFatLimit) codes = codes.filter(code => code !== "vfat")
-            if (partitionBytes < d.btrfsMin) codes = codes.filter(code => code !== "btrfs")
-            const defaults = portable
-                ? (aboveFatLimit ? ["exfat","ntfs"] : ["vfat","exfat"])
-                : ["btrfs","ext4"]
-            preferred = codes.includes(chosenFormat) ? chosenFormat : defaults.find(code => codes.includes(code))
-                || codes.find(code => !["swap","empty"].includes(code))
+        formatChoices.clear()
+        if (settings) {
+            for (const code of ["Standby","APM","AAM","Write cache"])
+                formatChoices.append({code:code, name:code, category:""})
+            kind.currentIndex = 0
+            return
         }
-        const names = {btrfs:"BTRFS", vfat:formatting && partitionBytes >= d.fat32Min ? "FAT32" : "FAT",
+        const aboveFatLimit = partitionBytes > d.fat32Max
+        const groups = [
+            [qsTr("Linux filesystems"), ["btrfs","ext4","xfs","ext3","ext2"]],
+            [qsTr("Cross-platform filesystems"), ["vfat","exfat"]],
+            [qsTr("Windows filesystems"), ["ntfs"]],
+            [qsTr("Other"), ["swap","empty"]]
+        ]
+        const names = {btrfs:"BTRFS", vfat:partitionBytes >= d.fat32Min ? "FAT32" : "FAT",
             exfat:"exFAT", ntfs:"NTFS", xfs:"XFS", swap:qsTr("Swap"), empty:qsTr("No filesystem")}
-        kind.model = codes.map(code => ({code:code, name:names[code] || code}))
-        kind.currentIndex = codes.indexOf(preferred)
+        for (const [category, codes] of groups) {
+            for (const code of codes) {
+                if (!app.formats.includes(code) || (code === "vfat" && aboveFatLimit)
+                        || (code === "btrfs" && partitionBytes < d.btrfsMin)) continue
+                formatChoices.append({code:code, name:names[code] || code, category:category})
+            }
+        }
+        const defaults = portable
+            ? (aboveFatLimit ? ["exfat","ntfs"] : ["vfat","exfat"])
+            : ["btrfs","ext4"]
+        const preferred = [chosenFormat, ...defaults].find(code => kind.indexOfValue(code) >= 0)
+        kind.currentIndex = preferred ? kind.indexOfValue(preferred)
+            : (kind.count && !["swap","empty"].includes(kind.valueAt(0)) ? 0 : -1)
     }
     function partitionQuestion() {
         if (!kind.currentValue) return qsTr("Format this partition?")
@@ -472,7 +485,39 @@ Dialog {
                     Accessible.name: form.formatting ? qsTr("Filesystem") : qsTr("Setting")
                     textRole: "name"
                     valueRole: "code"
+                    model: ListModel { id: formatChoices }
                     popup.width: kind.width
+                    popup.focus: false // ComboBox handles the arrow keys.
+                    // Keep headings outside the selectable model, including during key navigation.
+                    Component.onCompleted: {
+                        const view = popup.contentItem
+                        if (view instanceof ListView) {
+                            view.section.property = "category"
+                            view.section.delegate = formatHeading
+                        }
+                    }
+                    Component {
+                        id: formatHeading
+                        RowLayout {
+                            required property string section
+                            width: kind.popup.contentItem.width
+                            height: section ? implicitHeight : 0
+                            visible: !!section
+                            spacing: 10
+                            Label {
+                                Layout.leftMargin: 10
+                                Layout.topMargin: 6
+                                Layout.bottomMargin: 5
+                                text: parent.section
+                                font.bold: true
+                                opacity: 0.8
+                            }
+                            Kirigami.Separator {
+                                Layout.fillWidth: true
+                                Layout.rightMargin: 10
+                            }
+                        }
+                    }
                     onActivated: if (form.creating) form.chosenFormat = currentValue
                     onCurrentValueChanged: {
                         form.resetAnswer()

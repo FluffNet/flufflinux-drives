@@ -19,7 +19,7 @@ ui-test:
 	QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
 		QT_FORCE_STDERR_LOGGING=1 $(QMLTEST) -input tests/tst_workspace.qml \
 		Drives::test_create_partition Drives::test_partition_units Drives::test_partition_selection_and_sizes \
-		Drives::test_partition_encryption_tpm Drives::test_partition_format_options
+		Drives::test_partition_encryption_tpm Drives::test_partition_format_options Drives::test_filesystem_groups
 
 stress-map:
 	@set -e; for locale in en_US he_IL; do for scale in 1 1.25 1.5 2; do \

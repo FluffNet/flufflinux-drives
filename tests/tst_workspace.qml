@@ -1813,6 +1813,54 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
+        function test_filesystem_groups() {
+            const dialog = child("operation")
+            const picker = findChild(dialog,"filesystem")
+            const original = app.formats
+            try {
+                app.ask("format","Format Partition")
+                tryCompare(dialog,"opened",true)
+                const codes = ["btrfs","ext4","xfs","ext3","ext2","vfat","exfat","ntfs","swap","empty"]
+                compare(picker.count,codes.length)
+                const categories = []
+                for (let i = 0; i < codes.length; ++i) {
+                    compare(picker.valueAt(i),codes[i])
+                    const group = picker.model.get(i).category
+                    if (group !== categories[categories.length-1]) categories.push(group)
+                }
+                compare(categories,["Linux filesystems","Cross-platform filesystems","Windows filesystems","Other"])
+                picker.forceActiveFocus()
+                keyClick(Qt.Key_Space)
+                tryCompare(picker.popup,"opened",true)
+                compare(picker.popup.contentItem.section.property,"category")
+                for (let i = 1; i < codes.length; ++i) {
+                    keyClick(Qt.Key_Down)
+                    compare(picker.valueAt(picker.highlightedIndex),codes[i])
+                }
+                keyClick(Qt.Key_Escape)
+                tryCompare(picker.popup,"visible",false)
+                compare(picker.currentValue,"btrfs")
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+
+                app.formats = ["empty","exfat","ext4"]
+                app.ask("format","Format Partition")
+                tryCompare(dialog,"opened",true)
+                compare(picker.count,3)
+                compare(picker.currentValue,"ext4")
+                compare(picker.valueAt(1),"exfat")
+                compare(picker.valueAt(2),"empty")
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+                app.ask("settings","Drive Settings",true)
+                tryCompare(dialog,"opened",true)
+                compare(picker.currentValue,"Standby")
+                compare(picker.model.get(0).category,"")
+            } finally {
+                picker.popup.close()
+                app.formats = original
+            }
+        }
         function test_partition_format_defaults() {
             const dialog = child("operation")
             const picker = findChild(dialog,"filesystem")
