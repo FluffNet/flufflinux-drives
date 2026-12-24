@@ -481,12 +481,12 @@ ColumnLayout {
             onLinkActivated: url => { if (!view.app.working) view.app.openFolder(url) }
             rows: [
                 [qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
+                ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), view.mountLink(path)]),
                 [qsTr("Device:"),view.v.display || view.v.dev],
-                [qsTr("UUID:"),view.fs.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
-                ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), view.mountLink(path)]),
-                [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""]
+                [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""],
+                [qsTr("UUID:"),view.fs.uuid]
             ]
         }
     }

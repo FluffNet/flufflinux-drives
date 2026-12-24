@@ -1524,6 +1524,9 @@ Item {
             compare(caption.lineCount,1)
             const usage = child("partitionUsage")
             const track = child("usageTrack")
+            const visibleLabels = () => child("volumeFacts").rows.filter(row => row[1]).map(row => row[0])
+            // When mounted, the usage bar supplies the Size row above the facts.
+            compare(visibleLabels(),["Mounted at:","Device:","Partition type:","UUID:"])
             compare(child("volumeFacts").rows[0][1],"")
             compare(track.transform[0].yScale,1.5)
             compare(app.rtl ? track.x + track.width : track.x,
@@ -1544,6 +1547,7 @@ Item {
             verify(!usage.visible)
             verify(!findChild(app,"factLink"))
             compare(child("volumeFacts").rows[0][1],app.size(gib))
+            compare(visibleLabels(),["Size:","Device:","Partition type:","UUID:"])
             mouseClick(child("tile0"))
             const changed = JSON.parse(JSON.stringify(devices))
             Object.assign(changed[0].volumes[0],{fsUsed:256*gib,available:172*gib})
