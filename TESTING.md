@@ -4,6 +4,8 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 
 ## Passed
 
+- Verified the KDE file picker with the native Qt widget application and Plasma integration. Attach and Restore opened the KDE Open dialog. New Image, Backup and Save Recovery Key opened the KDE Save dialog. Cancelled all five using simulated devices and a dummy key.
+- Confirmed the root Samsung SSD appeared first with SMART data when UDisks left the namespace's drive link empty. A read-only inventory scan omitted ZRAM and left a sleeping HDD in standby with unchanged block I/O counters.
 - Rust unit tests for valid and invalid sizes and passphrases, stale selections, read-only and system targets, mounted drives and 128 partition layout cases.
 - 250 live inventory scans. The initial run took about 0.61 seconds on this VM.
 - GPT initialization, partition creation, label and partition name edits, ext4 checking and repair, growing and shrinking an ext4 volume, mounting, file I/O and unmounting.
@@ -31,7 +33,7 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 
 ## Partition map stress test
 
-Run `make stress-map` with the English and Hebrew locales installed. The test uses simulated drives in an offscreen Qt window and cannot issue storage operations. It exercises 11 partition counts from 1 to 128, partition sizes from 1 MiB to 16 TiB and 12 resize steps from 818 × 666 to 2560 × 1440, including a return to the minimum size. Each sequence runs at 100%, 125%, 150% and 200% in both directions.
+Run `make stress-map` with the English and Hebrew locales installed. The test uses simulated drives in an offscreen Qt window and cannot issue storage operations. It exercises 11 partition counts from 1 to 128, partition sizes from 1 MiB to 16 TiB and 12 resize steps from the font-dependent minimum size to 2560 × 1440, including a return to the minimum size. Each sequence runs at 100%, 125%, 150% and 200% in both directions.
 
 The checks cover label and icon bounds, paths, shared edges, selection, focus after resizing, expansion and collapse. A separate long-label case checks expansion when all tiles fit. Each locale and scale also runs 40 keyboard selections during resizing and checks that switching drives clears the expanded tile. The ordinary UI suite exercises synthetic wheel and touch events. Neither test measures physical input feel.
 

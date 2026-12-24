@@ -337,7 +337,7 @@ Dialog {
                         wrapMode: Text.Wrap
                     }
                 }
-                ComboBox {
+                DriveComboBox {
                     id: testType
                     objectName: "selfTestType"
                     Accessible.name: qsTr("Self-test type")

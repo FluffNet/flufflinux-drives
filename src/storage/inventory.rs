@@ -219,6 +219,18 @@ fn composite_kelvin(controller: &Path) -> Option<f64> {
 }
 
 pub(super) fn read_nvme_details(drive: &mut Json, controller: &Path) {
+    // A namespace can exist without a corresponding UDisks Drive object.
+    for (key, file) in [
+        ("model", "model"),
+        ("serial", "serial"),
+        ("revision", "firmware_rev"),
+    ] {
+        if s(drive, key).trim().is_empty()
+            && let Some(value) = attribute(controller, file)
+        {
+            drive[key] = json!(value);
+        }
+    }
     if attribute(controller, "transport").as_deref() != Some("pcie") {
         return;
     }
@@ -238,6 +250,31 @@ pub(super) fn read_nvme_details(drive: &mut Json, controller: &Path) {
     {
         drive["temperature"] = json!(temp);
     }
+}
+
+// Some UDisks inventories expose the controller but leave Block.Drive at "/".
+// Only accept a unique live controller matching the kernel's namespace parent.
+fn nvme_controller(data: &ManagedObjects, device: &Path) -> Option<String> {
+    let model = attribute(device, "model")?;
+    let serial = attribute(device, "serial")?;
+    let nqn = attribute(device, "subsysnqn")?;
+    let id = attribute(device, "cntlid")?.parse::<u16>().ok()?;
+    if model.is_empty() || serial.is_empty() || nqn.is_empty() {
+        return None;
+    }
+    let mut matches = data.keys().filter(|path| {
+        let Some(ctrl) = properties(data, path.as_str(), "NVMe.Controller") else {
+            return false;
+        };
+        let info = properties(data, path.as_str(), "Drive");
+        get::<String>(Some(ctrl), "State") == "live"
+            && ctrl.get("ControllerID").and_then(|v| u16::try_from(v).ok()) == Some(id)
+            && byte_string(Some(ctrl), "SubsystemNQN").trim() == nqn
+            && get::<String>(info, "Serial").trim() == serial
+            && get::<String>(info, "Model").trim() == model
+    });
+    let controller = matches.next()?;
+    matches.next().is_none().then(|| controller.to_string())
 }
 
 fn volume(data: &ManagedObjects, id: &str) -> Json {
@@ -328,7 +365,19 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             continue;
         }
         let block = properties(data, id, "Block");
-        let drive = path(block, "Drive");
+        let mut drive = path(block, "Drive");
+        if drive == "/"
+            && properties(data, id, "NVMe.Namespace").is_some()
+            && let Some(name) = byte_string(block, "Device").strip_prefix("/dev/")
+            && name.starts_with("nvme")
+            && !name.contains('/')
+            && let Some(found) = nvme_controller(
+                data,
+                &Path::new("/sys/class/block").join(name).join("device"),
+            )
+        {
+            drive = found;
+        }
         let d = properties(data, &drive, "Drive");
         let ata = properties(data, &drive, "Drive.Ata");
         let nv = properties(data, &drive, "NVMe.Controller");
@@ -419,14 +468,40 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         out.push(disk);
     }
     set_mount_defaults(&mut out);
-    out.sort_by_key(|v| {
+    out
+}
+
+fn mounts_root(v: &Json) -> bool {
+    s(v, "mount") == "/"
+        || v["mounts"]
+            .as_array()
+            .is_some_and(|paths| paths.iter().any(|path| path == "/"))
+}
+
+pub(super) fn prepare_drive_list(drives: &mut Vec<Json>) {
+    // Advanced Settings manages compressed RAM devices. Keep physical swap.
+    drives.retain(|d| {
+        !s(d, "dev")
+            .strip_prefix("/dev/zram")
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
+    });
+    fold_cleartext(drives);
+    // Prefer the root filesystem over separate /boot and /home drives.
+    drives.sort_by_key(|v| {
+        let root = mounts_root(v)
+            || v["volumes"].as_array().is_some_and(|parts| {
+                parts
+                    .iter()
+                    .any(|p| mounts_root(p) || mounts_root(&p["cleartext"]))
+            });
         (
+            !root,
+            !b(v, "system"),
             !s(v, "file").is_empty(),
             b(v, "optical"),
             s(v, "dev").to_owned(),
         )
     });
-    out
 }
 
 // Resolve the physical drive before folding the cleartext mapping for the UI.
@@ -466,7 +541,7 @@ fn set_mount_defaults(drives: &mut [Json]) {
 
 // Combine only direct filesystem/swap mappings in the presentation snapshot.
 // Keep the unmodified device tree for operation validation and release ordering.
-pub(super) fn fold_cleartext(drives: &mut Vec<Json>) {
+fn fold_cleartext(drives: &mut Vec<Json>) {
     let mut mappings = HashMap::new();
     for d in drives.iter() {
         let backing = s(d, "backing");
@@ -508,6 +583,39 @@ pub(super) fn fold_cleartext(drives: &mut Vec<Json>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn root_first_without_zram_or_reordering_other_disks() {
+        let mut drives = vec![
+            json!({"dev":"/dev/zram0","swap":true}),
+            json!({"dev":"/dev/zram12"}),
+            json!({"dev":"/dev/sdc","volumes":[{"mounts":["/mnt/subvol","/"]}],"system":true}),
+            json!({"dev":"/dev/sdb","volumes":[{"swap":true,"active":true}]}),
+            json!({"dev":"/dev/sda","volumes":[{"mount":"/boot"}],"system":true}),
+            json!({"dev":"/dev/nvme0n1","model":"zram0"}),
+        ];
+        prepare_drive_list(&mut drives);
+        assert_eq!(
+            drives.iter().map(|d| s(d, "dev")).collect::<Vec<_>>(),
+            ["/dev/sdc", "/dev/sda", "/dev/nvme0n1", "/dev/sdb"]
+        );
+    }
+
+    #[test]
+    fn encrypted_root_places_its_physical_disk_first() {
+        let mut drives = vec![
+            json!({"dev":"/dev/sda","system":true,"volumes":[{"mount":"/home"}]}),
+            json!({"dev":"/dev/sdb","volumes":[
+                {"id":"part","encrypted":true,"unlocked":true,"cleartextId":"dm-1"}
+            ]}),
+            json!({"id":"dm-1","backing":"part","volumes":[
+                {"id":"dm-1","filesystem":true,"system":true,"mount":"/"}
+            ]}),
+        ];
+        prepare_drive_list(&mut drives);
+        assert_eq!(drives.len(), 2);
+        assert_eq!(s(&drives[0], "dev"), "/dev/sdb");
+    }
 
     #[test]
     fn standby_requires_a_confirmed_rotational_drive() {
@@ -604,6 +712,51 @@ mod tests {
     }
 
     #[test]
+    fn missing_drive_link_requires_a_unique_matching_controller() {
+        let root = std::env::temp_dir().join(format!("drives-controller-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        for (name, value) in [
+            ("model", "Example SSD   \n"),
+            ("serial", "1234\n"),
+            ("subsysnqn", "nqn.example"),
+            ("cntlid", "1"),
+        ] {
+            fs::write(root.join(name), value).unwrap();
+        }
+        let mut data = ManagedObjects::new();
+        let controller = |serial: &str| {
+            let text = |v: &str| OwnedValue::try_from(Value::from(v)).unwrap();
+            HashMap::from([
+                (
+                    format!("{SERVICE}.Drive").try_into().unwrap(),
+                    Props::from([
+                        ("Serial".into(), text(serial)),
+                        ("Model".into(), text("Example SSD")),
+                    ]),
+                ),
+                (
+                    format!("{SERVICE}.NVMe.Controller").try_into().unwrap(),
+                    Props::from([
+                        ("State".into(), text("live")),
+                        ("ControllerID".into(), OwnedValue::from(1u16)),
+                        (
+                            "SubsystemNQN".into(),
+                            OwnedValue::try_from(Value::from(b"nqn.example\0".to_vec())).unwrap(),
+                        ),
+                    ]),
+                ),
+            ])
+        };
+        data.insert("/other".try_into().unwrap(), controller("1235"));
+        assert!(nvme_controller(&data, &root).is_none());
+        data.insert("/match".try_into().unwrap(), controller("1234"));
+        assert_eq!(nvme_controller(&data, &root).as_deref(), Some("/match"));
+        data.insert("/duplicate".try_into().unwrap(), controller("1234"));
+        assert!(nvme_controller(&data, &root).is_none());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn nvme_sensor_and_transport_fallbacks() {
         let root = std::env::temp_dir().join(format!("drives-nvme-{}", std::process::id()));
         fs::create_dir(&root).unwrap();
@@ -611,8 +764,12 @@ mod tests {
         fs::create_dir(root.join("hwmon5")).unwrap();
         let write = |name: &str, value: &str| fs::write(root.join(name), value).unwrap();
         write("transport", "tcp\n");
-        let mut d = json!({"smartEnabled":true,"temperature":273});
+        write("model", "Example SSD  \n");
+        write("serial", "Controller serial\n");
+        let mut d = json!({"smartEnabled":true,"temperature":273,"serial":"Existing"});
         read_nvme_details(&mut d, &root);
+        assert_eq!(d["model"], "Example SSD");
+        assert_eq!(d["serial"], "Existing");
         assert!(d.get("pcie").is_none());
         write("transport", "pcie\n");
         write("device/current_link_speed", "8.0 GT/s PCIe\n");

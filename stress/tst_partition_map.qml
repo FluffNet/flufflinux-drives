@@ -23,8 +23,8 @@ Item {
         name: "PartitionMap"
         when: windowShown && win.visible
         readonly property var windows: [
-            [818,666], [819,667], [900,900], [1024,768], [1125,700], [1126,701],
-            [1280,720], [1366,768], [1920,1080], [2560,1440], [818,1080], [818,666]
+            [app.implicitWidth,666], [app.implicitWidth + 1,667], [900,900], [1024,768], [1125,700], [1126,701],
+            [1280,720], [1366,768], [1920,1080], [2560,1440], [app.implicitWidth,1080], [app.implicitWidth,666]
         ]
         readonly property var counts: [1,2,3,4,5,8,12,20,32,64,128]
         function disk(count) {
@@ -113,7 +113,7 @@ Item {
             const drive = disk(20)
             app.drives = [drive]
             app.selectDrive(drive)
-            win.width = 818
+            win.width = app.implicitWidth
             win.height = 666
             wait(100)
             function inView(idx) {
@@ -130,12 +130,12 @@ Item {
             win.width = 1920
             wait(80)
             verify(inView(5),"focused partition visible after widening")
-            win.width = 818
+            win.width = app.implicitWidth
             wait(80)
             verify(inView(5),"focused partition visible after shrinking")
         }
         function test_expand() {
-            win.width = 818
+            win.width = app.implicitWidth
             win.height = 666
             const map = findChild(app,"volumeMap")
             const drive = disk(6)
@@ -192,7 +192,7 @@ Item {
                 const tile = findChild(app,"tile"+idx)
                 tile.forceActiveFocus(Qt.TabFocusReason)
                 keyClick(Qt.Key_Space)
-                win.width = 818 + (step * 137) % 680
+                win.width = app.implicitWidth + (step * 137) % 680
                 win.height = 666 + (step * 83) % 350
                 tryVerify(() => {
                     const x = tile.mapToItem(map,0,0).x

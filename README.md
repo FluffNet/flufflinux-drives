@@ -27,7 +27,7 @@ The padlock shows whether an encrypted partition is locked. Choose **Mount** to 
 
 For a mounted filesystem, the **Size** row in the details pane shows a usage bar in the KDE highlight color. The caption shows used/total with available space in parentheses. The filesystem may reserve space, so used and available space can add up to less than its total capacity. If usage is unavailable, the row shows the partition size. Drives does not mount partitions to collect usage data.
 
-Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. Drives opens at its minimum size of 818 × 666 logical pixels, excluding window decorations.
+Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. Drives opens at its minimum size of at least 842 × 666 logical pixels, excluding window decorations. The sidebar expands for larger desktop fonts. The root drive appears first, and Advanced Settings manages ZRAM separately.
 
 - **Disk images** - Use the **+** menu in the sidebar to create a sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. Create or restore an image of an idle disk or partition from its menu.
 - **Partitions** - Create GPT or MBR partition tables, create and format partitions, edit names, types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.

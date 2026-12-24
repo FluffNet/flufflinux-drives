@@ -143,7 +143,13 @@ ColumnLayout {
         ]
     }
     Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
-    Label { objectName: "driveOverview"; text: qsTr("Drive overview:"); font.bold: true; font.pixelSize: 17 }
+    Label {
+        objectName: "driveOverview"
+        visible: view.hasMedia
+        text: qsTr("Drive overview:")
+        font.bold: true
+        font.pixelSize: 17
+    }
     Kirigami.PlaceholderMessage {
         visible: !view.hasMedia
         Layout.fillWidth: true
@@ -160,7 +166,7 @@ ColumnLayout {
             id: map
             objectName: "volumeMap"
             Layout.fillWidth: true
-            Layout.preferredHeight: 119
+            Layout.preferredHeight: frame.height + Math.max(11, partitionScroll.gutter)
             FontMetrics { id: detailMetrics; font.pixelSize: 12 }
             FontMetrics { id: titleMetrics; font.bold: true }
             readonly property int minimumSegment: 102
@@ -237,7 +243,11 @@ ColumnLayout {
             boundsBehavior: Flickable.StopAtBounds
             flickableDirection: Flickable.HorizontalFlick
             clip: true
-            ScrollBar.horizontal: ScrollBar {}
+            ScrollBar.horizontal: PageScrollBar {
+                id: partitionScroll
+                objectName: "partitionScroll"
+                Accessible.name: qsTr("Scroll partitions")
+            }
             Kirigami.WheelHandler {
                 target: map
                 blockTargetWheel: true

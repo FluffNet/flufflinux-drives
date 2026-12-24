@@ -145,11 +145,13 @@ Item {
             Object.assign(tray, {dev:"/dev/sr0", optical:true, model:"DVD drive", token:"empty"})
             app.drives = [tray]
             app.selectDrive(tray)
+            verify(!child("driveOverview").visible)
             const disc = fixture(1, 1)[0]
             Object.assign(disc, {dev:tray.dev, optical:true, model:tray.model, token:"inserted"})
             fake.snapshot = [disc]
             fake.inventoryChanged()
             tryCompare(child("volumeMap"), "visible", true)
+            verify(child("driveOverview").visible)
             compare(child("headerSummary").text, app.driveSummary(disc))
             app.ask("backup", "Create Disk Image", true)
             tryCompare(child("operation"), "visible", true)
@@ -158,6 +160,7 @@ Item {
             tryCompare(child("volumeMap"), "visible", false)
             tryCompare(child("operation"), "visible", false)
             compare(child("headerSummary").text, "No media")
+            verify(!child("driveOverview").visible)
             compare(app.disk.id, tray.id)
             verify(!child("statusBanner").visible)
         }
@@ -304,6 +307,44 @@ Item {
                 app.drives=special
                 compare(child("headerIcon").themeIconName,icon)
             }
+        }
+        function test_sidebar_scrollbar_gutter() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disks = fixture(12, 1)
+            Object.assign(disks[0],{model:"Samsung SSD 990 PRO 1TB",dev:"/dev/nvme2n1",size:1000204886016,system:true})
+            Object.assign(disks[1],{mediaType:"hdd",model:"WDC WD82PURZ-85TEUY0",dev:"/dev/sda",
+                                   size:8001563222016,rotation:7200,sleeping:true})
+            Object.assign(disks[2],{mediaType:"hdd",model:"TOSHIBA DT01ACA200",dev:"/dev/sdb",
+                                   size:2000398934016,rotation:7200,sleeping:true,healthLevel:1})
+            app.drives = disks
+            app.selectDrive(disks[1])
+            const list = child("driveList")
+            const bar = child("driveScroll")
+            tryVerify(() => list.contentHeight > list.height)
+            mouseMove(bar,bar.width/2,40)
+            wait(300)
+            const entry = child("drive1").background
+            const edge = bar.mapToItem(list,0,0).x
+            const left = entry.mapToItem(list,0,0).x
+            compare(bar.width,16)
+            compare(bar.contentItem.width,8)
+            compare(app.rtl ? left - edge - bar.width : edge - left - entry.width,12)
+            verify(!child("driveModel1").truncated && !child("driveSummary1").truncated)
+            const handle = bar.contentItem
+            mouseDrag(handle,handle.width / 2,10,0,55,Qt.LeftButton)
+            tryVerify(() => list.contentY > 0)
+            list.positionViewAtEnd()
+            wait(100)
+            verify(list.atYEnd)
+            const last = child("drive11")
+            verify(last.mapToItem(list,0,last.height).y <= list.height + 1)
+            app.pending = "scan"
+            app.finish({drives:[disks[0],disks[2],disks[1]]})
+            tryCompare(list,"currentIndex",2)
+            compare(app.disk.id,disks[1].id)
+            tryCompare(list,"gutter",0)
+            tryCompare(child("drive2").background,"width",list.width - 20)
         }
         function test_sidebar_drive_identity() {
             const devices = fixture(4, 1)
@@ -972,6 +1013,7 @@ Item {
         function test_disk_image_picker() {
             const form = child("operation")
             const picker = child("imageChooser")
+            verify(!(picker.options & Dialogs.FileDialog.DontUseNativeDialog))
             const path = child("imagePath")
             const filename = "בדיקה (Fluff Linux) #1.img"
             const existing = Qt.resolvedUrl("tst_workspace.qml").toString()
@@ -1261,6 +1303,9 @@ Item {
                 verify(Math.abs(top-edge) <= 1, "Test size must open directly below the field")
                 verify(top+size.popup.height <= scene.height)
                 verify(list.interactive && list.contentHeight>list.height)
+                const bar = list.ScrollBar.vertical
+                tryVerify(() => bar.visible && bar.contentItem.width === 8)
+                verify(size.popup.width - list.width >= 28)
                 tryVerify(()=>list.currentItem && list.currentItem.y >= list.contentY-1
                     && list.currentItem.y+list.currentItem.height <= list.contentY+list.height+1)
             }
@@ -1448,6 +1493,8 @@ Item {
             wait(300)
             const scroll = child("healthScroll")
             verify(scroll.contentHeight > scroll.height)
+            compare(scroll.gutter,28)
+            compare(scroll.ScrollBar.vertical.contentItem.width,8)
             mouseMove(scroll,60,60)
             wait(80)
             mouseWheel(scroll,60,60,0,-120)
@@ -1683,6 +1730,12 @@ Item {
                     scene.width = width
                     wait(70)
                     compare(frame.width, map.contentWidth)
+                    const bar = child("partitionScroll")
+                    compare(bar.visible,count === 20)
+                    if (bar.visible) {
+                        compare(bar.contentItem.height,8)
+                        verify(bar.y >= frame.height + 12)
+                    }
                     let edge = 2
                     for (let i = 0; i < count; ++i) {
                         const tile = child("tile" + (app.rtl ? count - i - 1 : i))

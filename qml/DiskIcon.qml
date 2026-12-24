@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Shapes
 import org.kde.kirigami as Kirigami
 
 // Adapted from FluffNet/fluffinstall qml/DiskIcon.qml.
@@ -152,18 +153,35 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: alertBadge.visible ? parent.width - width - alertBadge.anchors.rightMargin
                                                : alertBadge.anchors.rightMargin
-        Repeater {
-            model: 3
-            Label {
-                required property int index
-                text: "Z"
-                x: index * 7
-                y: index * 5 - 3
-                rotation: -10
-                font.pixelSize: 13 - index * 2
-                font.weight: Font.Bold
-                color: root.palette.window.hslLightness < 0.5 ? "#569fff" : "#2366c5"
-                Accessible.ignored: true
+        // Vector strokes keep the small Zs independent of font hinting and scaling.
+        Shape {
+            id: sleepMark
+            anchors.fill: parent
+            preferredRendererType: Shape.CurveRenderer
+            readonly property color ink: root.palette.window.hslLightness < 0.5 ? "#569fff" : "#2366c5"
+            ShapePath {
+                strokeColor: sleepMark.ink
+                strokeWidth: 1.9
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M 1 2 L 7 1 L 2.5 10 L 8.5 9" }
+            }
+            ShapePath {
+                strokeColor: sleepMark.ink
+                strokeWidth: 1.6
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M 8.5 7 L 13.5 6 L 10 13.5 L 15 12.5" }
+            }
+            ShapePath {
+                strokeColor: sleepMark.ink
+                strokeWidth: 1.4
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: "M 15 11 L 19 10.3 L 16 16.3 L 20 15.6" }
             }
         }
         HoverHandler { id: standbyHover }

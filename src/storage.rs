@@ -187,7 +187,7 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
     let drives = scan(&data);
     if s(&q, "op") == "scan" {
         let mut drives = drives;
-        inventory::fold_cleartext(&mut drives);
+        inventory::prepare_drive_list(&mut drives);
         for drive in &mut drives {
             inventory::add_power_and_usage(&c, drive);
             transport::add_details(drive);

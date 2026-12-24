@@ -13,7 +13,10 @@ Rectangle {
     id: root
     // At 100% scale the sidebar fits "999.5 GiB HDD (7200RPM)" and the
     // details pane fits a single-line NVMe title and six mounted EFI rows.
-    readonly property int minimumSidebarWidth: 252
+    TextMetrics { id: driveSummaryMetrics; text: "999.5 GiB HDD (7200RPM)" }
+    // Allow for the icon, row spacing and padding, even with larger desktop fonts.
+    readonly property int minimumSidebarWidth: Math.max(276,
+        Math.ceil(driveSummaryMetrics.advanceWidth) + 42 + 12 + 38 + list.scrollInset)
     implicitWidth: minimumSidebarWidth + 1 + 565
     implicitHeight: 666
     required property var backend
@@ -289,7 +292,7 @@ Rectangle {
         spacing: 0
         Rectangle {
             Layout.fillWidth: !drivePane.visible
-            Layout.preferredWidth: Math.max(root.minimumSidebarWidth, Math.min(310, root.width * 0.29))
+            Layout.preferredWidth: Math.max(root.minimumSidebarWidth, Math.min(334, root.width * 0.29 + 24))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {
@@ -318,6 +321,7 @@ Rectangle {
                         onClicked: imageMenu.popup(root.rtl ? 0 : width - imageMenu.width, height)
                         Menu {
                             id: imageMenu
+                            property PopupScrollBar scrollBar: PopupScrollBar { popup: imageMenu }
                             objectName: "imageMenu"
                             MenuItem { text: qsTr("New Disk Image..."); icon.name: "document-new"; onTriggered: root.ask("newImage", text.slice(0,-3)) }
                             MenuItem { text: qsTr("Attach Disk Image..."); icon.name: "document-open"; onTriggered: root.ask("attach", text.slice(0,-3)) }
@@ -332,7 +336,15 @@ Rectangle {
                     clip: true
                     spacing: 4
                     boundsBehavior: Flickable.StopAtBounds
-                    ScrollBar.vertical: ScrollBar {}
+                    // App Center's catalog leaves 28 px from the cards to the page edge.
+                    readonly property int scrollInset: 28 - 10
+                    readonly property int gutter: driveScroll.visible ? scrollInset : 0
+                    ScrollBar.vertical: PageScrollBar {
+                        id: driveScroll
+                        objectName: "driveScroll"
+                        surfaceColor: root.surface
+                        Accessible.name: qsTr("Scroll drives")
+                    }
                     Kirigami.WheelHandler { target: list; blockTargetWheel: true; scrollFlickableTarget: true; filterMouseEvents: false }
                     model: root.drives
                     currentIndex: root.drives.indexOf(root.disk)
@@ -344,8 +356,10 @@ Rectangle {
                         required property var modelData
                         required property int index
                         width: list.width
-                        leftInset: 10; rightInset: 10
-                        leftPadding: 19; rightPadding: 19
+                        leftInset: 10 + (root.rtl ? list.gutter : 0)
+                        rightInset: 10 + (root.rtl ? 0 : list.gutter)
+                        leftPadding: leftInset + 9
+                        rightPadding: rightInset + 9
                         readonly property string device: root.ltr(modelData.display || modelData.dev)
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id

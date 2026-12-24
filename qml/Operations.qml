@@ -3,6 +3,7 @@ import QtQuick.Controls
 
 Menu {
     id: menu
+    property PopupScrollBar scrollBar: PopupScrollBar { popup: menu }
     modal: true
     onAboutToShow: app.activeMenu = menu
     onClosed: if (app.activeMenu === menu) app.activeMenu = null

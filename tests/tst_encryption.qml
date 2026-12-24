@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs as Dialogs
 import QtTest
 import org.kde.kirigami as Kirigami
 import "../qml"
@@ -117,6 +118,8 @@ TestCase {
         control("enable").click()
         const save = control("saveKey")
         const picker = control("saveDialog")
+        compare(picker.fileMode, Dialogs.FileDialog.SaveFile)
+        verify(!(picker.options & Dialogs.FileDialog.DontUseNativeDialog))
         const status = control("saveStatus")
         verify(save.visible && save.enabled)
         save.click()

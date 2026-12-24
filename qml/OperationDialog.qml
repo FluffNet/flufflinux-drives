@@ -280,7 +280,10 @@ Dialog {
         contentHeight: fields.implicitHeight + 6
         ColumnLayout {
             id: fields
-            width: scroll.width - (form.targetHeader && scroll.contentHeight <= scroll.height ? 0 : 14)
+            // Image dialogs size themselves from these fields. Keep their gutter
+            // stable while the file path and the dialog's implicit height change.
+            width: scroll.width - (form.targetHeader && scroll.contentHeight <= scroll.height ? 0 : 28)
+            x: form.app.rtl ? scroll.width - width : 0
             spacing: 10
             RowLayout {
                 visible: form.targetHeader
@@ -467,7 +470,7 @@ Dialog {
                         }
                         FontMetrics { id: sizeMetrics; font: createSize.font }
                     }
-                    ComboBox {
+                    DriveComboBox {
                         id: sizeUnit
                         objectName: "partitionUnit"
                         Layout.preferredWidth: Math.max(76, sizeMetrics.advanceWidth("MiB") + 48)
@@ -519,6 +522,8 @@ Dialog {
                         y: kind.height
                         width: kind.width
                         padding: 4
+                        leftPadding: kind.mirrored && formatBar.visible ? formatBar.gutter : padding
+                        rightPadding: !kind.mirrored && formatBar.visible ? formatBar.gutter : padding
                         margins: 6
                         popupType: Popup.Item
                         focus: false // ComboBox handles the arrow keys.
@@ -568,7 +573,13 @@ Dialog {
                                 }
                             }
                             boundsBehavior: Flickable.StopAtBounds
-                            ScrollBar.vertical: ScrollBar {}
+                            ScrollBar.vertical: PageScrollBar {
+                                id: formatBar
+                                parent: formatList.parent
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                anchors.right: parent.right
+                            }
                             Kirigami.WheelHandler {
                                 target: formatList
                                 blockTargetWheel: true

@@ -214,7 +214,7 @@ Dialog {
         status = qsTr("Results copied")
     }
 
-    component Picker: ComboBox {
+    component Picker: DriveComboBox {
         Layout.fillWidth: true
         Layout.minimumWidth: 0
         enabled: !bench.running
@@ -281,7 +281,7 @@ Dialog {
         contentHeight: body.implicitHeight + 4
         ColumnLayout {
             id: body
-            width: scroll.width - (scroll.contentHeight > scroll.height ? 24 : 0)
+            width: scroll.width - scroll.gutter
             height: bench.chart ? Math.max(implicitHeight, scroll.height - 4) : implicitHeight
             x: bench.app.rtl ? scroll.width - width : 0
             spacing: bench.shortView ? 4 : 9
@@ -354,7 +354,7 @@ Dialog {
                         currentIndex: 6
 
                         // The full size list is taller than the room below this field.
-                        // Keep the KDE popup attached and scroll its existing list.
+                        // Keep the popup attached below the field.
                         property real roomBelow: 0
                         function measurePopup() {
                             roomBelow = bench.app.height - mapToItem(bench.app, 0, height).y - 8
@@ -377,19 +377,8 @@ Dialog {
                                 if (size.popup.visible) Qt.callLater(size.measurePopup)
                             }
                         }
-                        Binding {
-                            target: size.popup.contentItem
-                            property: "interactive"
-                            value: true
-                        }
-                        Kirigami.WheelHandler {
-                            target: size.popup.contentItem
-                            blockTargetWheel: true
-                            scrollFlickableTarget: true
-                            filterMouseEvents: false
-                        }
                     }
-                    ComboBox {
+                    DriveComboBox {
                         id: unit
                         objectName: "benchmarkUnit"
                         Accessible.name: qsTr("Unit")
@@ -400,7 +389,7 @@ Dialog {
                         model: bench.units
                     }
                     Caption { visible: bench.compact; text: qsTr("Workload:") }
-                    ComboBox {
+                    DriveComboBox {
                         id: workload
                         objectName: "benchmarkWorkload"
                         Layout.fillWidth: true

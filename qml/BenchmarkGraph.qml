@@ -53,7 +53,7 @@ ColumnLayout {
             font.pixelSize: graph.bench.compact ? 15 : 18
             text: graph.row ? graph.row.label + "  " + graph.row.queue : ""
         }
-        ComboBox {
+        DriveComboBox {
             id: passes
             objectName: "graphRun"
             Accessible.name: qsTr("Measured run")
@@ -248,7 +248,7 @@ ColumnLayout {
             text: plot.pointer<0 ? qsTr("Samples every 200 ms") :
                 qsTr("Run %1, %2 to %3 s").arg(plot.pointerRun+1).arg((plot.pointer/5).toFixed(1)).arg(((plot.pointer+1)/5).toFixed(1))
         }
-        ComboBox {
+        DriveComboBox {
             id: metric
             objectName: "graphUnit"
             model: graph.bench.units

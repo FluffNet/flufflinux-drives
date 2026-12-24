@@ -9,7 +9,8 @@ Flickable {
     contentWidth: width
     boundsBehavior: Flickable.StopAtBounds
     flickableDirection: Flickable.VerticalFlick
-    ScrollBar.vertical: ScrollBar {}
+    readonly property int gutter: bar.gutter
+    ScrollBar.vertical: PageScrollBar { id: bar }
     Kirigami.WheelHandler {
         id: wheelHandler
         target: view

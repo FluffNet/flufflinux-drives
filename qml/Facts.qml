@@ -18,6 +18,7 @@ Column {
     }
     Menu {
         id: pathMenu
+        property PopupScrollBar scrollBar: PopupScrollBar { popup: pathMenu }
         objectName: "mountPathMenu"
         property string path
         MenuItem {
