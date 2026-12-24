@@ -1777,6 +1777,10 @@ Item {
             size.text = "8192"
             compare(slider.value,8192)
             compare(picker.currentText,"FAT32")
+            mouseClick(picker)
+            verifyFormatHeadings(picker,["Linux filesystems","Cross-platform filesystems","Windows Filesystem","Other"])
+            keyClick(Qt.Key_Escape)
+            tryCompare(picker.popup,"visible",false)
             verify(control("allocationPreview").text.includes(app.size(8192*1024**2)))
             verify(control("allocationPreview").text.includes("remaining"))
             size.forceActiveFocus()
@@ -1837,6 +1841,34 @@ Item {
                 tryCompare(dialog,"visible",false)
             }
         }
+        function verifyFormatHeadings(picker, expected) {
+            tryCompare(picker.popup,"opened",true)
+            const list = picker.popup.contentItem
+            // The original model can have every category even when the style
+            // discards all of them. Inspect the rendered headings in row order.
+            waitForRendering(list,500)
+            const image = grabImage(scene)
+            const headings = []
+            for (let i = 0; i < picker.count; ++i) {
+                const row = list.itemAtIndex(i)
+                const label = findChild(row,"filesystemHeading")
+                if (!label.visible) continue
+                verify(label.width > 0 && label.height > 0)
+                const pos = label.mapToItem(list,0,0)
+                verify(pos.y >= 0 && pos.y + label.height <= list.height, label.text)
+                // A blank space reserved for the heading must fail too.
+                const center = label.mapToItem(scene,0,label.height / 2)
+                const x = Math.round(center.x)
+                const y = Math.round(center.y)
+                const background = image.pixel(x,y).toString()
+                let painted = false
+                for (let dx = 1; dx < label.width && !painted; ++dx)
+                    painted = image.pixel(x + dx,y).toString() !== background
+                verify(painted, "Blank heading: " + label.text)
+                headings.push(label.text)
+            }
+            compare(headings,expected)
+        }
         function test_filesystem_groups() {
             const dialog = child("operation")
             const picker = findChild(dialog,"filesystem")
@@ -1855,8 +1887,7 @@ Item {
                 compare(categories,["Linux filesystems","Cross-platform filesystems","Windows Filesystem","Other"])
                 picker.forceActiveFocus()
                 keyClick(Qt.Key_Space)
-                tryCompare(picker.popup,"opened",true)
-                compare(picker.popup.contentItem.section.property,"category")
+                verifyFormatHeadings(picker,categories)
                 for (let i = 1; i < codes.length; ++i) {
                     keyClick(Qt.Key_Down)
                     compare(picker.valueAt(picker.highlightedIndex),codes[i])
@@ -1874,12 +1905,23 @@ Item {
                 compare(picker.currentValue,"ext4")
                 compare(picker.valueAt(1),"exfat")
                 compare(picker.valueAt(2),"empty")
+                mouseClick(picker)
+                verifyFormatHeadings(picker,["Linux filesystems","Cross-platform filesystems","Other"])
+                const list = picker.popup.contentItem
+                mouseClick(findChild(list.itemAtIndex(1),"filesystemHeading"))
+                verify(picker.popup.opened)
+                compare(picker.currentValue,"ext4")
+                mouseClick(findChild(list.itemAtIndex(1),"filesystemOption"))
+                tryCompare(picker.popup,"visible",false)
+                compare(picker.currentValue,"exfat")
                 dialog.close()
                 tryCompare(dialog,"visible",false)
                 app.ask("settings","Drive Settings",true)
                 tryCompare(dialog,"opened",true)
                 compare(picker.currentValue,"Standby")
                 compare(picker.model.get(0).category,"")
+                mouseClick(picker)
+                verifyFormatHeadings(picker,[])
             } finally {
                 picker.popup.close()
                 app.formats = original

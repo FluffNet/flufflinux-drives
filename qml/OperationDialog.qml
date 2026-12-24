@@ -99,7 +99,7 @@ Dialog {
         formatChoices.clear()
         if (settings) {
             for (const code of ["Standby","APM","AAM","Write cache"])
-                formatChoices.append({code:code, name:code, category:""})
+                formatChoices.append({code:code, name:code, category:"", heading:false})
             kind.currentIndex = 0
             return
         }
@@ -113,10 +113,12 @@ Dialog {
         const names = {btrfs:"BTRFS", vfat:partitionBytes >= d.fat32Min ? "FAT32" : "FAT",
             exfat:"exFAT", ntfs:"NTFS", xfs:"XFS", swap:qsTr("Swap"), empty:qsTr("No filesystem")}
         for (const [category, codes] of groups) {
+            let first = true
             for (const code of codes) {
                 if (!app.formats.includes(code) || (code === "vfat" && aboveFatLimit)
                         || (code === "btrfs" && partitionBytes < d.btrfsMin)) continue
-                formatChoices.append({code:code, name:names[code] || code, category:category})
+                formatChoices.append({code:code, name:names[code] || code, category:category, heading:first})
+                first = false
             }
         }
         const defaults = portable
@@ -487,35 +489,67 @@ Dialog {
                     textRole: "name"
                     valueRole: "code"
                     model: ListModel { id: formatChoices }
-                    popup.width: kind.width
-                    popup.focus: false // ComboBox handles the arrow keys.
-                    // Keep headings outside the selectable model, including during key navigation.
-                    Component.onCompleted: {
-                        const view = popup.contentItem
-                        if (view instanceof ListView) {
-                            view.section.property = "category"
-                            view.section.delegate = formatHeading
-                        }
-                    }
-                    Component {
-                        id: formatHeading
-                        RowLayout {
-                            required property string section
-                            width: kind.popup.contentItem.width
-                            height: section ? implicitHeight : 0
-                            visible: !!section
-                            spacing: 10
-                            Label {
-                                Layout.leftMargin: 10
-                                Layout.topMargin: 6
-                                Layout.bottomMargin: 5
-                                text: parent.section
-                                font.bold: true
-                                opacity: 0.8
+                    // KDE styles use different popup models. Keep the heading in
+                    // the first row of each group, outside the clickable item.
+                    popup: Popup {
+                        id: formatMenu
+                        y: kind.height
+                        width: kind.width
+                        padding: 4
+                        margins: 6
+                        popupType: Popup.Item
+                        focus: false // ComboBox handles the arrow keys.
+                        implicitHeight: Math.min(formatList.contentHeight + topPadding + bottomPadding,
+                                                 form.app.height - 2 * margins)
+                        contentItem: ListView {
+                            id: formatList
+                            clip: true
+                            model: formatChoices
+                            currentIndex: kind.highlightedIndex
+                            delegate: Column {
+                                id: choice
+                                required property int index
+                                required property string category
+                                required property bool heading
+                                required property string name
+                                width: formatList.width
+                                RowLayout {
+                                    visible: choice.heading
+                                    width: parent.width
+                                    spacing: 10
+                                    Label {
+                                        objectName: "filesystemHeading"
+                                        Layout.leftMargin: 10
+                                        Layout.topMargin: 6
+                                        Layout.bottomMargin: 5
+                                        text: choice.category
+                                        font.bold: true
+                                        opacity: 0.8
+                                    }
+                                    Kirigami.Separator {
+                                        Layout.fillWidth: true
+                                        Layout.rightMargin: 10
+                                    }
+                                }
+                                MenuItem {
+                                    objectName: "filesystemOption"
+                                    width: parent.width
+                                    text: choice.name
+                                    highlighted: kind.highlightedIndex === choice.index
+                                    onClicked: {
+                                        kind.currentIndex = choice.index
+                                        kind.activated(choice.index)
+                                        formatMenu.close()
+                                    }
+                                }
                             }
-                            Kirigami.Separator {
-                                Layout.fillWidth: true
-                                Layout.rightMargin: 10
+                            boundsBehavior: Flickable.StopAtBounds
+                            ScrollBar.vertical: ScrollBar {}
+                            Kirigami.WheelHandler {
+                                target: formatList
+                                blockTargetWheel: true
+                                scrollFlickableTarget: true
+                                filterMouseEvents: false
                             }
                         }
                     }
