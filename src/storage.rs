@@ -115,6 +115,18 @@ fn mount_auth_result(name: &str) -> Option<Json> {
     }
 }
 
+fn mount_partition(c: &Connection, v: &Json) -> Result<Json> {
+    // Direct requests follow desktop policy, unlike background benchmarks.
+    let reply = mount_filesystem(c, v, Options::new());
+    if let Err(zbus::Error::MethodError(name, _, _)) = &reply
+        && let Some(result) = mount_auth_result(name.as_str())
+    {
+        return Ok(result);
+    }
+    let dir: String = reply?.body().deserialize()?;
+    Ok(json!({"message":format!("Mounted at {dir}")}))
+}
+
 fn s<'a>(x: &'a Json, key: &str) -> &'a str {
     x[key].as_str().unwrap_or_default()
 }
@@ -259,17 +271,20 @@ fn execute(
     let size = n(v, "size");
     let empty = Options::new;
     match op {
-        "mount" => {
-            // A direct user request follows desktop policy. Background
-            // benchmark mounts still use noninteractive_options().
-            let reply = mount_filesystem(c, v, Options::new());
-            if let Err(zbus::Error::MethodError(name, _, _)) = &reply
-                && let Some(result) = mount_auth_result(name.as_str())
+        "mount" if b(v, "encrypted") => return encryption::mount(c, disk, v, password),
+        "mount" => return mount_partition(c, v),
+        "unmount" | "stopSwap" if b(v, "encrypted") => {
+            let mapping = encryption::mapping(drives, v).ok_or(StaleTarget)?;
+            let inner = &mapping["volumes"][0];
+            if mapping["token"] != q["mappingToken"]
+                || mapping["id"] != q["mappingId"]
+                || inner["id"] != mapping["id"]
+                || (op == "unmount" && s(inner, "mount").is_empty())
+                || (op == "stopSwap" && !b(inner, "active"))
             {
-                return Ok(result);
+                return Err(StaleTarget.into());
             }
-            let dir: String = reply?.body().deserialize()?;
-            return Ok(json!({"message":format!("Mounted at {dir}")}));
+            release::prepare(c, drives, disk, v, release::Mode::Lock)?;
         }
         "unmount" => {
             call!(id, "Filesystem", "Unmount", opts);
@@ -281,10 +296,6 @@ fn execute(
                 if op == "startSwap" { "Start" } else { "Stop" },
                 opts
             );
-        }
-        "unlock" => {
-            call!(id, "Encrypted", "Unlock", (password, opts));
-            return Ok(json!({"volume":v["key"]}));
         }
         "lock" => {
             if !b(v, "encrypted") || !b(v, "unlocked") {

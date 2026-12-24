@@ -599,27 +599,35 @@ Item {
             wait(70)
             const dialog = child("operation")
             const primary = child("primaryVolumeAction")
-            const toggle = () => child("partitionLock1")
+            const indicator = () => child("partitionLock1")
             verify(!child("partitionLock0").visible)
             const lockedTitle = app.ltr(app.size(part.size)) + " Encrypted Partition"
             compare(child("partitionTitle1").text,lockedTitle)
-            compare(toggle().text,"Unlock Partition")
-            compare(findChild(toggle(),"padlockIcon").unlocked,false)
-            verify(!toggle().background.visible)
-            mouseClick(toggle())
+            verify(indicator().visible && !indicator().unlocked)
+            mouseClick(indicator())
+            compare(app.vol.key,part.key)
+            verify(!dialog.visible && !app.pending)
+            verify(primary.visible && primary.enabled)
+            compare(primary.hint,"Mount")
+            compare(primary.symbol,"media-playback-start")
+            const challenge = {passwordRequired:true,disk:disk.id,key:part.key,token:disk.token}
+            mouseClick(primary)
+            compare(fake.last.op,"mount")
+            verify(!fake.last.password && !dialog.visible)
+            app.finish(challenge)
             tryCompare(dialog,"opened",true)
             compare(app.vol.key,part.key)
             compare(dialog.path,part.dev)
-            compare(dialog.op,"unlock")
+            compare(dialog.op,"mount")
             compare(findChild(dialog,"targetTitle").text,lockedTitle)
             verify(!findChild(dialog,"targetSummary").visible)
             compare(findChild(dialog,"targetDevice").text,app.ltr(part.dev))
             verify(!dialog.inlineConfirmation && !dialog.typedConfirmation)
             const password = findChild(dialog,"currentPassword")
             const eye = findChild(password,"currentPasswordEye")
-            const unlock = findChild(dialog,"unlockButton")
+            const unlock = findChild(dialog,"apply")
             verify(password.activeFocus && unlock.visible && !unlock.enabled)
-            compare(findChild(unlock,"padlockIcon").unlocked,true)
+            compare(unlock.text,"Mount")
             compare(password.echoMode,TextInput.Password)
             verify(eye.x >= password.width - password.rightPadding && eye.x + eye.width <= password.width)
             password.text = "abc-שלום-123"
@@ -636,16 +644,19 @@ Item {
             password.text = "example"
             verify(unlock.enabled)
             keyClick(Qt.Key_Return)
-            compare(fake.last.op,"unlock")
+            compare(fake.last.op,"mount")
+            compare(fake.last.password,"example")
             compare(fake.last.key,part.key)
             compare(fake.last.disk,disk.id)
             part.unlocked = true
             part.busy = true
             part.cleartext = {id:"dm",key:"dm",token:"mapped",dev:"/dev/dm-0",size:part.size-16777216,
                 fs:"btrfs",filesystem:true,label:"Projects",uuid:"inner-uuid",mount:""}
+            Object.assign(part.cleartext,{mount:"/media/Projects",mounts:["/media/Projects"],
+                fsTotal:1000,fsUsed:400,available:600,busy:true})
             fake.snapshot = [disk]
-            app.finish({volume:part.key})
-            tryCompare(primary,"symbol","media-playback-start")
+            app.finish({message:"Mounted"})
+            tryCompare(primary,"symbol","media-playback-stop")
             tryCompare(dialog,"visible",false)
             compare(password.text,"")
             compare(child("driveList").count,1)
@@ -653,8 +664,7 @@ Item {
             compare(child("partitionTitle1").text,"Projects")
             verify(child("partitionSize1").text.includes("BTRFS"))
             compare(child("partitionDetail1").text,app.ltr(part.dev))
-            compare(toggle().text,"Lock Partition")
-            compare(findChild(toggle(),"padlockIcon").unlocked,true)
+            verify(indicator().unlocked)
             app.ask("label","Label")
             tryCompare(dialog,"opened",true)
             compare(dialog.path,part.cleartext.dev)
@@ -663,42 +673,55 @@ Item {
             tryCompare(dialog,"visible",false)
             app.ask("format","Format Partition")
             tryCompare(dialog,"opened",true)
-            verify(!unlock.visible && findChild(dialog,"apply").visible)
+            verify(findChild(dialog,"apply").visible)
             compare(findChild(dialog,"apply").text,"Format")
             compare(dialog.path,part.dev)
             compare(dialog.d.token,disk.token)
             dialog.close()
             tryCompare(dialog,"visible",false)
-            mouseClick(primary)
-            compare(fake.last.op,"mount")
-            compare(fake.last.disk,"dm")
-            compare(fake.last.key,"dm")
-            compare(fake.last.token,"mapped")
-            Object.assign(part.cleartext,{mount:"/media/Projects",mounts:["/media/Projects"],
-                fsTotal:1000,fsUsed:400,available:600,busy:true,token:"mounted"})
-            app.finish({message:"Mounted"})
-            tryCompare(primary,"symbol","media-playback-stop")
             verify(child("partitionUsage").visible)
             const marker = child("partitionStatus1")
-            verify(marker.visible && marker.mapToItem(toggle(),marker.width,0).x <= 0)
-            mouseClick(toggle())
-            compare(fake.last.op,"lock")
+            verify(marker.visible && marker.mapToItem(indicator(),marker.width,0).x <= 0)
+            mouseClick(indicator())
+            verify(!app.pending && !dialog.visible)
+            mouseClick(primary)
+            compare(fake.last.op,"unmount")
             compare(fake.last.disk,disk.id)
             compare(fake.last.key,part.key)
             compare(fake.last.token,disk.token)
+            compare(fake.last.mappingId,"dm")
+            compare(fake.last.mappingToken,"mapped")
             delete part.cleartext
             part.unlocked = false
             part.busy = false
             app.finish({ok:true})
-            tryVerify(()=>!app.pending && !primary.visible)
+            tryVerify(()=>!app.pending && primary.visible && !indicator().unlocked)
             compare(app.vol.key,part.key)
-            compare(toggle().text,"Unlock Partition")
+            compare(primary.hint,"Mount")
+            mouseClick(primary)
+            verify(!fake.last.password)
+            app.finish(challenge)
+            tryCompare(dialog,"opened",true)
+            compare(password.text,"")
+            dialog.close()
+            tryCompare(dialog,"visible",false)
             verify(!child("partitionUsage").visible)
             compare(child("partitionTitle1").text,lockedTitle)
             app.drives = fixture(1,1)
             part.system = true
             app.drives = [disk]
-            tryVerify(()=>!toggle().enabled)
+            tryVerify(()=>!primary.enabled)
+        }
+        function test_mount_prompt_follows_original_target() {
+            const disk = fixture(1,2)[0]
+            Object.assign(disk.volumes[0],{encrypted:true,filesystem:false,fs:"crypto_LUKS"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const part = app.vol
+            app.ask("mount","Mount")
+            app.volumeKey = disk.volumes[1].key
+            app.finish({passwordRequired:true,disk:disk.id,key:part.key,token:disk.token})
+            verify(!child("operation").visible)
         }
         function test_mount_without_prompt() {
             app.volumeKey = app.volumes[1].key
@@ -2192,12 +2215,12 @@ Item {
         function test_sizes_and_actions(){
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
             wait(60)
-            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","unlock","name"]){
+            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","name"]){
                 app.ask(op,op)
                 let dialog=child("operation")
                 wait(20)
                 verify(dialog.width<=scene.width && dialog.height<=scene.height,op)
-                let apply=findChild(dialog,op === "unlock" ? "unlockButton" : "apply")
+                let apply=findChild(dialog,"apply")
                 verify(apply.visible,op)
                 dialog.close()
             }

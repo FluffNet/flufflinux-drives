@@ -96,7 +96,8 @@ Item {
                             if (!status.visible) continue
                             const pos = status.mapToItem(tile,0,0)
                             verify(pos.y >= bottom,tag+" icon overlap")
-                            compare(pos.x+status.width,tile.width-(status === lock ? 0 : 5),tag)
+                            const margin = status === icon && lock.visible ? lock.width + 10 : 5
+                            compare(pos.x+status.width,tile.width-margin,tag)
                         }
                         ++checked
                     }

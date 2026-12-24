@@ -109,7 +109,7 @@ fn run_step(c: &Connection, step: &Step, mode: Mode) -> Result<()> {
     }
 }
 
-fn refresh<'a>(current: &'a [Json], disk: &Json, selected: &Json) -> Result<&'a Json> {
+pub(super) fn refresh<'a>(current: &'a [Json], disk: &Json, selected: &Json) -> Result<&'a Json> {
     let latest = current
         .iter()
         .find(|d| d["id"] == disk["id"] && d["layoutToken"] == disk["layoutToken"])

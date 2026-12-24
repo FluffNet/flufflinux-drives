@@ -148,7 +148,10 @@ Rectangle {
     }
     function ask(op, title, whole = false) {
         if (working) return
-        if (op === "mount" || op === "lock") {
+        if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {
+            submit({op:op, disk:disk.id, token:disk.token, key:vol.key,
+                    mappingId:vol.cleartext.id, mappingToken:vol.cleartext.token}, title)
+        } else if (op === "mount") {
             const target = filesystemTarget(op)
             const device = target || disk
             submit({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
@@ -206,6 +209,13 @@ Rectangle {
         }
         if (msg.staleTarget) {
             refresh()
+            return
+        }
+        if (was === "mount" && msg.passwordRequired) {
+            if (disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
+                    && vol.encrypted && !vol.unlocked)
+                editor.begin("mount",qsTr("Mount Partition"),false)
+            else refresh()
             return
         }
         if (was === "mount" && (msg.mountCancelled || msg.mountDenied)) {

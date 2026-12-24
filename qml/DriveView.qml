@@ -83,7 +83,7 @@ ColumnLayout {
         map.expandedKey = ""
         Qt.callLater(map.revealCurrent)
     }
-    readonly property var primary: fs.filesystem ? (fs.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
+    readonly property var primary: (fs.filesystem || (v.encrypted && !v.unlocked)) ? (fs.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
         : fs.swap ? (fs.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
         : v.free ? ["create","list-add",qsTr("Create Partition")] : []
     // Preserve the theme's selected text when it contrasts with the accent.
@@ -260,7 +260,8 @@ ColumnLayout {
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
-                        Accessible.name: [name, partitionSize.text, device].filter(Boolean).join(" ")
+                        Accessible.name: [name, partitionSize.text, device,
+                            modelData.encrypted ? (modelData.unlocked ? qsTr("Unlocked") : qsTr("Locked")) : ""].filter(Boolean).join(" ")
                         Accessible.selected: selected
                         onClicked: {
                             view.app.volumeKey = modelData.key
@@ -293,7 +294,7 @@ ColumnLayout {
                                 LayoutMirroring.enabled: false
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
-                                anchors.rightMargin: lockButton.visible ? lockButton.width : 5
+                                anchors.rightMargin: lockIndicator.visible ? lockIndicator.width + 10 : 5
                                 anchors.bottomMargin: 4
                                 width: 16
                                 height: width
@@ -346,50 +347,23 @@ ColumnLayout {
                             Item {
                                 Layout.fillHeight: true
                                 Layout.preferredHeight: 20
-                                Layout.minimumHeight: lockButton.visible ? lockButton.height
+                                Layout.minimumHeight: lockIndicator.visible ? lockIndicator.height + 6
                                     : tile.hasStatus ? stateIcon.height + stateIcon.anchors.bottomMargin : 0
                             }
                         }
-                        AbstractButton {
-                            id: lockButton
+                        PadlockIcon {
+                            id: lockIndicator
                             objectName: "partitionLock" + tile.index
                             visible: !!tile.modelData.encrypted
-                            enabled: !view.app.pending && !tile.modelData.system && !tile.filesystem.system
-                            readonly property bool unlocked: !!tile.modelData.unlocked
-                            text: unlocked ? qsTr("Lock Partition") : qsTr("Unlock Partition")
-                            Accessible.name: text + " " + tile.device
+                            unlocked: !!tile.modelData.unlocked
+                            color: tile.ink
                             LayoutMirroring.enabled: false
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
-                            width: 30
-                            height: 26
-                            HoverHandler { cursorShape: Qt.PointingHandCursor }
-                            hoverEnabled: true
-                            focusPolicy: Qt.StrongFocus
-                            onActiveFocusChanged: if (activeFocus) map.reveal(tile)
-                            ToolTip.visible: hovered || visualFocus
-                            ToolTip.text: text
-                            ToolTip.delay: 400
-                            background: Rectangle {
-                                visible: lockButton.visualFocus
-                                color: "transparent"
-                                radius: 4
-                                border.width: 1
-                                border.color: tile.ink
-                            }
-                            contentItem: Item {
-                                PadlockIcon {
-                                    anchors.centerIn: parent
-                                    unlocked: lockButton.unlocked
-                                    color: tile.ink
-                                }
-                            }
-                            onClicked: {
-                                view.app.volumeKey = tile.modelData.key
-                                view.app.ask(unlocked ? "lock" : "unlock", text)
-                            }
+                            anchors.rightMargin: 5
+                            anchors.bottomMargin: 3
                         }
-                        ToolTip.visible: hovered && !lockButton.hovered
+                        ToolTip.visible: hovered
                         ToolTip.delay: 600
                         ToolTip.text: modelData.dev || name
                     }
@@ -404,7 +378,8 @@ ColumnLayout {
                 visible: !!view.primary.length
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
                 enabled: !(view.fs.system && view.fs.mount) && !(view.v.free && view.d.ro)
-                    && !(view.primary[0] === "mount" && view.app.pending === "scan")
+                    && !(view.v.encrypted && (view.v.system || view.fs.system))
+                    && !((view.primary[0] === "mount" || view.v.encrypted) && view.app.pending === "scan")
                 onClicked: view.app.ask(view.primary[0], hint)
             }
             ActionButton {

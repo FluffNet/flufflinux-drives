@@ -31,7 +31,7 @@ Dialog {
     readonly property bool initializing: op === "initialize"
     readonly property bool canOverwrite: formattingPartition || initializing
     readonly property bool deleting: op === "delete"
-    readonly property bool unlocking: op === "unlock"
+    readonly property bool unlocking: op === "mount"
     readonly property bool converting: op === "encrypt"
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting
@@ -176,7 +176,14 @@ Dialog {
     onAboutToHide: encryption.clearSettings()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        if (!opened || needsLiveUsb || !(unlocking ? unlockButton : apply).enabled) return
+        if (!opened || needsLiveUsb || !apply.enabled) return
+        if (unlocking) {
+            if (app.submit({op:"mount", disk:d.id, key:v.key, token:d.token, password:password.text}, title)) {
+                password.clear()
+                close()
+            }
+            return
+        }
         if (converting) {
             if (app.submit({op:"encrypt", disk:d.id, key:v.key, token:d.token, confirm:path,
                     encrypt:true,
@@ -746,38 +753,13 @@ Dialog {
             onClicked: form.close()
         }
         Button {
-            id: unlockButton
-            objectName: "unlockButton"
-            visible: form.unlocking
-            width: visible ? implicitWidth : 0
-            height: cancelButton.height
-            enabled: !form.app.pending && password.length > 0
-            text: qsTr("Unlock")
-            contentItem: Row {
-                spacing: 5
-                PadlockIcon {
-                    anchors.verticalCenter: parent.verticalCenter
-                    unlocked: true
-                    color: unlockButton.palette.buttonText
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: unlockButton.text
-                    font: unlockButton.font
-                    color: unlockButton.palette.buttonText
-                }
-            }
-            DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
-            onClicked: form.perform()
-        }
-        Button {
             id: apply
             objectName: "apply"
-            visible: !form.unlocking && !form.needsLiveUsb
+            visible: !form.needsLiveUsb
             width: visible ? implicitWidth : 0
             height: cancelButton.height
-            icon.name: form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
-            text: form.converting ? qsTr("Encrypt") : form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            icon.name: form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
+            text: form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))

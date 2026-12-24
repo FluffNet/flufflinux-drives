@@ -119,6 +119,147 @@ fn luks_uuid(c: &Connection, id: &str) -> Result<String> {
     Ok(uuid)
 }
 
+// UDisks needs a passphrase or keyfile for Unlock. Ask cryptsetup to use
+// the enrolled TPM token only, never its own interactive password prompt.
+fn try_tpm(c: &Connection, v: &Json) -> Result<Option<std::path::PathBuf>> {
+    if s(v, "fs") != "crypto_LUKS" || s(v, "version") != "2" || !tpm_available() {
+        return Ok(None);
+    }
+    let mut options = s(&v["crypttab"], "options").split(',');
+    let configured = options
+        .clone()
+        .any(|option| option.starts_with("tpm2-device="));
+    // Never request admin authorization just to probe a password-only disk.
+    let privileged = unsafe { libc::geteuid() } == 0;
+    if !configured && !privileged {
+        return Ok(None);
+    }
+    let uuid = luks_uuid(c, s(v, "id"))?;
+    let path = Path::new("/dev/disk/by-uuid").join(&uuid);
+    if uuid != s(v, "uuid") {
+        return Err(StaleTarget.into());
+    }
+    if path.canonicalize().ok().as_deref() != Some(Path::new(s(v, "dev"))) {
+        return Ok(None);
+    }
+    let name = format!("luks-{uuid}");
+    let mut cmd = if privileged {
+        Command::new("/usr/bin/cryptsetup")
+    } else {
+        let mut cmd = Command::new("/usr/bin/pkexec");
+        cmd.args(["--disable-internal-agent", "/usr/bin/cryptsetup"]);
+        cmd
+    };
+    cmd.args([
+        "open",
+        "--type",
+        "luks2",
+        "--batch-mode",
+        "--token-only",
+        "--token-type",
+        "systemd-tpm2",
+    ]);
+    if b(v, "ro") || options.any(|opt| matches!(opt, "readonly" | "read-only" | "ro")) {
+        cmd.arg("--readonly");
+    }
+    let opened = cmd
+        .arg(path)
+        .arg(&name)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .is_ok_and(|status| status.success());
+    Ok(opened.then(|| Path::new("/dev/mapper").join(name)))
+}
+
+pub(super) fn mapping<'a>(drives: &'a [Json], v: &Json) -> Option<&'a Json> {
+    drives
+        .iter()
+        .find(|d| b(v, "unlocked") && d["id"] == v["cleartextId"] && d["backing"] == v["id"])
+}
+
+pub(super) fn mount(c: &Connection, disk: &Json, v: &Json, password: &str) -> Result<Json> {
+    if b(v, "unlocked") || b(v, "held") || b(v, "system") {
+        return Err(StaleTarget.into());
+    }
+    let (expected_id, expected_dev) = if password.is_empty() {
+        let Some(device) = try_tpm(c, v)? else {
+            return Ok(
+                json!({"passwordRequired":true,"disk":disk["id"],"token":disk["token"],"key":v["key"]}),
+            );
+        };
+        (None, Some(device))
+    } else {
+        let id: OwnedObjectPath = c
+            .call_method(
+                Some(SERVICE),
+                s(v, "id"),
+                Some("org.freedesktop.UDisks2.Encrypted"),
+                "Unlock",
+                &(password, Options::new()),
+            )?
+            .body()
+            .deserialize()?;
+        (Some(id), None)
+    };
+    // Unlock and filesystem discovery are separate UDisks notifications.
+    // Follow only the mapping we opened on the original media.
+    for attempt in 0..=50 {
+        if attempt != 0 {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let drives = scan(&objects(c)?);
+        let parent = release::refresh(&drives, disk, v)?;
+        let Some(mapped) = mapping(&drives, parent) else {
+            continue;
+        };
+        if expected_id
+            .as_ref()
+            .is_some_and(|id| id.as_str() != s(mapped, "id"))
+            || expected_dev.as_ref().is_some_and(|path| {
+                path.canonicalize().ok().as_deref() != Some(Path::new(s(mapped, "dev")))
+            })
+        {
+            return Err(StaleTarget.into());
+        }
+        let inner = &mapped["volumes"][0];
+        let direct = inner["id"] == mapped["id"];
+        let result = if direct && !s(inner, "mount").is_empty() {
+            return Ok(json!({"message":format!("Mounted at {}",s(inner,"mount"))}));
+        } else if direct && b(inner, "swap") {
+            // Unlocking storage must never silently activate swap.
+            return Ok(json!({"message":"Swap partition unlocked."}));
+        } else if direct && b(inner, "filesystem") {
+            mount_partition(c, inner)
+        } else if attempt < 50 {
+            continue;
+        } else {
+            Err("No mountable filesystem was found on the encrypted partition.".into())
+        };
+        if !result.as_ref().is_ok_and(|msg| msg["message"].is_string()) {
+            // A denied or failed mount must not leave an idle mapping open.
+            // Lock directly so a concurrent mount can never be unmounted here.
+            if c.call_method(
+                Some(SERVICE),
+                s(parent, "id"),
+                Some("org.freedesktop.UDisks2.Encrypted"),
+                "Lock",
+                &Options::new(),
+            )
+            .is_err()
+            {
+                return Err("Mount failed and the partition could not be locked again.".into());
+            }
+        }
+        return result;
+    }
+    Err(
+        "The partition was unlocked, but its mapping did not appear. Check the drive status."
+            .into(),
+    )
+}
+
 pub(super) fn finish(c: &Connection, id: &str, q: &Json) -> Result<()> {
     if s(q, "encryptionMode") != "tpm" {
         return Ok(());
@@ -216,27 +357,46 @@ mod tests {
             let d = current()?;
             send(json!({"op":"lock","disk":id,"key":id,"token":d["token"]}))?;
             assert!(!b(&current()?, "unlocked"));
+            let mount = |password: &str| -> Result<Json> {
+                let d = current()?;
+                send(
+                    json!({"op":"mount","disk":id,"key":id,"token":d["token"],"password":password}),
+                )
+            };
+            let stop = |fs: &Json| -> Result<Json> {
+                let d = current()?;
+                send(json!({"op":"unmount","disk":id,"key":id,"token":d["token"],
+                    "mappingId":fs["id"],"mappingToken":fs["token"]}))
+            };
+            assert!(b(&mount("")?, "passwordRequired"));
+            assert!(mount("incorrect").is_err());
+            assert!(!b(&current()?, "unlocked"));
+            for _ in 0..2 {
+                mount(&key)?;
+                let fs = snapshot()?;
+                assert!(!s(&fs, "mount").is_empty());
+                let mut stale = fs.clone();
+                stale["token"] = json!("stale");
+                assert!(stop(&stale).is_err());
+                let busy = File::open(s(&fs, "mount"))?;
+                assert!(stop(&fs).is_err());
+                assert!(!s(&snapshot()?, "mount").is_empty());
+                drop(busy);
+                stop(&fs)?;
+                assert!(!b(&current()?, "unlocked"));
+                assert!(b(&mount("")?, "passwordRequired"));
+            }
             let uuid = luks_uuid(&c, id)?;
             let path = Path::new("/dev/disk/by-uuid").join(uuid);
             enroll(&path, key.as_bytes())?;
-            let status = Command::new("/usr/bin/cryptsetup")
-                .args([
-                    "open",
-                    "--test-passphrase",
-                    "--token-only",
-                    "--token-type",
-                    "systemd-tpm2",
-                ])
-                .arg(&path)
-                .status()?;
-            if !status.success() {
-                return Err("TPM token test failed.".into());
-            }
-            let d = current()?;
-            let result =
-                send(json!({"op":"unlock","disk":id,"key":id,"token":d["token"],"password":key}))?;
-            assert_eq!(result["volume"], id);
-            snapshot()?;
+            let result = mount("")?;
+            assert!(s(&result, "message").starts_with("Mounted at "));
+            let fs = snapshot()?;
+            assert!(!s(&fs, "mount").is_empty());
+            stop(&fs)?;
+            assert!(!b(&current()?, "unlocked"));
+            mount(&key)?;
+            stop(&snapshot()?)?;
             Ok(())
         };
         let result = test();

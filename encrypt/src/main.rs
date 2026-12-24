@@ -328,7 +328,7 @@ fn convert(req: &Value, work: &str) -> Result<String> {
     } else if system {
         "System partition encrypted. Remove the live USB before starting the installed system."
     } else {
-        "Partition encrypted. Unlock it to access your files."
+        "Partition encrypted. Mount it to access your files."
     }
     .into())
 }

@@ -23,7 +23,7 @@ Select a drive on the left, then choose a partition under **Drive overview**. Th
 
 On crowded maps, click a partition to widen its tile. Click it again to collapse it, or select another partition to move the extra space. If all partitions fit but a label is shortened, clicking it uses available space from the other tiles. This changes only the display. Scroll horizontally to reach partitions outside the view.
 
-Click the padlock on an encrypted partition to unlock it with a password or recovery key. A directly mapped filesystem or swap partition appears in the same tile, with its original device path. Mounting is a separate action. Click the open padlock to lock it again. Drives first tries to unmount the filesystem or deactivate swap and leaves the partition unlocked if it is in use.
+The padlock shows whether an encrypted partition is locked. Choose **Mount** to unlock and mount it in one step. Drives tries the TPM when configured on this computer and otherwise asks for a password or recovery key. **Unmount** locks the partition again. Close open files if it is busy. Drives does not save your password. Encrypted swap stays inactive until you choose **Activate Swap** and locks again when deactivated.
 
 For a mounted filesystem, the **Size** row in the details pane shows a usage bar in the KDE highlight color. The caption shows used/total with available space in parentheses. The filesystem may reserve space, so used and available space can add up to less than its total capacity. If usage is unavailable, the row shows the partition size. Drives does not mount partitions to collect usage data.
 
@@ -64,7 +64,7 @@ On an idle, empty GPT or MBR partition table with sufficient space, setup announ
 
 ## Data safety and limits
 
-TPM mode requires a saved recovery key. Store it separately from the partition being formatted. Drives uses the same TPM policy as fluffinstall (PCR 7), then asks UDisks to configure automatic unlock at startup in `/etc/crypttab`. This does not mount the filesystem. If enrollment or startup configuration fails after formatting, use the recovery key to unlock the encrypted partition. Unmount the cleartext filesystem before locking the parent.
+TPM mode requires a saved recovery key. Store it separately from the partition being formatted. Drives uses the same TPM policy as fluffinstall (PCR 7), then asks UDisks to configure automatic unlock at startup in `/etc/crypttab`. This does not mount the filesystem. For manual mounts the desktop app recognizes the `tpm2-device` option in that configuration. System policy may require authorization to open the mapping. If TPM unlock is unavailable, use the recovery key.
 
 Back up important data before modifying a disk. **Format Drive** lets you choose GPT, MBR or no partition table. Review the model, capacity and device path, then select **Yes** and click **Format**. This affects every partition on the drive. Changing the partition table selection or overwrite option resets the answer to **No**.
 

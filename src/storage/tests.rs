@@ -280,9 +280,22 @@ fn loop_round_trip() -> Result<()> {
             false,
             json!({"password":"test1","newPassword":"test2","repeat":"test2"}),
         )?;
-        assert!(action("unlock", false, json!({"password":"test1"})).is_err());
-        action("unlock", false, json!({"password":"test2"}))?;
-        action("lock", false, json!({}))?;
+        assert!(action("mount", false, json!({"password":"test1"})).is_err());
+        let mounted = action("mount", false, json!({"password":"test2"}))?;
+        assert!(s(&mounted, "message").starts_with("Mounted at "));
+        let scan = send(json!({"op":"scan"}))?;
+        let fs = &scan["drives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| s(d, "id") == id)
+            .ok_or("missing loop")?["volumes"][0]["cleartext"];
+        action(
+            "unmount",
+            false,
+            json!({"mappingId":fs["id"],"mappingToken":fs["token"]}),
+        )?;
+        assert!(b(&action("mount", false, json!({}))?, "passwordRequired"));
         action("delete", false, json!({}))?;
         action("initialize", true, json!({"kind":"dos"}))?;
         action(
