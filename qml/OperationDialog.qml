@@ -489,6 +489,16 @@ Dialog {
                     textRole: "name"
                     valueRole: "code"
                     model: ListModel { id: formatChoices }
+                    function highlightOption(index) {
+                        if (!formatMenu.opened) return
+                        // With the popup open these move the read-only highlightedIndex
+                        // without committing a selection. Enter and arrows follow the pointer.
+                        const delta = index - highlightedIndex
+                        for (let i = 0; i < Math.abs(delta); ++i) {
+                            if (delta > 0) incrementCurrentIndex()
+                            else decrementCurrentIndex()
+                        }
+                    }
                     // KDE styles use different popup models. Keep the heading in
                     // the first row of each group, outside the clickable item.
                     popup: Popup {
@@ -536,6 +546,7 @@ Dialog {
                                     width: parent.width
                                     text: choice.name
                                     highlighted: kind.highlightedIndex === choice.index
+                                    onHoveredChanged: if (hovered) kind.highlightOption(choice.index)
                                     onClicked: {
                                         kind.currentIndex = choice.index
                                         kind.activated(choice.index)
