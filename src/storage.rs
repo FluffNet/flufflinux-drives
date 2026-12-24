@@ -189,6 +189,7 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
         let mut drives = drives;
         inventory::fold_cleartext(&mut drives);
         for drive in &mut drives {
+            inventory::add_power_and_usage(&c, drive);
             transport::add_details(drive);
             health::add_details(&c, drive);
         }

@@ -62,6 +62,60 @@ fn filesystem_space(mount: &str) -> Option<Space> {
     space_from_blocks(st.f_blocks, st.f_bfree, st.f_bavail, st.f_frsize)
 }
 
+fn mounted_space(part: &Json) -> Option<Space> {
+    part["mounts"]
+        .as_array()?
+        .iter()
+        .find_map(|path| filesystem_space(path.as_str()?))
+}
+
+pub(super) fn available_space(part: &Json) -> Option<u64> {
+    mounted_space(part).map(|space| space.available)
+}
+
+fn in_standby(drive: &Json, read_state: impl FnOnce() -> Option<u8>) -> bool {
+    // ATA CHECK POWER MODE: 0x00 means standby. Idle (0x80), active/idle
+    // (0xff), missing permissions and unknown modes are not evidence of sleep.
+    b(drive, "rotational")
+        && !b(drive, "optical")
+        && b(drive, "pmSupported")
+        && read_state() == Some(0)
+}
+
+pub(super) fn add_power_and_usage(c: &Connection, drive: &mut Json) {
+    let sleeping = in_standby(drive, || {
+        c.call_method(
+            Some(SERVICE),
+            s(drive, "drive"),
+            Some("org.freedesktop.UDisks2.Drive.Ata"),
+            "PmGetState",
+            &noninteractive_options(),
+        )
+        .ok()?
+        .body()
+        .deserialize()
+        .ok()
+    });
+    drive["sleeping"] = json!(sleeping);
+    if sleeping {
+        return;
+    }
+    // Only inspect mounted paths after checking the physical drive, including
+    // for unlocked filesystems folded into their backing partitions.
+    for part in drive["volumes"].as_array_mut().into_iter().flatten() {
+        let fs = if part["cleartext"].is_object() {
+            &mut part["cleartext"]
+        } else {
+            part
+        };
+        if let Some(space) = mounted_space(fs) {
+            fs["available"] = json!(space.available);
+            fs["fsTotal"] = json!(space.total);
+            fs["fsUsed"] = json!(space.used);
+        }
+    }
+}
+
 // Keep the installer's classification order. A USB disk still uses its USB icon.
 fn media_type(dev: &str, bus: &str, media: &str, removable: bool, rotation: i32) -> &'static str {
     if dev.starts_with("/dev/mmcblk")
@@ -196,7 +250,6 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         .map(bytes)
         .collect();
     let mount = mounts.first().cloned().unwrap_or_default();
-    let space = mounts.iter().find_map(|path| filesystem_space(path));
     let system = mounts.iter().any(|m| {
         m == "/"
             || [
@@ -217,8 +270,7 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         "size":get::<u64>(block,"Size"),"ro":get::<bool>(block,"ReadOnly"),
         "label":get::<String>(block,"IdLabel"),"uuid":get::<String>(block,"IdUUID"),
         "fs":get::<String>(block,"IdType"),"version":get::<String>(block,"IdVersion"),
-        "mount":mount,"mounts":mounts,"available":space.as_ref().map(|s|s.available),
-        "fsTotal":space.as_ref().map(|s|s.total),"fsUsed":space.as_ref().map(|s|s.used),
+        "mount":mount,"mounts":mounts,
         "busy":!mount.is_empty()||active||held||unlocked,"system":system,"held":held,
         "swap":p("Swapspace").is_some(),"active":active,"filesystem":p("Filesystem").is_some(),
         "encrypted":p("Encrypted").is_some(),"unlocked":unlocked,"cleartextId":cleartext,
@@ -342,6 +394,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             "eject":get::<bool>(d,"Ejectable"),"power":get::<bool>(d,"CanPowerOff"),
             "optical":get::<bool>(d,"Optical")||s(&disk,"dev").starts_with("/dev/sr"),
             "rotation":get::<i32>(d,"RotationRate"),"ata":ata.is_some(),"nvme":nv.is_some(),
+            "pmSupported":get::<bool>(ata,"PmSupported"),
             "smart":get::<bool>(ata,"SmartSupported")||nv.is_some(),"smartEnabled":get::<bool>(ata,"SmartEnabled")||nv.is_some(),
             "updated":get::<u64>(smart,"SmartUpdated"),"failing":get::<bool>(ata,"SmartFailing"),
             "criticalWarnings":warnings,"failingAttributes":get::<i32>(ata,"SmartNumAttributesFailing"),
@@ -455,6 +508,24 @@ pub(super) fn fold_cleartext(drives: &mut Vec<Json>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn standby_requires_a_confirmed_rotational_drive() {
+        let mut drive = json!({"rotational": true, "pmSupported": true});
+        assert!(in_standby(&drive, || Some(0)));
+        for state in [Some(0x80), Some(0xff), Some(0x42), None] {
+            assert!(!in_standby(&drive, || state));
+        }
+        for (key, value) in [
+            ("optical", true),
+            ("pmSupported", false),
+            ("rotational", false),
+        ] {
+            drive[key] = json!(value);
+            assert!(!in_standby(&drive, || panic!("unexpected power check")));
+            drive[key] = json!(!value);
+        }
+    }
 
     #[test]
     fn btrfs_mount_defaults_follow_the_physical_disk() {

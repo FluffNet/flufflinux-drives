@@ -347,7 +347,8 @@ Rectangle {
                                                            : alertLevel === 1 ? qsTr("Drive needs attention") : ""
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
-                        Accessible.name: [modelLabel.text, summaryLabel.text, device, alertText].filter(Boolean).join(", ")
+                        Accessible.name: [modelLabel.text, summaryLabel.text, device,
+                            modelData.sleeping ? qsTr("Drive is in standby") : "", alertText].filter(Boolean).join(", ")
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)

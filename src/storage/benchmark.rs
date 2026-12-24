@@ -30,14 +30,12 @@ pub(super) fn scratch(v: &Json, mib: u64) -> Option<(File, &str)> {
     }
     let mut candidates: Vec<_> = std::iter::once(v)
         .chain(v["volumes"].as_array().into_iter().flatten())
-        .filter(|part| {
-            volume::eligible(part)
-                && !s(part, "mount").is_empty()
-                && n(part, "available") >= (mib + 64) * MIB
-        })
+        .filter(|part| volume::eligible(part) && !s(part, "mount").is_empty())
+        .filter_map(|part| Some((part, inventory::available_space(part)?)))
+        .filter(|(_, available)| *available >= (mib + 64) * MIB)
         .collect();
-    candidates.sort_by_key(|p| std::cmp::Reverse(n(p, "available")));
-    for part in candidates {
+    candidates.sort_by_key(|(_, available)| std::cmp::Reverse(*available));
+    for (part, _) in candidates {
         let dev = s(part, "dev");
         let home = std::env::var_os("HOME").map(PathBuf::from);
         let mount = PathBuf::from(s(part, "mount"));

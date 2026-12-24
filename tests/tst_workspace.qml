@@ -188,6 +188,31 @@ Item {
             compare(app.volumes.length, 2)
             verify(!child("statusBanner").visible)
         }
+        function test_drive_standby() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const drives = fixture(2,1)
+            Object.assign(drives[0],{mediaType:"hdd",model:"WDC WD82PURZ-85TEUY0",dev:"/dev/sda",
+                                     size:8001563222016,rotation:7200,sleeping:true})
+            Object.assign(drives[1],{mediaType:"hdd",model:"TOSHIBA DT01ACA200",dev:"/dev/sdb",
+                                     size:2000398934016,rotation:7200,sleeping:false})
+            app.drives = drives
+            app.selectDrive(drives[0])
+            const badge = name => findChild(child(name),"standbyBadge")
+            wait(120)
+            verify(badge("sidebarIcon0").visible && badge("headerIcon").visible)
+            verify(!badge("sidebarIcon1").visible)
+            verify(child("drive0").Accessible.name.includes("standby"))
+            app.drives = [Object.assign({},drives[0],{healthLevel:1}),drives[1]]
+            wait(80)
+            const moon = badge("sidebarIcon0")
+            const warning = child("driveAlert0")
+            verify(moon.visible && warning.visible)
+            verify(moon.x + moon.width <= warning.x || warning.x + warning.width <= moon.x)
+            app.drives = [Object.assign({},drives[0],{sleeping:false}),drives[1]]
+            wait(80)
+            verify(!badge("sidebarIcon0").visible && !badge("headerIcon").visible)
+        }
         function test_drive_icons() {
             let devices = fixture(7, 1)
             let types = ["hdd","ssd","usb","usb_hdd","sd","mmc","removable"]
