@@ -323,6 +323,11 @@ Item {
                 verify(path.y + path.height <= child("partitionStatus" + i).y)
             }
             verify(details.contentHeight <= details.height)
+            const facts = child("volumeFacts")
+            const folder = findChild(facts,"openMountFolder")
+            verify(folder && folder.visible && folder.enabled)
+            compare(folder.symbol,"folder-open")
+            verify(folder.mapToItem(details,0,folder.height).y <= details.height)
         }
         function test_drive_health() {
             const view = child("driveView")
@@ -604,6 +609,7 @@ Item {
             const lockedTitle = app.ltr(app.size(part.size)) + " Encrypted Partition"
             compare(child("partitionTitle1").text,lockedTitle)
             verify(indicator().visible && !indicator().unlocked)
+            verify(!findChild(app,"openMountFolder"))
             mouseClick(indicator())
             compare(app.vol.key,part.key)
             verify(!dialog.visible && !app.pending)
@@ -665,6 +671,7 @@ Item {
             verify(child("partitionSize1").text.includes("BTRFS"))
             compare(child("partitionDetail1").text,app.ltr(part.dev))
             verify(indicator().unlocked)
+            verify(findChild(child("volumeFacts"),"openMountFolder").visible)
             app.ask("label","Label")
             tryCompare(dialog,"opened",true)
             compare(dialog.path,part.cleartext.dev)
@@ -696,6 +703,7 @@ Item {
             part.busy = false
             app.finish({ok:true})
             tryVerify(()=>!app.pending && primary.visible && !indicator().unlocked)
+            verify(!findChild(app,"openMountFolder"))
             compare(app.vol.key,part.key)
             compare(primary.hint,"Mount")
             mouseClick(primary)
@@ -1175,11 +1183,12 @@ Item {
             tryCompare(report,"visible",true)
             compare(report.d.badSectors,512)
             compare(report.tolerance,"")
-            compare(report.badSectorCount,"512")
-            compare(report.rows[0].cells.join("/"),"/Bad sectors (total)////512")
+            const localNumber = n => n.toLocaleString(Qt.locale(),"f",0)
+            compare(report.badSectorCount,localNumber(512))
+            compare(report.rows[0].cells.join("/"),"/Bad sectors (total)////" + localNumber(512))
             compare(report.rows[0].level,0)
             verify(!findChild(report.contentItem,"badSectorValue").font.bold)
-            compare(report.rows[1].cells.join("/"),"05/Reallocated sector ct/100/99/5/2")
+            compare(report.rows[1].cells.join("/"),"05/Reallocated sector ct/" + [100,99,5,2].map(localNumber).join("/"))
             verify(report.explanations.join(" ").includes("self-test failed"))
             app.drives = [Object.assign({},d,{badSectors:512,badSectorLevel:1,pendingSectors:4,
                 healthLevel:1,healthIssues:["pending"],ataRows:[
@@ -1195,10 +1204,10 @@ Item {
             app.drives = [Object.assign({},d,{healthLevel:2,healthIssues:["failure"],badSectors:1})]
             compare(view.displayAssessment,"Critical")
             compare(report.d.badSectors,1)
-            compare(report.badSectorCount,"1")
+            compare(report.badSectorCount,localNumber(1))
             verify(report.explanations.join(" ").includes("predicts"))
             app.drives = [Object.assign({},d,{badSectors:0})]
-            compare(report.badSectorCount,"0")
+            compare(report.badSectorCount,localNumber(0))
             app.drives = [Object.assign({},d,{badSectors:-1})]
             compare(report.badSectorCount,"")
             app.pending="scan"
@@ -1467,6 +1476,7 @@ Item {
             }
             mouseClick(child("tile3"))
             verify(!usage.visible)
+            verify(!findChild(app,"openMountFolder"))
             compare(child("volumeFacts").rows[0][1],app.size(gib))
             mouseClick(child("tile0"))
             const changed = JSON.parse(JSON.stringify(devices))

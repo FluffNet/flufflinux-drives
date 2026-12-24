@@ -103,9 +103,22 @@ ColumnLayout {
     }
 
     spacing: 16
+    Component {
+        id: healthAction
+        Button {
+            objectName: "healthShortcut"
+            icon.name: "help-about-symbolic"
+            text: qsTr("Check Drive Health")
+            display: driveFacts.width - driveFacts.labelWidth < 335 ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
+            Accessible.name: text
+            ToolTip.text: text
+            ToolTip.visible: display === AbstractButton.IconOnly && (hovered || visualFocus)
+            onClicked: view.app.ask("smart", "", true)
+        }
+    }
     Facts {
+        id: driveFacts
         Layout.fillWidth: true
-        onActionRequested: view.app.ask("smart", "", true)
         rows: [
             [qsTr("Image file:"),view.d.file],
             [qsTr("Serial number:"),view.d.serial],
@@ -114,7 +127,7 @@ ColumnLayout {
             [qsTr("Capacity:"),view.hasMedia ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning:"),view.table],
             [qsTr("Interface:"),view.interfaceText],
-            [qsTr("Health:"),view.displayAssessment,view.severity,"",view.severity ? qsTr("Check Drive Health") : "",view.healthy],
+            [qsTr("Health:"),view.displayAssessment,view.severity,"",view.severity ? healthAction : null,view.healthy],
             [qsTr("Temperature:"),view.temperatureText,view.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]
@@ -397,16 +410,6 @@ ColumnLayout {
                 Operations { id: volumeMenu; objectName: "volumeMenu"; app: view.app; whole: false }
             }
             Item { Layout.fillWidth: true }
-            Label {
-                Layout.fillWidth: true
-                horizontalAlignment: Text.AlignRight; elide: Text.ElideMiddle; opacity: 0.77
-                text: view.v.free ? qsTr("Unallocated") : view.fs.mount ? qsTr("Mounted") : view.fs.filesystem ? qsTr("Not mounted")
-                    : view.fs.swap ? (view.fs.active ? qsTr("Active") : qsTr("Inactive")) : view.v.encrypted ? (view.v.unlocked ? qsTr("Unlocked") : qsTr("Locked")) : ""
-            }
-            ActionButton {
-                visible: !!view.fs.mount; symbol: "folder-open"; hint: qsTr("Open Mount Folder")
-                onClicked: Qt.openUrlExternally("file://" + view.fs.mount.split("/").map(encodeURIComponent).join("/"))
-            }
         }
         RowLayout {
             id: usage
@@ -460,6 +463,19 @@ ColumnLayout {
                 }
             }
         }
+        Component {
+            id: folderAction
+            ActionButton {
+                objectName: "openMountFolder"
+                implicitWidth: 24
+                implicitHeight: 24
+                flat: true
+                symbol: "folder-open"
+                hint: qsTr("Open Mount Folder")
+                enabled: !view.app.working && !!view.fs.mount
+                onClicked: Qt.openUrlExternally("file://" + view.fs.mount.split("/").map(encodeURIComponent).join("/"))
+            }
+        }
         Facts {
             id: volumeFacts
             objectName: "volumeFacts"
@@ -471,7 +487,7 @@ ColumnLayout {
                 [qsTr("UUID:"),view.fs.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
-                [qsTr("Mounted at:"),(view.fs.mounts || []).join(", ")],
+                [qsTr("Mounted at:"),(view.fs.mounts || []).join(", ") || view.fs.mount,0,"",view.fs.mount ? folderAction : null],
                 [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""]
             ]
         }

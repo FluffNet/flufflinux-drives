@@ -7,20 +7,18 @@ Column {
     id: facts
     required property var rows
     property real labelWidth: Math.min(140, width * 0.31)
-    signal actionRequested()
     spacing: 6
     Repeater {
         model: facts.rows
         RowLayout {
             required property var modelData
-            readonly property string actionText: modelData[4] || ""
-            readonly property bool fitValue: !!modelData[3] || !!actionText
+            readonly property bool fitValue: !!modelData[3] || !!modelData[4]
             width: facts.width
             visible: !!modelData[1]
             spacing: 14
             Label {
                 Layout.preferredWidth: facts.labelWidth
-                Layout.alignment: actionText ? Qt.AlignVCenter : Qt.AlignTop
+                Layout.alignment: shortcut.visible ? Qt.AlignVCenter : Qt.AlignTop
                 text: modelData[0]
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignRight
@@ -30,7 +28,7 @@ Column {
             TextEdit {
                 readonly property int severity: modelData[2] || 0
                 Layout.fillWidth: !fitValue
-                Layout.maximumWidth: actionText ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43) : Infinity
+                Layout.maximumWidth: shortcut.visible ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43) : Infinity
                 Layout.minimumWidth: 0
                 text: "\u2066" + (modelData[1] || "") + "\u2069"
                 // Only the locally formatted health status contains markup.
@@ -50,17 +48,10 @@ Column {
                 selectedTextColor: palette.highlightedText
                 selectionColor: palette.highlight
             }
-            Button {
+            Loader {
                 id: shortcut
-                visible: !!actionText
-                objectName: visible ? "healthShortcut" : ""
-                icon.name: "help-about-symbolic"
-                text: actionText
-                display: facts.width - facts.labelWidth < 335 ? AbstractButton.IconOnly : AbstractButton.TextBesideIcon
-                Accessible.name: text
-                ToolTip.text: text
-                ToolTip.visible: display === AbstractButton.IconOnly && (hovered || visualFocus)
-                onClicked: facts.actionRequested()
+                sourceComponent: modelData[4] || null
+                visible: !!item
             }
             Item { visible: fitValue; Layout.fillWidth: true }
         }

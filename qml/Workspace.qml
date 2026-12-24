@@ -525,7 +525,7 @@ Rectangle {
                 id: details
                 objectName: "details"
                 Layout.fillWidth: true; Layout.fillHeight: true
-                contentHeight: body.height + 38
+                contentHeight: body.height + 2 * body.y
                 DriveView {
                     id: body
                     outerWheel: details.wheel
