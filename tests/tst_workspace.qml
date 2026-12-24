@@ -1504,12 +1504,118 @@ Item {
                 tryCompare(dialog, "visible", false)
             }
         }
+        function test_partition_format_defaults() {
+            const dialog = child("operation")
+            const picker = findChild(dialog,"filesystem")
+            const max = 4294967295 * 512
+            for (const [media, size, expected, drive] of [
+                ["ssd", 1024**3, "BTRFS"], ["hdd", 4*1024**4, "BTRFS"],
+                ["usb", 8*1024**3, "FAT32"], ["sd", max, "FAT32"],
+                ["usb_hdd", max + 512, "exFAT"], ["removable", 4*1024**4, "exFAT"],
+                ["ssd", max, "FAT32", {bus:"usb"}], ["ssd", max, "FAT32", {removable:true}],
+                ["usb_hdd", 4*1024**4, "FAT32", {fat32Max:max*8, fat32Min:67584*4096}],
+                ["sd", 16*1024**2, "FAT"], ["hdd", 64*1024**2, "ext4"]
+            ]) {
+                const disk = fixture(1,1)[0]
+                Object.assign(disk, {mediaType:media, btrfsMin:109*1024**2, fat32Min:67584*512, fat32Max:max, size:8*1024**4}, drive || {})
+                Object.assign(disk.volumes[0], {size:size, label:"", busy:true})
+                app.drives = [disk]
+                app.selectDrive(disk)
+                app.ask("format","Format Partition")
+                tryCompare(dialog, "opened", true)
+                compare(picker.currentText, expected, media)
+                compare(picker.indexOfValue("vfat") < 0, size > disk.fat32Max)
+                verify(findChild(dialog,"confirmQuestion").text.includes(expected))
+                verify(!findChild(dialog,"targetSummary").visible)
+                compare(findChild(dialog,"targetTitle").text, app.partitionTitle(app.vol))
+                verify(findChild(dialog,"confirmNo").checked)
+                dialog.close()
+                tryCompare(dialog, "visible", false)
+            }
+        }
+        function test_partition_format_limits() {
+            const disk = fixture(1,1)[0]
+            Object.assign(disk, {mediaType:"usb", fat32Min:33*1024**2, fat32Max:4294967295*512})
+            Object.assign(disk.volumes[0], {size:40*1024**2, label:"Long previous label"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const dialog = child("operation")
+            app.ask("format","Format Partition")
+            tryCompare(dialog,"opened",true)
+            const picker = findChild(dialog,"filesystem")
+            compare(picker.currentText,"FAT32")
+            verify(dialog.formatIssue.includes("11"))
+            findChild(dialog,"volumeLabel").text = "FILES"
+            compare(dialog.formatIssue,"")
+            findChild(dialog,"encrypt").checked = true
+            verify(dialog.formatIssue.includes("FAT32"))
+            picker.currentIndex = picker.indexOfValue("exfat")
+            compare(dialog.formatIssue,"")
+            app.pending = "scan"
+            app.finish({drives:[disk], formats:app.formats.slice()})
+            compare(picker.currentText,"exFAT")
+        }
+        function test_partition_format_options() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const dialog = child("operation")
+            app.ask("format","Format Partition")
+            tryCompare(dialog,"opened",true)
+            const picker = findChild(dialog,"filesystem")
+            const yes = findChild(dialog,"confirmYes")
+            const no = findChild(dialog,"confirmNo")
+            const apply = findChild(dialog,"apply")
+            const erase = findChild(dialog,"zeroDrive")
+            const encrypt = findChild(dialog,"encrypt")
+            const field = findChild(dialog,"volumeLabel")
+            compare(findChild(dialog,"targetTitle").text, app.vol.label)
+            compare(findChild(dialog,"targetDevice").text, app.ltr(app.vol.dev))
+            compare(findChild(dialog,"confirmWarning").text, "All files on this partition will be removed.")
+            compare(field.text, app.vol.label)
+            verify(no.checked && !apply.enabled)
+            mouseClick(yes)
+            verify(apply.enabled && !app.pending)
+            field.text = "PROJECTS"
+            verify(no.checked && !apply.enabled)
+            mouseClick(yes)
+            mouseClick(erase)
+            verify(no.checked && !apply.enabled)
+            mouseClick(yes)
+            picker.currentIndex = picker.indexOfValue("exfat")
+            verify(no.checked && !apply.enabled)
+            compare(picker.currentText, "exFAT")
+            mouseClick(encrypt)
+            findChild(dialog,"passphrase").text = "test"
+            findChild(dialog,"repeat").text = "test"
+            mouseClick(yes)
+            verify(apply.enabled)
+            picker.currentIndex = picker.indexOfValue("empty")
+            tryVerify(()=>!field.visible && !encrypt.visible && !encrypt.checked)
+            compare(findChild(dialog,"passphrase").text,"")
+            compare(findChild(dialog,"repeat").text,"")
+            verify(no.checked && !apply.enabled)
+            picker.currentIndex = picker.indexOfValue("exfat")
+            wait(80)
+            mouseClick(yes)
+            mouseClick(apply)
+            compare(fake.last.op, "format")
+            compare(fake.last.key, app.vol.key)
+            compare(fake.last.confirm, app.vol.dev)
+            compare(fake.last.kind, "exfat")
+            compare(fake.last.label, "PROJECTS")
+            verify(fake.last.erase && !fake.last.encrypt && !fake.last.whole)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
         function test_confirmation_and_bidi(){
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
             app.ask("format","Format Partition")
             let dialog=child("operation")
-            tryVerify(()=>dialog.visible)
+            tryCompare(dialog,"opened",true)
             let button=findChild(dialog,"apply")
-            let field=findChild(dialog,"confirmation")
+            let yes=findChild(dialog,"confirmYes")
+            verify(!findChild(dialog,"confirmation").visible)
             let name=findChild(dialog,"volumeLabel")
             verify(!button.enabled)
             name.forceActiveFocus()
@@ -1522,19 +1628,33 @@ Item {
             compare(name.cursorPosition,13)
             keyClick(Qt.Key_Right,Qt.ShiftModifier)
             compare(name.selectedText,"f")
-            field.text="/dev/test1p1"
-            verify(!button.enabled)
-            field.text=app.vol.dev
+            mouseClick(yes)
             verify(button.enabled)
             findChild(dialog,"encrypt").checked=true
             verify(!button.enabled)
             findChild(dialog,"passphrase").text="first"
             findChild(dialog,"repeat").text="second"
+            wait(60)
+            mouseClick(yes)
             verify(!button.enabled)
             findChild(dialog,"repeat").text="first"
+            verify(!button.enabled)
+            wait(60)
+            const scroll = findChild(dialog,"dialogScroll")
+            verify(scroll.contentHeight <= scroll.height)
+            mouseClick(yes)
             verify(button.enabled)
+            verify(findChild(dialog,"confirmQuestion").text.includes("LUKS2"))
             dialog.close()
             tryCompare(findChild(dialog,"passphrase"),"text","")
+            app.ask("resize","Resize Partition")
+            tryCompare(dialog,"opened",true)
+            const field = findChild(dialog,"confirmation")
+            verify(field.visible && !button.enabled)
+            field.text="/dev/test1p1"
+            verify(!button.enabled)
+            field.text=app.vol.dev
+            verify(button.enabled)
         }
         function test_sizes_and_actions(){
             scene.width = app.implicitWidth; scene.height = app.implicitHeight

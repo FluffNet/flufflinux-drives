@@ -26,6 +26,39 @@ const SERVICE: &str = "org.freedesktop.UDisks2";
 const ROOT: &str = "/org/freedesktop/UDisks2";
 const MIB: u64 = 1024 * 1024;
 
+// Only pass fixed formatter arguments derived from the scanned device.
+fn partition_mkfs_args(
+    disk: &Json,
+    kind: &str,
+    size: u64,
+    encrypt: bool,
+) -> Result<Option<Vec<&'static str>>> {
+    // Reserve the standard LUKS2 header before validating the filesystem size.
+    let usable = if encrypt {
+        size.saturating_sub(16 * MIB)
+    } else {
+        size
+    };
+    match kind {
+        "btrfs" if usable < n(disk, "btrfsMin") => {
+            Err("This partition is too small for Btrfs.".into())
+        }
+        "btrfs" if matches!(s(disk, "mediaType"), "hdd" | "usb_hdd") => {
+            // Keep two copies of metadata. Btrfs detects rotational media at mount.
+            Ok(Some(vec!["--data=single", "--metadata=dup"]))
+        }
+        "vfat" if size > n(disk, "fat32Max") => {
+            Err("This partition is too large for FAT32. Choose another filesystem.".into())
+        }
+        "vfat" if size >= n(disk, "fat32Min") && usable < n(disk, "fat32Min") => {
+            Err("This partition is too small for encrypted FAT32.".into())
+        }
+        // Smaller devices may otherwise be formatted as FAT16 by mkfs.fat.
+        "vfat" if size >= n(disk, "fat32Min") => Ok(Some(vec!["-F32"])),
+        _ => Ok(None),
+    }
+}
+
 fn noninteractive_options() -> Options<'static> {
     Options::from([("auth.no_user_interaction", Value::from(true))])
 }
@@ -318,6 +351,11 @@ fn execute(
             };
             if !allowed {
                 return Err("Choose a supported format.".into());
+            }
+            if op == "format"
+                && let Some(args) = partition_mkfs_args(disk, kind, size, b(q, "encrypt"))?
+            {
+                opts.insert("mkfs-args", args.into());
             }
             if !label.is_empty() && !matches!(kind, "gpt" | "dos" | "empty") {
                 opts.insert("label", label.into());

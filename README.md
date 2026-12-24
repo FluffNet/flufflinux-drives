@@ -52,6 +52,12 @@ On an idle, empty GPT or MBR partition table with sufficient space, setup announ
 
 Back up important data before modifying a disk. **Format Drive** lets you choose GPT, MBR or no partition table. Review the model, capacity and device path, then select **Yes** and click **Format**. This affects every partition on the drive. Changing the partition table selection or overwrite option resets the answer to **No**.
 
+**Format Partition** shows the current partition, preselects a filesystem and keeps the current label editable. Select **Yes** and then **Format** to proceed. Editing any format option resets the answer to **No**.
+
+- Internal SSDs and HDDs default to Btrfs when available and large enough. For HDDs, Drives explicitly requests single data and duplicated metadata. Btrfs detects rotational storage when mounting.
+- External drives and SD cards default to FAT32 up to 4,294,967,295 logical sectors per partition, then exFAT. With 512-byte sectors the switch occurs at 2 TiB. On very small partitions the FAT tool selects a suitable FAT variant. FAT32 limits individual files to less than 4 GiB.
+- You can change the selection. Drives only offers installed formatters and falls back to another available filesystem if necessary.
+
 **Delete Partition** opens with **No** selected. Check the partition name, size, filesystem, device path and parent drive before selecting **Yes** and clicking **Delete**. Drives requests a forced unmount of the selected partition and releases its dependencies first. If that fails or the drive layout changes, deletion stops. Other destructive dialogs require typing the device path.
 
 After you confirm formatting, Drives requests forced unmounts, deactivates swap and locks encrypted partitions on the target. **Format Drive** affects the entire drive. **Format Partition** releases only the selected partition and its dependencies. Save any open files first. If a partition cannot be released, formatting stops and previously released partitions may remain offline.

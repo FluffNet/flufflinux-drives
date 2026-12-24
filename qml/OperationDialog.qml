@@ -18,17 +18,33 @@ Dialog {
     readonly property string path: (v.free ? d.dev : v.dev) || ""
     readonly property bool destructive: ["delete","format","initialize","restore","resize","create","type","flags","ownership","fstab","crypttab","repair"].includes(op)
     readonly property bool formatting: op === "format" || op === "create"
+    readonly property bool formattingPartition: op === "format"
     readonly property bool initializing: op === "initialize"
     readonly property bool deleting: op === "delete"
-    readonly property bool inlineConfirmation: initializing || deleting
+    readonly property bool partitionTarget: deleting || formattingPartition
+    readonly property bool inlineConfirmation: initializing || partitionTarget
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase" || (formatting && encryption.checked)
     readonly property bool picking: ["attach","newImage","backup","restore"].includes(op)
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
+    readonly property string formatIssue: {
+        if (!formattingPartition) return ""
+        const fs = kind.currentValue
+        if (!fs) return qsTr("Choose a filesystem.")
+        if (encryption.checked) {
+            const usable = v.size - 16 * 1024 ** 2
+            if (fs === "btrfs" && usable < d.btrfsMin)
+                return qsTr("This partition is too small for encrypted BTRFS.")
+            if (fs === "vfat" && v.size >= d.fat32Min && usable < d.fat32Min)
+                return qsTr("This partition is too small for encrypted FAT32.")
+        }
+        if (["vfat","exfat"].includes(fs) && label.length > 11)
+            return qsTr("Use up to 11 characters for the name.")
+        return ""
+    }
     readonly property var descriptions: ({
-        format: partitionWarning,
         create: qsTr("A partition will be created in the selected free space."),
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         restore: qsTr("A raw image will overwrite this device from the first sector. Data past the end of the image is left in place."),
@@ -52,6 +68,39 @@ Dialog {
     focus: true
     closePolicy: Popup.CloseOnEscape
 
+    function resetAnswer() {
+        if (inlineConfirmation && visible) confirmNo.checked = true
+    }
+    function setupFormats() {
+        // Keep this selection stable when a background scan updates app.formats.
+        const settings = op === "settings"
+        if (!settings && !formatting) return
+        let codes = settings ? ["Standby","APM","AAM","Write cache"] : app.formats.slice()
+        let preferred = codes[0]
+        if (formattingPartition) {
+            const external = d.removable || ["usb","usb_hdd","sd","removable"].includes(d.mediaType)
+                || ["usb","firewire","thunderbolt"].includes(d.bus)
+            const aboveFatLimit = v.size > d.fat32Max
+            if (aboveFatLimit) codes = codes.filter(code => code !== "vfat")
+            if (v.size < d.btrfsMin) codes = codes.filter(code => code !== "btrfs")
+            const defaults = external
+                ? (aboveFatLimit ? ["exfat","ntfs"] : ["vfat","exfat"])
+                : ["btrfs","ext4"]
+            preferred = defaults.find(code => codes.includes(code))
+                || codes.find(code => !["swap","empty"].includes(code))
+        }
+        const names = {btrfs:"BTRFS", vfat:formattingPartition && v.size >= d.fat32Min ? "FAT32" : "FAT",
+            exfat:"exFAT", ntfs:"NTFS", xfs:"XFS", swap:qsTr("Swap"), empty:qsTr("No filesystem")}
+        kind.model = codes.map(code => ({code:code, name:names[code] || code}))
+        kind.currentIndex = codes.indexOf(preferred)
+    }
+    function partitionQuestion() {
+        if (!kind.currentValue) return qsTr("Format this partition?")
+        if (kind.currentValue === "empty") return qsTr("Remove the filesystem from this partition?")
+        const name = app.ltr(kind.currentText)
+        return encryption.checked ? qsTr("Format this partition as %1 with LUKS2 encryption?").arg(name)
+                                  : qsTr("Format this partition as %1?").arg(name)
+    }
     function begin(operation, caption, onDisk) {
         op = operation
         title = caption
@@ -63,11 +112,11 @@ Dialog {
         erase.checked = encryption.checked = recursive.checked = remove.checked = false
         readonlyBox.checked = true
         toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
-        kind.currentIndex = 0
+        setupFormats()
         gpt.checked = true
         confirmNo.checked = true
         label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? v.flags
-            : op === "label" ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
+            : (op === "label" || formattingPartition) ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
         options.text = v[op]?.options || (op === "crypttab" ? "luks,nofail" : "defaults,nofail")
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
@@ -76,6 +125,7 @@ Dialog {
     }
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
+        else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
     }
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
@@ -83,8 +133,8 @@ Dialog {
         if (!opened || !apply.enabled) return
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation ? path : confirmation.text,
-            file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentText,
-            label:label.text,mib:Number(amount.text),
+            file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
+            label:label.visible ? label.text : "",mib:Number(amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:replacement.text,repeat:repeated.text,encrypt:encryption.checked,
             erase:erase.checked,recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
@@ -120,7 +170,7 @@ Dialog {
     }
     ButtonGroup {
         id: tableGroup
-        onCheckedButtonChanged: if (form.visible) confirmNo.checked = true
+        onCheckedButtonChanged: form.resetAnswer()
     }
     component TableChoice: RadioButton {
         id: choice
@@ -162,14 +212,14 @@ Dialog {
                     spacing: 2
                     Prompt {
                         objectName: "targetTitle"
-                        text: form.deleting ? form.app.partitionTitle(form.v) : form.app.title(form.d)
+                        text: form.partitionTarget ? form.app.partitionTitle(form.v) : form.app.title(form.d)
                         font.bold: true
                         font.pixelSize: 17
                     }
                     Prompt {
                         objectName: "targetSummary"
-                        text: form.deleting ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
-                        visible: !!text && (!form.deleting || !!form.app.partitionLabel(form.v))
+                        text: form.partitionTarget ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
+                        visible: !!text && (!form.partitionTarget || !!form.app.partitionLabel(form.v))
                         opacity: 0.9
                     }
                     Prompt {
@@ -179,7 +229,7 @@ Dialog {
                     }
                 }
             }
-            Kirigami.Separator { visible: form.initializing; Layout.fillWidth: true }
+            Kirigami.Separator { visible: form.initializing || form.formattingPartition; Layout.fillWidth: true }
             Prompt {
                 visible: form.initializing
                 text: qsTr("Partition table:")
@@ -237,20 +287,43 @@ Dialog {
                     opacity: 0.8
                 }
             }
-            ComboBox {
-                id: kind
-                Layout.fillWidth: true
-                visible: form.formatting || form.op === "settings"
-                model: form.op === "settings" ? ["Standby","APM","AAM","Write cache"] : form.app.formats
-                displayText: currentText === "empty" ? qsTr("No filesystem or partition table") : currentText
-            }
             CheckBox { id: remove; visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
-            Field {
-                id: label
-                objectName: "volumeLabel"
-                visible: (form.formatting && kind.currentText !== "empty") || ["name","type","flags","label","settings","fstab","crypttab"].includes(form.op)
-                enabled: !remove.checked
-                placeholderText: form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : form.op === "settings" ? qsTr("ATA value") : qsTr("Name")
+            GridLayout {
+                Layout.fillWidth: true
+                columns: form.formattingPartition ? 2 : 1
+                columnSpacing: 14
+                rowSpacing: 8
+                visible: form.formatting || ["name","type","flags","label","settings","fstab","crypttab"].includes(form.op)
+                Label { visible: form.formattingPartition; text: qsTr("Filesystem:") }
+                ComboBox {
+                    id: kind
+                    objectName: "filesystem"
+                    Layout.fillWidth: true
+                    visible: form.formatting || form.op === "settings"
+                    Accessible.name: form.formatting ? qsTr("Filesystem") : qsTr("Setting")
+                    textRole: "name"
+                    valueRole: "code"
+                    popup.width: kind.width
+                    onCurrentValueChanged: {
+                        form.resetAnswer()
+                        if (currentValue === "empty") encryption.checked = false
+                    }
+                }
+                Label { visible: form.formattingPartition && label.visible; text: qsTr("Name:") }
+                Field {
+                    id: label
+                    objectName: "volumeLabel"
+                    visible: !form.formatting || kind.currentValue !== "empty"
+                    enabled: !remove.checked
+                    placeholderText: form.formattingPartition ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : form.op === "settings" ? qsTr("ATA value") : qsTr("Name")
+                    Accessible.name: form.formattingPartition ? qsTr("Name") : placeholderText
+                    onTextChanged: form.resetAnswer()
+                }
+            }
+            Prompt {
+                visible: !!text
+                text: form.formatIssue
+                color: Kirigami.Theme.negativeTextColor
             }
             Field { id: options; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
@@ -263,7 +336,7 @@ Dialog {
                     objectName: "zeroDrive"
                     text: qsTr("Overwrite existing data with zeros")
                     Accessible.description: eraseHelp.text
-                    onCheckedChanged: if (form.initializing && form.visible) confirmNo.checked = true
+                    onCheckedChanged: form.resetAnswer()
                 }
                 Prompt {
                     id: eraseHelp
@@ -274,13 +347,21 @@ Dialog {
                 }
             }
             CheckBox {
-                id: encryption; objectName: "encrypt"; visible: form.formatting && kind.currentText !== "empty"
+                id: encryption; objectName: "encrypt"; visible: form.formatting && kind.currentValue !== "empty"
                 text: qsTr("Encrypt with LUKS2")
-                onVisibleChanged: if (!visible) checked = false
+                onCheckedChanged: {
+                    form.resetAnswer()
+                    if (!checked) { replacement.clear(); repeated.clear() }
+                }
             }
             Field { id: password; echoMode: TextInput.Password; visible: ["passphrase","unlock"].includes(form.op); placeholderText: qsTr("Current passphrase") }
-            Field { id: replacement; objectName: "passphrase"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("New passphrase") }
-            Field { id: repeated; objectName: "repeat"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("Confirm passphrase") }
+            Field { id: replacement; objectName: "passphrase"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
+            Field { id: repeated; objectName: "repeat"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
+            Prompt {
+                visible: form.passwords && repeated.length > 0 && repeated.text !== replacement.text
+                color: Kirigami.Theme.negativeTextColor
+                text: qsTr("Passphrases do not match.")
+            }
             Kirigami.Separator { visible: form.inlineConfirmation; Layout.fillWidth: true }
             RowLayout {
                 visible: form.inlineConfirmation
@@ -297,13 +378,14 @@ Dialog {
                         id: confirmQuestion
                         objectName: "confirmQuestion"
                         text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
+                              : form.formattingPartition ? form.partitionQuestion()
                               : none.checked ? qsTr("Remove the partition table from this drive?")
                               : qsTr("Format this drive using %1?").arg(form.app.ltr(mbr.checked ? "MBR" : "GPT"))
                         font.bold: true
                     }
                     Prompt {
                         objectName: "confirmWarning"
-                        text: form.deleting ? form.partitionWarning
+                        text: form.partitionTarget ? form.partitionWarning
                             : qsTr("All partitions and files on this drive will be removed.")
                     }
                     RowLayout {
@@ -336,19 +418,21 @@ Dialog {
         Button {
             objectName: "cancelOperation"
             text: qsTr("Cancel")
-            icon.name: form.inlineConfirmation ? "dialog-cancel" : ""
+            icon.name: "dialog-cancel"
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             onClicked: form.close()
         }
         Button {
             id: apply
             objectName: "apply"
-            icon.name: form.deleting ? "user-trash" : form.initializing ? "drive-harddisk" : ""
+            icon.name: form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "unlock" ? qsTr("Unlock") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.pending && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
+                && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
+                    && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
                 && (!form.picking || filePath.text.startsWith("/"))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
                 && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)

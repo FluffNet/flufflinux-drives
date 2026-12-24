@@ -346,6 +346,15 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         disk.as_object_mut()
             .unwrap()
             .append(extra.as_object_mut().unwrap());
+        let sector = s(&disk, "sector")
+            .parse::<u64>()
+            .ok()
+            .filter(|n| matches!(n, 512 | 1024 | 2048 | 4096))
+            .unwrap_or(512);
+        // FAT32 uses a 32-bit sector count. Leave room for both FATs at the low end.
+        disk["fat32Min"] = json!(sector * 67_584);
+        disk["fat32Max"] = json!(sector * u64::from(u32::MAX));
+        disk["btrfsMin"] = json!(109 * MIB);
         out.push(disk);
     }
     out.sort_by_key(|v| {

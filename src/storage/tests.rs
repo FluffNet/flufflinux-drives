@@ -3,6 +3,40 @@ use super::*;
 fn send(q: Json) -> Result<Json> {
     run(&q.to_string(), &AtomicBool::new(false), |_| {})
 }
+
+#[test]
+fn partition_formatter_options() {
+    let mut disk = json!({"mediaType":"hdd","fat32Min":33*MIB,"btrfsMin":109*MIB,"fat32Max":u64::from(u32::MAX)*512});
+    for media in ["hdd", "usb_hdd", "ssd", "usb"] {
+        disk["mediaType"] = json!(media);
+        let args = partition_mkfs_args(&disk, "btrfs", 1024 * MIB, false).unwrap();
+        if media.ends_with("hdd") {
+            assert_eq!(args.unwrap(), ["--data=single", "--metadata=dup"]);
+        } else {
+            assert!(args.is_none());
+        }
+    }
+    let max = n(&disk, "fat32Max");
+    assert!(partition_mkfs_args(&disk, "btrfs", 110 * MIB, true).is_err());
+    assert!(partition_mkfs_args(&disk, "vfat", 40 * MIB, true).is_err());
+    assert_eq!(
+        partition_mkfs_args(&disk, "vfat", max, false)
+            .unwrap()
+            .unwrap(),
+        ["-F32"]
+    );
+    assert!(partition_mkfs_args(&disk, "vfat", max + 512, false).is_err());
+    assert!(
+        partition_mkfs_args(&disk, "exfat", max + 512, false)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        partition_mkfs_args(&disk, "vfat", 16 * MIB, false)
+            .unwrap()
+            .is_none()
+    );
+}
 #[test]
 fn refuse_stale_or_unsafe_targets() {
     let drives = [
@@ -227,7 +261,7 @@ fn loop_round_trip() -> Result<()> {
             false,
             json!({"kind":"vfat","mib":220,"label":"TEST"}),
         )?;
-        for kind in ["exfat", "ntfs", "btrfs", "swap"] {
+        for kind in ["vfat", "exfat", "ntfs", "btrfs", "swap"] {
             if kind != "swap" && !std::path::Path::new(&format!("/usr/bin/mkfs.{kind}")).exists() {
                 continue;
             }
@@ -240,6 +274,9 @@ fn loop_round_trip() -> Result<()> {
                 .find(|d| s(d, "id") == id)
                 .unwrap();
             assert_eq!(s(&disk["volumes"][0], "fs"), kind);
+            if kind == "vfat" {
+                assert_eq!(s(&disk["volumes"][0], "version"), "FAT32");
+            }
         }
         action("delete", false, json!({}))?;
         Ok(())
@@ -423,6 +460,7 @@ fn eject_format_and_delete_mounted_partitions() -> Result<()> {
         send(request)?;
         let after = current()?;
         assert_eq!(s(&after["volumes"][0], "fs"), "vfat");
+        assert_eq!(s(&after["volumes"][0], "version"), "FAT32");
         assert!(!b(&after["volumes"][0], "busy"));
         assert_eq!(after["volumes"][1]["mounts"], d["volumes"][1]["mounts"]);
         send(
