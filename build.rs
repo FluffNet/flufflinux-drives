@@ -12,6 +12,7 @@ fn main() {
         "DriveView",
         "DiskIcon",
         "PadlockIcon",
+        "PasswordEntry",
         "Operations",
         "OperationDialog",
         "EncryptionDialog",

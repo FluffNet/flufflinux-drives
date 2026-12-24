@@ -36,38 +36,6 @@ Dialog {
         implicitHeight: 36
     }
 
-    component FieldButton: ToolButton {
-        LayoutMirroring.enabled: false
-        anchors.right: parent.right
-        anchors.rightMargin: 2
-        anchors.verticalCenter: parent.verticalCenter
-        width: 32
-        height: 32
-        focusPolicy: Qt.TabFocus
-        hoverEnabled: true
-        icon.width: 22
-        icon.height: 22
-        ToolTip.visible: hovered
-        ToolTip.text: Accessible.name
-    }
-
-    component PasswordEntry: Entry {
-        id: field
-        leftPadding: 7
-        rightPadding: eye.width + 6
-        echoMode: eye.checked ? TextInput.Normal : TextInput.Password
-        onVisibleChanged: if (!visible) eye.checked = false
-        onTextChanged: if (!length) eye.checked = false
-
-        FieldButton {
-            id: eye
-            objectName: field.objectName + "Eye"
-            checkable: true
-            icon.name: checked ? "view-visible-off" : "view-visible"
-            Accessible.name: checked ? "Hide password" : "Show password"
-        }
-    }
-
     function configure(isPortable) {
         portable = isPortable
         tpmAvailable = encryptionBackend.tpmAvailable()

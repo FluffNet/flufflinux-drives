@@ -54,7 +54,10 @@ Rectangle {
         return (v.cleartext?.label || "").trim() || (v.label || "").trim() || (v.name || "").trim()
     }
     function partitionSummary(v) {
-        return qsTr("%1 %2").arg(ltr(size(v.size))).arg(ltr(format(v)))
+        return qsTr("%1 %2").arg(ltr(size(v.size))).arg(partitionDescription(v))
+    }
+    function partitionDescription(v) {
+        return v.encrypted && !v.cleartext ? qsTr("Encrypted") : ltr(format(v))
     }
     function partitionTitle(v) {
         return partitionLabel(v) || qsTr("%1 Partition").arg(partitionSummary(v))
@@ -63,10 +66,14 @@ Rectangle {
         return !!v.number && !!v.dev && !v.free && !v.container && !d.ro && !v.ro && !v.system
             && (!v.held || !!v.unlocked)
     }
+    function luksName(v) {
+        const name = "LUKS" + (v.version || "")
+        return rtl ? ltr(name) : name
+    }
     function format(v) {
         if (v.free) return qsTr("Free space")
         if (v.cleartext) return format(v.cleartext)
-        if (v.encrypted) return v.version ? qsTr("LUKS %1").arg(v.version) : qsTr("LUKS")
+        if (v.encrypted) return qsTr("%1 (Encrypted Partition)").arg(luksName(v))
         if (v.fs === "vfat") return v.version || "FAT"
         if (v.fs === "swap") return qsTr("Swap")
         if (v.container) return qsTr("Extended partition")

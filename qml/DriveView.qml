@@ -19,7 +19,7 @@ ColumnLayout {
     function tileSummary(part) {
         if (part.free) return app.size(part.size)
         if (!app.partitionLabel(part)) return ""
-        return qsTr("%1 %2").arg(app.ltr(app.format(part))).arg(app.ltr(compactSize(part.size)))
+        return qsTr("%1 %2").arg(app.partitionDescription(part)).arg(app.ltr(compactSize(part.size)))
     }
     function hasUsage(part) {
         return !!part.mount && !!part.filesystem && !part.free && !part.container
@@ -495,7 +495,7 @@ ColumnLayout {
                 [qsTr("Device:"),view.v.display || view.v.dev],
                 [qsTr("UUID:"),view.fs.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
-                [qsTr("Encryption:"),view.v.cleartext ? (view.v.version ? qsTr("LUKS %1 (unlocked)").arg(view.v.version) : qsTr("LUKS (unlocked)")) : ""],
+                [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
                 [qsTr("Mounted at:"),(view.fs.mounts || []).join(", ")],
                 [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""]
             ]

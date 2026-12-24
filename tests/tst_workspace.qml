@@ -544,6 +544,8 @@ Item {
             const primary = child("primaryVolumeAction")
             const toggle = () => child("partitionLock1")
             verify(!child("partitionLock0").visible)
+            const lockedTitle = app.ltr(app.size(part.size)) + " Encrypted Partition"
+            compare(child("partitionTitle1").text,lockedTitle)
             compare(toggle().text,"Unlock Partition")
             compare(findChild(toggle(),"padlockIcon").unlocked,false)
             verify(!toggle().background.visible)
@@ -552,10 +554,28 @@ Item {
             compare(app.vol.key,part.key)
             compare(dialog.path,part.dev)
             compare(dialog.op,"unlock")
+            compare(findChild(dialog,"targetTitle").text,lockedTitle)
+            verify(!findChild(dialog,"targetSummary").visible)
+            compare(findChild(dialog,"targetDevice").text,app.ltr(part.dev))
+            verify(!dialog.inlineConfirmation && !dialog.typedConfirmation)
             const password = findChild(dialog,"currentPassword")
+            const eye = findChild(password,"currentPasswordEye")
             const unlock = findChild(dialog,"unlockButton")
             verify(password.activeFocus && unlock.visible && !unlock.enabled)
             compare(findChild(unlock,"padlockIcon").unlocked,true)
+            compare(password.echoMode,TextInput.Password)
+            verify(eye.x >= password.width - password.rightPadding && eye.x + eye.width <= password.width)
+            password.text = "abc-שלום-123"
+            mouseClick(eye)
+            compare(password.displayText,password.text)
+            password.select(4,8)
+            compare(password.selectedText,"שלום")
+            password.cursorPosition = 9
+            keyClick(Qt.Key_Right)
+            compare(password.cursorPosition,10)
+            password.clear()
+            compare(password.echoMode,TextInput.Password)
+            verify(!unlock.enabled)
             password.text = "example"
             verify(unlock.enabled)
             keyClick(Qt.Key_Return)
@@ -617,7 +637,7 @@ Item {
             compare(app.vol.key,part.key)
             compare(toggle().text,"Unlock Partition")
             verify(!child("partitionUsage").visible)
-            verify(!child("partitionTitle1").text.includes("Projects"))
+            compare(child("partitionTitle1").text,lockedTitle)
             app.drives = fixture(1,1)
             part.system = true
             app.drives = [disk]
@@ -1260,7 +1280,8 @@ Item {
                 [{fs:"btrfs"},"BTRFS"],
                 [{fs:"ext4"},"ext4"],
                 [{fs:"swap",swap:true},"Swap"],
-                [{fs:"crypto_LUKS",encrypted:true,version:"2"},"LUKS 2"],
+                [{fs:"crypto_LUKS",encrypted:true,version:"2"},(app.rtl ? app.ltr("LUKS2") : "LUKS2") + " (Encrypted Partition)"],
+                [{fs:"crypto_LUKS",encrypted:true,version:""},(app.rtl ? app.ltr("LUKS") : "LUKS") + " (Encrypted Partition)"],
                 [{fs:""},"Unknown"],
                 [{free:true},""],
                 [{container:true},""]
@@ -1295,7 +1316,8 @@ Item {
                     compare(tile.selected, selected === i)
                     compare(tile.background.color.toString(), selected === i ? highlight : neutral, "selected " + selected + ", tile " + i)
                     const summary = child("partitionSize"+i)
-                    compare(summary.text, parts[i].free ? gib : app.ltr(app.format(parts[i])) + " "
+                    const description = parts[i].encrypted ? "Encrypted" : app.ltr(app.format(parts[i]))
+                    compare(summary.text, parts[i].free ? gib : description + " "
                         + app.ltr(child("driveView").compactSize(parts[i].size)))
                     verify(!summary.truncated)
                 }

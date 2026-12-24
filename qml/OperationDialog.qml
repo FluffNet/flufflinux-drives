@@ -21,8 +21,10 @@ Dialog {
     readonly property bool formattingPartition: op === "format"
     readonly property bool initializing: op === "initialize"
     readonly property bool deleting: op === "delete"
-    readonly property bool partitionTarget: deleting || formattingPartition
-    readonly property bool inlineConfirmation: initializing || partitionTarget
+    readonly property bool unlocking: op === "unlock"
+    readonly property bool partitionTarget: deleting || formattingPartition || unlocking
+    readonly property bool targetHeader: initializing || partitionTarget
+    readonly property bool inlineConfirmation: initializing || deleting || formattingPartition
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase"
@@ -66,7 +68,7 @@ Dialog {
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
-    width: Math.min(op === "create" ? 540 : inlineConfirmation ? 520 : 490, app.width - 28)
+    width: Math.min(op === "create" ? 540 : targetHeader ? 520 : 490, app.width - 28)
     height: Math.min(app.height - 32, implicitHeight)
     modal: true
     focus: true
@@ -129,14 +131,14 @@ Dialog {
     }
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
-        else if (op === "unlock") password.forceActiveFocus()
+        else if (unlocking) password.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
     }
     onAboutToHide: encryption.clearSettings()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        if (!opened || !(op === "unlock" ? unlockButton : apply).enabled) return
+        if (!opened || !(unlocking ? unlockButton : apply).enabled) return
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation ? path : confirmation.text,
             file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
@@ -164,19 +166,25 @@ Dialog {
         defaultSuffix: form.saving ? "img" : ""
         onAccepted: filePath.text = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//,""))
     }
+    function revealField(field) {
+        const top = field.mapToItem(fields, 0, 0).y
+        if (top < scroll.contentY) scroll.contentY = top
+        else if (top + field.height > scroll.contentY + scroll.height)
+            scroll.contentY = top + field.height - scroll.height
+    }
     component Field: TextField {
         Layout.fillWidth: true
         selectByMouse: true
         horizontalAlignment: TextInput.AlignLeft
         LayoutMirroring.enabled: false
         Accessible.name: placeholderText
-        onActiveFocusChanged: {
-            if (!activeFocus) return
-            const top = mapToItem(fields, 0, 0).y
-            if (top < scroll.contentY) scroll.contentY = top
-            else if (top + height > scroll.contentY + scroll.height)
-                scroll.contentY = top + height - scroll.height
-        }
+        onActiveFocusChanged: if (activeFocus) form.revealField(this)
+    }
+    component SecretField: PasswordEntry {
+        Layout.fillWidth: true
+        selectByMouse: true
+        Accessible.name: placeholderText
+        onActiveFocusChanged: if (activeFocus) form.revealField(this)
     }
     component Prompt: Label {
         Layout.fillWidth: true
@@ -217,10 +225,10 @@ Dialog {
         contentHeight: fields.implicitHeight + 6
         ColumnLayout {
             id: fields
-            width: scroll.width - (form.inlineConfirmation && scroll.contentHeight <= scroll.height ? 0 : 14)
+            width: scroll.width - (form.targetHeader && scroll.contentHeight <= scroll.height ? 0 : 14)
             spacing: 10
             RowLayout {
-                visible: form.inlineConfirmation
+                visible: form.targetHeader
                 spacing: 10
                 DiskIcon { drive: form.d }
                 ColumnLayout {
@@ -245,7 +253,7 @@ Dialog {
                     }
                 }
             }
-            Kirigami.Separator { visible: form.initializing || form.formattingPartition; Layout.fillWidth: true }
+            Kirigami.Separator { visible: form.targetHeader && !form.deleting; Layout.fillWidth: true }
             Prompt {
                 visible: form.initializing
                 text: qsTr("Partition table:")
@@ -281,7 +289,7 @@ Dialog {
                 }
             }
             Prompt {
-                visible: !form.inlineConfirmation && !["newImage","attach"].includes(form.op)
+                visible: !form.targetHeader && !["newImage","attach"].includes(form.op)
                 text: [form.app.ltr(form.path), form.app.ltr(form.app.size(form.v.size)), form.v.label].filter(Boolean).join(", ")
                 font.bold: true
             }
@@ -399,16 +407,21 @@ Dialog {
                     opacity: 0.8
                 }
             }
-            Field {
+            Prompt {
+                visible: form.unlocking
+                text: qsTr("Password or recovery key:")
+                font.bold: true
+            }
+            SecretField {
                 id: password
                 objectName: "currentPassword"
-                echoMode: TextInput.Password
-                visible: ["passphrase","unlock"].includes(form.op)
-                placeholderText: form.op === "unlock" ? qsTr("Password or recovery key") : qsTr("Current passphrase")
-                onAccepted: if (form.op === "unlock") form.perform()
+                visible: form.passwords || form.unlocking
+                placeholderText: form.unlocking ? "" : qsTr("Current passphrase")
+                Accessible.name: form.unlocking ? qsTr("Password or recovery key") : placeholderText
+                onAccepted: if (form.unlocking) form.perform()
             }
-            Field { id: replacement; objectName: "passphrase"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
-            Field { id: repeated; objectName: "repeat"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
+            SecretField { id: replacement; objectName: "passphrase"; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
+            SecretField { id: repeated; objectName: "repeat"; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
             Prompt {
                 visible: form.passwords && repeated.length > 0 && repeated.text !== replacement.text
                 color: Kirigami.Theme.negativeTextColor
@@ -478,7 +491,7 @@ Dialog {
         Button {
             id: unlockButton
             objectName: "unlockButton"
-            visible: form.op === "unlock"
+            visible: form.unlocking
             width: visible ? implicitWidth : 0
             height: cancelButton.height
             enabled: !form.app.pending && password.length > 0
@@ -503,7 +516,7 @@ Dialog {
         Button {
             id: apply
             objectName: "apply"
-            visible: form.op !== "unlock"
+            visible: !form.unlocking
             width: visible ? implicitWidth : 0
             height: cancelButton.height
             icon.name: form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
