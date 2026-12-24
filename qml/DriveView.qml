@@ -426,7 +426,6 @@ ColumnLayout {
                 onClicked: volumeMenu.popup()
                 Operations { id: volumeMenu; objectName: "volumeMenu"; app: view.app; whole: false }
             }
-            Item { Layout.fillWidth: true; visible: !view.v.free }
             ActionButton {
                 objectName: "primaryVolumeAction"
                 visible: !!view.primary.length
@@ -436,7 +435,7 @@ ColumnLayout {
                     && !((view.primary[0] === "mount" || view.v.encrypted) && view.app.pending === "scan")
                 onClicked: view.app.ask(view.primary[0], hint)
             }
-            Item { Layout.fillWidth: true; visible: !!view.v.free }
+            Item { Layout.fillWidth: true }
         }
         RowLayout {
             id: usage

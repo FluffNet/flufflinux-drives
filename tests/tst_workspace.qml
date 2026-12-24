@@ -453,7 +453,11 @@ Item {
                 wait(100)
                 compare(child("partitionUsage").visible, mounted)
                 verify(details.contentHeight <= details.height, details.contentHeight + " > " + details.height)
-                compare(child("primaryVolumeAction").hint, mounted ? "Unmount" : "Mount")
+                const mount = child("primaryVolumeAction")
+                const settings = child("partitionOptionsButton")
+                compare(mount.hint, mounted ? "Unmount" : "Mount")
+                compare(app.rtl ? settings.x - mount.x - mount.width : mount.x - settings.x - settings.width,
+                        child("partitionActions").spacing)
             }
         }
         function test_minimum_two_pane_layout() {
@@ -1024,9 +1028,11 @@ Item {
                 compare(button.symbol, mounted ? "media-playback-stop" : "media-playback-start")
                 button.forceActiveFocus(Qt.TabFocusReason)
                 wait(60)
+                // QtTest samples the window in physical pixels.
                 const center = button.mapToItem(scene, button.width / 2, button.height / 2)
+                const scale = scene.Screen.devicePixelRatio
                 tryVerify(() => {
-                    const icon = grabImage(scene).pixel(Math.floor(center.x), Math.floor(center.y))
+                    const icon = grabImage(scene).pixel(Math.floor(center.x * scale), Math.floor(center.y * scale))
                     return dark ? icon.toString() === "#ffffff" : icon.hslLightness < 0.5
                 })
             }
@@ -1771,7 +1777,9 @@ Item {
             const mount = child("primaryVolumeAction")
             const trash = child("deleteVolumeAction")
             compare(trash.iconColor.toString(), "#d84050")
-            tryVerify(() => app.rtl ? mount.x < trash.x : mount.x > trash.x + 100)
+            const settings = child("partitionOptionsButton")
+            tryVerify(() => app.rtl ? mount.x < settings.x && settings.x < trash.x
+                                    : trash.x < settings.x && settings.x < mount.x)
             mouseClick(child("tile0"))
             verify(!child("partitionTitle0").truncated)
             verify(!mount.visible)
