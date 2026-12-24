@@ -52,6 +52,7 @@ Item {
         backend: fake
     }
     SignalSpy { id: folderSpy; target: app; signalName: "openFolder" }
+    TextEdit { id: copiedPath; visible: false; textFormat: TextEdit.PlainText }
     TestCase {
         name: "Drives"
         when: windowShown
@@ -361,8 +362,29 @@ Item {
             const year = position("2026")
             verify(docs.x < backups.x && backups.x < year.x)
             folderSpy.clear()
+            mouseDrag(first,first.leftPadding,9,7,0)
+            verify(first.selectedText.includes("/"))
+            compare(folderSpy.count,0)
+            first.deselect()
             mouseDrag(first,4,8,55,0)
             verify(first.selectedText.length > 0)
+            compare(folderSpy.count,0)
+            const menu = findChild(child("volumeFacts"),"mountPathMenu")
+            mouseClick(first,first.width/2,first.height/2,Qt.RightButton)
+            tryCompare(menu,"opened",true)
+            compare(menu.path,path)
+            compare(menu.itemAt(0).text,"Copy Path")
+            mouseClick(menu.itemAt(0))
+            tryCompare(menu,"visible",false)
+            copiedPath.clear()
+            copiedPath.paste()
+            compare(copiedPath.text,path)
+            compare(folderSpy.count,0)
+            mouseClick(second,second.width/2,second.height/2,Qt.RightButton)
+            tryCompare(menu,"opened",true)
+            compare(menu.path,"/")
+            menu.close()
+            tryCompare(menu,"visible",false)
             compare(folderSpy.count,0)
             first.deselect()
             mouseClick(first)

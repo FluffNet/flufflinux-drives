@@ -10,6 +10,22 @@ Column {
     property real labelWidth: Math.min(140, width * 0.31)
     spacing: 6
     TextEdit { id: clipboard; visible: false; textFormat: TextEdit.PlainText }
+    function copyText(text) {
+        clipboard.text = text
+        clipboard.selectAll()
+        clipboard.copy()
+        clipboard.deselect()
+    }
+    Menu {
+        id: pathMenu
+        objectName: "mountPathMenu"
+        property string path
+        MenuItem {
+            text: qsTr("Copy Path")
+            icon.name: "edit-copy"
+            onTriggered: facts.copyText(pathMenu.path)
+        }
+    }
     Repeater {
         model: facts.rows
         RowLayout {
@@ -38,6 +54,13 @@ Column {
                 Layout.maximumWidth: shortcut.visible ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43)
                     : link ? Math.max(0, facts.width - facts.labelWidth - 2 * row.spacing) : Infinity
                 Layout.minimumWidth: 0
+                // Let a drag start just outside either end, without shifting the text column.
+                leftPadding: link ? 7 : 0
+                rightPadding: leftPadding
+                topPadding: link ? 2 : 0
+                bottomPadding: topPadding
+                Layout.leftMargin: -leftPadding
+                Layout.rightMargin: -rightPadding
                 text: "\u2066" + (link ? modelData[1].text : modelData[1] || "") + "\u2069"
                 // Only the locally formatted health status contains markup.
                 textFormat: modelData[5] ? TextEdit.RichText : TextEdit.PlainText
@@ -48,11 +71,19 @@ Column {
                 HoverHandler {
                     id: hover
                     enabled: !!link || !!modelData[3]
-                    cursorShape: link ? Qt.PointingHandCursor : Qt.IBeamCursor
+                    cursorShape: link && !openTap.pressed ? Qt.PointingHandCursor : Qt.IBeamCursor
                 }
                 TapHandler {
+                    id: openTap
                     enabled: !!link
+                    acceptedButtons: Qt.LeftButton
+                    dragThreshold: point.device?.type === PointerDevice.Mouse ? 3 : -1
                     onTapped: if (!value.selectedText) facts.linkActivated(link)
+                }
+                ContextMenu.onRequested: position => {
+                    if (!link) return
+                    pathMenu.path = value.path
+                    pathMenu.popup(value, position)
                 }
                 Accessible.role: link ? Accessible.Link : Accessible.StaticText
                 Accessible.name: link ? path : text
@@ -61,11 +92,8 @@ Column {
                     if (!link) return
                     if (event.matches(StandardKey.Copy) && selectedText) {
                         // Copy the original path without the display-only direction controls.
-                        clipboard.text = selectionStart === 0 && selectionEnd === length
-                            ? path : selectedText.replace(/[\u2066\u2068\u2069]/g, "")
-                        clipboard.selectAll()
-                        clipboard.copy()
-                        clipboard.deselect()
+                        facts.copyText(selectionStart === 0 && selectionEnd === length
+                            ? path : selectedText.replace(/[\u2066\u2068\u2069]/g, ""))
                         event.accepted = true
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         facts.linkActivated(link)
