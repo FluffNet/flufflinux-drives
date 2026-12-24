@@ -396,7 +396,7 @@ Dialog {
                     id: eraseHelp
                     objectName: "zeroDriveHelp"
                     Layout.leftMargin: 24
-                    text: qsTr("Helps protect your privacy if you sell or give away the drive. Overwriting can take a long while.")
+                    text: qsTr("Helps protect your privacy if you sell or give away the drive. Overwriting can take a long time.")
                     opacity: 0.8
                 }
             }
