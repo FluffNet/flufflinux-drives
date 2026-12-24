@@ -378,7 +378,7 @@ fn execute(
             if !label.is_empty() && !matches!(kind, "gpt" | "dos" | "empty") {
                 opts.insert("label", label.into());
             }
-            if b(q, "erase") {
+            if op != "create" && b(q, "erase") {
                 opts.insert("erase", "zero".into());
             }
             encryption::validate(q)?;

@@ -29,6 +29,7 @@ Dialog {
     onFormatRangeChanged: if (creating && visible && validSize) setupFormats()
     property string chosenFormat: ""
     readonly property bool initializing: op === "initialize"
+    readonly property bool canOverwrite: formattingPartition || initializing
     readonly property bool deleting: op === "delete"
     readonly property bool unlocking: op === "unlock"
     readonly property bool converting: op === "encrypt"
@@ -169,7 +170,8 @@ Dialog {
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
-            erase:erase.checked,recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
+            recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
+        if (canOverwrite) payload.erase = erase.checked
         if (app.submit(payload,title)) close()
     }
     EncryptionDialog {
@@ -463,7 +465,7 @@ Dialog {
                 onClicked: encryption.configure(form.portable, form.converting)
             }
             ColumnLayout {
-                visible: form.formatting || form.initializing
+                visible: form.canOverwrite
                 Layout.fillWidth: true
                 spacing: 2
                 CheckBox {
