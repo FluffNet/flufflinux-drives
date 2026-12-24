@@ -14,6 +14,7 @@ Item {
         signal inventoryChanged()
         property var snapshot: null
         property int scans: 0
+        property int operations: 0
         property bool hold: false
         property bool cancelled: false
         function cancel() { cancelled = true }
@@ -27,6 +28,8 @@ Item {
                 if (app.loaded && !snapshot) return false
                 ++scans
                 packet = JSON.stringify({drives:snapshot || fixture(3,3)})
+            } else {
+                ++operations
             }
             return true
         }
@@ -1714,7 +1717,8 @@ Item {
             const no = findChild(dialog, "confirmNo")
             app.ask("initialize", "Format Drive", true)
             tryCompare(dialog, "opened", true)
-            const previous = fake.last
+            // Automatic inventory scans may run while the dialog is open.
+            const previous = fake.operations
             verify(no.checked && !apply.enabled)
             compare(findChild(dialog, "confirmWarning").text, "All partitions and files on this drive will be removed.")
             verify(help.visible && !help.truncated && !zero.checked)
@@ -1735,7 +1739,7 @@ Item {
             mouseClick(yes)
             mouseClick(cancel)
             tryCompare(dialog, "visible", false)
-            compare(fake.last, previous)
+            compare(fake.operations, previous)
             for (const [name, kind] of [["MBR","dos"], ["None","empty"], ["GPT","gpt"]]) {
                 app.ask("initialize", "Format Drive", true)
                 tryCompare(dialog, "opened", true)
