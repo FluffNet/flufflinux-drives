@@ -179,6 +179,26 @@ pub(super) fn mapping<'a>(drives: &'a [Json], v: &Json) -> Option<&'a Json> {
         .find(|d| b(v, "unlocked") && d["id"] == v["cleartextId"] && d["backing"] == v["id"])
 }
 
+// UDisks also uses Error.Failed for device and I/O failures. Only classify
+// an explicit credential rejection from Encrypted.Unlock.
+fn incorrect_passphrase(name: &str, detail: &str) -> bool {
+    if name != "org.freedesktop.UDisks2.Error.Failed" {
+        return false;
+    }
+    let reason = detail
+        .rsplit(':')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .trim_end_matches('.');
+    [
+        "Incorrect passphrase",
+        "No key available with this passphrase",
+    ]
+    .iter()
+    .any(|message| reason.eq_ignore_ascii_case(message))
+}
+
 pub(super) fn mount(c: &Connection, disk: &Json, v: &Json, password: &str) -> Result<Json> {
     if b(v, "unlocked") || b(v, "held") || b(v, "system") {
         return Err(StaleTarget.into());
@@ -191,16 +211,27 @@ pub(super) fn mount(c: &Connection, disk: &Json, v: &Json, password: &str) -> Re
         };
         (None, Some(device))
     } else {
-        let id: OwnedObjectPath = c
-            .call_method(
-                Some(SERVICE),
-                s(v, "id"),
-                Some("org.freedesktop.UDisks2.Encrypted"),
-                "Unlock",
-                &(password, Options::new()),
-            )?
-            .body()
-            .deserialize()?;
+        let reply = c.call_method(
+            Some(SERVICE),
+            s(v, "id"),
+            Some("org.freedesktop.UDisks2.Encrypted"),
+            "Unlock",
+            &(password, Options::new()),
+        );
+        if let Err(zbus::Error::MethodError(name, detail, _)) = &reply {
+            if let Some(result) = mount_auth_result(name.as_str()) {
+                return Ok(result);
+            }
+            if incorrect_passphrase(name.as_str(), detail.as_deref().unwrap_or_default()) {
+                return Ok(json!({
+                    "incorrectPassphrase": true,
+                    "drive": {"model":disk["model"], "vendor":disk["vendor"], "file":disk["file"]},
+                    "partition": {"dev":v["dev"], "size":v["size"], "label":v["label"],
+                        "name":v["name"], "fs":v["fs"], "version":v["version"]}
+                }));
+            }
+        }
+        let id: OwnedObjectPath = reply?.body().deserialize()?;
         (Some(id), None)
     };
     // Unlock and filesystem discovery are separate UDisks notifications.
@@ -297,6 +328,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn distinguish_bad_credentials_from_other_unlock_errors() {
+        let failed = "org.freedesktop.UDisks2.Error.Failed";
+        let message = "Error unlocking /dev/sda1: Failed to activate device: Incorrect passphrase.";
+        assert!(incorrect_passphrase(failed, message));
+        assert!(incorrect_passphrase(
+            failed,
+            "No key available with this passphrase."
+        ));
+        assert!(!incorrect_passphrase(
+            failed,
+            "Error unlocking /dev/sda1: Input/output error"
+        ));
+        assert!(!incorrect_passphrase(
+            failed,
+            "No key available to unlock device /dev/sda1"
+        ));
+        assert!(!incorrect_passphrase(
+            "org.freedesktop.UDisks2.Error.NotAuthorized",
+            message
+        ));
+    }
+
+    #[test]
     fn validate_before_formatting() {
         let mut q = json!({"op":"format","kind":"ext4","encrypt":true,"encryptionMode":"password"});
         for key in ["", "é", "abc\n", "שלום", &"x".repeat(513)] {
@@ -369,7 +423,10 @@ mod tests {
                     "mappingId":fs["id"],"mappingToken":fs["token"]}))
             };
             assert!(b(&mount("")?, "passwordRequired"));
-            assert!(mount("incorrect").is_err());
+            let rejected = mount("incorrect")?;
+            assert!(b(&rejected, "incorrectPassphrase"));
+            assert_eq!(rejected["partition"]["dev"], d["dev"]);
+            assert!(rejected.get("password").is_none());
             assert!(!b(&current()?, "unlocked"));
             for _ in 0..2 {
                 mount(&key)?;

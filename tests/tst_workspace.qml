@@ -712,6 +712,28 @@ Item {
             app.drives = [disk]
             tryVerify(()=>!primary.enabled)
         }
+        function test_incorrect_mount_password() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const banner = child("statusBanner")
+            const part = {dev:"/dev/sda1",size:15669919744,fs:"crypto_LUKS",version:"2",label:""}
+            for (const name of ["", "פרויקטים <USB>"]) {
+                part.name = name
+                app.pending = "mount"
+                app.selectDrive(app.drives[1])
+                app.finish({incorrectPassphrase:true,drive:{vendor:"SanDisk",model:"Cruzer Blade"},partition:part})
+                tryVerify(() => banner.visible && banner.height > 0)
+                verify(banner.text.includes("Unable to mount encrypted partition"))
+                verify(banner.text.includes(app.ltr(part.dev)))
+                verify(banner.text.includes("SanDisk Cruzer Blade"))
+                verify(banner.text.includes(app.size(part.size)) && banner.text.includes("LUKS2"))
+                if (name) verify(banner.text.includes("פרויקטים &lt;USB&gt;"))
+                verify(banner.text.endsWith("Incorrect password or recovery key."))
+                verify(!banner.text.includes("org.freedesktop"))
+                tryVerify(() => banner.mapToItem(scene,0,banner.height).y <= scene.height)
+                banner.visible = false
+            }
+        }
         function test_mount_prompt_follows_original_target() {
             const disk = fixture(1,2)[0]
             Object.assign(disk.volumes[0],{encrypted:true,filesystem:false,fs:"crypto_LUKS"})

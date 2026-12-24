@@ -223,6 +223,17 @@ Rectangle {
             refresh()
             return
         }
+        if (was === "mount" && msg.incorrectPassphrase) {
+            // Use the submitted partition even if the selection has since changed.
+            const part = msg.partition
+            const type = part.fs === "crypto_LUKS" ? luksName(part) : part.fs
+            const details = [partitionLabel(part), driveModel(msg.drive), ltr(size(part.size)), type]
+                .filter(Boolean).map(value => "\u2068" + value + "\u2069").join(qsTr(", "))
+            notice(qsTr("Unable to mount encrypted partition %1 (%2).").arg(ltr(part.dev)).arg(details)
+                + "\n" + qsTr("Incorrect password or recovery key."), true)
+            refresh()
+            return
+        }
         if (msg.error) notice(msg.error, true)
         else {
             preferred = msg.select || ""

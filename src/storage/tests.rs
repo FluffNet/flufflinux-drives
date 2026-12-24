@@ -280,7 +280,10 @@ fn loop_round_trip() -> Result<()> {
             false,
             json!({"password":"test1","newPassword":"test2","repeat":"test2"}),
         )?;
-        assert!(action("mount", false, json!({"password":"test1"})).is_err());
+        assert!(b(
+            &action("mount", false, json!({"password":"test1"}))?,
+            "incorrectPassphrase"
+        ));
         let mounted = action("mount", false, json!({"password":"test2"}))?;
         assert!(s(&mounted, "message").starts_with("Mounted at "));
         let scan = send(json!({"op":"scan"}))?;
