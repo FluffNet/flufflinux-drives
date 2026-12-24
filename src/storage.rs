@@ -48,8 +48,9 @@ fn partition_mkfs_args(
         "btrfs" if usable < n(disk, "btrfsMin") => {
             Err("This partition is too small for Btrfs.".into())
         }
-        "btrfs" if matches!(s(disk, "mediaType"), "hdd" | "usb_hdd") => {
-            // Keep two copies of metadata. Btrfs detects rotational media at mount.
+        "btrfs" if b(disk, "rotational") => {
+            // A removable HDD can have a generic icon. Use the physical drive's
+            // rotation flag even when the filesystem will be inside LUKS.
             Ok(Some(vec!["--data=single", "--metadata=dup"]))
         }
         "vfat" if size > n(disk, "fat32Max") => {

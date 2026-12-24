@@ -107,7 +107,7 @@ Dialog {
         const groups = [
             [qsTr("Linux filesystems"), ["btrfs","ext4","xfs","ext3","ext2"]],
             [qsTr("Cross-platform filesystems"), ["vfat","exfat"]],
-            [qsTr("Windows filesystems"), ["ntfs"]],
+            [qsTr("Windows Filesystem"), ["ntfs"]],
             [qsTr("Other"), ["swap","empty"]]
         ]
         const names = {btrfs:"BTRFS", vfat:partitionBytes >= d.fat32Min ? "FAT32" : "FAT",

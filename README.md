@@ -67,7 +67,7 @@ Back up important data before modifying a disk. **Format Drive** lets you choose
 
 **Format Partition** shows the current partition, preselects a filesystem and keeps the current label editable. Select **Yes** and then **Format** to proceed. Editing any format option resets the answer to **No**.
 
-- Internal SSDs and HDDs default to Btrfs when available and large enough. For HDDs, Drives explicitly requests single data and duplicated metadata. Btrfs detects rotational storage when mounting.
+- Internal SSDs and HDDs default to Btrfs when available and large enough. Create Partition and Format Partition use `--data=single --metadata=dup` on rotating drives, including USB and removable HDDs. Drives checks the kernel rotation flag and UDisks RPM independently of the displayed icon. Btrfs selects its SSD optimizations at mount time. Both metadata copies live on the same drive.
 - External drives and SD cards default to FAT32 up to 4,294,967,295 logical sectors per partition, then exFAT. With 512-byte sectors the switch occurs at 2 TiB. On very small partitions the FAT tool selects a suitable FAT variant. FAT32 limits individual files to less than 4 GiB.
 - You can change the selection. Drives only offers installed formatters and falls back to another available filesystem if necessary.
 

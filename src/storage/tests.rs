@@ -7,13 +7,28 @@ fn send(q: Json) -> Result<Json> {
 #[test]
 fn partition_formatter_options() {
     let mut disk = json!({"mediaType":"hdd","fat32Min":33*MIB,"btrfsMin":109*MIB,"fat32Max":u64::from(u32::MAX)*512});
-    for media in ["hdd", "usb_hdd", "ssd", "usb"] {
+    for (media, rotational) in [
+        ("hdd", true),
+        ("usb_hdd", true),
+        ("removable", true),
+        ("removable", false),
+        ("ssd", false),
+        ("usb", false),
+    ] {
         disk["mediaType"] = json!(media);
-        let args = partition_mkfs_args(&disk, "btrfs", 1024 * MIB, false).unwrap();
-        if media.ends_with("hdd") {
-            assert_eq!(args.unwrap(), ["--data=single", "--metadata=dup"]);
-        } else {
-            assert!(args.is_none());
+        disk["rotational"] = json!(rotational);
+        for encrypted in [false, true] {
+            let args = partition_mkfs_args(&disk, "btrfs", 1024 * MIB, encrypted).unwrap();
+            if rotational {
+                assert_eq!(args.unwrap(), ["--data=single", "--metadata=dup"]);
+            } else {
+                assert!(args.is_none());
+            }
+            assert!(
+                partition_mkfs_args(&disk, "ext4", 1024 * MIB, encrypted)
+                    .unwrap()
+                    .is_none()
+            );
         }
     }
     let max = n(&disk, "fat32Max");
@@ -318,6 +333,84 @@ fn loop_round_trip() -> Result<()> {
     fs::remove_file(backup)?;
     fs::remove_file(image)?;
     Ok(())
+}
+
+#[test]
+#[ignore = "requires UDisks2 privileges, btrfs-progs and a fresh DRIVES_TEST_DIR"]
+fn hdd_btrfs_profiles() -> Result<()> {
+    let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("hdd.img");
+    let created = send(json!({"op":"newImage","file":image,"mib":2048}))?;
+    let id = s(&created, "select");
+    assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+    let c = Connection::system()?;
+    let current = || -> Result<_> {
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let data = objects(&c)?;
+        let disk = scan(&data)
+            .into_iter()
+            .find(|d| s(d, "id") == id && s(d, "file") == image.to_str().unwrap())
+            .ok_or("test image detached")?;
+        Ok((data, disk))
+    };
+    let test = || -> Result<()> {
+        let (_, disk) = current()?;
+        send(
+            json!({"op":"initialize","disk":id,"token":disk["token"],"whole":true,"kind":"gpt","confirm":disk["dev"]}),
+        )?;
+        for op in ["create", "format"] {
+            let (data, mut disk) = current()?;
+            // Only simulate the rotational hint. Use the real UDisks calls and inspect the result.
+            disk["rotational"] = json!(true);
+            let v = &disk["volumes"][0];
+            let request = json!({"op":op,"disk":id,"key":v["key"],"token":disk["token"],
+                "confirm":if op=="create" {&disk["dev"]} else {&v["dev"]},
+                "kind":"btrfs","mib":1536,"label":op});
+            execute(
+                &c,
+                &data,
+                &[disk],
+                &request,
+                &AtomicBool::new(false),
+                |_| {},
+            )?;
+            let (_, result) = current()?;
+            let part = &result["volumes"][0];
+            if s(part, "fs") != "btrfs" || s(part, "label") != op {
+                return Err(format!("{op}: expected a freshly formatted BTRFS partition").into());
+            }
+            let dump = std::process::Command::new("/usr/bin/btrfs")
+                .args([
+                    "inspect-internal",
+                    "dump-tree",
+                    "-t",
+                    "chunk",
+                    s(part, "dev"),
+                ])
+                .output()?;
+            if !dump.status.success() {
+                return Err(String::from_utf8_lossy(&dump.stderr).into_owned().into());
+            }
+            let tree = String::from_utf8(dump.stdout)?;
+            let profiles: Vec<_> = tree
+                .lines()
+                .filter_map(|line| line.split_once(" type ").map(|(_, profile)| profile.trim()))
+                .collect();
+            if !profiles.contains(&"METADATA|DUP")
+                || !profiles
+                    .iter()
+                    .any(|p| matches!(*p, "DATA" | "DATA|single"))
+            {
+                return Err(format!("{op}: unexpected BTRFS profiles {profiles:?}").into());
+            }
+            println!("{op} verified single data and duplicate metadata");
+        }
+        Ok(())
+    };
+    let result = test();
+    let (_, disk) = current()?;
+    send(json!({"op":"detach","disk":id,"token":disk["token"],"whole":true}))?;
+    fs::remove_file(image)?;
+    result
 }
 
 #[test]

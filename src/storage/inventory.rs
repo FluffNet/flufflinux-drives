@@ -89,7 +89,13 @@ fn media_type(dev: &str, bus: &str, media: &str, removable: bool, rotation: i32)
     }
 }
 
-fn physical_media(drive: Option<&Props>, dev: &str) -> &'static str {
+fn is_rotational(flag: Option<&str>, rpm: i32) -> bool {
+    // Some bridges report an RPM but hide the kernel rotation flag. UDisks
+    // uses -1 for a spinning drive whose exact RPM is unknown.
+    rpm > 0 || flag == Some("1") || (flag.is_none() && rpm == -1)
+}
+
+fn physical_media(drive: Option<&Props>, dev: &str) -> (&'static str, bool) {
     let mut media = get::<String>(drive, "Media");
     let sys = Path::new("/sys/class/block").join(dev.trim_start_matches("/dev/"));
     if dev.starts_with("/dev/mmcblk")
@@ -103,19 +109,19 @@ fn physical_media(drive: Option<&Props>, dev: &str) -> &'static str {
         .into();
     }
     // Use the same rotational flag as fluffinstall's lsblk ROTA column.
-    let rotation = fs::read_to_string(sys.join("queue/rotational"))
-        .map(|v| i32::from(v.trim() != "0"))
-        .unwrap_or_else(|_| i32::from(get::<i32>(drive, "RotationRate") != 0));
+    let rpm = get::<i32>(drive, "RotationRate");
+    let rotational = is_rotational(attribute(&sys, "queue/rotational").as_deref(), rpm);
     let removable = fs::read_to_string(sys.join("removable"))
         .map(|v| v.trim() == "1")
         .unwrap_or_else(|_| get::<bool>(drive, "Removable"));
-    media_type(
+    let kind = media_type(
         dev,
         &get::<String>(drive, "ConnectionBus"),
         &media,
         removable,
-        rotation,
-    )
+        i32::from(rotational),
+    );
+    (kind, rotational)
 }
 
 pub(super) fn attribute(dir: &Path, key: &str) -> Option<String> {
@@ -326,9 +332,10 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             .and_then(|props| props.get("SmartSelftestPercentRemaining"))
             .and_then(|value| i32::try_from(value).ok())
             .filter(|value| (0..=100).contains(value));
+        let (media, rotational) = physical_media(d, s(&disk, "dev"));
         let mut extra = json!({
             "token":identity.finish().to_string(),"layoutToken":layout_token,"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
-            "mediaType":physical_media(d,s(&disk,"dev")),
+            "mediaType":media,"rotational":rotational,
             "model":get::<String>(d,"Model"),"vendor":get::<String>(d,"Vendor"),
             "serial":serial,"revision":get::<String>(d,"Revision"),"bus":get::<String>(d,"ConnectionBus"),
             "wwn":get::<String>(d,"WWN"),"removable":get::<bool>(d,"Removable"),
@@ -499,6 +506,14 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn rotational_hints() {
+        assert!(is_rotational(Some("1"), 0));
+        assert!(is_rotational(Some("0"), 7200));
+        assert!(is_rotational(None, -1));
+        assert!(!is_rotational(None, 0));
+        assert!(!is_rotational(Some("0"), 0));
+    }
     #[test]
     fn installer_icon_types() {
         for (dev, bus, card, removable, rpm, expected) in [

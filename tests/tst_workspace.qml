@@ -1828,7 +1828,7 @@ Item {
                     const group = picker.model.get(i).category
                     if (group !== categories[categories.length-1]) categories.push(group)
                 }
-                compare(categories,["Linux filesystems","Cross-platform filesystems","Windows filesystems","Other"])
+                compare(categories,["Linux filesystems","Cross-platform filesystems","Windows Filesystem","Other"])
                 picker.forceActiveFocus()
                 keyClick(Qt.Key_Space)
                 tryCompare(picker.popup,"opened",true)
