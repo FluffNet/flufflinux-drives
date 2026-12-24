@@ -12,6 +12,15 @@ ColumnLayout {
     readonly property var v: app.vol
     readonly property var fs: v.cleartext || v
     readonly property var mountPaths: fs.mounts?.length ? fs.mounts : fs.mount ? [fs.mount] : []
+    function mountLink(path) {
+        const parts = path.split("/")
+        // Keep separators in filesystem order, even between two RTL names and a number.
+        return {
+            text: parts.map(name => name && "\u2068" + name + "\u2069").join("/"),
+            path: path,
+            url: "file://" + parts.map(encodeURIComponent).join("/")
+        }
+    }
     readonly property bool hasMedia: !!d.size
     function compactSize(bytes) {
         const locale = Qt.locale()
@@ -476,9 +485,7 @@ ColumnLayout {
                 [qsTr("UUID:"),view.fs.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
-                ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), {
-                    text: path, url: "file://" + path.split("/").map(encodeURIComponent).join("/")
-                }]),
+                ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), view.mountLink(path)]),
                 [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""]
             ]
         }

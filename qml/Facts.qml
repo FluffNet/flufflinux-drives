@@ -9,6 +9,7 @@ Column {
     signal linkActivated(string url)
     property real labelWidth: Math.min(140, width * 0.31)
     spacing: 6
+    TextEdit { id: clipboard; visible: false; textFormat: TextEdit.PlainText }
     Repeater {
         model: facts.rows
         RowLayout {
@@ -31,6 +32,7 @@ Column {
             TextEdit {
                 id: value
                 objectName: link ? "factLink" : ""
+                readonly property string path: link ? modelData[1].path : ""
                 readonly property int severity: modelData[2] || 0
                 Layout.fillWidth: !fitValue
                 Layout.maximumWidth: shortcut.visible ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43)
@@ -53,9 +55,19 @@ Column {
                     onTapped: if (!value.selectedText) facts.linkActivated(link)
                 }
                 Accessible.role: link ? Accessible.Link : Accessible.StaticText
+                Accessible.name: link ? path : text
                 Accessible.onPressAction: if (link) facts.linkActivated(link)
                 Keys.onPressed: event => {
-                    if (link && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                    if (!link) return
+                    if (event.matches(StandardKey.Copy) && selectedText) {
+                        // Copy the original path without the display-only direction controls.
+                        clipboard.text = selectionStart === 0 && selectionEnd === length
+                            ? path : selectedText.replace(/[\u2066\u2068\u2069]/g, "")
+                        clipboard.selectAll()
+                        clipboard.copy()
+                        clipboard.deselect()
+                        event.accepted = true
+                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         facts.linkActivated(link)
                         event.accepted = true
                     }
