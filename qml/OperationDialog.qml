@@ -16,16 +16,25 @@ Dialog {
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
-    readonly property bool destructive: ["delete","format","initialize","restore","resize","create","type","flags","ownership","fstab","crypttab","repair"].includes(op)
-    readonly property bool formatting: op === "format" || op === "create"
+    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","fstab","crypttab","repair"].includes(op)
+    readonly property bool creating: op === "create"
+    readonly property bool formatting: formattingPartition || creating
     readonly property bool formattingPartition: op === "format"
+    readonly property real maximumMiB: Math.floor((v.size || 0) / 1048576)
+    readonly property real partitionBytes: creating ? Number(createSize.text) * 1048576 : v.size || 0
+    readonly property bool validSize: !creating || (createSize.acceptableInput && partitionBytes <= v.size)
+    // Rebuild the menu only when a size limit is crossed during a drag.
+    readonly property int formatRange: !validSize ? -1 : (partitionBytes >= d.fat32Min ? 1 : 0)
+        + (partitionBytes > d.fat32Max ? 2 : 0) + (partitionBytes >= d.btrfsMin ? 4 : 0)
+    onFormatRangeChanged: if (creating && visible && validSize) setupFormats()
+    property string chosenFormat: ""
     readonly property bool initializing: op === "initialize"
     readonly property bool deleting: op === "delete"
     readonly property bool unlocking: op === "unlock"
     readonly property bool converting: op === "encrypt"
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting
-    readonly property bool targetHeader: initializing || partitionTarget
+    readonly property bool targetHeader: initializing || partitionTarget || creating
     readonly property bool inlineConfirmation: initializing || deleting || formattingPartition || (converting && !needsLiveUsb)
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
@@ -38,14 +47,16 @@ Dialog {
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
     readonly property string formatIssue: {
-        if (!formattingPartition) return ""
+        if (!formatting) return ""
+        if (!validSize) return qsTr("Enter a size between 1 and %1 MiB.").arg(maximumMiB)
         const fs = kind.currentValue
         if (!fs) return qsTr("Choose a filesystem.")
         if (encrypting) {
-            const usable = v.size - 16 * 1024 ** 2
+            const usable = partitionBytes - 16 * 1024 ** 2
+            if (usable <= 0) return qsTr("This partition is too small for LUKS2 encryption.")
             if (fs === "btrfs" && usable < d.btrfsMin)
                 return qsTr("This partition is too small for encrypted BTRFS.")
-            if (fs === "vfat" && v.size >= d.fat32Min && usable < d.fat32Min)
+            if (fs === "vfat" && partitionBytes >= d.fat32Min && usable < d.fat32Min)
                 return qsTr("This partition is too small for encrypted FAT32.")
         }
         if (["vfat","exfat"].includes(fs) && label.length > 11)
@@ -53,7 +64,6 @@ Dialog {
         return ""
     }
     readonly property var descriptions: ({
-        create: qsTr("A partition will be created in the selected free space."),
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         restore: qsTr("A raw image will overwrite this device from the first sector. Data past the end of the image is left in place."),
         backup: qsTr("Choose a new file for the raw image. Existing files are never overwritten."),
@@ -70,7 +80,7 @@ Dialog {
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
-    width: Math.min(op === "create" ? 540 : targetHeader ? 520 : 490, app.width - 28)
+    width: Math.min(targetHeader ? 520 : 490, app.width - 28)
     height: Math.min(app.height - 32, implicitHeight)
     modal: true
     focus: true
@@ -85,17 +95,17 @@ Dialog {
         if (!settings && !formatting) return
         let codes = settings ? ["Standby","APM","AAM","Write cache"] : app.formats.slice()
         let preferred = codes[0]
-        if (formattingPartition) {
-            const aboveFatLimit = v.size > d.fat32Max
+        if (formatting) {
+            const aboveFatLimit = partitionBytes > d.fat32Max
             if (aboveFatLimit) codes = codes.filter(code => code !== "vfat")
-            if (v.size < d.btrfsMin) codes = codes.filter(code => code !== "btrfs")
+            if (partitionBytes < d.btrfsMin) codes = codes.filter(code => code !== "btrfs")
             const defaults = portable
                 ? (aboveFatLimit ? ["exfat","ntfs"] : ["vfat","exfat"])
                 : ["btrfs","ext4"]
-            preferred = defaults.find(code => codes.includes(code))
+            preferred = codes.includes(chosenFormat) ? chosenFormat : defaults.find(code => codes.includes(code))
                 || codes.find(code => !["swap","empty"].includes(code))
         }
-        const names = {btrfs:"BTRFS", vfat:formattingPartition && v.size >= d.fat32Min ? "FAT32" : "FAT",
+        const names = {btrfs:"BTRFS", vfat:formatting && partitionBytes >= d.fat32Min ? "FAT32" : "FAT",
             exfat:"exFAT", ntfs:"NTFS", xfs:"XFS", swap:qsTr("Swap"), empty:qsTr("No filesystem")}
         kind.model = codes.map(code => ({code:code, name:names[code] || code}))
         kind.currentIndex = codes.indexOf(preferred)
@@ -120,6 +130,8 @@ Dialog {
         erase.checked = recursive.checked = remove.checked = false
         readonlyBox.checked = true
         toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
+        chosenFormat = ""
+        createSize.text = String(maximumMiB)
         setupFormats()
         gpt.checked = true
         confirmNo.checked = true
@@ -135,6 +147,7 @@ Dialog {
         if (initializing) gpt.forceActiveFocus()
         else if (unlocking) password.forceActiveFocus()
         else if (converting && !needsLiveUsb) encryptionOption.forceActiveFocus()
+        else if (creating) sizeSlider.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
     }
@@ -150,9 +163,9 @@ Dialog {
             return
         }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
-            confirm:inlineConfirmation ? path : confirmation.text,
+            confirm:inlineConfirmation || creating ? path : confirmation.text,
             file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
-            label:label.visible ? label.text : "",mib:Number(amount.text),
+            label:label.visible ? label.text : "",mib:Number(creating ? createSize.text : amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
@@ -252,7 +265,8 @@ Dialog {
                     }
                     Prompt {
                         objectName: "targetSummary"
-                        text: form.partitionTarget ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
+                        text: form.creating ? qsTr("%1 free").arg(form.app.ltr(form.app.size(form.v.size)))
+                            : form.partitionTarget ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
                         visible: !!text && (!form.partitionTarget || !!form.app.partitionLabel(form.v))
                         opacity: 0.9
                     }
@@ -312,11 +326,10 @@ Dialog {
             CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
             CheckBox { id: toggle; visible: ["smartEnable","autoclear"].includes(form.op); text: form.op === "autoclear" ? qsTr("Detach when no longer in use") : qsTr("Enable SMART") }
             RowLayout {
-                visible: ["newImage","create","resize"].includes(form.op)
+                visible: ["newImage","resize"].includes(form.op)
                 Label { text: qsTr("Size (MiB):") }
                 Field { id: amount; Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
                 Label {
-                    objectName: "allocationPreview"
                     text: amount.acceptableInput ? form.app.size(Number(amount.text) * 1048576) : ""
                     opacity: 0.8
                 }
@@ -324,11 +337,50 @@ Dialog {
             CheckBox { id: remove; visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
             GridLayout {
                 Layout.fillWidth: true
-                columns: form.formattingPartition ? 2 : 1
+                columns: form.formatting ? 2 : 1
                 columnSpacing: 14
                 rowSpacing: 8
                 visible: form.formatting || ["name","type","flags","label","settings","fstab","crypttab"].includes(form.op)
-                Label { visible: form.formattingPartition; text: qsTr("Filesystem:") }
+                Label { visible: form.creating; text: qsTr("Size:") }
+                RowLayout {
+                    visible: form.creating
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Slider {
+                        id: sizeSlider
+                        objectName: "partitionSlider"
+                        Layout.fillWidth: true
+                        from: 1
+                        to: Math.max(1, form.maximumMiB)
+                        enabled: to > from
+                        stepSize: 1
+                        snapMode: Slider.SnapAlways
+                        value: Math.max(1, Math.min(to, Number(createSize.text) || 1))
+                        Accessible.name: qsTr("Partition size in MiB")
+                        onMoved: createSize.text = String(Math.round(value))
+                    }
+                    Field {
+                        id: createSize
+                        objectName: "partitionMiB"
+                        Layout.fillWidth: false
+                        Layout.preferredWidth: Math.max(85, sizeMetrics.advanceWidth(String(form.maximumMiB)) + 22)
+                        horizontalAlignment: TextInput.AlignRight
+                        Accessible.name: qsTr("Partition size in MiB")
+                        validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ }
+                        FontMetrics { id: sizeMetrics; font: createSize.font }
+                    }
+                    Label { text: "MiB" }
+                }
+                Item { visible: form.creating }
+                Prompt {
+                    objectName: "allocationPreview"
+                    visible: form.creating
+                    opacity: 0.85
+                    text: form.creating && form.validSize ? qsTr("%1 selected, %2 remaining")
+                        .arg(form.app.ltr(form.app.size(form.partitionBytes)))
+                        .arg(form.app.ltr(form.app.size(form.v.size - form.partitionBytes))) : ""
+                }
+                Label { visible: form.formatting; text: qsTr("Filesystem:") }
                 ComboBox {
                     id: kind
                     objectName: "filesystem"
@@ -338,19 +390,20 @@ Dialog {
                     textRole: "name"
                     valueRole: "code"
                     popup.width: kind.width
+                    onActivated: if (form.creating) form.chosenFormat = currentValue
                     onCurrentValueChanged: {
                         form.resetAnswer()
                         if (currentValue === "empty") encryption.clearSettings()
                     }
                 }
-                Label { visible: form.formattingPartition && label.visible; text: qsTr("Name:") }
+                Label { visible: form.formatting && label.visible; text: qsTr("Name:") }
                 Field {
                     id: label
                     objectName: "volumeLabel"
                     visible: !form.formatting || kind.currentValue !== "empty"
                     enabled: !remove.checked
-                    placeholderText: form.formattingPartition ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : form.op === "settings" ? qsTr("ATA value") : qsTr("Name")
-                    Accessible.name: form.formattingPartition ? qsTr("Name") : placeholderText
+                    placeholderText: form.formatting ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : form.op === "settings" ? qsTr("ATA value") : qsTr("Name")
+                    Accessible.name: form.formatting ? qsTr("Name") : placeholderText
                     onTextChanged: form.resetAnswer()
                 }
             }
@@ -546,13 +599,14 @@ Dialog {
             visible: !form.unlocking && !form.needsLiveUsb
             width: visible ? implicitWidth : 0
             height: cancelButton.height
-            icon.name: form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
+            icon.name: form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.converting ? qsTr("Encrypt") : form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
+                && (!form.creating || (!form.whole && !!form.path && !!form.v.free && !form.d.ro && !form.v.ro && !form.formatIssue))
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
                 && (!form.picking || filePath.text.startsWith("/"))

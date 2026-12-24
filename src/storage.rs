@@ -37,7 +37,10 @@ fn partition_mkfs_args(
 ) -> Result<Option<Vec<&'static str>>> {
     // Reserve the standard LUKS2 header before validating the filesystem size.
     let usable = if encrypt {
-        size.saturating_sub(16 * MIB)
+        if size <= 16 * MIB {
+            return Err("This partition is too small for LUKS2 encryption.".into());
+        }
+        size - 16 * MIB
     } else {
         size
     };
@@ -358,8 +361,17 @@ fn execute(
             if !allowed {
                 return Err("Choose a supported format.".into());
             }
-            if op == "format"
-                && let Some(args) = partition_mkfs_args(disk, kind, size, b(q, "encrypt"))?
+            let format_size = if op == "create" {
+                let len = request_size(q)?;
+                if len > size {
+                    return Err("Partition exceeds available space.".into());
+                }
+                len
+            } else {
+                size
+            };
+            if op != "initialize"
+                && let Some(args) = partition_mkfs_args(disk, kind, format_size, b(q, "encrypt"))?
             {
                 opts.insert("mkfs-args", args.into());
             }
@@ -378,15 +390,11 @@ fn execute(
                 opts.insert("take-ownership", true.into());
             }
             if op == "create" {
-                let len = request_size(q)?;
-                if len > size {
-                    return Err("Partition exceeds available space.".into());
-                }
                 let created: OwnedObjectPath = call!(
                     id,
                     "PartitionTable",
                     "CreatePartitionAndFormat",
-                    (n(v, "offset"), len, "", "", empty(), kind, opts)
+                    (n(v, "offset"), format_size, "", "", empty(), kind, opts)
                 )
                 .body()
                 .deserialize()?;

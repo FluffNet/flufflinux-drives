@@ -17,6 +17,7 @@ fn partition_formatter_options() {
         }
     }
     let max = n(&disk, "fat32Max");
+    assert!(partition_mkfs_args(&disk, "ext4", 16 * MIB, true).is_err());
     assert!(partition_mkfs_args(&disk, "btrfs", 110 * MIB, true).is_err());
     assert!(partition_mkfs_args(&disk, "vfat", 40 * MIB, true).is_err());
     assert_eq!(
@@ -196,6 +197,19 @@ fn loop_round_trip() -> Result<()> {
     };
     let result = (|| -> Result<()> {
         action("initialize", true, json!({"kind":"gpt"}))?;
+        assert!(action("create", false, json!({"kind":"btrfs","mib":64})).is_err());
+        action("create", false, json!({"kind":"vfat","mib":64}))?;
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let scan = send(json!({"op":"scan"}))?;
+        let disk = scan["drives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| s(d, "id") == id)
+            .unwrap();
+        assert_eq!(s(&disk["volumes"][0], "version"), "FAT32");
+        assert_eq!(n(&disk["volumes"][0], "size"), 64 * MIB);
+        action("delete", false, json!({}))?;
         action(
             "create",
             false,

@@ -1380,7 +1380,7 @@ Item {
                 }
             }
             app.ask("create","Create Partition")
-            compare(findChild(child("operation"),"allocationPreview").text, gib)
+            verify(findChild(child("operation"),"allocationPreview").text.includes(gib))
         }
         function test_partition_usage() {
             scene.width = app.implicitWidth
@@ -1676,6 +1676,72 @@ Item {
                 app.finish({staleTarget:true})
                 tryCompare(dialog, "visible", false)
             }
+        }
+        function test_create_partition() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,1)[0]
+            Object.assign(disk, {mediaType:"usb", size:4*1024**4, fat32Max:4294967295*512,
+                fat32Min:33*1024**2, btrfsMin:109*1024**2})
+            Object.assign(disk.volumes[0], {free:true, key:"gap", dev:"", size:disk.size-512,
+                fs:"", label:"", filesystem:false})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const dialog = child("operation")
+            const control = name => findChild(dialog,name)
+            app.ask("create","Create Partition")
+            tryCompare(dialog,"opened",true)
+            const slider = control("partitionSlider")
+            const size = control("partitionMiB")
+            const picker = control("filesystem")
+            const apply = control("apply")
+            compare(control("targetDevice").text,app.ltr(disk.dev))
+            verify(!control("confirmation").visible && !control("confirmWarning").visible)
+            verify(!control("confirmYes").visible && !control("confirmNo").visible)
+            compare(slider.to,4194303)
+            compare(slider.value,slider.to)
+            compare(picker.currentText,"exFAT")
+            verify(apply.enabled)
+            mouseClick(slider,slider.width/2,slider.height/2)
+            verify(slider.value > 1 && slider.value < slider.to)
+            compare(Number(size.text),slider.value)
+            verify(apply.enabled)
+            size.text = "8192"
+            compare(slider.value,8192)
+            compare(picker.currentText,"FAT32")
+            verify(control("allocationPreview").text.includes(app.size(8192*1024**2)))
+            size.forceActiveFocus()
+            size.selectAll()
+            keyClick(Qt.Key_4)
+            keyClick(Qt.Key_0)
+            compare(slider.value,40)
+            verify(picker.indexOfValue("btrfs") < 0)
+            setEncryptionPassword(dialog)
+            verify(dialog.formatIssue.includes("FAT32"))
+            for (const invalid of ["","0","4194304"]) {
+                size.text = invalid
+                verify(!apply.enabled && !dialog.validSize)
+            }
+            size.text = "8192"
+            compare(dialog.formatIssue,"")
+            picker.currentIndex = picker.indexOfValue("ext4")
+            picker.activated(picker.currentIndex)
+            size.text = "3000000"
+            compare(picker.currentValue,"ext4")
+            size.text = "8192"
+            control("volumeLabel").text = "Projects"
+            wait(100)
+            verify(apply.enabled)
+            mouseClick(apply)
+            compare(fake.last.op,"create")
+            compare(fake.last.mib,8192)
+            compare(fake.last.label,"Projects")
+            compare(fake.last.kind,"ext4")
+            compare(fake.last.confirm,disk.dev)
+            compare(fake.last.key,"gap")
+            verify(fake.last.encrypt && !fake.last.whole)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
         }
         function test_partition_format_defaults() {
             const dialog = child("operation")
