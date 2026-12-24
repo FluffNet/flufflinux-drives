@@ -356,6 +356,8 @@ Dialog {
                         to: Math.max(1, form.maximumMiB)
                         enabled: to > from
                         stepSize: 1
+                        // The scale below supplies the ticks independently of the MiB step.
+                        Kirigami.StyleHints.tickMarkStepSize: -1
                         snapMode: Slider.SnapAlways
                         value: Math.max(1, Math.min(to, Number(createSize.text) || 1))
                         Accessible.name: qsTr("Partition size in MiB")
@@ -393,9 +395,13 @@ Dialog {
                     objectName: "allocationPreview"
                     visible: form.creating
                     opacity: 0.85
-                    text: form.creating && form.validSize ? qsTr("%1 selected, %2 remaining")
-                        .arg(form.app.ltr(form.app.size(form.partitionBytes)))
-                        .arg(form.app.ltr(form.app.size(form.v.size - form.partitionBytes))) : ""
+                    text: {
+                        if (!form.creating || !form.validSize) return ""
+                        const selected = form.app.ltr(form.app.size(form.partitionBytes))
+                        if (form.partitionBytes === form.v.size) return qsTr("%1 selected").arg(selected)
+                        return qsTr("%1 selected, %2 remaining").arg(selected)
+                            .arg(form.app.ltr(form.app.size(form.v.size - form.partitionBytes)))
+                    }
                 }
                 Label { visible: form.formatting; text: qsTr("Filesystem:") }
                 ComboBox {
@@ -447,8 +453,10 @@ Dialog {
                 objectName: "encrypt"
                 visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsLiveUsb)
                 readonly property string caption: qsTr("Encryption:")
-                text: caption + " " + encryption.statusText
-                Accessible.name: text
+                // KDE paints Button.text in its background, even with a custom contentItem.
+                Accessible.name: caption + " " + encryption.statusText
+                horizontalPadding: 8
+                verticalPadding: 7
                 contentItem: Row {
                     spacing: 5
                     PadlockIcon {

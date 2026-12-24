@@ -1380,7 +1380,7 @@ Item {
                 }
             }
             app.ask("create","Create Partition")
-            verify(findChild(child("operation"),"allocationPreview").text.includes(gib))
+            compare(findChild(child("operation"),"allocationPreview").text, app.ltr(gib) + " selected")
         }
         function test_partition_usage() {
             scene.width = app.implicitWidth
@@ -1692,6 +1692,7 @@ Item {
             app.ask("create","Create Partition")
             tryCompare(dialog,"opened",true)
             const slider = control("partitionSlider")
+            verify(slider.background.activeControl !== "ticks")
             const size = control("partitionMiB")
             const picker = control("filesystem")
             const apply = control("apply")
@@ -1711,6 +1712,7 @@ Item {
             compare(slider.value,8192)
             compare(picker.currentText,"FAT32")
             verify(control("allocationPreview").text.includes(app.size(8192*1024**2)))
+            verify(control("allocationPreview").text.includes("remaining"))
             size.forceActiveFocus()
             size.selectAll()
             keyClick(Qt.Key_4)
@@ -1811,7 +1813,8 @@ Item {
             const erase = findChild(dialog,"zeroDrive")
             verify(option.mapToItem(erase,0,option.height).y <= 0)
             compare(state.text,"Off")
-            compare(option.text,"Encryption: Off")
+            compare(option.text,"")
+            compare(option.Accessible.name,"Encryption: Off")
             compare(padlock.unlocked,true)
             compare(state.color,option.palette.buttonText)
             verify(!state.font.bold)
@@ -1828,7 +1831,8 @@ Item {
             compare(padlock.unlocked,false)
             compare(state.color,Qt.color("#27ae60"))
             verify(state.font.bold)
-            compare(option.text,"Encryption: On (TPM)")
+            compare(option.text,"")
+            compare(option.Accessible.name,"Encryption: On (TPM)")
             verify(findChild(dialog,"confirmNo").checked)
             mouseClick(option)
             tryCompare(editor,"opened",true)
