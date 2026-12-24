@@ -194,8 +194,26 @@ mod tests {
                 json!({"op":"format","disk":id,"key":id,"confirm":d["dev"],"token":d["token"],
                 "kind":"ext4","encrypt":true,"encryptionMode":"password","newPassword":key,"repeat":key}),
             )?;
+            let snapshot = || -> Result<Json> {
+                let d = current()?;
+                let msg = send(json!({"op":"scan"}))?;
+                let drives = msg["drives"].as_array().unwrap();
+                assert!(!drives.iter().any(|m| s(m, "backing") == id));
+                let parent = drives
+                    .iter()
+                    .find(|p| p["id"] == d["id"])
+                    .ok_or("Missing encrypted image")?;
+                let part = &parent["volumes"][0];
+                assert_eq!(part["key"], id);
+                assert_eq!(s(&part["cleartext"], "fs"), "ext4");
+                Ok(part["cleartext"].clone())
+            };
+            let fs = snapshot()?;
+            send(json!({"op":"mount","disk":fs["id"],"key":fs["key"],"token":fs["token"]}))?;
+            assert!(!s(&snapshot()?, "mount").is_empty());
             let d = current()?;
             send(json!({"op":"lock","disk":id,"key":id,"token":d["token"]}))?;
+            assert!(!b(&current()?, "unlocked"));
             let uuid = luks_uuid(&c, id)?;
             let path = Path::new("/dev/disk/by-uuid").join(uuid);
             enroll(&path, key.as_bytes())?;
@@ -213,7 +231,10 @@ mod tests {
                 return Err("TPM token test failed.".into());
             }
             let d = current()?;
-            send(json!({"op":"unlock","disk":id,"key":id,"token":d["token"],"password":key}))?;
+            let result =
+                send(json!({"op":"unlock","disk":id,"key":id,"token":d["token"],"password":key}))?;
+            assert_eq!(result["volume"], id);
+            snapshot()?;
             Ok(())
         };
         let result = test();

@@ -132,6 +132,7 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
     let drives = scan(&data);
     if s(&q, "op") == "scan" {
         let mut drives = drives;
+        inventory::fold_cleartext(&mut drives);
         for drive in &mut drives {
             transport::add_details(drive);
             health::add_details(&c, drive);
@@ -245,13 +246,15 @@ fn execute(
             );
         }
         "unlock" => {
-            let mapped: OwnedObjectPath = call!(id, "Encrypted", "Unlock", (password, opts))
-                .body()
-                .deserialize()?;
-            return Ok(json!({"select":mapped.as_str()}));
+            call!(id, "Encrypted", "Unlock", (password, opts));
+            return Ok(json!({"volume":v["key"]}));
         }
         "lock" => {
-            call!(id, "Encrypted", "Lock", opts);
+            if !b(v, "encrypted") || !b(v, "unlocked") {
+                return Err(StaleTarget.into());
+            }
+            // Release only the selected mapping, without forcing busy mounts.
+            release::prepare(c, drives, disk, v, release::Mode::Lock)?;
         }
         "passphrase" => {
             check_password(q)?;

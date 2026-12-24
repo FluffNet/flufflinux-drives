@@ -6,6 +6,7 @@ use std::{cmp::Reverse, collections::HashSet, thread, time::Duration};
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Mode {
     Eject,
+    Lock,
     ForceUnmount,
 }
 
@@ -131,6 +132,13 @@ pub(super) fn prepare(
     selected: &Json,
     mode: Mode,
 ) -> Result<()> {
+    // A filesystem directly on a disk also has a volume row. Use the
+    // disk's layout token here just as refresh() does after each step.
+    let selected = if selected["id"] == disk["id"] {
+        disk
+    } else {
+        selected
+    };
     let steps = plan(drives, selected)?;
     if steps.is_empty() && b(selected, "busy") {
         return Err("Cannot release a partition that is still in use.".into());

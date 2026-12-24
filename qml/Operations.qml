@@ -10,6 +10,8 @@ Menu {
     required property bool whole
     readonly property var d: app.disk
     readonly property var v: whole ? d : app.vol
+    readonly property var fs: v.cleartext || v
+    readonly property bool fsWritable: writable && !fs.ro && !fs.system
     readonly property bool writable: !!v.size && !v.ro && !v.system && !v.container
     readonly property bool offline: writable && !v.busy
     readonly property var items: [
@@ -19,11 +21,11 @@ Menu {
         ["type",qsTr("Edit Partition Type..."),"document-edit",!whole && v.number,offline],
         ["flags",qsTr("Edit Partition Flags..."),"flag",!whole && v.number,offline],
         ["resize",qsTr("Resize Partition..."),"transform-scale",!whole && v.number && ["ext2","ext3","ext4"].includes(v.fs),offline],
-        ["label",qsTr("Edit Filesystem Label..."),"edit-rename",!whole && (v.filesystem || v.swap),writable],
-        ["check",qsTr("Check Filesystem..."),"tools-check-spelling",!whole && v.filesystem,!v.busy],
-        ["repair",qsTr("Repair Filesystem..."),"tools-wizard",!whole && v.filesystem,offline],
-        ["ownership",qsTr("Take Ownership..."),"user-identity",!whole && v.filesystem,writable],
-        ["fstab",qsTr("Edit Mount Options..."),"configure",!whole && v.filesystem,writable],
+        ["label",qsTr("Edit Filesystem Label..."),"edit-rename",!whole && (fs.filesystem || fs.swap),fsWritable],
+        ["check",qsTr("Check Filesystem..."),"tools-check-spelling",!whole && fs.filesystem,!fs.busy],
+        ["repair",qsTr("Repair Filesystem..."),"tools-wizard",!whole && fs.filesystem,fsWritable && !fs.busy],
+        ["ownership",qsTr("Take Ownership..."),"user-identity",!whole && fs.filesystem,fsWritable],
+        ["fstab",qsTr("Edit Mount Options..."),"configure",!whole && fs.filesystem,fsWritable],
         ["passphrase",qsTr("Change Passphrase..."),"document-encrypt",!whole && v.encrypted,writable],
         ["crypttab",qsTr("Edit Encryption Options..."),"configure",!whole && v.encrypted,writable],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],

@@ -10,6 +10,7 @@ ColumnLayout {
     required property var outerWheel
     readonly property var d: app.disk
     readonly property var v: app.vol
+    readonly property var fs: v.cleartext || v
     readonly property bool hasMedia: !!d.size
     function compactSize(bytes) {
         const locale = Qt.locale()
@@ -82,9 +83,8 @@ ColumnLayout {
         map.expandedKey = ""
         Qt.callLater(map.revealCurrent)
     }
-    readonly property var primary: v.filesystem ? (v.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
-        : v.swap ? (v.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
-        : v.encrypted ? (v.unlocked ? ["lock","object-locked",qsTr("Lock")] : ["unlock","object-unlocked",qsTr("Unlock")])
+    readonly property var primary: fs.filesystem ? (fs.mount ? ["unmount","media-playback-stop",qsTr("Unmount")] : ["mount","media-playback-start",qsTr("Mount")])
+        : fs.swap ? (fs.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
         : v.free ? ["create","list-add",qsTr("Create Partition")] : []
     // Preserve the theme's selected text when it contrasts with the accent.
     // Bright accents such as Breeze blue need a darker foreground for small text.
@@ -251,7 +251,8 @@ ColumnLayout {
                         readonly property bool selected: view.v.key === modelData.key
                         readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property bool unnamed: !view.app.partitionLabel(modelData)
-                        readonly property bool hasStatus: !!(modelData.mount || modelData.active || modelData.encrypted)
+                        readonly property var filesystem: modelData.cleartext || modelData
+                        readonly property bool hasStatus: !!(filesystem.mount || filesystem.active)
                         readonly property string device: !modelData.free && modelData.dev ? view.app.ltr(modelData.dev) : ""
                         readonly property string name: view.app.partitionTitle(modelData)
                         readonly property bool first: index === 0
@@ -292,13 +293,13 @@ ColumnLayout {
                                 LayoutMirroring.enabled: false
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom
-                                anchors.rightMargin: 5
+                                anchors.rightMargin: lockButton.visible ? lockButton.width : 5
                                 anchors.bottomMargin: 4
                                 width: 16
                                 height: width
                                 isMask: true
                                 color: tile.ink
-                                source: tile.modelData.encrypted ? (tile.modelData.unlocked ? "object-unlocked" : "object-locked") : "media-playback-start"
+                                source: "media-playback-start"
                             }
                         }
                         contentItem: ColumnLayout {
@@ -345,10 +346,53 @@ ColumnLayout {
                             Item {
                                 Layout.fillHeight: true
                                 Layout.preferredHeight: 20
-                                Layout.minimumHeight: tile.hasStatus ? stateIcon.height + stateIcon.anchors.bottomMargin : 0
+                                Layout.minimumHeight: lockButton.visible ? lockButton.height
+                                    : tile.hasStatus ? stateIcon.height + stateIcon.anchors.bottomMargin : 0
                             }
                         }
-                        ToolTip.visible: hovered
+                        AbstractButton {
+                            id: lockButton
+                            objectName: "partitionLock" + tile.index
+                            visible: !!tile.modelData.encrypted
+                            enabled: !view.app.pending && !tile.modelData.system && !tile.filesystem.system
+                            readonly property bool unlocked: !!tile.modelData.unlocked
+                            text: unlocked ? qsTr("Lock Partition") : qsTr("Unlock Partition")
+                            Accessible.name: text + " " + tile.device
+                            LayoutMirroring.enabled: false
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            width: 30
+                            height: 26
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            hoverEnabled: true
+                            focusPolicy: Qt.StrongFocus
+                            onActiveFocusChanged: if (activeFocus) map.reveal(tile)
+                            ToolTip.visible: hovered || visualFocus
+                            ToolTip.text: text
+                            ToolTip.delay: 400
+                            background: Rectangle {
+                                visible: lockButton.visualFocus
+                                color: "transparent"
+                                radius: 4
+                                border.width: 1
+                                border.color: tile.ink
+                            }
+                            contentItem: Item {
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: 20
+                                    height: width
+                                    isMask: true
+                                    source: lockButton.unlocked ? "object-unlocked" : "object-locked"
+                                    color: tile.ink
+                                }
+                            }
+                            onClicked: {
+                                view.app.volumeKey = tile.modelData.key
+                                view.app.ask(unlocked ? "lock" : "unlock", text)
+                            }
+                        }
+                        ToolTip.visible: hovered && !lockButton.hovered
                         ToolTip.delay: 600
                         ToolTip.text: modelData.dev || name
                     }
@@ -362,7 +406,7 @@ ColumnLayout {
                 objectName: "primaryVolumeAction"
                 visible: !!view.primary.length
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
-                enabled: !(view.v.system && view.v.mount) && !(view.v.free && view.d.ro)
+                enabled: !(view.fs.system && view.fs.mount) && !(view.v.free && view.d.ro)
                     && !(view.primary[0] === "mount" && view.app.pending === "scan")
                 onClicked: view.app.ask(view.primary[0], hint)
             }
@@ -384,18 +428,18 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight; elide: Text.ElideMiddle; opacity: 0.77
-                text: view.v.free ? qsTr("Unallocated") : view.v.mount ? qsTr("Mounted") : view.v.filesystem ? qsTr("Not mounted")
-                    : view.v.swap ? (view.v.active ? qsTr("Active") : qsTr("Inactive")) : view.v.encrypted ? (view.v.unlocked ? qsTr("Unlocked") : qsTr("Locked")) : ""
+                text: view.v.free ? qsTr("Unallocated") : view.fs.mount ? qsTr("Mounted") : view.fs.filesystem ? qsTr("Not mounted")
+                    : view.fs.swap ? (view.fs.active ? qsTr("Active") : qsTr("Inactive")) : view.v.encrypted ? (view.v.unlocked ? qsTr("Unlocked") : qsTr("Locked")) : ""
             }
             ActionButton {
-                visible: !!view.v.mount; symbol: "folder-open"; hint: qsTr("Open Mount Folder")
-                onClicked: Qt.openUrlExternally("file://" + view.v.mount.split("/").map(encodeURIComponent).join("/"))
+                visible: !!view.fs.mount; symbol: "folder-open"; hint: qsTr("Open Mount Folder")
+                onClicked: Qt.openUrlExternally("file://" + view.fs.mount.split("/").map(encodeURIComponent).join("/"))
             }
         }
         RowLayout {
             id: usage
             objectName: "partitionUsage"
-            visible: view.hasUsage(view.v)
+            visible: view.hasUsage(view.fs)
             Layout.fillWidth: true
             Layout.topMargin: 6
             spacing: 14
@@ -426,7 +470,7 @@ ColumnLayout {
                     leftInset: -2
                     rightInset: -2
                     palette.highlight: view.accent
-                    value: usage.visible ? view.v.fsUsed / view.v.fsTotal : 0
+                    value: usage.visible ? view.fs.fsUsed / view.fs.fsTotal : 0
                     Accessible.name: qsTr("Used space")
                     Accessible.description: usageCaption.text
                 }
@@ -437,8 +481,8 @@ ColumnLayout {
                     Layout.minimumWidth: 0
                     // Keep the slash and both quantities in one LTR isolate in RTL locales.
                     text: usage.visible ? qsTr("%1 (%2 free)")
-                        .arg(view.app.ltr(view.compactSize(view.v.fsUsed) + " / " + view.compactSize(view.v.fsTotal)))
-                        .arg(view.app.ltr(view.compactSize(view.v.available))) : ""
+                        .arg(view.app.ltr(view.compactSize(view.fs.fsUsed) + " / " + view.compactSize(view.fs.fsTotal)))
+                        .arg(view.app.ltr(view.compactSize(view.fs.available))) : ""
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
                 }
@@ -452,10 +496,11 @@ ColumnLayout {
             rows: [
                 [qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
                 [qsTr("Device:"),view.v.display || view.v.dev],
-                [qsTr("UUID:"),view.v.uuid],
+                [qsTr("UUID:"),view.fs.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
-                [qsTr("Mounted at:"),(view.v.mounts || []).join(", ")],
-                [qsTr("Access:"),view.v.ro ? qsTr("Read-only") : ""]
+                [qsTr("Encryption:"),view.v.cleartext ? (view.v.version ? qsTr("LUKS %1 (unlocked)").arg(view.v.version) : qsTr("LUKS (unlocked)")) : ""],
+                [qsTr("Mounted at:"),(view.fs.mounts || []).join(", ")],
+                [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""]
             ]
         }
     }

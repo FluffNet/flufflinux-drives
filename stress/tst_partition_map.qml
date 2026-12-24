@@ -59,7 +59,8 @@ Item {
                 const items = drive.volumes.map((part,i) => {
                     const tile = findChild(app, "tile"+i)
                     return {tile, title:findChild(tile,"partitionTitle"+i), size:findChild(tile,"partitionSize"+i),
-                        path:findChild(tile,"partitionDetail"+i), icon:findChild(tile,"partitionStatus"+i)}
+                        path:findChild(tile,"partitionDetail"+i), icon:findChild(tile,"partitionStatus"+i),
+                        lock:findChild(tile,"partitionLock"+i)}
                 })
                 for (const [w,h] of windows) {
                     win.width = w
@@ -73,7 +74,7 @@ Item {
                     let edge = map.frameWidth
                     for (let j=0; j<count; ++j) {
                         const i = app.rtl ? count-j-1 : j
-                        const {tile,title,size,path,icon} = items[i]
+                        const {tile,title,size,path,icon,lock} = items[i]
                         const tag = context+" #"+(i+1)
                         compare(tile.mapToItem(frame,0,0).x,edge,tag)
                         edge += tile.width
@@ -90,10 +91,12 @@ Item {
                             bottom = pos.y+line.height
                         }
                         if (size.visible) compare(size.lineCount,1,tag+" "+size.text)
-                        if (icon.visible) {
-                            const pos = icon.mapToItem(tile,0,0)
+                        compare(lock.visible,!!drive.volumes[i].encrypted,tag)
+                        for (const status of [icon,lock]) {
+                            if (!status.visible) continue
+                            const pos = status.mapToItem(tile,0,0)
                             verify(pos.y >= bottom,tag+" icon overlap")
-                            compare(pos.x+icon.width,tile.width-5,tag)
+                            compare(pos.x+status.width,tile.width-(status === lock ? 0 : 5),tag)
                         }
                         ++checked
                     }

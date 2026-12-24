@@ -204,7 +204,8 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
     let held = fs::read_dir(sys.join("holders"))
         .map(|mut dir| dir.next().is_some())
         .unwrap_or(true);
-    let unlocked = path(p("Encrypted"), "CleartextDevice").len() > 1;
+    let cleartext = path(p("Encrypted"), "CleartextDevice");
+    let unlocked = cleartext.len() > 1;
     let mut v = json!({
         "id":id,"dev":dev,"display":byte_string(block,"PreferredDevice"),
         "size":get::<u64>(block,"Size"),"ro":get::<bool>(block,"ReadOnly"),
@@ -214,7 +215,7 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         "fsTotal":space.as_ref().map(|s|s.total),"fsUsed":space.as_ref().map(|s|s.used),
         "busy":!mount.is_empty()||active||held||unlocked,"system":system,"held":held,
         "swap":p("Swapspace").is_some(),"active":active,"filesystem":p("Filesystem").is_some(),
-        "encrypted":p("Encrypted").is_some(),"unlocked":unlocked,
+        "encrypted":p("Encrypted").is_some(),"unlocked":unlocked,"cleartextId":cleartext,
         "number":get::<u32>(part,"Number"),"offset":get::<u64>(part,"Offset"),
         "name":get::<String>(part,"Name"),"partType":get::<String>(part,"Type"),
         "partUuid":get::<String>(part,"UUID"),"flags":get::<u64>(part,"Flags").to_string(),
@@ -367,9 +368,73 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
     out
 }
 
+// Combine only direct filesystem/swap mappings in the presentation snapshot.
+// Keep the unmodified device tree for operation validation and release ordering.
+pub(super) fn fold_cleartext(drives: &mut Vec<Json>) {
+    let mut mappings = HashMap::new();
+    for d in drives.iter() {
+        let backing = s(d, "backing");
+        if backing.len() <= 1 || !s(d, "table").is_empty() {
+            continue;
+        }
+        let v = &d["volumes"][0];
+        if v["id"] == d["id"] && (b(v, "filesystem") || b(v, "swap")) {
+            let mut inner = v.clone();
+            inner["token"] = d["token"].clone();
+            mappings.insert((backing.to_owned(), s(d, "id").to_owned()), inner);
+        }
+    }
+    if mappings.is_empty() {
+        return;
+    }
+    let mut hidden = std::collections::HashSet::new();
+    for disk in drives.iter_mut() {
+        let mut system = b(disk, "system");
+        for v in disk["volumes"].as_array_mut().into_iter().flatten() {
+            if !b(v, "encrypted") || !b(v, "unlocked") {
+                continue;
+            }
+            let pair = (s(v, "id").to_owned(), s(v, "cleartextId").to_owned());
+            if let Some(inner) = mappings.remove(&pair) {
+                if b(&inner, "system") {
+                    v["system"] = json!(true);
+                    system = true;
+                }
+                hidden.insert(pair.1);
+                v["cleartext"] = inner;
+            }
+        }
+        disk["system"] = json!(system);
+    }
+    drives.retain(|d| !hidden.contains(s(d, "id")));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_fold_the_matching_unlocked_filesystem() {
+        let outer = json!({"id":"disk","token":"outer","volumes":[
+            {"id":"part","key":"part","encrypted":true,"unlocked":true,"cleartextId":"dm-1"}
+        ]});
+        let inner = json!({"id":"dm-1","token":"inner","backing":"part","volumes":[
+            {"id":"dm-1","key":"dm-1","filesystem":true,"system":true,"mount":"/"}
+        ]});
+        for (key, value) in [("backing", "other"), ("table", "gpt"), ("id", "dm-2")] {
+            let mut pair = vec![outer.clone(), inner.clone()];
+            pair[1][key] = json!(value);
+            fold_cleartext(&mut pair);
+            assert_eq!(pair.len(), 2);
+        }
+        let mut pair = vec![inner, outer];
+        fold_cleartext(&mut pair);
+        assert_eq!(pair.len(), 1);
+        let v = &pair[0]["volumes"][0];
+        assert_eq!(s(v, "key"), "part");
+        assert_eq!(s(&v["cleartext"], "token"), "inner");
+        assert!(b(v, "system") && b(&pair[0], "system"));
+    }
 
     #[test]
     fn filesystem_usage_excludes_reserved_blocks() {

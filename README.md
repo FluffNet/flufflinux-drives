@@ -23,6 +23,8 @@ Select a drive on the left, then choose a partition under **Drive overview**. Th
 
 On crowded maps, click a partition to widen its tile. Click it again to collapse it, or select another partition to move the extra space. If all partitions fit but a label is shortened, clicking it uses available space from the other tiles. This changes only the display. Scroll horizontally to reach partitions outside the view.
 
+Click the padlock on an encrypted partition to unlock it with a password or recovery key. A directly mapped filesystem or swap partition appears in the same tile, with its original device path. Mounting is a separate action. Click the open padlock to lock it again. Drives first tries to unmount the filesystem or deactivate swap and leaves the partition unlocked if it is in use.
+
 For a mounted filesystem, the **Size** row in the details pane shows a usage bar in the KDE highlight color. The caption shows used/total with available space in parentheses. The filesystem may reserve space, so used and available space can add up to less than its total capacity. If usage is unavailable, the row shows the partition size. Drives does not mount partitions to collect usage data.
 
 Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. Drives opens at its minimum size of 818 × 666 logical pixels, excluding window decorations.

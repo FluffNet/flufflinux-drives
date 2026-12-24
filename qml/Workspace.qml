@@ -51,7 +51,7 @@ Rectangle {
     }
     function partitionLabel(v) {
         if (v.free) return qsTr("Free space")
-        return (v.label || "").trim() || (v.name || "").trim()
+        return (v.cleartext?.label || "").trim() || (v.label || "").trim() || (v.name || "").trim()
     }
     function partitionSummary(v) {
         return qsTr("%1 %2").arg(ltr(size(v.size))).arg(ltr(format(v)))
@@ -65,6 +65,7 @@ Rectangle {
     }
     function format(v) {
         if (v.free) return qsTr("Free space")
+        if (v.cleartext) return format(v.cleartext)
         if (v.encrypted) return v.version ? qsTr("LUKS %1").arg(v.version) : qsTr("LUKS")
         if (v.fs === "vfat") return v.version || "FAT"
         if (v.fs === "swap") return qsTr("Swap")
@@ -132,10 +133,18 @@ Rectangle {
         scanQueued = false
         submit({op:"scan"}, "")
     }
+    // Only filesystem actions belong to the unlocked mapping. Partition
+    // operations and encryption always address the original device.
+    function filesystemTarget(op) {
+        return ["mount","unmount","startSwap","stopSwap","label","check","repair","ownership","fstab"].includes(op)
+            ? vol.cleartext : null
+    }
     function ask(op, title, whole = false) {
         if (working) return
-        if (op === "mount") {
-            submit({op:op, disk:disk.id, token:disk.token, key:vol.key, whole:false}, title)
+        if (op === "mount" || op === "lock") {
+            const target = filesystemTarget(op)
+            const device = target || disk
+            submit({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
         } else if (op === "smart") results.open()
         else if (op === "benchmark") benchmark.begin()
         else editor.begin(op,title,whole)
@@ -155,7 +164,9 @@ Rectangle {
                 if (drives.length) notice(msg.error, true)
                 return
             }
-            const stillCurrent = previous => msg.drives.some(d => d.id === previous.id && d.token === previous.token)
+            const stillCurrent = previous => msg.drives.some(d =>
+                (d.id === previous.id && d.token === previous.token)
+                || d.volumes?.some(v => v.cleartext && v.cleartext.id === previous.id && v.cleartext.token === previous.token))
             // Dismiss controls for an obsolete target before replacing the selection.
             if (results.visible && !stillCurrent(disk)) results.close()
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()

@@ -108,8 +108,9 @@ Dialog {
         op = operation
         title = caption
         whole = onDisk
-        d = app.disk
-        v = whole ? d : app.vol
+        const mapped = whole ? null : app.filesystemTarget(operation)
+        d = mapped || app.disk
+        v = whole ? d : (mapped || app.vol)
         filePath.clear()
         password.clear(); replacement.clear(); repeated.clear(); confirmation.clear()
         encryption.clearSettings()
@@ -129,6 +130,7 @@ Dialog {
     }
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
+        else if (op === "unlock") password.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
     }
@@ -400,7 +402,14 @@ Dialog {
                     opacity: 0.8
                 }
             }
-            Field { id: password; echoMode: TextInput.Password; visible: ["passphrase","unlock"].includes(form.op); placeholderText: qsTr("Current passphrase") }
+            Field {
+                id: password
+                objectName: "currentPassword"
+                echoMode: TextInput.Password
+                visible: ["passphrase","unlock"].includes(form.op)
+                placeholderText: form.op === "unlock" ? qsTr("Password or recovery key") : qsTr("Current passphrase")
+                onAccepted: if (form.op === "unlock") form.perform()
+            }
             Field { id: replacement; objectName: "passphrase"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
             Field { id: repeated; objectName: "repeat"; echoMode: TextInput.Password; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
             Prompt {

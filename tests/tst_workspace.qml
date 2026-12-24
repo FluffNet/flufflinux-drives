@@ -531,6 +531,91 @@ Item {
             verify(!findChild(dialog, "apply").enabled)
             dialog.close()
         }
+        function test_encrypted_partition_card() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,2)[0]
+            const part = disk.volumes[1]
+            Object.assign(part,{label:"",filesystem:false,fs:"crypto_LUKS",version:"2",encrypted:true})
+            app.drives = JSON.parse(JSON.stringify([disk]))
+            app.selectDrive(disk)
+            wait(70)
+            const dialog = child("operation")
+            const primary = child("primaryVolumeAction")
+            const toggle = () => child("partitionLock1")
+            verify(!child("partitionLock0").visible)
+            compare(toggle().text,"Unlock Partition")
+            verify(!toggle().background.visible)
+            mouseClick(toggle())
+            tryCompare(dialog,"opened",true)
+            compare(app.vol.key,part.key)
+            compare(dialog.path,part.dev)
+            compare(dialog.op,"unlock")
+            const password = findChild(dialog,"currentPassword")
+            verify(password.activeFocus && !findChild(dialog,"apply").enabled)
+            password.text = "example"
+            keyClick(Qt.Key_Return)
+            compare(fake.last.op,"unlock")
+            compare(fake.last.key,part.key)
+            compare(fake.last.disk,disk.id)
+            part.unlocked = true
+            part.busy = true
+            part.cleartext = {id:"dm",key:"dm",token:"mapped",dev:"/dev/dm-0",size:part.size-16777216,
+                fs:"btrfs",filesystem:true,label:"Projects",uuid:"inner-uuid",mount:""}
+            fake.snapshot = [disk]
+            app.finish({volume:part.key})
+            tryCompare(primary,"symbol","media-playback-start")
+            tryCompare(dialog,"visible",false)
+            compare(password.text,"")
+            compare(child("driveList").count,1)
+            compare(app.vol.key,part.key)
+            compare(child("partitionTitle1").text,"Projects")
+            verify(child("partitionSize1").text.includes("BTRFS"))
+            compare(child("partitionDetail1").text,app.ltr(part.dev))
+            compare(toggle().text,"Lock Partition")
+            app.ask("label","Label")
+            tryCompare(dialog,"opened",true)
+            compare(dialog.path,part.cleartext.dev)
+            compare(dialog.d.token,"mapped")
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            app.ask("format","Format Partition")
+            tryCompare(dialog,"opened",true)
+            compare(dialog.path,part.dev)
+            compare(dialog.d.token,disk.token)
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            mouseClick(primary)
+            compare(fake.last.op,"mount")
+            compare(fake.last.disk,"dm")
+            compare(fake.last.key,"dm")
+            compare(fake.last.token,"mapped")
+            Object.assign(part.cleartext,{mount:"/media/Projects",mounts:["/media/Projects"],
+                fsTotal:1000,fsUsed:400,available:600,busy:true,token:"mounted"})
+            app.finish({message:"Mounted"})
+            tryCompare(primary,"symbol","media-playback-stop")
+            verify(child("partitionUsage").visible)
+            const marker = child("partitionStatus1")
+            verify(marker.visible && marker.mapToItem(toggle(),marker.width,0).x <= 0)
+            mouseClick(toggle())
+            compare(fake.last.op,"lock")
+            compare(fake.last.disk,disk.id)
+            compare(fake.last.key,part.key)
+            compare(fake.last.token,disk.token)
+            delete part.cleartext
+            part.unlocked = false
+            part.busy = false
+            app.finish({ok:true})
+            tryVerify(()=>!app.pending && !primary.visible)
+            compare(app.vol.key,part.key)
+            compare(toggle().text,"Unlock Partition")
+            verify(!child("partitionUsage").visible)
+            verify(!child("partitionTitle1").text.includes("Projects"))
+            app.drives = fixture(1,1)
+            part.system = true
+            app.drives = [disk]
+            tryVerify(()=>!toggle().enabled)
+        }
         function test_mount_without_prompt() {
             app.volumeKey = app.volumes[1].key
             const selected = app.vol
