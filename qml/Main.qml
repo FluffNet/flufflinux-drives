@@ -18,6 +18,7 @@ ApplicationWindow {
         id: workspace
         anchors.fill: parent
         backend: storage
+        onOpenFolder: url => Qt.openUrlExternally(url)
     }
     onClosing: event => {
         if (workspace.working) {

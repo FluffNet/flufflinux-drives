@@ -48,6 +48,7 @@ Item {
         anchors.fill: parent
         backend: fake
     }
+    SignalSpy { id: folderSpy; target: app; signalName: "openFolder" }
     TestCase {
         name: "Drives"
         when: windowShown
@@ -324,10 +325,45 @@ Item {
             }
             verify(details.contentHeight <= details.height)
             const facts = child("volumeFacts")
-            const folder = findChild(facts,"openMountFolder")
+            verify(!findChild(app,"openMountFolder"))
+            const folder = findChild(facts,"factLink")
             verify(folder && folder.visible && folder.enabled)
-            compare(folder.symbol,"folder-open")
+            compare(folder.text,app.ltr("/boot"))
             verify(folder.mapToItem(details,0,folder.height).y <= details.height)
+            folderSpy.clear()
+            mouseClick(folder)
+            compare(folderSpy.count,1)
+            compare(folderSpy.signalArguments[0][0],"file:///boot")
+        }
+        function test_mount_paths() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,1)[0]
+            const path = "/run/media/מסמכים #1% & <Projects> Fluff Linux Backup 2026"
+            Object.assign(disk.volumes[0],{mount:path,mounts:[path,"/"]})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            wait(100)
+            const links = child("volumeFacts").children.map(row => findChild(row,"factLink")).filter(Boolean)
+            compare(links.length,2)
+            const first = links.find(item => item.text === app.ltr(path))
+            const second = links.find(item => item.text === app.ltr("/"))
+            verify(first && second)
+            verify(first.font.underline)
+            compare(first.color,first.palette.link)
+            verify(first.lineCount > 1 && first.contentWidth <= first.width + 1)
+            folderSpy.clear()
+            mouseDrag(first,4,first.height/4,55,0)
+            verify(first.selectedText.length > 0)
+            compare(folderSpy.count,0)
+            first.deselect()
+            mouseClick(first)
+            compare(folderSpy.count,1)
+            compare(folderSpy.signalArguments[0][0],"file:///run/media/" + encodeURIComponent("מסמכים #1% & <Projects> Fluff Linux Backup 2026"))
+            second.forceActiveFocus()
+            keyClick(Qt.Key_Return)
+            compare(folderSpy.count,2)
+            compare(folderSpy.signalArguments[1][0],"file:///")
         }
         function test_drive_health() {
             const view = child("driveView")
@@ -609,7 +645,7 @@ Item {
             const lockedTitle = app.ltr(app.size(part.size)) + " Encrypted Partition"
             compare(child("partitionTitle1").text,lockedTitle)
             verify(indicator().visible && !indicator().unlocked)
-            verify(!findChild(app,"openMountFolder"))
+            verify(!findChild(app,"factLink"))
             mouseClick(indicator())
             compare(app.vol.key,part.key)
             verify(!dialog.visible && !app.pending)
@@ -671,7 +707,7 @@ Item {
             verify(child("partitionSize1").text.includes("BTRFS"))
             compare(child("partitionDetail1").text,app.ltr(part.dev))
             verify(indicator().unlocked)
-            verify(findChild(child("volumeFacts"),"openMountFolder").visible)
+            compare(findChild(child("volumeFacts"),"factLink").text,app.ltr("/media/Projects"))
             app.ask("label","Label")
             tryCompare(dialog,"opened",true)
             compare(dialog.path,part.cleartext.dev)
@@ -703,7 +739,7 @@ Item {
             part.busy = false
             app.finish({ok:true})
             tryVerify(()=>!app.pending && primary.visible && !indicator().unlocked)
-            verify(!findChild(app,"openMountFolder"))
+            verify(!findChild(app,"factLink"))
             compare(app.vol.key,part.key)
             compare(primary.hint,"Mount")
             mouseClick(primary)
@@ -1476,7 +1512,7 @@ Item {
             }
             mouseClick(child("tile3"))
             verify(!usage.visible)
-            verify(!findChild(app,"openMountFolder"))
+            verify(!findChild(app,"factLink"))
             compare(child("volumeFacts").rows[0][1],app.size(gib))
             mouseClick(child("tile0"))
             const changed = JSON.parse(JSON.stringify(devices))

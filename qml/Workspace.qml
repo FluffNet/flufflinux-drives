@@ -17,6 +17,7 @@ Rectangle {
     implicitWidth: minimumSidebarWidth + 1 + 565
     implicitHeight: 666
     required property var backend
+    signal openFolder(string url)
     property var drives: []
     property var formats: ["ext4","btrfs","vfat","exfat","ntfs","xfs","ext3","ext2","swap","empty"]
     property string diskId: ""

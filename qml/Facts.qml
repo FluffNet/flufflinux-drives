@@ -6,13 +6,16 @@ import org.kde.kirigami as Kirigami
 Column {
     id: facts
     required property var rows
+    signal linkActivated(string url)
     property real labelWidth: Math.min(140, width * 0.31)
     spacing: 6
     Repeater {
         model: facts.rows
         RowLayout {
+            id: row
             required property var modelData
-            readonly property bool fitValue: !!modelData[3] || !!modelData[4]
+            readonly property string link: modelData[1]?.url || ""
+            readonly property bool fitValue: !!modelData[3] || !!modelData[4] || !!link
             width: facts.width
             visible: !!modelData[1]
             spacing: 14
@@ -26,17 +29,37 @@ Column {
                 opacity: 0.72
             }
             TextEdit {
+                id: value
+                objectName: link ? "factLink" : ""
                 readonly property int severity: modelData[2] || 0
                 Layout.fillWidth: !fitValue
-                Layout.maximumWidth: shortcut.visible ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43) : Infinity
+                Layout.maximumWidth: shortcut.visible ? Math.max(60, facts.width - facts.labelWidth - shortcut.implicitWidth - 43)
+                    : link ? Math.max(0, facts.width - facts.labelWidth - 2 * row.spacing) : Infinity
                 Layout.minimumWidth: 0
-                text: "\u2066" + (modelData[1] || "") + "\u2069"
+                text: "\u2066" + (link ? modelData[1].text : modelData[1] || "") + "\u2069"
                 // Only the locally formatted health status contains markup.
                 textFormat: modelData[5] ? TextEdit.RichText : TextEdit.PlainText
-                color: severity === 2 ? Kirigami.Theme.negativeTextColor
+                color: link ? palette.link : severity === 2 ? Kirigami.Theme.negativeTextColor
                      : severity === 1 ? Kirigami.Theme.neutralTextColor : palette.text
                 font.bold: severity > 0
-                HoverHandler { id: hover; enabled: !!modelData[3] }
+                font.underline: !!link
+                HoverHandler {
+                    id: hover
+                    enabled: !!link || !!modelData[3]
+                    cursorShape: link ? Qt.PointingHandCursor : Qt.IBeamCursor
+                }
+                TapHandler {
+                    enabled: !!link
+                    onTapped: if (!value.selectedText) facts.linkActivated(link)
+                }
+                Accessible.role: link ? Accessible.Link : Accessible.StaticText
+                Accessible.onPressAction: if (link) facts.linkActivated(link)
+                Keys.onPressed: event => {
+                    if (link && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+                        facts.linkActivated(link)
+                        event.accepted = true
+                    }
+                }
                 ToolTip.visible: hover.hovered && !!modelData[3]
                 ToolTip.delay: 400
                 ToolTip.text: modelData[3] || ""

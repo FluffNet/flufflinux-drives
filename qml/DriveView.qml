@@ -11,6 +11,7 @@ ColumnLayout {
     readonly property var d: app.disk
     readonly property var v: app.vol
     readonly property var fs: v.cleartext || v
+    readonly property var mountPaths: fs.mounts?.length ? fs.mounts : fs.mount ? [fs.mount] : []
     readonly property bool hasMedia: !!d.size
     function compactSize(bytes) {
         const locale = Qt.locale()
@@ -463,31 +464,21 @@ ColumnLayout {
                 }
             }
         }
-        Component {
-            id: folderAction
-            ActionButton {
-                objectName: "openMountFolder"
-                implicitWidth: 24
-                implicitHeight: 24
-                flat: true
-                symbol: "folder-open"
-                hint: qsTr("Open Mount Folder")
-                enabled: !view.app.working && !!view.fs.mount
-                onClicked: Qt.openUrlExternally("file://" + view.fs.mount.split("/").map(encodeURIComponent).join("/"))
-            }
-        }
         Facts {
             id: volumeFacts
             objectName: "volumeFacts"
             Layout.fillWidth: true
             Layout.topMargin: usage.visible ? 0 : 6
+            onLinkActivated: url => { if (!view.app.working) view.app.openFolder(url) }
             rows: [
                 [qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
                 [qsTr("Device:"),view.v.display || view.v.dev],
                 [qsTr("UUID:"),view.fs.uuid],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
-                [qsTr("Mounted at:"),(view.fs.mounts || []).join(", ") || view.fs.mount,0,"",view.fs.mount ? folderAction : null],
+                ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), {
+                    text: path, url: "file://" + path.split("/").map(encodeURIComponent).join("/")
+                }]),
                 [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""]
             ]
         }
