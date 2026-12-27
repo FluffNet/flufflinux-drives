@@ -44,7 +44,9 @@ Rectangle {
     readonly property color surface: Qt.tint(palette.window, Qt.alpha(palette.text, 0.045))
     readonly property ReadableColors ink: ReadableColors { background: root.palette.window }
     property string pending: ""
-    readonly property bool working: pending !== "" && pending !== "scan"
+    property var queuedAction: null
+    readonly property bool jobActive: pending !== "" && pending !== "scan"
+    readonly property bool working: !!queuedAction || jobActive
     property real progress: -1
     readonly property bool imaging: pending === "backup" || pending === "restore"
     property bool checkingImage: false
@@ -186,6 +188,32 @@ Rectangle {
         scanQueued = false
         submit({op:"scan"}, "")
     }
+    // The worker handles one request at a time. Only a user's click should
+    // block other actions while an inventory scan is in flight.
+    function deferUntilScanned(owner, resume) {
+        if (pending !== "scan") return false
+        if (!queuedAction) queuedAction = {owner, resume}
+        return true
+    }
+    function cancelDeferred(owner) {
+        if (queuedAction?.owner === owner) queuedAction = null
+    }
+    function submitDriveAction(request, title) {
+        if (working) return
+        const drive = disk, partition = vol
+        if (deferUntilScanned(root, () => {
+            // Validate the original target even if the selection changed.
+            // Tray position and unlocked mappings are separate from the drive token.
+            const d = drives.find(item => item.id === drive.id && item.token === drive.token)
+            const v = d?.volumes?.find(item => item.key === partition.key)
+            const valid = request.whole
+                ? d && !d.system && (d.eject || d.power) && !!d.trayOpen === !!drive.trayOpen
+                : v && v.cleartext?.id === partition.cleartext?.id
+                    && v.cleartext?.token === partition.cleartext?.token
+            if (valid) submit(request, title)
+        })) return
+        submit(request, title)
+    }
     // Only filesystem actions belong to the unlocked mapping. Partition
     // operations and encryption always address the original device.
     function filesystemTarget(op) {
@@ -200,12 +228,12 @@ Rectangle {
     function ask(op, title, whole = false) {
         if (working) return
         if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {
-            submit({op:op, disk:disk.id, token:disk.token, key:vol.key,
+            submitDriveAction({op:op, disk:disk.id, token:disk.token, key:vol.key,
                     mappingId:vol.cleartext.id, mappingToken:vol.cleartext.token}, title)
         } else if (op === "mount") {
             const target = filesystemTarget(op)
             const device = target || disk
-            submit({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
+            submitDriveAction({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
         } else if (op === "smart") results.open()
         else if (op === "benchmark") benchmark.begin()
         else editor.begin(op,title,whole)
@@ -234,7 +262,7 @@ Rectangle {
             loaded = true
             errorText = msg.error || ""
             if (msg.error) {
-                editor.scanFinished(false)
+                queuedAction = null
                 if (drives.length) notice(msg.error, true)
                 return
             }
@@ -254,7 +282,9 @@ Rectangle {
             diskId = disk.id || ""
             if (!diskId && banner.type === Kirigami.MessageType.Positive) banner.visible = false
             // Obsolete dialogs have closed and discarded their queued click.
-            editor.scanFinished(true)
+            const action = queuedAction
+            queuedAction = null
+            if (action) action.resume()
             return
         }
         if (was === "benchmark" && benchmark.visible) {
@@ -630,11 +660,11 @@ Rectangle {
                         flat: true
                         hoverEnabled: true
                         visible: !!root.disk.eject || !!root.disk.power
-                        enabled: !root.pending && !root.disk.system
+                        enabled: !root.working && !root.disk.system
                         symbol: "media-eject"
                         iconRotation: closing ? 180 : 0
                         hint: closing ? qsTr("Close Tray") : emptyTray ? qsTr("Open Tray") : qsTr("Eject")
-                        onClicked: root.submit({op:closing ? "closeTray" : "eject",
+                        onClicked: root.submitDriveAction({op:closing ? "closeTray" : "eject",
                                                disk:root.disk.id, token:root.disk.token, whole:true}, hint)
                     }
                     ActionButton {
@@ -690,7 +720,7 @@ Rectangle {
         }
         Pane {
             objectName: "jobPanel"
-            visible: root.working && !benchmark.visible && (!root.jobDriveId || root.jobDriveId === root.disk.id)
+            visible: root.jobActive && !benchmark.visible && (!root.jobDriveId || root.jobDriveId === root.disk.id)
             Layout.fillWidth: true
             background: Rectangle { radius: 10; color: root.palette.base; border.color: root.line }
             contentItem: RowLayout {

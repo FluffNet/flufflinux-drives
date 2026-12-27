@@ -50,7 +50,7 @@ Dialog {
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
         && ["gpt","dos"].includes(drive.table) && drive.volumes?.length === 1 && !!drive.volumes[0].free
         && drive.volumes[0].size >= (mib + Math.max(128,mib/8))*1048576
-    readonly property bool canStart: !app.pending && !!drive.dev && !!drive.size && !!size.currentText
+    readonly property bool canStart: !app.working && !!drive.dev && !!drive.size && !!size.currentText
     readonly property int runs: count.currentIndex + 1
     readonly property int mib: 16 * Math.pow(2, size.currentIndex)
     readonly property int duration: preset === "flash" ? 1 : 5
@@ -98,6 +98,7 @@ Dialog {
         font.bold: true
     }
     closePolicy: running ? Popup.NoAutoClose : Popup.CloseOnEscape
+    onAboutToHide: app.cancelDeferred(bench)
 
     function begin() {
         report = false
@@ -119,6 +120,7 @@ Dialog {
     }
     function start(key) {
         if (!canStart) return
+        if (app.deferUntilScanned(bench, () => bench.start(key))) return
         if (mib * 1048576 > drive.size) {
             status = qsTr("Choose a smaller test size for this drive.")
             return
@@ -278,6 +280,7 @@ Dialog {
     contentItem: PaneScroll {
         id: scroll
         objectName: "benchmarkScroll"
+        enabled: bench.app.queuedAction?.owner !== bench
         contentHeight: body.implicitHeight + 4
         ColumnLayout {
             id: body

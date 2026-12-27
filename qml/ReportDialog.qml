@@ -17,6 +17,7 @@ Dialog {
     height: Math.min(730, app.height - 28)
     modal: true
     standardButtons: Dialog.Close
+    onAboutToHide: app.cancelDeferred(result)
     onAboutToShow: {
         scroll.contentY = 0
         testType.currentIndex = 0
@@ -31,6 +32,10 @@ Dialog {
     property string testMessage: ""
     function requestTest() {
         const op = testing ? "abortTest" : "selftest"
+        if (app.deferUntilScanned(result, () => {
+            if (result.d.smartEnabled && result.testing === (op === "abortTest"))
+                result.requestTest()
+        })) return
         if (app.submit({op:op, disk:d.id, token:d.token, whole:true, kind:testType.currentIndex ? "extended" : "short"},
                        testing ? qsTr("Stop SMART Self-Test") : qsTr("Start SMART Self-Test")))
             testMessage = ""
@@ -343,7 +348,7 @@ Dialog {
                     objectName: "selfTestType"
                     Accessible.name: qsTr("Self-test type")
                     visible: !result.testing
-                    enabled: !result.requesting
+                    enabled: !result.app.working
                     model: [qsTr("Short"), qsTr("Extended")]
                     Layout.preferredWidth: 142
                 }
@@ -351,7 +356,7 @@ Dialog {
                     objectName: "selfTestButton"
                     text: result.testing ? qsTr("Stop Test") : qsTr("Start Test")
                     icon.name: result.testing ? "media-playback-stop" : "media-playback-start"
-                    enabled: !result.app.pending
+                    enabled: !result.app.working
                     onClicked: result.requestTest()
                 }
             }

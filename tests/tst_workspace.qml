@@ -222,6 +222,129 @@ Item {
                 verify(!app.vol.key && !child("partitionActions").visible && !child("volumeFacts").visible)
             }
         }
+        function test_drive_controls_during_refresh() {
+            const drives = fixture(2, 2)
+            const usb = drives[0]
+            Object.assign(usb, {eject:true, power:true, mediaType:"usb"})
+            app.drives = drives
+            app.selectDrive(usb)
+            app.volumeKey = usb.volumes[0].key
+            const eject = child("ejectDrive")
+            const play = child("primaryVolumeAction")
+            wait(60)
+            function scan(next) {
+                fake.hold = true
+                fake.snapshot = next
+                app.refresh()
+                compare(app.pending,"scan")
+                verify(eject.enabled,"Refresh disabled Eject")
+                verify(play.enabled,"Refresh disabled Mount")
+            }
+            function release() {
+                fake.snapshot = null
+                fake.hold = false
+                tryVerify(() => app.pending !== "scan")
+            }
+            for (const [button, op] of [[play,"mount"], [eject,"eject"]]) {
+                const before = fake.operations
+                scan(drives)
+                mouseClick(button)
+                verify(!eject.enabled && !play.enabled)
+                mouseClick(button)
+                compare(fake.operations,before)
+                release()
+                compare(fake.operations,before + 1)
+                compare(fake.last.op,op)
+                compare(fake.last.disk,usb.id)
+                if (op === "mount") compare(fake.last.key,usb.volumes[0].key)
+                app.finish({ok:true})
+                child("statusBanner").visible = false
+                verify(play.enabled && eject.enabled)
+            }
+            const before = fake.operations
+            scan(drives)
+            mouseClick(play)
+            fake.packet = JSON.stringify({error:"Inventory unavailable"})
+            release()
+            verify(!app.working)
+            child("statusBanner").visible = false
+            scan([Object.assign({},usb,{token:"replacement"})])
+            mouseClick(eject)
+            release()
+            compare(fake.operations,before)
+            verify(!app.working)
+
+            const encrypted = fixture(1,1)[0]
+            encrypted.eject = true
+            Object.assign(encrypted.volumes[0], {encrypted:true,unlocked:true,cleartext:{
+                id:"dm",key:"dm",token:"inner",filesystem:true,mount:"/media/Projects"
+            }})
+            app.drives = [encrypted]
+            app.volumeKey = encrypted.volumes[0].key
+            tryCompare(play,"hint","Unmount")
+            const changed = JSON.parse(JSON.stringify(encrypted))
+            changed.volumes[0].cleartext.token = "new-mapping"
+            scan([changed])
+            mouseClick(play)
+            release()
+            compare(fake.operations,before)
+            scan([changed])
+            mouseClick(play)
+            release()
+            compare(fake.last.op,"unmount")
+            compare(fake.last.mappingToken,"new-mapping")
+            app.finish({ok:true})
+            child("statusBanner").visible = false
+        }
+        function test_benchmark_and_smart_during_refresh() {
+            const drive = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1})
+            app.drives = [drive]
+            const before = fake.operations
+            function clickDuringScan(button, next) {
+                fake.hold = true
+                fake.snapshot = [next]
+                app.refresh()
+                compare(app.pending,"scan")
+                verify(button.enabled)
+                mouseClick(button)
+                verify(!button.enabled)
+                fake.snapshot = null
+            }
+            function release() {
+                fake.hold = false
+                tryVerify(() => app.pending !== "scan")
+            }
+            const report = child("results")
+            app.ask("smart","",true)
+            tryCompare(report,"opened",true)
+            const test = child("selfTestButton")
+            clickDuringScan(test, Object.assign({},drive,{testStatus:"inprogress"}))
+            release()
+            compare(fake.operations,before)
+            compare(test.text,"Stop Test")
+            clickDuringScan(test, app.disk)
+            release()
+            compare(fake.last.op,"abortTest")
+            app.finish({ok:true})
+            report.close()
+            tryCompare(report,"visible",false)
+            const bench = child("benchmark")
+            app.ask("benchmark","Benchmark Drive",true)
+            tryCompare(bench,"opened",true)
+            clickDuringScan(child("benchmarkStart"), app.disk)
+            bench.close()
+            release()
+            compare(fake.operations,before + 1)
+            tryCompare(bench,"visible",false)
+            app.ask("benchmark","Benchmark Drive",true)
+            tryCompare(bench,"opened",true)
+            clickDuringScan(child("benchmarkStart"), app.disk)
+            release()
+            compare(fake.last.op,"benchmark")
+            compare(fake.operations,before + 2)
+            verify(bench.running && bench.report)
+            app.finish({cancelled:true})
+        }
         function test_eject_mounted_drive() {
             const usb = fixture(1, 2)[0]
             Object.assign(usb, {eject:true, power:true, busy:true, mediaType:"usb"})
@@ -288,6 +411,16 @@ Item {
                 tryCompare(button,"hint",opened ? "Close Tray" : "Open Tray")
                 child("statusBanner").visible = false
             }
+            // The physical tray can change position without changing the drive token.
+            const before = fake.operations
+            fake.snapshot = [Object.assign({},tray,{trayOpen:true})]
+            fake.hold = true
+            app.refresh()
+            verify(button.enabled)
+            mouseClick(button)
+            fake.hold = false
+            tryCompare(button,"hint","Close Tray")
+            compare(fake.operations,before)
         }
         function test_media_insertion_and_ejection() {
             const tray = fixture(1, 0)[0]

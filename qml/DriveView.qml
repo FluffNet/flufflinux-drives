@@ -434,7 +434,6 @@ ColumnLayout {
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
                 enabled: !(view.fs.system && view.fs.mount) && !(view.v.free && view.d.ro)
                     && !(view.v.encrypted && (view.v.system || view.fs.system))
-                    && !((view.primary[0] === "mount" || view.v.encrypted) && view.app.pending === "scan")
                 onClicked: view.app.ask(view.primary[0], hint)
             }
             Item { Layout.fillWidth: true }
