@@ -462,10 +462,11 @@ fn benchmark_temporary_partition() -> Result<()> {
                 assert_eq!(s(&d, "table"), kind);
                 assert!(b(&d["volumes"][0], "free"));
                 let q = json!({"op":"benchmark","disk":id,"whole":true,"token":d["token"],"test":"seq1","mode":"write","rangeMiB":16,"runs":1,"automatic":true,"temporary":true,"preset":"flash"});
-                let cancel = AtomicBool::new(false);
-                let report = run(&q.to_string(), &cancel, |e| {
+                let cancel = std::sync::Arc::new(AtomicBool::new(false));
+                let stop_flag = cancel.clone();
+                let report = run(&q.to_string(), &cancel, move |e| {
                     if stop && e["test"] == "seq1" {
-                        cancel.store(true, std::sync::atomic::Ordering::Release)
+                        stop_flag.store(true, std::sync::atomic::Ordering::Release)
                     }
                 })?;
                 if stop {

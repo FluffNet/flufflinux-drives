@@ -93,7 +93,7 @@ fn open_source(path: &str) -> Result<(File, fs::Metadata, bool)> {
     Ok((file, meta, compressed))
 }
 
-fn xz() -> Command {
+pub(super) fn xz() -> Command {
     let mut cmd = Command::new("/usr/bin/xz");
     cmd.env_remove("XZ_DEFAULTS")
         .env_remove("XZ_OPT")
@@ -115,6 +115,11 @@ fn identity(meta: &fs::Metadata) -> String {
 // Read the XZ index for the dialog. The actual operation also verifies the data.
 pub(crate) fn inspect(path: &str) -> Result<Json> {
     let (file, meta, compressed) = open_source(path)?;
+    let size = image_size(file, &meta, compressed)?;
+    Ok(json!({"bytes":size,"compressed":compressed,"identity":identity(&meta)}))
+}
+
+fn image_size(file: File, meta: &fs::Metadata, compressed: bool) -> Result<u64> {
     let size = if compressed {
         let output = xz()
             .args(["--robot", "--list", "--", "/proc/self/fd/0"])
@@ -130,7 +135,20 @@ pub(crate) fn inspect(path: &str) -> Result<Json> {
     } else {
         meta.len()
     };
-    Ok(json!({"bytes":size,"compressed":compressed,"identity":identity(&meta)}))
+    Ok(size)
+}
+
+pub(super) fn preview(path: &str, expected: &str, capacity: u64, sector: u64) -> Option<Vec<Json>> {
+    let (file, meta, compressed) = open_source(path).ok()?;
+    if identity(&meta) != expected || !matches!(sector, 512 | 4096) {
+        return None;
+    }
+    let size = image_size(file.try_clone().ok()?, &meta, compressed).ok()?;
+    if size == 0 || size > capacity || !size.is_multiple_of(sector) {
+        return None;
+    }
+    let parts = image_preview::inspect(&file, compressed, size, capacity, sector)?;
+    (identity(&file.metadata().ok()?) == expected).then_some(parts)
 }
 
 impl Image {
@@ -530,6 +548,91 @@ mod tests {
         let output = xz().args(["-0", "-c", "--"]).arg(input).output().unwrap();
         assert!(output.status.success());
         output.stdout
+    }
+
+    #[test]
+    fn preview_partition_layout() -> Result<()> {
+        let dir = Scratch::new("preview");
+        let src = dir.0.join("source");
+        let archive = dir.0.join("image.img.xz");
+        let size = 48 * MIB;
+        File::create(&src)?.set_len(size)?;
+        for table in ["gpt", "dos"] {
+            let mut cmd = Command::new("/usr/bin/sfdisk")
+                .args(["--quiet", "--wipe", "always"])
+                .arg(&src)
+                .stdin(Stdio::piped())
+                .spawn()?;
+            writeln!(
+                cmd.stdin.take().unwrap(),
+                "label: {table}\nstart=2048,size=63488\nstart=65536,size=30720"
+            )?;
+            assert!(cmd.wait()?.success());
+            create(
+                File::open(&src)?,
+                archive.to_str().unwrap(),
+                size,
+                512,
+                &AtomicBool::new(false),
+                &drop,
+            )?;
+            for file in [&src, &archive] {
+                let path = file.to_str().unwrap();
+                let info = inspect(path)?;
+                let tag = s(&info, "identity");
+                let parts = preview(path, tag, 64 * MIB, 512).expect("image layout");
+                assert_eq!(parts.len(), 3);
+                assert_eq!(n(&parts[0], "size"), 31 * MIB);
+                assert_eq!(n(&parts[1], "offset"), 32 * MIB);
+                assert!(b(&parts[2], "free"));
+                assert!(preview(path, tag, size - 512, 512).is_none());
+                assert!(preview(path, "replaced", size, 512).is_none());
+            }
+            fs::remove_file(&archive)?;
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires a prepared disk image fixture"]
+    fn measure_preview() -> Result<()> {
+        let path = std::env::var("DRIVES_PREVIEW_SOURCE")?;
+        let meta = fs::metadata(&path)?;
+        let size = n(&inspect(&path)?, "bytes");
+        let capacity = std::env::var("DRIVES_PREVIEW_CAPACITY")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(size + 1024 * MIB);
+        let dir = Scratch::new("timing");
+        let archive = dir.0.join("test.img.xz");
+        let source = if std::env::var_os("DRIVES_PREVIEW_COMPRESS").is_some() {
+            create(
+                File::open(&path)?,
+                archive.to_str().unwrap(),
+                meta.len(),
+                512,
+                &AtomicBool::new(false),
+                &drop,
+            )?;
+            archive.to_str().unwrap()
+        } else {
+            &path
+        };
+        let tag = identity(&fs::metadata(source)?);
+        for i in 0..3 {
+            let start = Instant::now();
+            let parts = preview(source, &tag, capacity, 512).expect("preview");
+            println!(
+                "{} bytes / {} packed, preview {:?}",
+                size,
+                fs::metadata(source)?.len(),
+                start.elapsed()
+            );
+            if i == 0 {
+                println!("Layout {}", json!(parts));
+            }
+        }
+        Ok(())
     }
 
     #[test]

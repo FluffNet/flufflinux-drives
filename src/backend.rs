@@ -139,8 +139,9 @@ impl ffi::Storage {
         *state.results.lock().unwrap() = Some(rx);
         let request = request.to_string();
         std::thread::spawn(move || {
-            let result = storage::run(&request, &cancel, |event| {
-                let _ = tx.send((false, event.to_string()));
+            let events = tx.clone();
+            let result = storage::run(&request, &cancel, move |event| {
+                let _ = events.send((false, event.to_string()));
             });
             let message = match result {
                 Ok(mut value) => {

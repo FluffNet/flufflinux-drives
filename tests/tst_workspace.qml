@@ -1387,6 +1387,12 @@ Item {
             const yes = child("confirmYes")
             const no = child("confirmNo")
             for (const whole of [true,false]) {
+                if (!whole) {
+                    // Applying the whole disk invalidates the old partition selection.
+                    compare(app.volumeKey, "")
+                    mouseClick(child("tile0"))
+                    compare(app.volumeKey,app.volumes[0].key)
+                }
                 const menu = child(whole ? "driveMenu" : "volumeMenu")
                 for (const writing of [false,true]) {
                     const op = writing ? "restore" : "backup"
@@ -1642,6 +1648,43 @@ Item {
             app.finish({applyCancelled:true,whole:true})
             verify(!panel.visible && !spinner.active)
             compare(child("statusBanner").text,"Apply disk image was cancelled")
+            child("statusBanner").visible = false
+        }
+        function test_apply_layout_preview() {
+            const map = child("volumeMap")
+            const before = app.drives[0]
+            const parts = [{key:"image-0",label:"Fluff Linux Server",size:1024**3,fs:"iso9660"},
+                           {key:"image-1",label:"ARCHISO_EFI",size:24*1024**2,fs:"vfat",version:"FAT16"},
+                           {key:"gap",free:true,size:2*1024**3-24*1024**2}]
+            verify(app.submit({op:"restore",disk:before.id,whole:true},"Apply Disk Image"))
+            verify(!map.visible && child("previewLoading").visible)
+            app.finish({progress:0.4,checkingImage:true})
+            app.selectDrive(app.drives[1])
+            app.finish({imagePreview:parts})
+            compare(app.progress,0.4)
+            verify(app.checkingImage && !child("driveView").applying)
+            compare(child("partitionTitle0").text,"Data 0")
+            app.selectDrive(before)
+            tryCompare(child("partitionTitle0"),"text","Fluff Linux Server")
+            compare(child("driveOverview").text,"Drive overview:")
+            verify(map.opacity < 1)
+            verify(map.visible && !child("previewLoading").visible)
+            verify(!child("tile0").enabled && !child("partitionDetail0").visible)
+            verify(!child("volumeFacts").visible && !child("partitionActions").visible)
+            compare(child("partitionTitle2").text,"Free space")
+            compare(app.disk.volumes[0].label,"Data 0")
+            app.finish({applyCancelled:true,whole:true})
+            tryCompare(child("partitionTitle0"),"text","Data 0")
+            verify(child("tile0").enabled && !app.imagePreview)
+            child("statusBanner").visible = false
+            verify(app.submit({op:"restore",disk:before.id,whole:true},"Apply Disk Image"))
+            app.finish({imagePreview:null})
+            verify(map.visible && !child("previewLoading").visible && !child("tile0").enabled)
+            app.finish({ok:true})
+            child("statusBanner").visible = false
+            verify(app.submit({op:"restore",disk:before.id,whole:false},"Apply Partition Image"))
+            verify(!child("driveView").applying)
+            app.finish({ok:true})
             child("statusBanner").visible = false
         }
         function test_apply_progress() {
@@ -2288,6 +2331,7 @@ Item {
             compare(caption.lineCount,1)
             const usage = child("partitionUsage")
             const track = child("usageTrack")
+            const percent = child("usedPercent")
             const visibleLabels = () => child("volumeFacts").rows.filter(row => row[1]).map(row => row[0])
             // When mounted, the usage bar supplies the Size row above the facts.
             compare(visibleLabels(),["Mounted at:","Device:","Partition type:","UUID:"])
@@ -2297,7 +2341,7 @@ Item {
             const scale = scene.Screen.devicePixelRatio
             compare(frame.pixel(Math.floor(fill.x * scale), Math.floor(fill.y * scale)).toString(),
                     app.palette.highlight.toString())
-            compare(app.rtl ? track.x + track.width : track.x,
+            compare(app.rtl ? track.parent.x + track.parent.width : track.parent.x,
                     app.rtl ? caption.x + caption.width : caption.x)
             compare(track.palette.highlight, app.palette.highlight)
             verify(usage.y + usage.height <= child("volumeFacts").y)
@@ -2307,6 +2351,8 @@ Item {
                 verify(usage.visible)
                 compare(track.position, fraction)
                 compare(track.visualPosition, fraction)
+                compare(percent.text,app.ltr(String(fraction*100)+"%"))
+                verify(percent.x >= track.x + track.width && !percent.truncated)
                 compare(track.width, Math.round(caption.contentWidth) + 5)
                 compare(child("partitionSize"+index).text,app.ltr("ext4") + " " + app.ltr(view.compactSize(parts[index].size)))
                 compare(caption.lineCount,1)

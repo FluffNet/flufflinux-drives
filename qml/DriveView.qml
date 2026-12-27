@@ -9,7 +9,11 @@ ColumnLayout {
     required property var app
     required property var outerWheel
     readonly property var d: app.disk
-    readonly property var v: app.vol
+    readonly property bool applying: app.applyingDisk && app.jobDriveId === d.id
+    readonly property bool loadingPreview: applying && app.imagePreview === null
+    readonly property bool previewing: applying && !!app.imagePreview?.length
+    readonly property var shownParts: previewing ? app.imagePreview : app.volumes
+    readonly property var v: applying ? ({}) : app.vol
     readonly property var fs: v.cleartext || v
     readonly property var mountPaths: fs.mounts?.length ? fs.mounts : fs.mount ? [fs.mount] : []
     function mountLink(path) {
@@ -22,7 +26,7 @@ ColumnLayout {
         }
     }
     readonly property bool hasMedia: app.hasMedia(d)
-    readonly property bool hasPartitions: !!d.size && app.volumes.length > 0
+    readonly property bool hasPartitions: !!d.size && (applying || shownParts.length > 0)
     function compactSize(bytes) {
         const locale = Qt.locale()
         return app.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
@@ -164,9 +168,25 @@ ColumnLayout {
         visible: view.hasPartitions
         Layout.fillWidth: true
         spacing: 8
+        Item {
+            objectName: "previewLoading"
+            visible: view.loadingPreview
+            Layout.fillWidth: true
+            Layout.preferredHeight: 119
+            Loader {
+                anchors.centerIn: parent
+                width: 28
+                height: width
+                active: view.loadingPreview
+                sourceComponent: view.app.busySpinner
+                Accessible.name: qsTr("Reading image layout")
+            }
+        }
         Flickable {
             id: map
             objectName: "volumeMap"
+            visible: !view.loadingPreview
+            opacity: view.applying ? 0.84 : 1
             Layout.fillWidth: true
             Layout.preferredHeight: frame.height + Math.max(11, partitionScroll.gutter)
             FontMetrics { id: detailMetrics; font.pixelSize: 12 }
@@ -175,7 +195,7 @@ ColumnLayout {
             readonly property int cornerRadius: 6
             readonly property int frameWidth: 2
             // Reserve enough space for each path and summary before distributing spare width.
-            readonly property var minimumWidths: view.app.volumes.map(part => {
+            readonly property var minimumWidths: view.shownParts.map(part => {
                 const path = part.free ? "" : part.dev || ""
                 const textWidth = Math.max(detailMetrics.advanceWidth(path),
                                            detailMetrics.advanceWidth(view.tileSummary(part)))
@@ -187,7 +207,7 @@ ColumnLayout {
             readonly property string currentKey: view.v.key || ""
             readonly property int expansion: {
                 if (!expandedKey || expandedKey !== currentKey) return 0
-                const index = view.app.volumes.findIndex(part => part.key === expandedKey)
+                const index = view.shownParts.findIndex(part => part.key === expandedKey)
                 if (index < 0) return 0
                 const target = Math.max(176, titleMetrics.advanceWidth(view.app.partitionTitle(view.v)) + 16,
                                         detailMetrics.advanceWidth(view.v.dev || "") + 16)
@@ -224,7 +244,7 @@ ColumnLayout {
             }
             // Round shared boundaries so reserved disk sectors and rounding never leave gaps.
             readonly property var segmentWidths: {
-                const parts = view.app.volumes
+                const parts = view.shownParts
                 const total = parts.reduce((sum, part) => sum + part.size, 0)
                 const extra = strip.width - minimumTotal - expansion
                 let reserved = 0
@@ -278,20 +298,22 @@ ColumnLayout {
                 anchors.margins: map.frameWidth
                 Repeater {
                     id: segments
-                    model: view.app.volumes
+                    model: view.shownParts
                     delegate: AbstractButton {
                         id: tile
                         objectName: "tile" + index
                         required property var modelData
                         required property int index
                         readonly property bool selected: view.v.key === modelData.key
-                        readonly property color ink: selected ? view.accentText : Kirigami.Theme.textColor
+                        readonly property color ink: view.applying ? view.app.palette.text
+                            : selected ? view.accentText : Kirigami.Theme.textColor
                         readonly property var filesystem: modelData.cleartext || modelData
                         readonly property bool hasStatus: !!(filesystem.mount || filesystem.active)
                         readonly property string device: !modelData.free && modelData.dev ? view.app.ltr(modelData.dev) : ""
                         readonly property string name: view.app.partitionTitle(modelData)
                         readonly property bool first: index === 0
-                        readonly property bool last: index === view.app.volumes.length - 1
+                        readonly property bool last: index === view.shownParts.length - 1
+                        enabled: !view.applying
                         width: map.segmentWidths[index] ?? map.minimumSegment
                         height: strip.height
                         focusPolicy: Qt.StrongFocus
@@ -343,6 +365,7 @@ ColumnLayout {
                             Item { Layout.fillHeight: true; Layout.preferredHeight: 20 }
                             Label {
                                 id: titleLabel
+                                opacity: 1
                                 objectName: "partitionTitle" + tile.index
                                 Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                                 text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
@@ -354,6 +377,7 @@ ColumnLayout {
                             }
                             Label {
                                 id: partitionSize
+                                opacity: 1
                                 objectName: "partitionSize" + tile.index
                                 visible: !!text
                                 Layout.fillWidth: true
@@ -455,39 +479,51 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 2
-                ProgressBar {
-                    id: usageBar
-                    objectName: "usageTrack"
-                    LayoutMirroring.enabled: false
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5
+                    Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5 + spacing + Math.ceil(usedPercent.implicitWidth)
                     Layout.alignment: Qt.AlignLeft
-                    Layout.preferredHeight: usageCaption.implicitHeight
-                    palette.highlight: view.accent
-                    value: usage.visible ? view.fs.fsUsed / view.fs.fsTotal : 0
-                    // Breeze's native groove blends the fill with the track.
-                    // Keep its rounded shape but paint the actual accent at full opacity.
-                    padding: 0
-                    background: null
-                    contentItem: Item {
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width
-                            height: 9
-                            radius: height / 2
-                            color: Qt.alpha(usageBar.palette.windowText, 0.12)
-                            border.color: Qt.alpha(usageBar.palette.windowText, 0.09)
+                    LayoutMirroring.enabled: false
+                    spacing: 8
+                    ProgressBar {
+                        id: usageBar
+                        objectName: "usageTrack"
+                        LayoutMirroring.enabled: false
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5
+                        Layout.alignment: Qt.AlignLeft
+                        Layout.preferredHeight: usageCaption.implicitHeight
+                        palette.highlight: view.accent
+                        value: usage.visible ? view.fs.fsUsed / view.fs.fsTotal : 0
+                        // Breeze's native groove blends the fill with the track.
+                        // Keep its rounded shape but paint the actual accent at full opacity.
+                        padding: 0
+                        background: null
+                        contentItem: Item {
                             Rectangle {
-                                width: parent.width * usageBar.position
-                                height: parent.height
-                                radius: parent.radius
-                                color: usageBar.palette.highlight
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: parent.width
+                                height: 9
+                                radius: height / 2
+                                color: Qt.alpha(usageBar.palette.windowText, 0.12)
+                                border.color: Qt.alpha(usageBar.palette.windowText, 0.09)
+                                Rectangle {
+                                    width: parent.width * usageBar.position
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: usageBar.palette.highlight
+                                }
                             }
                         }
+                        Accessible.name: qsTr("Used space")
+                        Accessible.description: usageCaption.text
                     }
-                    Accessible.name: qsTr("Used space")
-                    Accessible.description: usageCaption.text
+                    Label {
+                        id: usedPercent
+                        objectName: "usedPercent"
+                        text: view.app.ltr(qsTr("%1%").arg(Math.round(usageBar.position * 100).toLocaleString(Qt.locale(), "f", 0)))
+                    }
                 }
                 Label {
                     id: usageCaption

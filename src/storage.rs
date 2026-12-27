@@ -14,6 +14,7 @@ mod benchmark;
 mod convert;
 pub(crate) mod encryption;
 mod health;
+mod image_preview;
 mod inventory;
 pub(crate) mod optical;
 mod release;
@@ -181,7 +182,11 @@ pub fn watch_inventory(notify: impl Fn() -> bool) -> zbus::Result<()> {
     Ok(())
 }
 
-pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Result<Json> {
+pub fn run(
+    request: &str,
+    cancel: &AtomicBool,
+    progress: impl Fn(Json) + Clone + Send + 'static,
+) -> Result<Json> {
     let c = Connection::system()?;
     let q: Json = serde_json::from_str(request)?;
     let data = objects(&c)?;
@@ -217,7 +222,7 @@ fn execute(
     drives: &[Json],
     q: &Json,
     cancel: &AtomicBool,
-    progress: impl Fn(Json),
+    progress: impl Fn(Json) + Clone + Send + 'static,
 ) -> Result<Json> {
     macro_rules! call {
         ($id:expr,$iface:expr,$method:expr,$body:expr) => {
@@ -631,6 +636,19 @@ fn execute(
             } else {
                 None
             };
+            if restore && b(q, "whole") {
+                // Keep metadata probes off the write path. Each operation has
+                // its own channel, so late previews cannot reach another job.
+                let notify = progress.clone();
+                let path = file.to_owned();
+                let expected = s(q, "imageIdentity").to_owned();
+                let _ = std::thread::Builder::new()
+                    .name("image-preview".into())
+                    .spawn(move || {
+                        let layout = transfer::preview(&path, &expected, size, sector);
+                        notify(json!({"imagePreview":layout}));
+                    });
+            }
             let source = if restore {
                 let image = transfer::Image::open(
                     file,

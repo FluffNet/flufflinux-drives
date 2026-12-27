@@ -73,7 +73,35 @@ Rectangle {
     property string errorText: ""
     property var activeMenu: null
     property string jobTitle: ""
+    // Match FluffInstall's active step indicator.
+    readonly property Component busySpinner: Canvas {
+        id: spinner
+        readonly property color stroke: root.surface.hslLightness < 0.5 ? "white" : "black"
+        onStrokeChanged: requestPaint()
+        onPaint: {
+            const context = getContext("2d")
+            context.reset()
+            context.clearRect(0, 0, width, height)
+            context.beginPath()
+            context.arc(width / 2, height / 2, Math.min(width, height) / 2 - 3,
+                        0, Math.PI * 1.45)
+            context.lineWidth = 3
+            context.lineCap = "round"
+            context.strokeStyle = stroke
+            context.stroke()
+        }
+        RotationAnimator on rotation {
+            from: 0
+            to: 360
+            duration: 900
+            loops: Animation.Infinite
+            running: spinner.visible
+        }
+    }
     property string jobDriveId: ""
+    property bool applyingDisk: false
+    // null while probing, [] when no reliable layout could be read.
+    property var imagePreview: null
     property string preferred: ""
 
     function ltr(text) { return "\u2066" + (text || "") + "\u2069" }
@@ -174,6 +202,8 @@ Rectangle {
             ? (drives.find(d => d.id === q.disk || d.volumes?.some(v => v.cleartext?.id === q.disk))?.id || q.disk)
             : ""
         pending = q.op
+        applyingDisk = q.op === "restore" && !!q.whole
+        if (applyingDisk && jobDriveId === disk.id) volumeKey = ""
         progress = -1
         checkingImage = false
         finishingImage = cancelRequested = waitingForDrive = false
@@ -240,6 +270,10 @@ Rectangle {
     }
     function finish(msg) {
         if (!pending) return
+        if (msg.imagePreview !== undefined) {
+            if (applyingDisk) imagePreview = msg.imagePreview || []
+            return
+        }
         if (msg.progress !== undefined) {
             progress = msg.progress
             checkingImage = !!msg.checkingImage
@@ -257,6 +291,8 @@ Rectangle {
         let was = pending
         transferDelay.stop()
         pending = ""
+        applyingDisk = false
+        imagePreview = null
         jobDriveId = ""
         if (was === "scan") {
             loaded = true
@@ -518,31 +554,7 @@ Rectangle {
                                 visible: active
                                 Layout.preferredWidth: 28
                                 Layout.preferredHeight: 28
-                                // Match FluffInstall's active step indicator.
-                                sourceComponent: Canvas {
-                                    id: spinner
-                                    readonly property color stroke: root.surface.hslLightness < 0.5 ? "white" : "black"
-                                    onStrokeChanged: requestPaint()
-                                    onPaint: {
-                                        const context = getContext("2d")
-                                        context.reset()
-                                        context.clearRect(0, 0, width, height)
-                                        context.beginPath()
-                                        context.arc(width / 2, height / 2, Math.min(width, height) / 2 - 3,
-                                                    0, Math.PI * 1.45)
-                                        context.lineWidth = 3
-                                        context.lineCap = "round"
-                                        context.strokeStyle = stroke
-                                        context.stroke()
-                                    }
-                                    RotationAnimator on rotation {
-                                        from: 0
-                                        to: 360
-                                        duration: 900
-                                        loops: Animation.Infinite
-                                        running: spinner.visible
-                                    }
-                                }
+                                sourceComponent: root.busySpinner
                             }
                         }
                     }

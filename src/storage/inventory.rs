@@ -361,7 +361,7 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
     v
 }
 
-fn layout(parts: Vec<Json>, size: u64, table: &str, id: &str, ro: bool) -> Vec<Json> {
+pub(super) fn layout(parts: Vec<Json>, size: u64, table: &str, id: &str, ro: bool) -> Vec<Json> {
     let mut result = vec![];
     let mut start = MIB;
     let gap = |start: u64, end: u64, out: &mut Vec<Json>| {
