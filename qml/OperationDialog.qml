@@ -44,8 +44,11 @@ Dialog {
         if (!applyingImage || !imageInfo) return ""
         if (imageInfo.error) return imageInfo.error
         if (!imageInfo.bytes) return qsTr("The image is empty.")
-        if (imageInfo.bytes > v.size)
-            return qsTr("The image exceeds the target size by %1.").arg(app.ltr(app.size(imageInfo.bytes - v.size)))
+        if (imageInfo.bytes > v.size) {
+            const message = whole ? qsTr("This image is too large for this drive. It needs %1.")
+                                  : qsTr("This image is too large for this partition. It needs %1.")
+            return message.arg(app.ltr(app.size(imageInfo.bytes)))
+        }
         if (imageInfo.bytes % Math.max(512, Number(d.sector) || 512))
             return qsTr("The image does not contain a whole number of sectors.")
         return ""
@@ -436,17 +439,17 @@ Dialog {
                     if (!filePath.text) return qsTr("Raw and XZ-compressed images are supported.")
                     if (!filePath.text.startsWith("/") || filePath.text.endsWith("/")) return ""
                     if (!form.imageInfo) return qsTr("Checking image size...")
-                    if (!form.imageInfo.bytes) return ""
-                    const size = form.app.ltr(form.app.size(form.imageInfo.bytes))
-                    return form.imageInfo.compressed ? qsTr("Decompressed size: %1").arg(size) : qsTr("Image size: %1").arg(size)
+                    if (form.imageIssue) return ""
+                    const message = form.whole ? qsTr("This will write %1 to the drive.")
+                                               : qsTr("This will write %1 to the partition.")
+                    return message.arg(form.app.ltr(form.app.size(form.imageInfo.bytes)))
                 }
             }
             Prompt {
                 objectName: "imageIssue"
                 visible: !!text
-                color: form.imageIssue ? form.app.ink.negative : Kirigami.Theme.neutralTextColor
-                text: form.imageIssue || (form.applyingImage && form.imageInfo?.bytes && form.v.size - form.imageInfo.bytes > 1000000
-                    ? qsTr("The image is %1 smaller than the target.").arg(form.app.ltr(form.app.size(form.v.size - form.imageInfo.bytes))) : "")
+                color: form.app.ink.negative
+                text: form.imageIssue
             }
             CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
             CheckBox {

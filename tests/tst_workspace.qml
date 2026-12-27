@@ -1278,6 +1278,9 @@ Item {
                             "Applying this image will overwrite all existing data on this drive.")
                         mouseClick(yes)
                         tryCompare(apply,"enabled",true)
+                        compare(child("imageSize").text, "This will write " + app.ltr(app.size(1024**3))
+                                + (whole ? " to the drive." : " to the partition."))
+                        verify(!child("imageIssue").visible)
                         field.text = "/tmp/Second.img"
                         verify(no.checked && !apply.enabled)
                         mouseClick(yes)
@@ -1306,8 +1309,8 @@ Item {
             tryCompare(form,"opened",true)
             field.text = "/tmp/תמונות (Linux)/test.img.xz"
             tryVerify(() => !!form.imageInfo)
-            verify(child("imageSize").text.includes("Decompressed size"))
-            verify(child("imageIssue").text.includes("smaller"))
+            compare(child("imageSize").text, "This will write " + app.ltr(app.size(1024**3)) + " to the drive.")
+            verify(!child("imageIssue").visible)
             mouseClick(child("confirmYes"))
             verify(apply.enabled)
             fake.imageInspected(form.imageRequest - 1, JSON.stringify({error:"stale"}))
@@ -1315,6 +1318,8 @@ Item {
             for (const bad of [{bytes:app.disk.size+512}, {bytes:513}, {bytes:0}, {error:"Invalid XZ"}]) {
                 fake.imageInspected(form.imageRequest,JSON.stringify(Object.assign({identity:"fixture"},bad)))
                 verify(!apply.enabled && !!form.imageIssue)
+                verify(!child("imageSize").visible && child("imageIssue").visible)
+                if (bad.bytes > app.disk.size) verify(form.imageIssue.includes("too large for this drive"))
             }
             form.close()
             tryCompare(form,"visible",false)
