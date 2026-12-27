@@ -138,6 +138,8 @@ Item {
             compare(timer.interval, 15000)
         }
         function test_automatic_device_changes() {
+            // Keep the independent four-second poll outside the debounce check.
+            child("inventoryTimer").restart()
             app.selectDrive(app.drives[1])
             app.volumeKey = app.volumes[2].key
             const before = fake.scans
@@ -1416,6 +1418,33 @@ Item {
             Qt.application.version=original
             Qt.application.organization=organization
         }
+        function test_drive_job_switching() {
+            const panel = child("jobPanel")
+            const details = child("details")
+            const fullHeight = details.height
+            const spinner = child("driveSpinner1")
+            mouseClick(child("drive1"))
+            verify(app.submit({op:"restore",disk:"d1",whole:true}, "Apply Disk Image"))
+            app.finish({progress:0.14,bytesPerSecond:13500000,secondsLeft:180})
+            tryVerify(() => panel.visible && details.height < fullHeight)
+            verify(spinner.visible && !!spinner.item && !child("driveSpinner0").active)
+            compare(spinner.item.stroke, Qt.color(app.surface.hslLightness < 0.5 ? "white" : "black"))
+            for (let step = 2; step <= 5; ++step) {
+                mouseClick(child("drive0"))
+                tryVerify(() => !panel.visible && details.height === fullHeight)
+                app.finish({progress:step/10})
+                verify(!panel.visible && spinner.visible && !child("driveSpinner0").active)
+                mouseClick(child("drive1"))
+                tryVerify(() => panel.visible && details.height < fullHeight)
+                compare(child("jobProgress").value,step/10)
+            }
+            mouseClick(child("cancelJob"))
+            verify(!child("cancelJob").enabled && spinner.visible)
+            app.finish({applyCancelled:true,whole:true})
+            verify(!panel.visible && !spinner.active)
+            compare(child("statusBanner").text,"Apply disk image was cancelled")
+            child("statusBanner").visible = false
+        }
         function test_apply_progress() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -1435,7 +1464,8 @@ Item {
             verify(!cancel.enabled && child("jobWait").text.includes("current write"))
             app.finish({progress:0.88,bytesPerSecond:13000000,secondsLeft:32})
             verify(!cancel.enabled && !child("jobRate").visible)
-            app.finish({error:"Copy canceled. The destination is incomplete."})
+            app.finish({applyCancelled:true,whole:false})
+            compare(child("statusBanner").text,"Apply partition image was cancelled")
             child("statusBanner").visible = false
             verify(app.submit({op:"restore"}, "Apply Disk Image"))
             verify(cancel.enabled)

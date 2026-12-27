@@ -203,7 +203,12 @@ pub fn run(request: &str, cancel: &AtomicBool, progress: impl Fn(Json)) -> Resul
         formats.extend(["swap", "empty"]);
         return Ok(json!({"drives":drives,"formats":formats}));
     }
-    execute(&c, &data, &drives, &q, cancel, progress)
+    match execute(&c, &data, &drives, &q, cancel, progress) {
+        Err(error) if error.is::<transfer::ApplyCancelled>() => {
+            Ok(json!({"applyCancelled": true, "whole": b(&q, "whole")}))
+        }
+        result => result,
+    }
 }
 
 fn execute(

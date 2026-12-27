@@ -71,6 +71,7 @@ Rectangle {
     property string errorText: ""
     property var activeMenu: null
     property string jobTitle: ""
+    property string jobDriveId: ""
     property string preferred: ""
 
     function ltr(text) { return "\u2066" + (text || "") + "\u2069" }
@@ -165,6 +166,11 @@ Rectangle {
     }
     function submit(q, title) {
         if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
+        // An unlocked partition may have its own UDisks ID. Keep its job on
+        // the physical drive even when the user changes the selection.
+        jobDriveId = q.disk && q.op !== "newImage" && q.op !== "attach"
+            ? (drives.find(d => d.id === q.disk || d.volumes?.some(v => v.cleartext?.id === q.disk))?.id || q.disk)
+            : ""
         pending = q.op
         progress = -1
         checkingImage = false
@@ -223,6 +229,7 @@ Rectangle {
         let was = pending
         transferDelay.stop()
         pending = ""
+        jobDriveId = ""
         if (was === "scan") {
             loaded = true
             errorText = msg.error || ""
@@ -296,7 +303,10 @@ Rectangle {
             refresh()
             return
         }
-        if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {
+        if (was === "restore" && msg.applyCancelled) {
+            notice(msg.whole ? qsTr("Apply disk image was cancelled") : qsTr("Apply partition image was cancelled"), false)
+            banner.type = Kirigami.MessageType.Information
+        } else if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {
             recovery.report = msg
             recovery.open()
         } else if (msg.error) notice(msg.error, true)
@@ -415,9 +425,11 @@ Rectangle {
                         leftPadding: leftInset + 9
                         rightPadding: rightInset + 9
                         readonly property string device: root.ltr(modelData.display || modelData.dev)
+                        readonly property bool busy: root.working && root.jobDriveId === modelData.id
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
-                        Accessible.name: [modelLabel.text, summaryLabel.text, device, entryIcon.statusText].filter(Boolean).join(", ")
+                        Accessible.name: [modelLabel.text, summaryLabel.text, device, entryIcon.statusText,
+                                          busy ? root.jobTitle : ""].filter(Boolean).join(", ")
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(root.palette.highlight,0.2)
@@ -465,6 +477,38 @@ Rectangle {
                                     textFormat: Text.PlainText; opacity: 0.72
                                     wrapMode: Text.Wrap; Layout.fillWidth: true
                                     Layout.minimumWidth: 0
+                                }
+                            }
+                            Loader {
+                                objectName: "driveSpinner" + entry.index
+                                active: entry.busy
+                                visible: active
+                                Layout.preferredWidth: 28
+                                Layout.preferredHeight: 28
+                                // Match FluffInstall's active step indicator.
+                                sourceComponent: Canvas {
+                                    id: spinner
+                                    readonly property color stroke: root.surface.hslLightness < 0.5 ? "white" : "black"
+                                    onStrokeChanged: requestPaint()
+                                    onPaint: {
+                                        const context = getContext("2d")
+                                        context.reset()
+                                        context.clearRect(0, 0, width, height)
+                                        context.beginPath()
+                                        context.arc(width / 2, height / 2, Math.min(width, height) / 2 - 3,
+                                                    0, Math.PI * 1.45)
+                                        context.lineWidth = 3
+                                        context.lineCap = "round"
+                                        context.strokeStyle = stroke
+                                        context.stroke()
+                                    }
+                                    RotationAnimator on rotation {
+                                        from: 0
+                                        to: 360
+                                        duration: 900
+                                        loops: Animation.Infinite
+                                        running: spinner.visible
+                                    }
                                 }
                             }
                         }
@@ -643,7 +687,7 @@ Rectangle {
         }
         Pane {
             objectName: "jobPanel"
-            visible: root.working && !benchmark.visible
+            visible: root.working && !benchmark.visible && (!root.jobDriveId || root.jobDriveId === root.disk.id)
             Layout.fillWidth: true
             background: Rectangle { radius: 10; color: root.palette.base; border.color: root.line }
             contentItem: RowLayout {

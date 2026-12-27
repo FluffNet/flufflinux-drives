@@ -11,6 +11,17 @@ use std::{
 const CHUNK: usize = 4 * MIB as usize;
 const XZ_MAGIC: &[u8] = b"\xfd7zXZ\0";
 
+#[derive(Debug)]
+pub(super) struct ApplyCancelled;
+
+impl std::fmt::Display for ApplyCancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Apply disk image was cancelled")
+    }
+}
+
+impl std::error::Error for ApplyCancelled {}
+
 // Each phase has its own byte counter. Smooth recent throughput over a few
 // seconds so one unusually fast block doesn't dominate the time estimate.
 struct Meter {
@@ -164,7 +175,7 @@ impl Image {
             );
         }
         if cancel.load(Ordering::Acquire) {
-            return Err("Image check canceled. Nothing was written.".into());
+            return Err(ApplyCancelled.into());
         }
         Ok(Self {
             file,
@@ -246,12 +257,7 @@ fn stream(
         let mut used = 0;
         while used < buf.len() {
             if cancel.load(Ordering::Acquire) && (target.is_none() || total < limit) {
-                return Err(if target.is_none() || total == 0 {
-                    "Image check canceled. Nothing was written."
-                } else {
-                    "Copy canceled. The destination is incomplete."
-                }
-                .into());
+                return Err(ApplyCancelled.into());
             }
             match input.read(&mut buf[used..]) {
                 Ok(0) => break,
@@ -268,12 +274,7 @@ fn stream(
         }
         if let Some(device) = target.as_deref_mut() {
             if cancel.load(Ordering::Acquire) {
-                return Err(if total == 0 {
-                    "Copy canceled. Nothing was written."
-                } else {
-                    "Copy canceled. The destination is incomplete."
-                }
-                .into());
+                return Err(ApplyCancelled.into());
             }
             device.write_all(&buf[..used])?;
             // Buffered writes can queue gigabytes in RAM on slow USB media.
@@ -578,7 +579,7 @@ mod tests {
                 cancel.store(true, Ordering::Release);
             },
         );
-        assert!(result.unwrap_err().to_string().contains("incomplete"));
+        assert!(result.unwrap_err().is::<ApplyCancelled>());
         assert_eq!(target.metadata()?.len(), CHUNK as u64);
         Ok(())
     }
@@ -650,7 +651,10 @@ mod tests {
         fs::write(p, valid)?;
         let tag = inspect(p)?;
         assert!(Image::open(p, "", 65535, 512, &cancel, &drop).is_err());
-        assert!(Image::open(p, "", 65536, 512, &AtomicBool::new(true), &drop).is_err());
+        assert!(
+            matches!(Image::open(p, "", 65536, 512, &AtomicBool::new(true), &drop),
+            Err(error) if error.is::<ApplyCancelled>())
+        );
         let img = Image::open(p, "", 65536, 512, &cancel, &drop)?;
         fs::write(p, compressed(&[0; 512], &dir))?;
         assert!(Image::open(p, s(&tag, "identity"), 65536, 512, &cancel, &drop).is_err());
