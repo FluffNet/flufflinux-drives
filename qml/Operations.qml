@@ -43,8 +43,8 @@ Menu {
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata,true],
         ["standby",qsTr("Standby..."),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up..."),"media-playback-start",canCheckPower && d.sleeping === true,true],
-        ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",true,!!v.size && !v.busy],
-        ["restore",whole ? qsTr("Restore Disk Image...") : qsTr("Restore Partition Image..."),"document-open",true,offline],
+        ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",!v.free && !v.container,!!v.size && !v.busy],
+        ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),"document-open",!v.free && !v.container,offline && !d.ro],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
         ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,writable],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]

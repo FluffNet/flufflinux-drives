@@ -35,9 +35,11 @@ Dialog {
     readonly property bool unlocking: op === "mount"
     readonly property bool converting: op === "encrypt"
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
-    readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting
-    readonly property bool targetHeader: initializing || partitionTarget || creating
-    readonly property bool inlineConfirmation: initializing || deleting || formattingPartition || (converting && !needsLiveUsb)
+    readonly property bool applyingImage: op === "restore"
+    readonly property bool imaging: applyingImage || op === "backup"
+    readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting || (imaging && !whole)
+    readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
+    readonly property bool inlineConfirmation: initializing || deleting || formattingPartition || applyingImage || (converting && !needsLiveUsb)
     readonly property bool typedConfirmation: destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase"
@@ -45,7 +47,7 @@ Dialog {
     readonly property bool portable: !!d.removable || ["usb","usb_hdd","sd","removable"].includes(d.mediaType)
         || ["usb","firewire","thunderbolt"].includes(d.bus)
     readonly property alias encryptionDialog: encryption
-    readonly property bool picking: ["attach","newImage","backup","restore"].includes(op)
+    readonly property bool picking: imaging || op === "attach" || op === "newImage"
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
     readonly property string formatIssue: {
@@ -69,8 +71,6 @@ Dialog {
     }
     readonly property var descriptions: ({
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
-        restore: qsTr("A raw image will overwrite this device from the first sector. Data past the end of the image is left in place."),
-        backup: qsTr("Choose a new file for the raw image. Existing files are never overwritten."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
         fstab: qsTr("This changes /etc/fstab. Incorrect options can prevent startup."),
@@ -84,7 +84,8 @@ Dialog {
     })
     anchors.centerIn: parent
     width: Math.min(targetHeader ? 520 : 490, app.width - 28)
-    height: Math.min(app.height - 32, implicitHeight)
+    readonly property real heightLimit: app.height - 32
+    height: Math.min(heightLimit, implicitHeight)
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
@@ -173,6 +174,7 @@ Dialog {
         else if (creating) sizeSlider.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
+        else if (imaging) filePath.forceActiveFocus()
     }
     onAboutToHide: encryption.clearSettings()
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
@@ -215,10 +217,15 @@ Dialog {
     Dialogs.FileDialog {
         id: chooser
         objectName: "imageChooser"
-        title: form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image")
+        title: form.imaging && !form.whole
+            ? (form.saving ? qsTr("Save Partition Image") : qsTr("Open Partition Image"))
+            : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
         defaultSuffix: form.saving ? "img" : ""
-        onAccepted: filePath.text = decodeURIComponent(selectedFile.toString().replace(/^file:\/\//,""))
+        onAccepted: {
+            const url = selectedFile.toString()
+            filePath.text = url.startsWith("file:///") ? decodeURIComponent(url.slice(7)) : ""
+        }
     }
     function revealField(field) {
         const top = field.mapToItem(fields, 0, 0).y
@@ -279,9 +286,9 @@ Dialog {
         contentHeight: fields.implicitHeight + 6
         ColumnLayout {
             id: fields
-            // Image dialogs size themselves from these fields. Keep their gutter
-            // stable while the file path and the dialog's implicit height change.
-            width: scroll.width - (form.targetHeader && scroll.contentHeight <= scroll.height ? 0 : 28)
+            // Compare against the window limit, not the changing viewport height.
+            // Otherwise wrapping can toggle the gutter on every layout pass in RTL.
+            width: scroll.width - (form.targetHeader && form.implicitHeight <= form.heightLimit ? 0 : 28)
             x: form.app.rtl ? scroll.width - width : 0
             spacing: 10
             RowLayout {
@@ -356,10 +363,38 @@ Dialog {
                 font.bold: true
             }
             Prompt { visible: !!text; text: form.descriptions[form.op] || ""; opacity: 0.84 }
+            Prompt {
+                id: imageLabel
+                visible: form.imaging
+                font.bold: true
+                text: form.saving ? qsTr("Save image to:") : qsTr("Image file:")
+            }
             RowLayout {
                 visible: form.picking
-                Field { id: filePath; objectName: "imagePath"; placeholderText: qsTr("Absolute image path") }
-                Button { objectName: "browseImage"; text: qsTr("Browse..."); onClicked: chooser.open() }
+                Layout.fillWidth: true
+                spacing: 8
+                Field {
+                    id: filePath
+                    objectName: "imagePath"
+                    Layout.minimumWidth: 0
+                    placeholderText: !form.imaging ? qsTr("Absolute image path")
+                        : form.saving ? qsTr("Choose a new image file") : qsTr("Choose a raw image file")
+                    Accessible.name: form.imaging ? imageLabel.text : placeholderText
+                    onTextChanged: if (form.applyingImage) form.resetAnswer()
+                }
+                Button {
+                    objectName: "browseImage"
+                    icon.name: "folder-open"
+                    text: form.app.rtl ? form.app.ltr(qsTr("Browse...")) : qsTr("Browse...")
+                    onClicked: chooser.open()
+                }
+            }
+            Prompt {
+                visible: form.imaging
+                opacity: 0.8
+                text: !form.imaging ? "" : form.saving
+                    ? qsTr("The image includes unused space and requires %1 of free space.").arg(form.app.ltr(form.app.size(form.v.size)))
+                    : qsTr("The image must be %1 or smaller.").arg(form.app.ltr(form.app.size(form.v.size)))
             }
             CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
             CheckBox {
@@ -722,6 +757,7 @@ Dialog {
                         id: confirmQuestion
                         objectName: "confirmQuestion"
                         text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
+                              : form.applyingImage ? (form.whole ? qsTr("Apply this image to the entire drive?") : qsTr("Apply this image to the selected partition?"))
                               : form.converting ? qsTr("Encrypt this partition?")
                               : form.formattingPartition ? form.partitionQuestion()
                               : none.checked ? qsTr("Remove the partition table from this drive?")
@@ -731,6 +767,9 @@ Dialog {
                     Prompt {
                         objectName: "confirmWarning"
                         text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
+                            : form.applyingImage ? (form.whole
+                                ? qsTr("The image will overwrite the start of the drive, including the partition table. Data beyond the image will remain unchanged.")
+                                : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
                             : form.partitionTarget ? form.partitionWarning
                             : qsTr("All partitions and files on this drive will be removed.")
                     }
@@ -779,8 +818,10 @@ Dialog {
             visible: !form.needsLiveUsb
             width: visible ? implicitWidth : 0
             height: cancelButton.height
-            icon.name: form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
-            text: form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.op === "delete" ? qsTr("Delete") : form.op === "restore" ? qsTr("Restore") : form.op === "create" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
+                : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
+            text: form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
+                : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
@@ -789,7 +830,9 @@ Dialog {
                 && (!form.creating || (!form.whole && !!form.path && !!form.v.free && !form.d.ro && !form.v.ro && !form.formatIssue))
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
-                && (!form.picking || filePath.text.startsWith("/"))
+                && (!form.picking || (filePath.text.startsWith("/") && !filePath.text.endsWith("/")))
+                && (!form.imaging || (!!form.v.size && !form.v.busy && !form.v.free && !form.v.container
+                    && (!form.applyingImage || (!form.v.ro && !form.d.ro && !form.v.system))))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
                 && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole

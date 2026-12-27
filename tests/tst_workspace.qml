@@ -1237,6 +1237,58 @@ Item {
             tryCompare(form, "visible", true)
             compare(form.op, "attach")
         }
+        function test_image_dialogs() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const dialog = child("operation")
+            const apply = child("apply")
+            const field = child("imagePath")
+            const yes = child("confirmYes")
+            const no = child("confirmNo")
+            for (const whole of [true,false]) {
+                const menu = child(whole ? "driveMenu" : "volumeMenu")
+                for (const writing of [false,true]) {
+                    const op = writing ? "restore" : "backup"
+                    const action = menu.items.find(row => row[0] === op)
+                    const verb = writing ? "Apply" : "Create"
+                    compare(action[1], verb + (whole ? " Disk Image..." : " Partition Image..."))
+                    app.ask(op,action[1].slice(0,-3),whole)
+                    tryCompare(dialog,"opened",true)
+                    verify(child("operationIcon").visible && child("targetTitle").visible)
+                    const target = whole ? app.disk : app.vol
+                    compare(child("targetDevice").text,app.ltr(target.dev))
+                    compare(child("targetTitle").text,whole ? app.title(target) : app.partitionTitle(target))
+                    verify(!child("confirmation").visible && !apply.enabled)
+                    compare(yes.visible,writing)
+                    compare(apply.text,verb)
+                    compare(field.text,"")
+                    field.text = "/home/test/תיקייה (Fluff Linux)/Projects.img"
+                    field.selectAll()
+                    compare(field.selectedText,field.text)
+                    field.deselect()
+                    if (writing) {
+                        verify(no.checked && !apply.enabled)
+                        mouseClick(yes)
+                        verify(apply.enabled)
+                        field.text = "/tmp/Second.img"
+                        verify(no.checked && !apply.enabled)
+                        mouseClick(yes)
+                    }
+                    verify(apply.enabled)
+                    const scroll = child("dialogScroll")
+                    verify(scroll.contentHeight <= scroll.height + 1)
+                    mouseClick(apply)
+                    compare(fake.last.op,op)
+                    compare(fake.last.whole,whole)
+                    compare(fake.last.file,field.text)
+                    compare(fake.last.confirm,writing ? target.dev : "")
+                    if (!whole) compare(fake.last.key,target.key)
+                    app.finish({ok:true})
+                    child("statusBanner").visible = false
+                    tryCompare(dialog,"visible",false)
+                }
+            }
+        }
         function test_disk_image_picker() {
             const form = child("operation")
             const picker = child("imageChooser")
