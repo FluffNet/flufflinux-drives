@@ -45,9 +45,9 @@ Dialog {
         if (imageInfo.error) return imageInfo.error
         if (!imageInfo.bytes) return qsTr("The image is empty.")
         if (imageInfo.bytes > v.size) {
-            const message = whole ? qsTr("This image is too large for this drive. It needs %1.")
-                                  : qsTr("This image is too large for this partition. It needs %1.")
-            return message.arg(app.ltr(app.size(imageInfo.bytes)))
+            const message = whole ? qsTr("This image is %1 too large for this drive.")
+                                  : qsTr("This image is %1 too large for this partition.")
+            return message.arg(app.ltr(app.size(imageInfo.bytes - v.size)))
         }
         if (imageInfo.bytes % Math.max(512, Number(d.sector) || 512))
             return qsTr("The image does not contain a whole number of sectors.")
@@ -438,18 +438,7 @@ Dialog {
                     if (form.saving) return qsTr("The image includes unused space and requires %1 of free space.").arg(form.app.ltr(form.app.size(form.v.size)))
                     if (!filePath.text) return qsTr("Raw and XZ-compressed images are supported.")
                     if (!filePath.text.startsWith("/") || filePath.text.endsWith("/")) return ""
-                    if (!form.imageInfo) return qsTr("Checking image size...")
-                    if (form.imageIssue || !form.v.size) return ""
-                    const bytes = form.imageInfo.bytes
-                    const capacity = form.v.size
-                    const percent = Math.round(100 * bytes / capacity)
-                    const share = percent === 0 ? qsTr("<1%")
-                                : percent === 100 && bytes < capacity ? qsTr(">99%")
-                                : qsTr("%1%").arg(percent.toLocaleString(Qt.locale(), "f", 0))
-                    const message = form.whole ? qsTr("This image covers %1 of the %2 drive (%3).")
-                                               : qsTr("This image covers %1 of the %2 partition (%3).")
-                    return message.arg(form.app.ltr(form.app.size(bytes)))
-                                  .arg(form.app.ltr(form.app.size(capacity))).arg(form.app.ltr(share))
+                    return form.imageInfo || inspectDelay.running ? "" : qsTr("Checking image size...")
                 }
             }
             Prompt {

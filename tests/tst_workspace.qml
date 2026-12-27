@@ -1278,10 +1278,11 @@ Item {
                             "Applying this image will overwrite all existing data on this drive.")
                         mouseClick(yes)
                         tryCompare(apply,"enabled",true)
-                        compare(child("imageSize").text, "This image covers " + app.ltr(app.size(1024**3))
-                                + " of the " + app.ltr(app.size(target.size))
-                                + (whole ? " drive (" + app.ltr("33%") : " partition (" + app.ltr("100%")) + ").")
-                        verify(!child("imageIssue").visible)
+                        verify(!child("imageSize").visible && !child("imageIssue").visible)
+                        fake.imageInspected(dialog.imageRequest, JSON.stringify({bytes:target.size+512,identity:"fixture"}))
+                        verify(!apply.enabled && child("imageIssue").visible)
+                        compare(dialog.imageIssue, "This image is " + app.ltr(app.size(512))
+                                + (whole ? " too large for this drive." : " too large for this partition."))
                         field.text = "/tmp/Second.img"
                         verify(no.checked && !apply.enabled)
                         mouseClick(yes)
@@ -1310,18 +1311,14 @@ Item {
             tryCompare(form,"opened",true)
             field.text = "/tmp/תמונות (Linux)/test.img.xz"
             tryVerify(() => !!form.imageInfo)
-            compare(child("imageSize").text, "This image covers " + app.ltr(app.size(1024**3))
-                    + " of the " + app.ltr(app.size(app.disk.size)) + " drive (" + app.ltr("33%") + ").")
-            verify(!child("imageIssue").visible)
+            verify(!child("imageSize").visible && !child("imageIssue").visible)
             mouseClick(child("confirmYes"))
             verify(apply.enabled)
             fake.imageInspected(form.imageRequest - 1, JSON.stringify({error:"stale"}))
             verify(apply.enabled)
-            for (const [bytes,percent] of [[512,"<1%"], [app.disk.size / 2,"50%"],
-                                          [app.disk.size - 512,">99%"], [app.disk.size,"100%"]]) {
+            for (const bytes of [512, app.disk.size / 2, app.disk.size - 512, app.disk.size]) {
                 fake.imageInspected(form.imageRequest,JSON.stringify({bytes:bytes,compressed:true,identity:"fixture"}))
-                verify(child("imageSize").text.includes(app.ltr(percent)))
-                verify(apply.enabled && !child("imageIssue").visible)
+                verify(apply.enabled && !child("imageSize").visible && !child("imageIssue").visible)
             }
             for (const bad of [{bytes:app.disk.size+512}, {bytes:513}, {bytes:0}, {error:"Invalid XZ"}]) {
                 fake.imageInspected(form.imageRequest,JSON.stringify(Object.assign({identity:"fixture"},bad)))
