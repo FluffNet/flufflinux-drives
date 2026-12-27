@@ -1268,6 +1268,8 @@ Item {
                     field.deselect()
                     if (writing) {
                         verify(no.checked && !apply.enabled)
+                        if (whole) compare(child("confirmWarning").text,
+                            "Applying this image will overwrite all existing data on this drive.")
                         mouseClick(yes)
                         verify(apply.enabled)
                         field.text = "/tmp/Second.img"

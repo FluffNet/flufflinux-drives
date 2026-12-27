@@ -768,7 +768,7 @@ Dialog {
                         objectName: "confirmWarning"
                         text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
                             : form.applyingImage ? (form.whole
-                                ? qsTr("The image will overwrite the start of the drive, including the partition table. Data beyond the image will remain unchanged.")
+                                ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                 : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
                             : form.partitionTarget ? form.partitionWarning
                             : qsTr("All partitions and files on this drive will be removed.")
