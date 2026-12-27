@@ -1416,6 +1416,34 @@ Item {
             Qt.application.version=original
             Qt.application.organization=organization
         }
+        function test_apply_progress() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const cancel = child("cancelJob")
+            verify(app.submit({op:"restore"}, "Apply Disk Image"))
+            app.finish({progress:0.6,checkingImage:true,bytesPerSecond:50000000,secondsLeft:3})
+            compare(child("jobLabel").text,"Verifying XZ image...")
+            app.finish({progress:0})
+            verify(!child("jobRate").visible && !child("jobTimeLeft").visible)
+            app.finish({progress:0.86,bytesPerSecond:14000000,secondsLeft:34})
+            compare(child("jobPercent").text,app.ltr("86%"))
+            tryCompare(child("jobWait"),"visible",true,5500)
+            verify(!child("jobRate").visible && !child("jobTimeLeft").visible)
+            app.finish({progress:0.87,bytesPerSecond:13000000,secondsLeft:33})
+            verify(!child("jobWait").visible && child("jobRate").visible)
+            mouseClick(cancel)
+            verify(!cancel.enabled && child("jobWait").text.includes("current write"))
+            app.finish({progress:0.88,bytesPerSecond:13000000,secondsLeft:32})
+            verify(!cancel.enabled && !child("jobRate").visible)
+            app.finish({error:"Copy canceled. The destination is incomplete."})
+            child("statusBanner").visible = false
+            verify(app.submit({op:"restore"}, "Apply Disk Image"))
+            verify(cancel.enabled)
+            app.finish({progress:1,finishingImage:true})
+            verify(!cancel.visible && child("jobLabel").text === "Finishing...")
+            app.finish({ok:true})
+            child("statusBanner").visible = false
+        }
         function test_job_panel_follows_active_view() {
             const details = child("details")
             const list = child("driveList")
@@ -1435,8 +1463,11 @@ Item {
             verify(app.submit({op:"backup"}, "Create Disk Image"))
             compare(cancel.icon.name, "dialog-cancel")
             verify(bar.indeterminate)
-            app.finish({progress:0.8})
+            app.finish({progress:0.8,bytesPerSecond:14*1024**2,secondsLeft:101})
             compare(bar.value, 0.8)
+            compare(child("jobPercent").text,app.ltr("80%"))
+            compare(child("jobRate").text,app.ltr(app.size(14*1024**2)+"/s"))
+            compare(child("jobTimeLeft").text,app.ltr("1")+" min "+app.ltr("41")+" s left")
             for (const [w,h] of [[1000,700], [app.implicitWidth,app.implicitHeight], [1600,800]]) {
                 scene.width = w
                 scene.height = h
@@ -1445,6 +1476,10 @@ Item {
                 checkFooter(panel, details)
                 verify(bar.width > 0 && bar.height > 0 && cancel.visible)
                 verify(!label.truncated && label.paintedWidth <= label.width + 1)
+                for (const name of ["jobRate","jobTimeLeft","jobPercent"]) {
+                    const item = child(name)
+                    verify(item.visible && item.paintedWidth <= item.width + 1)
+                }
                 const b = bar.mapToItem(panel, 0, 0)
                 const c = cancel.mapToItem(panel, 0, 0)
                 verify(b.x + bar.width <= c.x || c.x + cancel.width <= b.x)
@@ -1454,6 +1489,8 @@ Item {
             wait(80)
             mouseClick(cancel)
             verify(fake.cancelled)
+            verify(!cancel.enabled && cancel.text === "Canceling..." && child("jobWait").visible)
+            verify(!child("jobRate").visible && !child("jobTimeLeft").visible)
             app.finish({message:"Cancelled"})
             wait(150)
             verify(!panel.visible)

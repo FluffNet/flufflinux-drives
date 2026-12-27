@@ -25,6 +25,8 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 
 ## XZ images and unreadable sectors
 
+- Tested transfer estimates with a simulated initial burst and a sustained slowdown. A 128 MiB copy to a disposable VM loop device with a 12 MB/s bandwidth limit finished writing in about 6.1 seconds and passed a byte comparison. Canceling a separate copy after 920 ms stopped the worker at 943 ms, with the remaining bytes unchanged. The loop device can burst above its limit. These timings do not predict hardware cancellation latency.
+- Offscreen tests in English and Hebrew covered progress at multiple window sizes, delayed estimates, the waiting state, recovery from a stall, repeated progress after cancellation and finalization.
 - New disk and partition backups always use XZ. The tests cover suffix handling in typed paths and the KDE picker, raw and XZ input, disabled confirmations while checking a file, oversized or invalid input and the GitHub button in About. Focused checks passed in English and Hebrew.
 - Compression tests checked a byte-for-byte round trip through the system XZ decoder, cancellation, a short source, a full destination and refusal to overwrite. The compressed device-mapper backups preserved the exact two-sector and 16-sector failure counts and every neighboring byte.
 - 24 round trips covered raw, compressed, renamed and concatenated images across six sizes around sector and 4 MiB buffer boundaries. Tests also rejected damaged, truncated, empty, oversized, changed and misaligned input. Cancellation, short reads and destination write failures were checked separately.

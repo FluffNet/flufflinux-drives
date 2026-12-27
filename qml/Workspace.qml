@@ -46,7 +46,26 @@ Rectangle {
     property string pending: ""
     readonly property bool working: pending !== "" && pending !== "scan"
     property real progress: -1
+    readonly property bool imaging: pending === "backup" || pending === "restore"
     property bool checkingImage: false
+    property bool finishingImage: false
+    property bool cancelRequested: false
+    property bool waitingForDrive: false
+    property real bytesPerSecond: 0
+    property real secondsLeft: 0
+    readonly property bool showSpeed: imaging && !waitingForDrive && !cancelRequested
+        && !finishingImage && bytesPerSecond > 0
+    function timeLeft(seconds) {
+        const number = n => ltr(n.toLocaleString(Qt.locale(), "f", 0))
+        if (seconds >= 3600) return qsTr("%1 h %2 min left").arg(number(Math.floor(seconds/3600))).arg(number(Math.floor(seconds/60)%60))
+        if (seconds >= 60) return qsTr("%1 min %2 s left").arg(number(Math.floor(seconds/60))).arg(number(seconds%60))
+        return qsTr("%1 s left").arg(number(seconds))
+    }
+    Timer {
+        id: transferDelay
+        interval: 4000
+        onTriggered: if (root.imaging && !root.finishingImage && !root.cancelRequested) root.waitingForDrive = true
+    }
     property real unreadableSectors: 0
     property bool loaded: false
     property string errorText: ""
@@ -149,6 +168,8 @@ Rectangle {
         pending = q.op
         progress = -1
         checkingImage = false
+        finishingImage = cancelRequested = waitingForDrive = false
+        bytesPerSecond = secondsLeft = 0
         unreadableSectors = 0
         jobTitle = title || ""
         if (working) banner.visible = false
@@ -188,11 +209,19 @@ Rectangle {
         if (msg.progress !== undefined) {
             progress = msg.progress
             checkingImage = !!msg.checkingImage
+            if (imaging) {
+                waitingForDrive = false
+                finishingImage = !!msg.finishingImage
+                bytesPerSecond = msg.bytesPerSecond || 0
+                secondsLeft = msg.secondsLeft || 0
+                if (!finishingImage && !cancelRequested) transferDelay.restart()
+            }
             unreadableSectors = msg.unreadableSectors || 0
             if (pending === "benchmark") benchmark.update(msg)
             return
         }
         let was = pending
+        transferDelay.stop()
         pending = ""
         if (was === "scan") {
             loaded = true
@@ -621,14 +650,24 @@ Rectangle {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    Label {
-                        objectName: "jobLabel"
+                    RowLayout {
                         Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        text: root.checkingImage ? qsTr("Verifying XZ image...") : root.jobTitle
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        font.bold: true
+                        Label {
+                            objectName: "jobLabel"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            text: root.finishingImage ? qsTr("Finishing...")
+                                : root.checkingImage ? qsTr("Verifying XZ image...") : root.jobTitle
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            font.bold: true
+                        }
+                        Label {
+                            objectName: "jobPercent"
+                            visible: root.imaging && root.progress >= 0 && !root.finishingImage
+                            text: root.ltr(qsTr("%1%").arg(Math.floor(root.progress * 100).toLocaleString(Qt.locale(),"f",0)))
+                            font.bold: true
+                        }
                     }
                     Label {
                         visible: root.unreadableSectors > 0
@@ -644,13 +683,42 @@ Rectangle {
                         indeterminate: root.progress < 0
                         value: Math.max(0, root.progress)
                     }
+                    RowLayout {
+                        visible: root.showSpeed
+                        Layout.fillWidth: true
+                        Label {
+                            objectName: "jobRate"
+                            Layout.fillWidth: true
+                            text: root.ltr(qsTr("%1/s").arg(root.size(root.bytesPerSecond)))
+                        }
+                        Label {
+                            objectName: "jobTimeLeft"
+                            visible: root.secondsLeft > 0
+                            text: root.timeLeft(root.secondsLeft)
+                        }
+                    }
+                    Label {
+                        objectName: "jobWait"
+                        visible: root.imaging && !root.finishingImage && (root.cancelRequested || root.waitingForDrive)
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: root.cancelRequested
+                            ? (root.pending === "restore" && !root.checkingImage && root.progress >= 0
+                                ? qsTr("Waiting for the current write to finish...") : qsTr("Stopping the operation..."))
+                            : root.checkingImage ? qsTr("Checking the image...")
+                            : root.pending === "backup" ? qsTr("Reading and compressing data...") : qsTr("Waiting for the drive...")
+                    }
                 }
                 Button {
                     objectName: "cancelJob"
-                    visible: ["backup","restore"].includes(root.pending)
+                    visible: root.imaging && !root.finishingImage
+                    enabled: !root.cancelRequested
                     icon.name: "dialog-cancel"
-                    text: qsTr("Cancel")
-                    onClicked: root.backend.cancel()
+                    text: root.cancelRequested ? qsTr("Canceling...") : qsTr("Cancel")
+                    onClicked: {
+                        root.cancelRequested = true
+                        root.backend.cancel()
+                    }
                 }
             }
         }

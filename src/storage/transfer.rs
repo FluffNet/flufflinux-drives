@@ -11,6 +11,52 @@ use std::{
 const CHUNK: usize = 4 * MIB as usize;
 const XZ_MAGIC: &[u8] = b"\xfd7zXZ\0";
 
+// Each phase has its own byte counter. Smooth recent throughput over a few
+// seconds so one unusually fast block doesn't dominate the time estimate.
+struct Meter {
+    last: Instant,
+    bytes: u64,
+    rate: f64,
+}
+
+impl Meter {
+    fn new() -> Self {
+        Self {
+            last: Instant::now(),
+            bytes: 0,
+            rate: 0.0,
+        }
+    }
+
+    fn sample(&mut self, bytes: u64, size: u64, now: Instant) -> Option<Json> {
+        let elapsed = now.duration_since(self.last).as_secs_f64();
+        if bytes <= self.bytes || bytes >= size || elapsed < 0.2 {
+            return None;
+        }
+        let delta = bytes - self.bytes;
+        self.last = now;
+        self.bytes = bytes;
+        let fraction = bytes as f64 / size as f64;
+        // A short first burst can be serviced from the drive's cache. Start
+        // the estimate on the next sample and react quickly to major stalls.
+        if delta == bytes && elapsed < 1.0 {
+            return Some(json!({"progress":fraction}));
+        }
+        let rate = delta as f64 / elapsed;
+        let weight = if self.rate == 0.0 || rate < self.rate / 2.0 {
+            1.0
+        } else {
+            1.0 - (-elapsed / 3.0).exp()
+        };
+        self.rate += weight * (rate - self.rate);
+        Some(json!({
+            "progress":fraction,
+            "bytesPerSecond": self.rate.round() as u64,
+            "secondsLeft": ((size - bytes) as f64 / self.rate).ceil() as u64
+        }))
+    }
+}
+
 pub(super) struct Image {
     file: File,
     modified: SystemTime,
@@ -95,12 +141,14 @@ impl Image {
         let size = if compressed {
             progress(json!({"progress":0.0,"checkingImage":true}));
             let mut position = file.try_clone()?;
-            let size = decode(&file, cancel, |input| {
-                stream(input, &mut io::sink(), capacity, cancel, true, |_| {
-                    if let Ok(bytes) = position.stream_position() {
-                        progress(
-                            json!({"progress":bytes as f64 / meta.len() as f64,"checkingImage":true}),
-                        );
+            let mut meter = Meter::new();
+            let size = decode(&file, |input| {
+                stream(input, None, capacity, cancel, |_| {
+                    if let Ok(bytes) = position.stream_position()
+                        && let Some(mut event) = meter.sample(bytes, meta.len(), Instant::now())
+                    {
+                        event["checkingImage"] = json!(true);
+                        progress(event);
                     }
                 })
             })?;
@@ -136,35 +184,29 @@ impl Image {
             return Err("The image changed. Select it again.".into());
         }
         progress(json!({"progress":0.0}));
-        let report = |bytes| progress(json!({"progress":bytes as f64 / self.size as f64}));
+        let mut meter = Meter::new();
+        let report = |bytes| {
+            if let Some(event) = meter.sample(bytes, self.size, Instant::now()) {
+                progress(event);
+            }
+        };
         let written = if self.compressed {
-            decode(&self.file, cancel, |input| {
-                stream(input, &mut target, self.size, cancel, false, report)
+            decode(&self.file, |input| {
+                stream(input, Some(&mut target), self.size, cancel, report)
             })?
         } else {
-            stream(
-                &mut self.file,
-                &mut target,
-                self.size,
-                cancel,
-                false,
-                report,
-            )?
+            stream(&mut self.file, Some(&mut target), self.size, cancel, report)?
         };
         if written != self.size || self.file.metadata()?.modified()? != self.modified {
             return Err("The image changed while copying. The destination is incomplete.".into());
         }
+        progress(json!({"progress":1.0,"finishingImage":true}));
         target.sync_all()?;
-        progress(json!({"progress":1.0}));
         Ok(())
     }
 }
 
-fn decode(
-    file: &File,
-    cancel: &AtomicBool,
-    consume: impl FnOnce(&mut dyn Read) -> Result<u64>,
-) -> Result<u64> {
+fn decode(file: &File, consume: impl FnOnce(&mut dyn Read) -> Result<u64>) -> Result<u64> {
     let mut child = xz()
         .args([
             "--decompress",
@@ -179,7 +221,7 @@ fn decode(
         .spawn()
         .map_err(|e| format!("Could not start the XZ decoder. {e}"))?;
     let result = consume(&mut child.stdout.take().unwrap());
-    if result.is_err() || cancel.load(Ordering::Acquire) {
+    if result.is_err() {
         let _ = child.kill();
     }
     let status = child.wait()?;
@@ -193,20 +235,18 @@ fn decode(
 // Buffer pipe reads into aligned writes. Enforce the bound on both passes.
 fn stream(
     input: &mut dyn Read,
-    output: &mut impl Write,
+    mut target: Option<&mut File>,
     limit: u64,
     cancel: &AtomicBool,
-    checking: bool,
     mut report: impl FnMut(u64),
 ) -> Result<u64> {
     let mut buf = vec![0; CHUNK];
     let mut total = 0;
-    let mut last = Instant::now();
     loop {
         let mut used = 0;
         while used < buf.len() {
-            if cancel.load(Ordering::Acquire) {
-                return Err(if checking {
+            if cancel.load(Ordering::Acquire) && (target.is_none() || total < limit) {
+                return Err(if target.is_none() || total == 0 {
                     "Image check canceled. Nothing was written."
                 } else {
                     "Copy canceled. The destination is incomplete."
@@ -223,14 +263,27 @@ fn stream(
                 return Err("The image is larger than the destination.".into());
             }
         }
-        output.write_all(&buf[..used])?;
-        total += used as u64;
-        if used < buf.len() {
+        if used == 0 {
             return Ok(total);
         }
-        if last.elapsed().as_millis() >= 100 {
-            report(total);
-            last = Instant::now();
+        if let Some(device) = target.as_deref_mut() {
+            if cancel.load(Ordering::Acquire) {
+                return Err(if total == 0 {
+                    "Copy canceled. Nothing was written."
+                } else {
+                    "Copy canceled. The destination is incomplete."
+                }
+                .into());
+            }
+            device.write_all(&buf[..used])?;
+            // Buffered writes can queue gigabytes in RAM on slow USB media.
+            // Only count a batch after Linux has flushed it to this device.
+            device.sync_data()?;
+        }
+        total += used as u64;
+        report(total);
+        if used < buf.len() {
+            return Ok(total);
         }
     }
 }
@@ -287,6 +340,7 @@ pub(super) fn create(
         .write(true)
         .mode(0o600)
         .open(path)?;
+    progress(json!({"progress":0.0}));
     let result = encode(&output, cancel, |writer| {
         capture(source, writer, size, sector, cancel, progress)
     })
@@ -298,7 +352,6 @@ pub(super) fn create(
     drop(output);
     match result {
         Ok(mut report) => {
-            progress(json!({"progress":1.0,"unreadableSectors":report["unreadableSectors"]}));
             if n(&report, "unreadableSectors") > 0 {
                 report["incompleteImage"] = json!({"path":path,"tag":tag});
             }
@@ -395,7 +448,7 @@ fn capture(
     let fd = source.as_raw_fd();
     let mut total = 0;
     let mut bad = 0;
-    let mut last = Instant::now();
+    let mut meter = Meter::new();
     while total < size {
         let len = (size - total).min(buf.len() as u64) as usize;
         let mut checked = false;
@@ -441,11 +494,12 @@ fn capture(
         bad += recover(&mut read, total, &mut buf[..len], sector as usize, cancel)?;
         output.write_all(&buf[..len])?;
         total += len as u64;
-        if total < size && last.elapsed().as_millis() >= 100 {
-            progress(json!({"progress":total as f64 / size as f64,"unreadableSectors":bad}));
-            last = Instant::now();
+        if let Some(mut event) = meter.sample(total, size, Instant::now()) {
+            event["unreadableSectors"] = json!(bad);
+            progress(event);
         }
     }
+    progress(json!({"progress":1.0,"finishingImage":true,"unreadableSectors":bad}));
     Ok(json!({"ok":true,"unreadableSectors":bad,"unreadableBytes":bad*sector,"imageBytes":size}))
 }
 
@@ -475,6 +529,58 @@ mod tests {
         let output = xz().args(["-0", "-c", "--"]).arg(input).output().unwrap();
         assert!(output.status.success());
         output.stdout
+    }
+
+    #[test]
+    fn transfer_speed_and_time_left() {
+        use std::time::Duration;
+        let mut meter = Meter::new();
+        let start = meter.last;
+        assert!(meter.sample(512, 16 * MIB, start).is_none());
+        let event = meter
+            .sample(4 * MIB, 16 * MIB, start + Duration::from_secs(1))
+            .unwrap();
+        assert_eq!(event["progress"], 0.25);
+        assert_eq!(n(&event, "bytesPerSecond"), 4 * MIB);
+        assert_eq!(n(&event, "secondsLeft"), 3);
+        let slow = meter
+            .sample(8 * MIB, 16 * MIB, start + Duration::from_secs(6))
+            .unwrap();
+        assert!(n(&slow, "bytesPerSecond") < 2 * MIB);
+        assert!(n(&slow, "secondsLeft") > 4);
+
+        let mut burst = Meter::new();
+        let start = burst.last;
+        let first = burst
+            .sample(48 * MIB, 128 * MIB, start + Duration::from_millis(300))
+            .unwrap();
+        assert!(first.get("secondsLeft").is_none());
+        let next = burst
+            .sample(52 * MIB, 128 * MIB, start + Duration::from_millis(700))
+            .unwrap();
+        assert_eq!(n(&next, "bytesPerSecond"), 10 * MIB);
+        assert_eq!(n(&next, "secondsLeft"), 8);
+    }
+
+    #[test]
+    fn stop_after_one_flushed_batch() -> Result<()> {
+        let dir = Scratch::new("stop");
+        let mut target = File::create(dir.0.join("output"))?;
+        let mut source = io::repeat(0xaa).take(3 * CHUNK as u64);
+        let cancel = AtomicBool::new(false);
+        let result = stream(
+            &mut source,
+            Some(&mut target),
+            3 * CHUNK as u64,
+            &cancel,
+            |total| {
+                assert_eq!(total, CHUNK as u64);
+                cancel.store(true, Ordering::Release);
+            },
+        );
+        assert!(result.unwrap_err().to_string().contains("incomplete"));
+        assert_eq!(target.metadata()?.len(), CHUNK as u64);
+        Ok(())
     }
 
     #[test]
