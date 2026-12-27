@@ -317,6 +317,10 @@ fn execute(
             call!(drive, "Drive", "Eject", opts);
         }
         "standby" | "wake" => {
+            // The drive may have changed state while its confirmation was open.
+            if inventory::standby_state(c, disk) != Some(op == "wake") {
+                return Err(StaleTarget.into());
+            }
             call!(
                 drive,
                 "Drive.Ata",

@@ -205,6 +205,47 @@ Item {
             compare(app.volumes.length, 2)
             verify(!child("statusBanner").visible)
         }
+        function test_drive_power_menu() {
+            const drive = Object.assign({}, app.disk, {
+                ata:true, pmSupported:true, rotational:true, sleeping:false, mediaType:"hdd"
+            })
+            const menu = child("driveMenu")
+            function actions(popup) {
+                return popup.items.filter(row => ["standby","wake"].includes(row[0])).map(row => row[0])
+            }
+            function check(op, enabled) {
+                compare(actions(menu), [op])
+                const item = menu.itemAt(menu.items.findIndex(row => row[0] === op))
+                compare(item.text, op === "wake" ? "Wake Up..." : "Standby...")
+                compare(item.enabled, enabled)
+                compare(actions(child("volumeMenu")), [])
+            }
+            app.drives = [drive]
+            check("standby", true)
+            for (const protection of [{busy:true}, {system:true}]) {
+                app.drives = [Object.assign({}, drive, protection)]
+                check("standby", false)
+            }
+            for (const unsupported of [{sleeping:null}, {sleeping:undefined}, {pmSupported:false},
+                                       {rotational:false}, {optical:true}, {ata:false}]) {
+                app.drives = [Object.assign({}, drive, unsupported)]
+                compare(actions(menu), [])
+            }
+            // A fresh power reading can arrive while the menu is open.
+            app.drives = [drive]
+            fake.snapshot = [Object.assign({},drive,{sleeping:true})]
+            menu.open()
+            tryCompare(menu, "opened", true)
+            tryVerify(() => app.disk.sleeping === true)
+            verify(menu.opened)
+            check("wake", true)
+            fake.snapshot = [drive]
+            fake.inventoryChanged()
+            tryVerify(() => app.disk.sleeping === false)
+            check("standby", true)
+            menu.close()
+            tryCompare(menu, "visible", false)
+        }
         function test_drive_standby() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

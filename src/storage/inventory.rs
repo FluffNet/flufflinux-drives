@@ -73,17 +73,20 @@ pub(super) fn available_space(part: &Json) -> Option<u64> {
     mounted_space(part).map(|space| space.available)
 }
 
-fn in_standby(drive: &Json, read_state: impl FnOnce() -> Option<u8>) -> bool {
-    // ATA CHECK POWER MODE: 0x00 means standby. Idle (0x80), active/idle
-    // (0xff), missing permissions and unknown modes are not evidence of sleep.
-    b(drive, "rotational")
-        && !b(drive, "optical")
-        && b(drive, "pmSupported")
-        && read_state() == Some(0)
+fn in_standby(drive: &Json, read_state: impl FnOnce() -> Option<u8>) -> Option<bool> {
+    if !b(drive, "rotational") || b(drive, "optical") || !b(drive, "pmSupported") {
+        return None;
+    }
+    // Keep unavailable or unfamiliar power modes distinct from confirmed idle/active.
+    match read_state()? {
+        0x00 => Some(true),
+        0x80 | 0xff => Some(false),
+        _ => None,
+    }
 }
 
-pub(super) fn add_power_and_usage(c: &Connection, drive: &mut Json) {
-    let sleeping = in_standby(drive, || {
+pub(super) fn standby_state(c: &Connection, drive: &Json) -> Option<bool> {
+    in_standby(drive, || {
         c.call_method(
             Some(SERVICE),
             s(drive, "drive"),
@@ -95,9 +98,13 @@ pub(super) fn add_power_and_usage(c: &Connection, drive: &mut Json) {
         .body()
         .deserialize()
         .ok()
-    });
+    })
+}
+
+pub(super) fn add_power_and_usage(c: &Connection, drive: &mut Json) {
+    let sleeping = standby_state(c, drive);
     drive["sleeping"] = json!(sleeping);
-    if sleeping {
+    if sleeping == Some(true) {
         return;
     }
     // Only inspect mounted paths after checking the physical drive, including
@@ -658,9 +665,12 @@ mod tests {
     #[test]
     fn standby_requires_a_confirmed_rotational_drive() {
         let mut drive = json!({"rotational": true, "pmSupported": true});
-        assert!(in_standby(&drive, || Some(0)));
-        for state in [Some(0x80), Some(0xff), Some(0x42), None] {
-            assert!(!in_standby(&drive, || state));
+        assert_eq!(in_standby(&drive, || Some(0)), Some(true));
+        for state in [0x80, 0xff] {
+            assert_eq!(in_standby(&drive, || Some(state)), Some(false));
+        }
+        for state in [Some(0x42), None] {
+            assert_eq!(in_standby(&drive, || state), None);
         }
         for (key, value) in [
             ("optical", true),
@@ -668,7 +678,10 @@ mod tests {
             ("rotational", false),
         ] {
             drive[key] = json!(value);
-            assert!(!in_standby(&drive, || panic!("unexpected power check")));
+            assert_eq!(
+                in_standby(&drive, || panic!("unexpected power check")),
+                None
+            );
             drive[key] = json!(!value);
         }
     }

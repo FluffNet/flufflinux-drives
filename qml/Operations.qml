@@ -5,11 +5,16 @@ Menu {
     id: menu
     property PopupScrollBar scrollBar: PopupScrollBar { popup: menu }
     modal: true
-    onAboutToShow: app.activeMenu = menu
+    onAboutToShow: {
+        app.activeMenu = menu
+        // ATA power transitions do not always signal an inventory change.
+        if (canCheckPower) app.scanQueued = true
+    }
     onClosed: if (app.activeMenu === menu) app.activeMenu = null
     required property var app
     required property bool whole
     readonly property var d: app.disk
+    readonly property bool canCheckPower: whole && !!d.ata && !!d.pmSupported && !!d.rotational && !d.optical
     readonly property var v: whole ? d : app.vol
     readonly property var fs: v.cleartext || v
     readonly property bool fsWritable: writable && !fs.ro && !fs.system
@@ -37,8 +42,8 @@ Menu {
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
         ["smartEnable",d.smartEnabled ? qsTr("Disable SMART...") : qsTr("Enable SMART..."),"settings-configure",whole && d.smart && d.ata,true],
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata,true],
-        ["standby",qsTr("Standby..."),"media-playback-pause",whole && d.ata,!d.busy],
-        ["wake",qsTr("Wake Up..."),"media-playback-start",whole && d.ata,true],
+        ["standby",qsTr("Standby..."),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
+        ["wake",qsTr("Wake Up..."),"media-playback-start",canCheckPower && d.sleeping === true,true],
         ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",true,!!v.size && !v.busy],
         ["restore",whole ? qsTr("Restore Disk Image...") : qsTr("Restore Partition Image..."),"document-open",true,offline],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
