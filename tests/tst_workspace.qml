@@ -1266,6 +1266,12 @@ Item {
                     compare(child("targetTitle").text,whole ? app.title(target) : app.partitionTitle(target))
                     verify(!child("confirmation").visible && !apply.enabled)
                     compare(yes.visible,writing)
+                    if (writing) {
+                        verify(!yes.enabled && !no.enabled)
+                        compare(field.placeholderText, whole ? "Choose an image to apply to the drive"
+                                                             : "Choose an image to apply to the partition")
+                    }
+                    verify(!child("imageSize").visible && !child("imageIssue").visible)
                     compare(apply.text,verb)
                     compare(field.text,"")
                     field.text = "/home/test/תיקייה (Fluff Linux)/Projects.img"
@@ -1273,19 +1279,27 @@ Item {
                     compare(field.selectedText,field.text)
                     field.deselect()
                     if (writing) {
-                        verify(no.checked && !apply.enabled)
+                        verify(no.checked && !apply.enabled && !yes.enabled && !no.enabled)
                         if (whole) compare(child("confirmWarning").text,
                             "Applying this image will overwrite all existing data on this drive.")
+                        tryCompare(yes,"enabled",true)
+                        verify(no.enabled && !apply.enabled)
                         mouseClick(yes)
                         tryCompare(apply,"enabled",true)
                         verify(!child("imageSize").visible && !child("imageIssue").visible)
                         fake.imageInspected(dialog.imageRequest, JSON.stringify({bytes:target.size+512,identity:"fixture"}))
-                        verify(!apply.enabled && child("imageIssue").visible)
+                        verify(!yes.enabled && !no.enabled && !apply.enabled && child("imageIssue").visible)
                         compare(dialog.imageIssue, "This image is " + app.ltr(app.size(512))
                                 + (whole ? " too large for this drive." : " too large for this partition."))
                         field.text = "/tmp/Second.img"
-                        verify(no.checked && !apply.enabled)
+                        verify(no.checked && !apply.enabled && !yes.enabled && !no.enabled)
+                        tryCompare(yes,"enabled",true)
+                        verify(no.enabled && !apply.enabled)
                         mouseClick(yes)
+                    } else {
+                        compare(dialog.backupPath("/tmp/Test"),"/tmp/Test.img.xz")
+                        compare(dialog.backupPath("/tmp/Test.img.xz"),"/tmp/Test.img.xz")
+                        compare(dialog.backupPath("/tmp/Test.XZ"),"/tmp/Test.XZ")
                     }
                     tryCompare(apply,"enabled",true)
                     const scroll = child("dialogScroll")
@@ -1293,7 +1307,7 @@ Item {
                     mouseClick(apply)
                     compare(fake.last.op,op)
                     compare(fake.last.whole,whole)
-                    compare(fake.last.file,field.text)
+                    compare(fake.last.file,writing ? field.text : "/home/test/תיקייה (Fluff Linux)/Projects.img.xz")
                     compare(fake.last.confirm,writing ? target.dev : "")
                     if (writing) compare(fake.last.imageIdentity,"fixture")
                     if (!whole) compare(fake.last.key,target.key)
@@ -1323,9 +1337,12 @@ Item {
             for (const bad of [{bytes:app.disk.size+512}, {bytes:513}, {bytes:0}, {error:"Invalid XZ"}]) {
                 fake.imageInspected(form.imageRequest,JSON.stringify(Object.assign({identity:"fixture"},bad)))
                 verify(!apply.enabled && !!form.imageIssue)
+                verify(!child("confirmYes").enabled && !child("confirmNo").enabled)
                 verify(!child("imageSize").visible && child("imageIssue").visible)
                 if (bad.bytes > app.disk.size) verify(form.imageIssue.includes("too large for this drive"))
             }
+            field.clear()
+            verify(!child("confirmYes").enabled && !child("confirmNo").enabled && !apply.enabled)
             form.close()
             tryCompare(form,"visible",false)
             app.pending = "restore"
@@ -1364,10 +1381,10 @@ Item {
                 verify(child("browseImage").visible)
                 const save = op === "newImage" || op === "backup"
                 compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
-                compare(picker.defaultSuffix, save ? "img" : "")
+                compare(picker.defaultSuffix, op === "backup" ? "img.xz" : save ? "img" : "")
                 picker.selectedFile = save ? "file:///tmp/" + encodeURIComponent(filename) : existing
                 picker.accepted()
-                compare(path.text, save ? "/tmp/" + filename : decodeURIComponent(existing.slice(7)))
+                compare(path.text, save ? "/tmp/" + filename + (op === "backup" ? ".xz" : "") : decodeURIComponent(existing.slice(7)))
                 form.close()
                 tryCompare(form, "visible", false)
             }
@@ -1390,7 +1407,11 @@ Item {
             const copyright = findChild(dialog,"aboutCopyright")
             compare(copyright.text, "Copyright © 2026 " + app.ltr("FluffNet LLC"))
             verify(!copyright.truncated && dialog.height <= scene.height)
-            mouseClick(dialog.standardButton(Dialog.Close))
+            const github = findChild(dialog,"githubPageButton")
+            verify(github.visible && github.enabled && github.width >= github.implicitWidth)
+            compare(github.text,"GitHub Page")
+            compare(github.icon.name,"internet-web-browser")
+            mouseClick(findChild(dialog,"aboutOk"))
             tryCompare(dialog,"visible",false)
             Qt.application.version=original
             Qt.application.organization=organization

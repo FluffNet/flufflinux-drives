@@ -279,19 +279,26 @@ pub(super) fn create(
     cancel: &AtomicBool,
     progress: &impl Fn(Json),
 ) -> Result<Json> {
-    if path.to_ascii_lowercase().ends_with(".xz") {
-        return Err("Choose a .img filename for the raw image.".into());
+    if !path.to_ascii_lowercase().ends_with(".xz") {
+        return Err("Save the compressed image with an .xz extension.".into());
     }
-    let mut output = OpenOptions::new()
+    let output = OpenOptions::new()
         .create_new(true)
         .write(true)
         .mode(0o600)
         .open(path)?;
-    let result = capture(source, &mut output, size, sector, cancel, progress);
+    let result = encode(&output, cancel, |writer| {
+        capture(source, writer, size, sector, cancel, progress)
+    })
+    .and_then(|report| {
+        output.sync_all()?;
+        Ok(report)
+    });
     let tag = identity(&output.metadata()?);
     drop(output);
     match result {
         Ok(mut report) => {
+            progress(json!({"progress":1.0,"unreadableSectors":report["unreadableSectors"]}));
             if n(&report, "unreadableSectors") > 0 {
                 report["incompleteImage"] = json!({"path":path,"tag":tag});
             }
@@ -306,9 +313,60 @@ pub(super) fn create(
     }
 }
 
+// The encoder writes directly into the private file we created. Never create
+// a second, uncompressed copy or reopen a user-supplied path in the child.
+fn encode(
+    output: &File,
+    cancel: &AtomicBool,
+    copy: impl FnOnce(&mut dyn Write) -> Result<Json>,
+) -> Result<Json> {
+    let mut child = xz()
+        .args([
+            "--compress",
+            "--stdout",
+            "-3",
+            "--threads=2",
+            "--memlimit-compress=256MiB",
+            "--check=crc64",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(output.try_clone()?)
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Could not start XZ compression. {e}"))?;
+    // Dropping the pipe signals EOF so XZ can finish the index and checksums.
+    let result = copy(&mut child.stdin.take().unwrap());
+    if result.is_err() {
+        let _ = child.kill();
+    }
+    while child.try_wait()?.is_none() {
+        if cancel.load(Ordering::Acquire) {
+            let _ = child.kill();
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(40));
+    }
+    let status = child.wait_with_output()?;
+    if cancel.load(Ordering::Acquire) {
+        return Err("Image creation canceled.".into());
+    }
+    if !status.status.success() && !status.stderr.is_empty() {
+        return Err(format!(
+            "Could not save the compressed image. {}",
+            String::from_utf8_lossy(&status.stderr).trim()
+        )
+        .into());
+    }
+    let report = result?;
+    if !status.status.success() {
+        return Err("Could not finish compressing the image.".into());
+    }
+    Ok(report)
+}
+
 fn capture(
     source: File,
-    output: &mut File,
+    output: &mut dyn Write,
     size: u64,
     sector: u64,
     cancel: &AtomicBool,
@@ -383,13 +441,11 @@ fn capture(
         bad += recover(&mut read, total, &mut buf[..len], sector as usize, cancel)?;
         output.write_all(&buf[..len])?;
         total += len as u64;
-        if last.elapsed().as_millis() >= 100 {
+        if total < size && last.elapsed().as_millis() >= 100 {
             progress(json!({"progress":total as f64 / size as f64,"unreadableSectors":bad}));
             last = Instant::now();
         }
     }
-    output.sync_all()?;
-    progress(json!({"progress":1.0,"unreadableSectors":bad}));
     Ok(json!({"ok":true,"unreadableSectors":bad,"unreadableBytes":bad*sector,"imageBytes":size}))
 }
 
@@ -532,7 +588,7 @@ mod tests {
     fn copy_errors_and_cancellation_are_not_bad_sectors() -> Result<()> {
         let dir = Scratch::new("io");
         let src = dir.0.join("source");
-        let dest = dir.0.join("dest");
+        let dest = dir.0.join("dest.img.xz");
         let path = dest.to_str().unwrap();
         fs::write(&src, vec![2; CHUNK + 512])?;
         let cancel = AtomicBool::new(false);
@@ -581,7 +637,8 @@ mod tests {
         )?;
         assert_eq!(n(&ok, "unreadableSectors"), 0);
         assert!(create(File::open(&src)?, path, 512, 512, &cancel, &drop).is_err());
-        assert_eq!(fs::read(&dest)?, fs::read(&src)?);
+        let decoded = xz().args(["-dc", "--", path]).output()?;
+        assert!(decoded.status.success() && decoded.stdout == fs::read(&src)?);
         let tag = identity(&fs::metadata(&dest)?);
         fs::write(&dest, "replacement")?;
         assert!(discard(path, &tag).is_err());
@@ -592,29 +649,59 @@ mod tests {
     }
 
     #[test]
+    fn compressed_capture_and_cleanup() -> Result<()> {
+        let dir = Scratch::new("capture-xz");
+        let source = dir.0.join("source");
+        let archive = dir.0.join("תמונה.img.xz");
+        let path = archive.to_str().unwrap();
+        let cancel = AtomicBool::new(false);
+        let len = 4 * CHUNK + 512;
+        let data: Vec<_> = (0..len).map(|i| (i >> 7) as u8).collect();
+        fs::write(&source, &data)?;
+        let save = |size| create(File::open(&source)?, path, size, 512, &cancel, &drop);
+        cancel.store(true, Ordering::Release);
+        assert!(save(len as u64).is_err());
+        assert!(!archive.exists());
+        cancel.store(false, Ordering::Release);
+        assert!(save(len as u64 + 512).is_err());
+        assert!(!archive.exists());
+        save(len as u64)?;
+        assert!(save(len as u64).is_err());
+        assert!(fs::metadata(path)?.len() < len as u64);
+        assert_eq!(n(&inspect(path)?, "bytes"), len as u64);
+        let raw = xz().args(["-dc", "--", path]).output()?;
+        assert!(raw.status.success() && raw.stdout == data);
+        let full = OpenOptions::new().write(true).open("/dev/full")?;
+        assert!(
+            encode(&full, &cancel, |out| {
+                out.write_all(&data[..512])?;
+                Ok(json!({}))
+            })
+            .is_err()
+        );
+        Ok(())
+    }
+
+    #[test]
     #[ignore = "requires a read-only sample source and private temporary storage"]
     fn read_only_image_sample() -> Result<()> {
         let source = File::open(std::env::var("DRIVES_SAMPLE_SOURCE")?)?;
         let cancel = AtomicBool::new(false);
         let dir = Scratch::new("sample");
-        let raw = dir.0.join("sample.img");
         let archive = dir.0.join("sample.img.xz");
         let dest = dir.0.join("applied.img");
         let len = 64 * MIB;
         let report = create(
             source.try_clone()?,
-            raw.to_str().unwrap(),
+            archive.to_str().unwrap(),
             len,
             512,
             &cancel,
             &drop,
         )?;
         assert_eq!(n(&report, "unreadableSectors"), 0);
-        let bytes = fs::read(&raw)?;
         let mut expected = vec![0; len as usize];
         source.read_exact_at(&mut expected, 0)?;
-        assert!(bytes == expected);
-        fs::write(&archive, compressed(&bytes, &dir))?;
         let p = archive.to_str().unwrap();
         let info = inspect(p)?;
         assert_eq!(n(&info, "bytes"), len);
@@ -633,7 +720,7 @@ mod tests {
         let dir = Scratch::new("xz-loop");
         let device = dir.0.join("device.img");
         let archive = dir.0.join("archive.img.xz");
-        let copy = dir.0.join("copy.img");
+        let copy = dir.0.join("copy.img.xz");
         let data = vec![0xab; 3 * CHUNK + 512];
         let packed = compressed(&data, &dir);
         let send = |q: Json| run(&q.to_string(), &AtomicBool::new(false), |_| {});
@@ -668,6 +755,10 @@ mod tests {
             }
             fs::write(&archive, packed)?;
             action("restore", &archive)?;
+            let compressed_copy = dir.0.join("backup.img.xz");
+            action("backup", &compressed_copy)?;
+            assert!(fs::metadata(&compressed_copy)?.len() < 16 * MIB);
+            action("restore", &compressed_copy)?;
             let report = action("backup", &copy)?;
             if n(&report, "unreadableSectors") != 0 {
                 return Err("Unexpected unreadable sectors".into());
@@ -677,7 +768,9 @@ mod tests {
         let detached = action("detach", &device);
         result?;
         detached?;
-        let bytes = fs::read(copy)?;
+        let decoded = xz().args(["-dc", "--"]).arg(copy).output()?;
+        assert!(decoded.status.success());
+        let bytes = decoded.stdout;
         assert_eq!(bytes.len(), 4 * CHUNK);
         assert!(bytes.starts_with(&data));
         assert!(bytes[data.len()..].iter().all(|b| *b == 0));
@@ -690,7 +783,7 @@ mod tests {
         let path = std::env::var("DRIVES_FAULT_SOURCE")?;
         assert!(path.starts_with("/dev/mapper/drives-fault-"));
         let dir = Scratch::new("kernel");
-        let dest = dir.0.join("result");
+        let dest = dir.0.join("result.img.xz");
         let output = dest.to_str().unwrap();
         let result = create(
             File::open(path)?,
@@ -704,7 +797,9 @@ mod tests {
         let failed: u64 = std::env::var("DRIVES_FAULT_LENGTH")?.parse()?;
         assert_eq!(n(&result, "unreadableSectors"), 2 * failed);
         assert_eq!(n(&result, "unreadableBytes"), 1024 * failed);
-        let bytes = fs::read(output)?;
+        let decoded = xz().args(["-dc", "--", output]).output()?;
+        assert!(decoded.status.success());
+        let bytes = decoded.stdout;
         assert_eq!(bytes.len(), 8 * MIB as usize);
         for (i, sector) in bytes.as_chunks::<512>().0.iter().enumerate() {
             let bad = [2048, 8192]

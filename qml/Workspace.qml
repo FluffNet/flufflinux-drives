@@ -735,8 +735,25 @@ Rectangle {
         focus: true
         title: qsTr("About Drives")
         width: Math.min(420, root.width - 28)
-        standardButtons: Dialog.Close
-        footer: DialogButtonBox { alignment: Qt.AlignHCenter }
+        footer: DialogButtonBox {
+            alignment: Qt.AlignRight
+            Button {
+                objectName: "githubPageButton"
+                text: qsTr("GitHub Page")
+                icon.name: "internet-web-browser"
+                Accessible.name: qsTr("Open GitHub Page")
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Open the project on GitHub")
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: Qt.openUrlExternally("https://github.com/FluffNet/flufflinux-drives")
+            }
+            Button {
+                objectName: "aboutOk"
+                text: qsTr("OK")
+                icon.name: "dialog-ok"
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+            }
+        }
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.largeSpacing
             Kirigami.Icon {

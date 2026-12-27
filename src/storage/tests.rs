@@ -187,7 +187,7 @@ fn stress_inventory() {
 fn loop_round_trip() -> Result<()> {
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let image = dir.join("device.img");
-    let backup = dir.join("backup.img");
+    let backup = dir.join("backup.img.xz");
     let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));

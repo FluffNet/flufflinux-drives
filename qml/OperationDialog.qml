@@ -36,11 +36,18 @@ Dialog {
     readonly property bool converting: op === "encrypt"
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool applyingImage: op === "restore"
+    readonly property bool imageReady: !!imageInfo?.identity && !imageIssue && !!path && !!v.size
+        && !v.busy && !v.free && !v.container && !v.ro && !d.ro && !v.system
+    function backupPath(path) {
+        if (op !== "backup" || !path.startsWith("/") || path.endsWith("/")) return path
+        if (path.toLowerCase().endsWith(".xz")) return path
+        const base = path.substring(path.lastIndexOf("/") + 1)
+        if (base.lastIndexOf(".") <= 0) path += ".img"
+        return path + ".xz"
+    }
     property int imageRequest: 0
     property var imageInfo: null
     readonly property string imageIssue: {
-        if (op === "backup" && filePath.text.toLowerCase().endsWith(".xz"))
-            return qsTr("Choose a .img filename for the raw image.")
         if (!applyingImage || !imageInfo) return ""
         if (imageInfo.error) return imageInfo.error
         if (!imageInfo.bytes) return qsTr("The image is empty.")
@@ -227,7 +234,7 @@ Dialog {
         }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation || creating ? path : confirmation.text,
-            file:filePath.text,kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
+            file:backupPath(filePath.text),kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
             label:label.visible ? label.text : "",mib:creating ? createSize.mib : Number(amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
@@ -253,11 +260,11 @@ Dialog {
             ? (form.saving ? qsTr("Save Partition Image") : qsTr("Open Partition Image"))
             : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
-        defaultSuffix: form.saving ? "img" : ""
+        defaultSuffix: form.op === "backup" ? "img.xz" : form.saving ? "img" : ""
         nameFilters: form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
         onAccepted: {
             const url = selectedFile.toString()
-            filePath.text = url.startsWith("file:///") ? decodeURIComponent(url.slice(7)) : ""
+            filePath.text = url.startsWith("file:///") ? form.backupPath(decodeURIComponent(url.slice(7))) : ""
         }
     }
     function revealField(field) {
@@ -411,8 +418,11 @@ Dialog {
                     objectName: "imagePath"
                     Layout.minimumWidth: 0
                     placeholderText: !form.imaging ? qsTr("Absolute image path")
-                        : form.saving ? qsTr("Choose a new image file") : qsTr("Choose a raw or XZ-compressed image")
+                        : form.saving ? qsTr("Choose a new image file")
+                        : form.whole ? qsTr("Choose an image to apply to the drive")
+                                     : qsTr("Choose an image to apply to the partition")
                     Accessible.name: form.imaging ? imageLabel.text : placeholderText
+                    onEditingFinished: if (form.op === "backup") text = form.backupPath(text)
                     onTextChanged: {
                         inspectDelay.stop()
                         ++form.imageRequest
@@ -431,15 +441,10 @@ Dialog {
             }
             Prompt {
                 objectName: "imageSize"
-                visible: form.imaging && !!text
+                visible: form.applyingImage && filePath.text.startsWith("/") && !filePath.text.endsWith("/")
+                    && !form.imageInfo && !inspectDelay.running
                 opacity: 0.8
-                text: {
-                    if (!form.imaging) return ""
-                    if (form.saving) return qsTr("The image includes unused space and requires %1 of free space.").arg(form.app.ltr(form.app.size(form.v.size)))
-                    if (!filePath.text) return qsTr("Raw and XZ-compressed images are supported.")
-                    if (!filePath.text.startsWith("/") || filePath.text.endsWith("/")) return ""
-                    return form.imageInfo || inspectDelay.running ? "" : qsTr("Checking image size...")
-                }
+                text: qsTr("Checking image size...")
             }
             Prompt {
                 objectName: "imageIssue"
@@ -831,6 +836,7 @@ Dialog {
                     RowLayout {
                         spacing: 20
                         Layout.topMargin: 4
+                        enabled: !form.applyingImage || form.imageReady
                         RadioButton {
                             id: confirmYes
                             objectName: "confirmYes"
@@ -882,9 +888,8 @@ Dialog {
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
                 && (!form.picking || (filePath.text.startsWith("/") && !filePath.text.endsWith("/")))
-                && !form.imageIssue && (!form.applyingImage || !!form.imageInfo?.identity)
-                && (!form.imaging || (!!form.v.size && !form.v.busy && !form.v.free && !form.v.container
-                    && (!form.applyingImage || (!form.v.ro && !form.d.ro && !form.v.system))))
+                && (!form.applyingImage || form.imageReady)
+                && (form.op !== "backup" || (!!form.v.size && !form.v.busy && !form.v.free && !form.v.container))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
                 && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole

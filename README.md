@@ -17,7 +17,7 @@ Run as your desktop user. UDisks2 handles privileged operations through the syst
 
 The list updates automatically when UDisks2 reports a drive, media, partition or mount change. Drives keeps your selection when possible. If the target of an open operation dialog disappears or changes, Drives closes the dialog so you can review the new layout.
 
-Use the information button beside **Drives** in the sidebar header for **About Drives**, or run `flufflinux-drives --version`. Drives uses the SSD and MMC badges from fluffinstall and shares its USB artwork across USB and generic removable drives.
+Use the information button beside **Drives** in the sidebar header for **About Drives**, or run `flufflinux-drives --version`. **GitHub Page** opens the Drives repository in your browser. Drives uses the SSD and MMC badges from fluffinstall and shares its USB artwork across USB and generic removable drives.
 
 Select a drive on the left, then choose a partition under **Drive overview**. The top menu acts on the entire drive. **Partition options** beneath the map applies to the selected partition. A plus button appears for unallocated space. The selected partition uses the desktop highlight color.
 
@@ -29,7 +29,7 @@ For a mounted filesystem, the **Size** row in the details pane shows a usage bar
 
 Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. Drives opens at its minimum size of at least 842 × 666 logical pixels, excluding window decorations. The sidebar expands for larger desktop fonts. The root drive appears first, and Advanced Settings manages ZRAM separately.
 
-- **Disk images** - Use the **+** menu in the sidebar to create a sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. **Create Disk Image** copies an idle drive to a new raw file. **Apply Disk Image** accepts raw and XZ-compressed images. The partition menu offers the same actions for a single partition.
+- **Disk images** - Use the **+** menu in the sidebar to create a blank sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. **Create Disk Image** saves an idle drive as an XZ-compressed backup (`.img.xz`). **Apply Disk Image** accepts raw and XZ-compressed images. The partition menu offers the same actions for a single partition.
 - **Partitions** - Create GPT or MBR partition tables, create and format partitions, edit names, types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.
 - **Mount** - Press the play button to mount the selected filesystem directly. KDE handles authentication if required by the system. Automatic benchmark mounts never request interactive authorization.
 - **Btrfs mounts** - Drives requests `compress=zstd:3,noatime` and adds `nossd` on mechanical drives. The same defaults apply to temporary benchmark mounts and new entries in **Edit Mount Options**, where Drives also keeps `nofail`. Existing fstab entries take precedence. For a directly unlocked LUKS partition, Drives checks the physical drive's rotation information.
@@ -80,13 +80,15 @@ After you confirm formatting, Drives requests forced unmounts, deactivates swap 
 
 Before dispatch, the backend checks the selection against a fresh device snapshot, including disk sequence, serial, partition layout and mount state. Other offline operations such as resizing still require an idle target. Device removal or power loss during a multi-step operation can cause damage.
 
-**Create** retries failed reads down to the logical sector size. Unreadable sectors become zeros at their original offsets. The final warning reports the affected sector count, bytes and percentage. You can keep or delete the incomplete image. Other errors and cancellation stop the copy and trigger cleanup of the new file. Existing backup files are never overwritten.
+**Create** streams all sectors into an XZ file without storing an uncompressed copy. The amount of space saved depends on the data. Encrypted or already compressed content may take up about as much space as the original.
 
-**Apply** checks whether the selected image fits the drive or partition. If it is too large, the dialog shows how much it exceeds the capacity and disables Apply. For XZ files, Drives uses the size after decompression. It verifies the entire XZ stream before opening the target for writing, then streams the image directly to the device. This takes two passes and requires no extracted temporary file. Decoder memory is limited to 512 MiB. Images must end on a logical sector boundary. Applying an image replaces the first image-sized region and leaves trailing bytes unchanged. Cancellation or failure after writing starts can leave the target incomplete.
+Drives retries failed reads down to the logical sector size. Unreadable sectors become zeros at their original offsets. The final warning reports the affected sector count, bytes and percentage. You can keep or delete the incomplete image. Other errors and cancellation stop the copy and trigger cleanup of the new file. Existing backup files are never overwritten.
+
+**Apply** keeps **Yes**, **No** and **Apply** disabled until the selected image passes the size and alignment checks. If it is too large, the dialog shows how much it exceeds the capacity. Selecting a different file resets confirmation. For XZ files, Drives uses the size after decompression. It verifies the entire XZ stream before opening the target for writing, then streams the image directly to the device. This takes two passes and requires no extracted temporary file. Decoder memory is limited to 512 MiB. Images must end on a logical sector boundary. Applying an image replaces the first image-sized region and leaves trailing bytes unchanged. Cancellation or failure after writing starts can leave the target incomplete.
 
 The supported resize workflow is offline ext2/3/4 partition and filesystem resize. Shrinking reduces the filesystem before the partition. Growing extends the partition first. A failed second step can leave unused space.
 
-This version does not cover every GNOME Disks workflow. Compressed image creation and attachment, automatic key-file storage and general online resizing are outside this version. The interface is in English and follows the system layout direction.
+This version does not cover every GNOME Disks workflow. Direct attachment of compressed images, automatic key-file storage and general online resizing are outside this version. The interface is in English and follows the system layout direction.
 
 ## Verification
 
