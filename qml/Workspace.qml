@@ -280,8 +280,16 @@ Rectangle {
         running: root.scanQueued && !root.pending
         onTriggered: root.refresh()
     }
-    // Free space can change without a UDisks signal. Also recover from lost notifications.
-    Timer { interval: 15000; repeat: true; running: true; onTriggered: root.scanQueued = true }
+    // Refresh the visible drive view even when UDisks sends no change signal.
+    // Keep the slower recovery scan when minimized or waiting for a drive.
+    Timer {
+        objectName: "inventoryTimer"
+        interval: root.disk.id && root.visible && root.Window.window?.visible
+                  && root.Window.window.visibility !== Window.Minimized ? 4000 : 15000
+        repeat: true
+        running: true
+        onTriggered: root.scanQueued = true
+    }
     Timer {
         interval: 40; repeat: true; running: !!root.pending
         onTriggered: {

@@ -115,6 +115,22 @@ Item {
                     verify(contrast(report.tone(level), app.palette.window) >= 4.5)
             }
         }
+        function test_periodic_drive_refresh() {
+            const timer = child("inventoryTimer")
+            compare(timer.interval, 4000)
+            const next = fixture(1,1)
+            const gib = 1024**3
+            Object.assign(next[0], {smart:true,smartEnabled:true,updated:1,temperature:311.15})
+            Object.assign(next[0].volumes[0], {mount:"/data",fsTotal:gib,fsUsed:gib/4,available:3*gib/4})
+            const key = app.volumeKey
+            // No inventoryChanged signal. Let the regular timer pick up both fields.
+            fake.snapshot = next
+            tryCompare(child("driveView"), "temperatureText", "38 °C", 5000)
+            compare(app.volumeKey, key)
+            compare(child("usageTrack").position, 0.25)
+            app.drives = []
+            compare(timer.interval, 15000)
+        }
         function test_automatic_device_changes() {
             app.selectDrive(app.drives[1])
             app.volumeKey = app.volumes[2].key
