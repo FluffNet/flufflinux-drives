@@ -28,7 +28,7 @@ fn main() {
     }
     CxxQtBuilder::new_qml_module(module)
         .qt_module("Widgets")
-        .qrc_resources(["assets/usb-storage.svg"])
+        .qrc_resources(["assets/usb-storage.svg", "assets/drive-harddisk.svg"])
         .files(["src/backend.rs", "src/main.rs"])
         .build();
 }

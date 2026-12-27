@@ -128,6 +128,7 @@ Rectangle {
         return summary === title(d) ? "" : summary
     }
     function notice(message, failure) {
+        if (!failure && !disk.id) return
         // Escape device-provided text before adding explicit line breaks.
         const escapeText = text => text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
         banner.text = Array.isArray(message) ? message.map(escapeText).join("<br>") : escapeText(message)
@@ -179,6 +180,7 @@ Rectangle {
         else editor.begin(op,title,whole)
     }
     function finish(msg) {
+        if (!pending) return
         if (msg.progress !== undefined) {
             progress = msg.progress
             if (pending === "benchmark") benchmark.update(msg)
@@ -207,6 +209,7 @@ Rectangle {
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = "" }
             if (diskId !== disk.id || !vol.key) volumeKey = ""
             diskId = disk.id || ""
+            if (!diskId && banner.type === Kirigami.MessageType.Positive) banner.visible = false
             return
         }
         if (was === "benchmark" && benchmark.visible) {
@@ -297,12 +300,10 @@ Rectangle {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            Layout.fillWidth: !drivePane.visible
             Layout.preferredWidth: Math.max(root.minimumSidebarWidth, Math.min(334, root.width * 0.29 + 24))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {
-                id: sidebar
                 anchors.fill: parent
                 spacing: 0
                 RowLayout {
@@ -422,21 +423,68 @@ Rectangle {
                         }
                     }
                 }
-                Label {
-                    visible: !root.disk.id
-                    text: root.errorText || (root.loaded ? qsTr("No drives found") : qsTr("Looking for drives..."))
-                    wrapMode: Text.Wrap; textFormat: Text.PlainText; Layout.fillWidth: true; Layout.margins: 18
-                }
             }
         }
-        Rectangle { visible: !!root.disk.id; color: root.line; width: 1; Layout.fillHeight: true }
+        Rectangle { color: root.line; width: 1; Layout.fillHeight: true }
         ColumnLayout {
             id: drivePane
-            visible: !!root.disk.id
             Layout.fillWidth: true; Layout.fillHeight: true
             spacing: 0
             readonly property real inset: Math.max(26, (width - 820) / 2)
+            Item {
+                objectName: "emptyDrivePane"
+                visible: !root.disk.id
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                ColumnLayout {
+                    objectName: "inventoryMessage"
+                    anchors.centerIn: parent
+                    width: Math.max(0, parent.width - 36)
+                    spacing: 12
+
+                    // Match Fluffinstall's empty drive list, including the badge position.
+                    Item {
+                        id: emptyDrive
+                        objectName: "emptyDrive"
+                        visible: root.loaded && !root.errorText
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth: 76
+                        Layout.preferredHeight: 72
+                        LayoutMirroring.enabled: false
+                        LayoutMirroring.childrenInherit: true
+                        Image {
+                            objectName: "emptyDriveArtwork"
+                            anchors.fill: parent
+                            source: emptyDrive.visible ? Qt.resolvedUrl("../assets/drive-harddisk.svg") : ""
+                            sourceSize: Qt.size(256, 256)
+                            fillMode: Image.PreserveAspectFit
+                            mipmap: true
+                            opacity: 0.72
+                        }
+                        Kirigami.Icon {
+                            objectName: "emptyDriveWarning"
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            width: 32
+                            height: 32
+                            source: "dialog-warning"
+                        }
+                    }
+                    Label {
+                        objectName: "inventoryCaption"
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        text: root.errorText || (root.loaded ? qsTr("No Drives were found") : qsTr("Looking for drives..."))
+                        font.pixelSize: 18
+                        font.weight: Font.DemiBold
+                        opacity: 0.76
+                        wrapMode: Text.Wrap
+                        textFormat: Text.PlainText
+                    }
+                }
+            }
             RowLayout {
+                visible: !!root.disk.id
                 Layout.fillWidth: true
                 Layout.topMargin: 22
                 Layout.leftMargin: drivePane.inset
@@ -521,6 +569,7 @@ Rectangle {
             PaneScroll {
                 id: details
                 objectName: "details"
+                visible: !!root.disk.id
                 Layout.fillWidth: true; Layout.fillHeight: true
                 contentHeight: body.height + 2 * body.y
                 DriveView {
@@ -536,13 +585,12 @@ Rectangle {
         }
     }
     ColumnLayout {
-        // Use the full-width sidebar for jobs when no drive is selected.
-        parent: drivePane.visible ? drivePane : sidebar
+        parent: drivePane
         Layout.alignment: Qt.AlignHCenter
         Layout.fillWidth: true
         Layout.maximumWidth: 580
         Layout.maximumHeight: implicitHeight
-        Layout.leftMargin: drivePane.visible ? drivePane.inset : 16
+        Layout.leftMargin: drivePane.inset
         Layout.rightMargin: Layout.leftMargin
         Layout.topMargin: implicitHeight > 0 ? 8 : 0
         Layout.bottomMargin: implicitHeight > 0 ? 14 : 0

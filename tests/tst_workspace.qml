@@ -147,6 +147,57 @@ Item {
             tryCompare(child("driveList"), "count", 1)
             compare(app.disk.id, "d0")
         }
+        function test_no_drives() {
+            const list = child("driveList")
+            const sidebarWidth = list.width
+            const message = child("inventoryMessage")
+            const caption = child("inventoryCaption")
+            const icon = child("emptyDrive")
+            verify(!message.visible)
+            app.notice("Eject completed.", false)
+            fake.snapshot = []
+            fake.inventoryChanged()
+            tryCompare(message, "visible", true)
+            compare(list.count, 0)
+            verify(list.visible && !child("details").visible && !child("headerModel").visible)
+            app.finish({drives:[]})
+            verify(!child("statusBanner").visible && !child("noMediaMessage").visible)
+            verify(child("imageMenuButton").enabled && child("imageMenuButton").visible)
+            compare(caption.text, "No Drives were found")
+            tryCompare(child("emptyDriveArtwork"), "status", Image.Ready)
+            compare(child("emptyDriveWarning").source, "dialog-warning")
+            for (const [w,h] of [[1000,700],[app.implicitWidth,app.implicitHeight],[1320,900]]) {
+                scene.width = w
+                scene.height = h
+                wait(70)
+                const center = message.mapToItem(app,message.width/2,message.height/2)
+                if (w === 1000) compare(list.width, sidebarWidth)
+                const paneCenter = (w + (app.rtl ? -1 : 1) * (list.width + 1)) / 2
+                verify(Math.abs(center.x - paneCenter) <= 1)
+                verify(Math.abs(center.y - h/2) <= 1)
+                verify(icon.visible && !caption.truncated)
+            }
+            app.pending = "scan"
+            app.finish({error:"Could not scan drives"})
+            verify(!icon.visible)
+            compare(caption.text, "Could not scan drives")
+            for (const type of ["usb", "ssd"]) {
+                fake.snapshot = []
+                fake.inventoryChanged()
+                tryCompare(icon, "visible", true)
+                const drive = fixture(1,1)[0]
+                drive.mediaType = type
+                drive.model = type === "usb" ? "SanDisk Cruzer Blade" : "Internal SSD"
+                fake.snapshot = [drive]
+                fake.inventoryChanged()
+                tryCompare(message, "visible", false)
+                compare(list.count, 1)
+                compare(list.currentIndex, 0)
+                compare(app.disk.model, drive.model)
+                verify(child("details").visible && !child("statusBanner").visible)
+                verify(!app.vol.key && !child("partitionActions").visible && !child("volumeFacts").visible)
+            }
+        }
         function test_eject_mounted_drive() {
             const usb = fixture(1, 2)[0]
             Object.assign(usb, {eject:true, power:true, busy:true, mediaType:"usb"})
@@ -1258,7 +1309,7 @@ Item {
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
             verify(app.submit({op:"newImage"}, "New Disk Image"))
             wait(80)
-            checkFooter(panel, list)
+            checkFooter(panel, child("emptyDrivePane"))
             verify(!cancel.visible && bar.indeterminate)
             app.finish({staleTarget:true})
         }
