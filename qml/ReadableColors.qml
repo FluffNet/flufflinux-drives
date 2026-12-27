@@ -4,7 +4,8 @@ import org.kde.kirigami as Kirigami
 QtObject {
     required property color background
     readonly property color positive: readable(Kirigami.Theme.positiveTextColor, background)
-    readonly property color warning: readable(Kirigami.Theme.neutralTextColor, background)
+    // Match the warning triangle in both light and dark themes.
+    readonly property color warning: Kirigami.Theme.neutralTextColor
     readonly property color negative: readable(Kirigami.Theme.negativeTextColor, background)
 
     function luminance(color) {

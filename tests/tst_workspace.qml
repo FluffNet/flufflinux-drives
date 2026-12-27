@@ -11,6 +11,7 @@ Item {
     height: 700
     id: scene
     readonly property color kdeAccent: Kirigami.Theme.focusColor
+    readonly property color kdeWarning: Kirigami.Theme.neutralTextColor
     QtObject {
         id: fake
         signal inventoryChanged()
@@ -95,7 +96,7 @@ Item {
         function test_light_palette_contrast() {
             const light = Qt.color("#eff0f1")
             const dark = Qt.color("#202326")
-            for (const hex of ["#27ae60", "#f67400", "#da4453", "#2980b9"]) {
+            for (const hex of ["#27ae60", "#da4453", "#2980b9"]) {
                 const original = Qt.color(hex)
                 const adjusted = app.ink.readable(original, light)
                 verify(contrast(adjusted, light) >= 4.5, hex)
@@ -106,10 +107,11 @@ Item {
                 compare(app.ink.readable(adjusted, light), adjusted)
             }
             compare(app.ink.readable(dark, light), dark)
+            const report = child("results")
+            compare(report.tone(1), scene.kdeWarning)
             if (app.palette.window.hslLightness >= 0.5) {
                 compare(app.palette.highlight, scene.kdeAccent)
-                const report = child("results")
-                for (const level of [0, 1, 2])
+                for (const level of [0, 2])
                     verify(contrast(report.tone(level), app.palette.window) >= 4.5)
             }
         }
