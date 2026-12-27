@@ -40,7 +40,6 @@ Menu {
         ["passphrase",qsTr("Change Passphrase..."),"document-encrypt",!whole && v.encrypted,writable],
         ["crypttab",qsTr("Edit Encryption Options..."),"configure",!whole && v.encrypted,writable],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
-        ["smartEnable",d.smartEnabled ? qsTr("Disable SMART...") : qsTr("Enable SMART..."),"settings-configure",whole && d.smart && d.ata,true],
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata,true],
         ["standby",qsTr("Standby..."),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up..."),"media-playback-start",canCheckPower && d.sleeping === true,true],

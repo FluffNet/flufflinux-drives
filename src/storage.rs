@@ -484,9 +484,6 @@ fn execute(
             }
             call!(id, "Filesystem", "Resize", (0u64, opts));
         }
-        "smartEnable" => {
-            call!(drive, health, "SmartSetEnabled", (b(q, "enabled"), opts));
-        }
         "selftest" => {
             call!(drive, health, "SmartSelftestStart", (kind, opts));
         }
@@ -711,7 +708,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "standby"
                 | "wake"
                 | "settings"
-                | "smartEnable"
                 | "selftest"
                 | "abortTest"
         )
@@ -748,7 +744,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "autoclear"
                 | "standby"
                 | "wake"
-                | "smartEnable"
                 | "selftest"
                 | "abortTest"
                 | "settings"

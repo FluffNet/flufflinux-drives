@@ -149,7 +149,7 @@ Dialog {
         encryption.clearSettings()
         erase.checked = recursive.checked = remove.checked = false
         readonlyBox.checked = true
-        toggle.checked = op === "smartEnable" ? !d.smartEnabled : !!d.autoclear
+        autoDetach.checked = !!d.autoclear
         chosenFormat = ""
         if (creating) {
             sizeUnit.currentIndex = 0
@@ -200,7 +200,7 @@ Dialog {
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
-            recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:toggle.checked}
+            recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
         if (canOverwrite) payload.erase = erase.checked
         if (app.submit(payload,title)) close()
     }
@@ -363,7 +363,11 @@ Dialog {
                 Button { objectName: "browseImage"; text: qsTr("Browse..."); onClicked: chooser.open() }
             }
             CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
-            CheckBox { id: toggle; visible: ["smartEnable","autoclear"].includes(form.op); text: form.op === "autoclear" ? qsTr("Detach when no longer in use") : qsTr("Enable SMART") }
+            CheckBox {
+                id: autoDetach
+                visible: form.op === "autoclear"
+                text: qsTr("Detach when no longer in use")
+            }
             RowLayout {
                 visible: ["newImage","resize"].includes(form.op)
                 Label { text: qsTr("Size (MiB):") }

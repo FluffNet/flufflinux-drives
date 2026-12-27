@@ -1549,11 +1549,12 @@ Item {
         }
         function test_drive_menu_self_test_controls() {
             const menu = child("driveMenu")
-            const drive = Object.assign({},app.disk,{smart:true,smartEnabled:true})
-            for (const status of ["success","inprogress","aborted"]) {
-                app.drives = [Object.assign({},drive,{testStatus:status})]
+            const drive = Object.assign({},app.disk,{ata:true,smart:true})
+            for (const status of ["success","inprogress","aborted","disabled"]) {
+                app.drives = [Object.assign({},drive,{smartEnabled:status !== "disabled",testStatus:status})]
                 compare(menu.items[0][0], "benchmark")
-                verify(!menu.items.some(action => ["selftest","abortTest"].includes(action[0])))
+                verify(menu.items.some(action => action[0] === "smart"))
+                verify(!menu.items.some(action => ["smartEnable","selftest","abortTest"].includes(action[0])))
             }
         }
         function test_health_menu_and_nvme_details() {
