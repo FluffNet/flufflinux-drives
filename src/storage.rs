@@ -310,15 +310,16 @@ fn execute(
             check_password(q)?;
             call!(id, "Encrypted", "ChangePassphrase", (password, new, opts));
         }
-        "power" => {
-            call!(drive, "Drive", "PowerOff", opts);
-        }
         "eject" => {
             release::prepare(c, drives, disk, disk, release::Mode::Eject)?;
-            call!(drive, "Drive", "Eject", opts);
-            if b(disk, "optical") {
-                return Ok(optical::completed(disk, true));
-            }
+            return release::eject(
+                disk,
+                || Ok(scan(&objects(c)?)),
+                |method| {
+                    call!(drive, "Drive", method, opts);
+                    Ok(())
+                },
+            );
         }
         "closeTray" => {
             optical::close(c, disk)?;
@@ -709,7 +710,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
         && matches!(
             op,
             "initialize"
-                | "power"
                 | "eject"
                 | "closeTray"
                 | "detach"
@@ -747,7 +747,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "benchmark"
                 | "backup"
                 | "restore"
-                | "power"
                 | "eject"
                 | "closeTray"
                 | "detach"
@@ -789,7 +788,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if op == "closeTray" && !optical::empty_tray(disk) {
         return Err(StaleTarget.into());
     }
-    if op == "eject" && (!b(disk, "eject") || s(disk, "drive").len() <= 1) {
+    if op == "eject" && (!(b(disk, "eject") || b(disk, "power")) || s(disk, "drive").len() <= 1) {
         return Err("This drive does not support ejecting media.".into());
     }
     if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject" | "closeTray") {
@@ -804,7 +803,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "check"
                 | "repair"
                 | "detach"
-                | "power"
                 | "standby"
                 | "type"
                 | "flags"

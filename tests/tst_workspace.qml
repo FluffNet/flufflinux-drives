@@ -224,22 +224,27 @@ Item {
             tryCompare(eject, "enabled", true)
             wait(60)
             mouseMove(scene, 500, 100)
-            for (const button of [eject, child("powerOffDrive")]) {
-                verify(button.visible && button.flat)
-                compare(button.background.color.a, 0)
-                mouseMove(button, 12, 12)
-                tryVerify(() => button.background.color.a > 0)
-                mouseMove(scene, 500, 100)
-                tryCompare(button.background, "color", Qt.rgba(0, 0, 0, 0))
+            verify(!findChild(app,"powerOffDrive"))
+            for (const [canEject,power] of [[false,false],[true,false],[false,true],[true,true]]) {
+                app.drives = [Object.assign({}, usb, {eject:canEject,power:power})]
+                compare(eject.visible, canEject || power)
+                compare(eject.hint, "Eject")
             }
+            wait(60)
+            verify(eject.flat)
+            compare(eject.background.color.a, 0)
+            mouseMove(eject, 12, 12)
+            tryVerify(() => eject.background.color.a > 0)
+            mouseMove(scene, 500, 100)
+            tryCompare(eject.background, "color", Qt.rgba(0, 0, 0, 0))
             mouseClick(eject)
             compare(app.pending, "eject")
             verify(fake.last.whole && fake.last.disk === usb.id && fake.last.token === usb.token)
             verify(!eject.enabled && !child("operation").visible)
             fake.snapshot = []
             app.finish({ok:true})
+            verify(!child("statusBanner").visible)
             tryCompare(child("driveList"), "count", 0)
-            child("statusBanner").visible = false
         }
         function test_optical_tray() {
             const tray = fixture(1, 0)[0]

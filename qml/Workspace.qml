@@ -264,7 +264,8 @@ Rectangle {
         if (msg.error) notice(msg.error, true)
         else {
             preferred = msg.select || ""
-            notice(msg.message || qsTr("%1 completed.").arg(jobTitle), false)
+            if (was !== "eject" && was !== "closeTray")
+                notice(msg.message || qsTr("%1 completed.").arg(jobTitle), false)
         }
         refresh()
     }
@@ -542,21 +543,14 @@ Rectangle {
                         readonly property bool emptyTray: !!root.disk.optical && !root.hasMedia(root.disk)
                         readonly property bool closing: emptyTray && !!root.disk.trayOpen
                         flat: true
-                        visible: !!root.disk.eject
+                        hoverEnabled: true
+                        visible: !!root.disk.eject || !!root.disk.power
                         enabled: !root.pending && !root.disk.system
                         symbol: "media-eject"
                         iconRotation: closing ? 180 : 0
                         hint: closing ? qsTr("Close Tray") : emptyTray ? qsTr("Open Tray") : qsTr("Eject")
                         onClicked: root.submit({op:closing ? "closeTray" : "eject",
                                                disk:root.disk.id, token:root.disk.token, whole:true}, hint)
-                    }
-                    ActionButton {
-                        objectName: "powerOffDrive"
-                        flat: true
-                        visible: !!root.disk.power
-                        symbol: "system-shutdown"
-                        hint: qsTr("Power Off")
-                        onClicked: root.ask("power",hint,true)
                     }
                     ActionButton {
                         objectName: "driveOptionsButton"

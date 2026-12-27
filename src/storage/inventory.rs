@@ -386,6 +386,23 @@ fn layout(parts: Vec<Json>, size: u64, table: &str, id: &str, ro: bool) -> Vec<J
     result
 }
 
+// PowerOff disconnects the entire USB device, including any sibling drives.
+// Keep readers available for the next card or disc.
+fn can_disconnect(data: &ManagedObjects, path: &str, media: &str, optical: bool) -> bool {
+    let drive = properties(data, path, "Drive");
+    if optical || matches!(media, "sd" | "mmc") || !get::<bool>(drive, "CanPowerOff") {
+        return false;
+    }
+    let sibling = get::<String>(drive, "SiblingId");
+    sibling.is_empty()
+        || !data.iter().any(|(other, interfaces)| {
+            other.as_str() != path
+                && interfaces
+                    .get("org.freedesktop.UDisks2.Drive")
+                    .is_some_and(|props| get::<String>(Some(props), "SiblingId") == sibling)
+        })
+}
+
 pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
     let mut out = vec![];
     let ids: Vec<_> = data
@@ -431,6 +448,8 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         let busy = b(&disk, "busy") || parts.iter().any(|v| b(v, "busy"));
         let system = b(&disk, "system") || parts.iter().any(|v| b(v, "system"));
         let serial = get::<String>(d, "Serial");
+        let detected = get::<u64>(d, "TimeDetected");
+        let media_detected = get::<u64>(d, "TimeMediaDetected");
         let mut identity = std::collections::hash_map::DefaultHasher::new();
         for v in std::iter::once(&disk).chain(&parts) {
             for k in [
@@ -440,14 +459,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
                 v[k].to_string().hash(&mut identity);
             }
         }
-        (
-            &serial,
-            &drive,
-            &table,
-            &backing,
-            get::<u64>(d, "TimeMediaDetected"),
-        )
-            .hash(&mut identity);
+        (&serial, &drive, &table, &backing, detected, media_detected).hash(&mut identity);
         // Releasing volumes changes mount state, but must keep the same media and layout.
         let layout_token = identity.finish().to_string();
         for v in std::iter::once(&disk).chain(&parts) {
@@ -467,14 +479,15 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             .and_then(|value| i32::try_from(value).ok())
             .filter(|value| (0..=100).contains(value));
         let (media, rotational) = physical_media(d, s(&disk, "dev"));
+        let optical = get::<bool>(d, "Optical") || s(&disk, "dev").starts_with("/dev/sr");
         let mut extra = json!({
             "token":identity.finish().to_string(),"layoutToken":layout_token,"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
             "mediaType":media,"rotational":rotational,
             "model":get::<String>(d,"Model"),"vendor":get::<String>(d,"Vendor"),
             "serial":serial,"revision":get::<String>(d,"Revision"),"bus":get::<String>(d,"ConnectionBus"),
             "wwn":get::<String>(d,"WWN"),"removable":get::<bool>(d,"Removable"),
-            "eject":get::<bool>(d,"Ejectable"),"power":get::<bool>(d,"CanPowerOff"),
-            "optical":get::<bool>(d,"Optical")||s(&disk,"dev").starts_with("/dev/sr"),
+            "eject":get::<bool>(d,"Ejectable"),"power":can_disconnect(data,&drive,media,optical),
+            "detected":detected,"mediaDetected":media_detected,"optical":optical,
             "mediaAvailable":get::<bool>(d,"MediaAvailable"),
             "discType":disc_type(&get::<String>(d,"Media")),
             "rotation":get::<i32>(d,"RotationRate"),"ata":ata.is_some(),"nvme":nv.is_some(),

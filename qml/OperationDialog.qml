@@ -80,7 +80,6 @@ Dialog {
         settings: qsTr("Use the ATA value from 0 to 255, or 0 or 1 for write cache. Leave empty to restore the default."),
         ownership: qsTr("Change the filesystem owner to your account."),
         repair: qsTr("Repair may modify or remove damaged files. Back up important files first."),
-        power: qsTr("Powering off can also disconnect other drives on the same device."),
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent

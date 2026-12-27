@@ -167,9 +167,130 @@ pub(super) fn prepare(
     Ok(())
 }
 
+// Called only after prepare() releases the selected drive. A successful eject
+// can remove the block device, change its disk sequence, or empty its layout.
+pub(super) fn eject(
+    disk: &Json,
+    rescan: impl FnOnce() -> Result<Vec<Json>>,
+    mut call: impl FnMut(&str) -> Result<()>,
+) -> Result<Json> {
+    let done = json!({"ok":true});
+    if !b(disk, "eject") {
+        // Some external disks only support safe power-off.
+        call("PowerOff")?;
+        return Ok(done);
+    }
+    call("Eject")?;
+    if b(disk, "optical") {
+        return Ok(optical::completed(disk, true));
+    }
+    if !b(disk, "power") {
+        return Ok(done);
+    }
+
+    // Verify the physical drive rather than the pre-eject partition token.
+    // Never disconnect a new device or newly inserted media at the same path.
+    let current = rescan()
+        .map_err(|e| format!("Ejected the drive, but could not verify it for power-off. {e}"))?;
+    let Some(same) = current.iter().find(|d| {
+        d["id"] == disk["id"]
+            && d["drive"] == disk["drive"]
+            && d["serial"] == disk["serial"]
+            && n(disk, "detected") != 0
+            && d["detected"] == disk["detected"]
+            && (n(d, "mediaDetected") == 0 || d["mediaDetected"] == disk["mediaDetected"])
+    }) else {
+        return Ok(done);
+    };
+    if !b(same, "power") {
+        return Ok(done);
+    }
+    if b(same, "system") || b(same, "busy") {
+        return Err(
+            "The media was ejected, but the drive is in use and could not be powered off.".into(),
+        );
+    }
+    if let Err(error) = call("PowerOff") {
+        if matches!(error.downcast_ref::<zbus::Error>(), Some(zbus::Error::MethodError(name, _, _))
+            if matches!(name.as_str(), "org.freedesktop.UDisks2.Error.NotSupported"
+                | "org.freedesktop.DBus.Error.UnknownMethod" | "org.freedesktop.DBus.Error.UnknownObject"))
+        {
+            return Ok(done);
+        }
+        return Err(format!(
+            "The media was ejected, but the drive could not be powered off. {error}"
+        )
+        .into());
+    }
+    Ok(done)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn combined_eject_obeys_capabilities_and_rechecks_the_device() {
+        let disk = json!({"id":"usb","drive":"/drive","serial":"ABC","detected":11,
+                         "mediaDetected":12,"eject":true,"power":true});
+        let run = |original: &Json, after: Vec<Json>, fail: &str| {
+            let mut calls = vec![];
+            let result = eject(
+                original,
+                || Ok(after),
+                |method| {
+                    calls.push(method.to_owned());
+                    if method == fail {
+                        return Err("busy".into());
+                    }
+                    Ok(())
+                },
+            );
+            (calls, result)
+        };
+        let mut empty = disk.clone();
+        empty["mediaDetected"] = json!(0);
+        empty["size"] = json!(0);
+        let (calls, result) = run(&disk, vec![empty.clone()], "");
+        assert_eq!(calls, ["Eject", "PowerOff"]);
+        assert!(result.is_ok());
+        assert_eq!(run(&disk, vec![], "").0, ["Eject"]);
+        for change in [
+            json!({"detected":13}),
+            json!({"serial":"XYZ"}),
+            json!({"mediaDetected":14}),
+            json!({"power":false}),
+            json!({"system":true}),
+            json!({"busy":true}),
+        ] {
+            let mut changed = empty.clone();
+            changed
+                .as_object_mut()
+                .unwrap()
+                .extend(change.as_object().unwrap().clone());
+            assert_eq!(run(&disk, vec![changed], "").0, ["Eject"]);
+        }
+        let (calls, result) = run(&disk, vec![empty.clone()], "Eject");
+        assert!(result.is_err());
+        assert_eq!(calls, ["Eject"]);
+        assert!(
+            run(&disk, vec![empty], "PowerOff")
+                .1
+                .unwrap_err()
+                .to_string()
+                .contains("was ejected")
+        );
+        let mut single = disk.clone();
+        single["eject"] = json!(false);
+        assert_eq!(run(&single, vec![], "").0, ["PowerOff"]);
+        single = disk.clone();
+        single["power"] = json!(false);
+        assert_eq!(run(&single, vec![disk.clone()], "").0, ["Eject"]);
+        single["optical"] = json!(true);
+        let (calls, result) = run(&single, vec![], "");
+        assert_eq!(calls, ["Eject"]);
+        assert!(b(&result.unwrap(), "trayOpened"));
+    }
 
     #[test]
     fn mounted_media_can_eject_but_system_and_stale_targets_cannot() {
@@ -187,6 +308,8 @@ mod tests {
         drives[0]["system"] = json!(false);
         drives[0]["eject"] = json!(false);
         assert!(target(&drives, &q).is_err());
+        drives[0]["power"] = json!(true);
+        assert!(target(&drives, &q).is_ok());
         drives[0]["token"] = json!("new");
         assert!(target(&drives, &q).unwrap_err().is::<StaleTarget>());
     }
