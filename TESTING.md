@@ -23,6 +23,14 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 - Visual review of desktop and narrow layouts, partition menu and encrypted format dialog. A virtual KWin Wayland session exercised the live drive view. The isolated compositor used software rendering.
 - Rust formatting and Clippy with warnings denied. Desktop file validation. Built the x86_64 Arch package with makepkg, extracted it and observed its Wayland window with the expected desktop application ID.
 
+## XZ images and unreadable sectors
+
+- 24 round trips covered raw, compressed, renamed and concatenated images across six sizes around sector and 4 MiB buffer boundaries. Tests also rejected damaged, truncated, empty, oversized, changed and misaligned input. Cancellation, short reads and destination write failures were checked separately.
+- 120 simulated error patterns covered 512, 2048 and 4096-byte logical sectors. The opt-in `kernel_sector_errors` test used a read-only 8 MiB device-mapper fixture filled with 0x5a. Each error region started at sector 2048 or 8192. Set `DRIVES_FAULT_SOURCE` to its /dev/mapper/drives-fault-* path and `DRIVES_FAULT_LENGTH` to the length of each region in 512-byte sectors. Both the one-sector and eight-sector cases passed three consecutive times. The test checks every output byte and deletes the incomplete image.
+- `xz_loop_round_trip` checked corrupt and oversized archives against an untouched disposable 16 MiB UDisks loop device. Apply followed by Create preserved the payload and trailing bytes. The VM reported a sleep and shutdown inhibitor during imaging and released it afterward.
+- `read_only_image_sample` read the first 64 MiB of a SanDisk Cruzer Blade twice, compared the capture with the second read and verified an XZ round trip to a temporary file. This test opens `DRIVES_SAMPLE_SOURCE` read-only. Use private temporary storage. No USB writes or deliberate physical media damage were involved.
+- The KDE offscreen runs passed 85 checks and 8 focused reruns. Set `QT_QPA_PLATFORMTHEME=kde`, `XDG_CURRENT_DESKTOP=KDE`, `QT_QUICK_CONTROLS_STYLE=org.kde.desktop` and `QT_QUICK_CONTROLS_HOVER_ENABLED=1`. Without the desktop integration, three hover, icon and font wrapping checks failed. The focused English and Hebrew runs exercised the image dialogs, stale size replies, path selection, validation and both read-error decisions.
+
 ## Existing partition encryption
 
 - A release build and staged install on the dev VM passed 33 Rust tests and 65 UI tests. Six opt-in integration tests were skipped. The new menu and confirmation tests also ran under a Hebrew locale.

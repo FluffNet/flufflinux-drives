@@ -1,34 +1,720 @@
 use super::*;
 use std::{
-    io::{Read, Write},
+    io::{self, Read, Seek, Write},
+    os::fd::AsRawFd,
+    os::unix::fs::{FileExt, FileTypeExt, MetadataExt},
+    process::{Command, Stdio},
     sync::atomic::Ordering,
-    time::Instant,
+    time::{Instant, SystemTime},
 };
 
-pub(super) fn copy(
-    mut from: File,
-    mut to: File,
+const CHUNK: usize = 4 * MIB as usize;
+const XZ_MAGIC: &[u8] = b"\xfd7zXZ\0";
+
+pub(super) struct Image {
+    file: File,
+    modified: SystemTime,
     size: u64,
+    compressed: bool,
+}
+
+fn open_source(path: &str) -> Result<(File, fs::Metadata, bool)> {
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || meta.len() < XZ_MAGIC.len() as u64 {
+        return Err("Choose a non-empty raw or XZ-compressed image file.".into());
+    }
+    let mut header = [0; 6];
+    file.read_exact_at(&mut header, 0)?;
+    let compressed = header == XZ_MAGIC;
+    if !compressed && path.to_ascii_lowercase().ends_with(".xz") {
+        return Err("The selected file is not a valid XZ image.".into());
+    }
+    Ok((file, meta, compressed))
+}
+
+fn xz() -> Command {
+    let mut cmd = Command::new("/usr/bin/xz");
+    cmd.env_remove("XZ_DEFAULTS")
+        .env_remove("XZ_OPT")
+        .env("LC_ALL", "C");
+    cmd
+}
+
+fn identity(meta: &fs::Metadata) -> String {
+    format!(
+        "{}:{}:{}:{}:{}",
+        meta.dev(),
+        meta.ino(),
+        meta.len(),
+        meta.ctime(),
+        meta.ctime_nsec()
+    )
+}
+
+// Read the XZ index for the dialog. The actual operation also verifies the data.
+pub(crate) fn inspect(path: &str) -> Result<Json> {
+    let (file, meta, compressed) = open_source(path)?;
+    let size = if compressed {
+        let output = xz()
+            .args(["--robot", "--list", "--", "/proc/self/fd/0"])
+            .stdin(file)
+            .output()?;
+        let report = std::str::from_utf8(&output.stdout)?;
+        report
+            .lines()
+            .find(|line| line.starts_with("file\t"))
+            .filter(|_| output.status.success())
+            .and_then(|line| line.split('\t').nth(4)?.parse::<u64>().ok())
+            .ok_or("Could not read the XZ image index.")?
+    } else {
+        meta.len()
+    };
+    Ok(json!({"bytes":size,"compressed":compressed,"identity":identity(&meta)}))
+}
+
+impl Image {
+    // Verify the entire stream before requesting write access to the target.
+    // Keep the same open file for both passes, even if the path is replaced.
+    pub(super) fn open(
+        path: &str,
+        expected: &str,
+        capacity: u64,
+        sector: u64,
+        cancel: &AtomicBool,
+        progress: &impl Fn(Json),
+    ) -> Result<Self> {
+        let (mut file, meta, compressed) = open_source(path)?;
+        if !expected.is_empty() && expected != identity(&meta) {
+            return Err("The selected image changed. Select it again.".into());
+        }
+        let modified = meta.modified()?;
+        let size = if compressed {
+            progress(json!({"progress":0.0,"checkingImage":true}));
+            let mut position = file.try_clone()?;
+            let size = decode(&file, cancel, |input| {
+                stream(input, &mut io::sink(), capacity, cancel, true, |_| {
+                    if let Ok(bytes) = position.stream_position() {
+                        progress(
+                            json!({"progress":bytes as f64 / meta.len() as f64,"checkingImage":true}),
+                        );
+                    }
+                })
+            })?;
+            file.rewind()?;
+            size
+        } else {
+            meta.len()
+        };
+        if size == 0 || size > capacity || !size.is_multiple_of(sector) {
+            return Err(
+                "Choose an image that fits the target and contains a whole number of sectors."
+                    .into(),
+            );
+        }
+        if cancel.load(Ordering::Acquire) {
+            return Err("Image check canceled. Nothing was written.".into());
+        }
+        Ok(Self {
+            file,
+            modified,
+            size,
+            compressed,
+        })
+    }
+
+    pub(super) fn apply(
+        mut self,
+        mut target: File,
+        cancel: &AtomicBool,
+        progress: &impl Fn(Json),
+    ) -> Result<()> {
+        if self.file.metadata()?.modified()? != self.modified {
+            return Err("The image changed. Select it again.".into());
+        }
+        progress(json!({"progress":0.0}));
+        let report = |bytes| progress(json!({"progress":bytes as f64 / self.size as f64}));
+        let written = if self.compressed {
+            decode(&self.file, cancel, |input| {
+                stream(input, &mut target, self.size, cancel, false, report)
+            })?
+        } else {
+            stream(
+                &mut self.file,
+                &mut target,
+                self.size,
+                cancel,
+                false,
+                report,
+            )?
+        };
+        if written != self.size || self.file.metadata()?.modified()? != self.modified {
+            return Err("The image changed while copying. The destination is incomplete.".into());
+        }
+        target.sync_all()?;
+        progress(json!({"progress":1.0}));
+        Ok(())
+    }
+}
+
+fn decode(
+    file: &File,
     cancel: &AtomicBool,
-    progress: impl Fn(f64),
-) -> Result<()> {
-    let mut buf = vec![0; 4 * MIB as usize];
+    consume: impl FnOnce(&mut dyn Read) -> Result<u64>,
+) -> Result<u64> {
+    let mut child = xz()
+        .args([
+            "--decompress",
+            "--stdout",
+            "--format=xz",
+            "--threads=1",
+            "--memlimit-decompress=512MiB",
+        ])
+        .stdin(file.try_clone()?)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("Could not start the XZ decoder. {e}"))?;
+    let result = consume(&mut child.stdout.take().unwrap());
+    if result.is_err() || cancel.load(Ordering::Acquire) {
+        let _ = child.kill();
+    }
+    let status = child.wait()?;
+    let len = result?;
+    if !status.success() {
+        return Err("Could not decode the XZ image. It may be damaged or require more than 512 MiB of decoder memory.".into());
+    }
+    Ok(len)
+}
+
+// Buffer pipe reads into aligned writes. Enforce the bound on both passes.
+fn stream(
+    input: &mut dyn Read,
+    output: &mut impl Write,
+    limit: u64,
+    cancel: &AtomicBool,
+    checking: bool,
+    mut report: impl FnMut(u64),
+) -> Result<u64> {
+    let mut buf = vec![0; CHUNK];
     let mut total = 0;
     let mut last = Instant::now();
-    while total < size {
-        if cancel.load(Ordering::Acquire) {
-            return Err("Copy canceled. The destination is incomplete.".into());
+    loop {
+        let mut used = 0;
+        while used < buf.len() {
+            if cancel.load(Ordering::Acquire) {
+                return Err(if checking {
+                    "Image check canceled. Nothing was written."
+                } else {
+                    "Copy canceled. The destination is incomplete."
+                }
+                .into());
+            }
+            match input.read(&mut buf[used..]) {
+                Ok(0) => break,
+                Ok(count) => used += count,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(e.into()),
+            }
+            if used as u64 > limit - total {
+                return Err("The image is larger than the destination.".into());
+            }
         }
-        let len = (size - total).min(buf.len() as u64) as usize;
-        from.read_exact(&mut buf[..len])?;
-        to.write_all(&buf[..len])?;
-        total += len as u64;
+        output.write_all(&buf[..used])?;
+        total += used as u64;
+        if used < buf.len() {
+            return Ok(total);
+        }
         if last.elapsed().as_millis() >= 100 {
-            progress(total as f64 / size as f64);
+            report(total);
             last = Instant::now();
         }
     }
-    to.sync_all()?;
-    progress(1.0);
+}
+
+// A large read can fail because of a single sector. Split only failed
+// ranges, keeping every readable sector at its original byte offset.
+fn recover(
+    read: &mut impl FnMut(&mut [u8], u64) -> io::Result<()>,
+    offset: u64,
+    buf: &mut [u8],
+    sector: usize,
+    cancel: &AtomicBool,
+) -> Result<u64> {
+    if cancel.load(Ordering::Acquire) {
+        return Err("Copy canceled. The destination is incomplete.".into());
+    }
+    match read(buf, offset) {
+        Ok(()) => return Ok(0),
+        Err(e) if e.raw_os_error() == Some(libc::EIO) => (),
+        Err(e) => return Err(e.into()),
+    }
+    if buf.len() == sector {
+        buf.fill(0);
+        return Ok(1);
+    }
+    let middle = (buf.len() / sector / 2) * sector;
+    let (left, right) = buf.split_at_mut(middle);
+    Ok(recover(read, offset, left, sector, cancel)?
+        + recover(read, offset + middle as u64, right, sector, cancel)?)
+}
+
+pub(crate) fn discard(path: &str, tag: &str) -> Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    if !meta.is_file() || tag != identity(&meta) {
+        return Err("The image file changed and was not deleted.".into());
+    }
+    fs::remove_file(path)?;
     Ok(())
+}
+
+pub(super) fn create(
+    source: File,
+    path: &str,
+    size: u64,
+    sector: u64,
+    cancel: &AtomicBool,
+    progress: &impl Fn(Json),
+) -> Result<Json> {
+    if path.to_ascii_lowercase().ends_with(".xz") {
+        return Err("Choose a .img filename for the raw image.".into());
+    }
+    let mut output = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(path)?;
+    let result = capture(source, &mut output, size, sector, cancel, progress);
+    let tag = identity(&output.metadata()?);
+    drop(output);
+    match result {
+        Ok(mut report) => {
+            if n(&report, "unreadableSectors") > 0 {
+                report["incompleteImage"] = json!({"path":path,"tag":tag});
+            }
+            Ok(report)
+        }
+        Err(e) => {
+            if let Err(cleanup) = discard(path, &tag) {
+                return Err(format!("{e} Could not remove the incomplete image. {cleanup}").into());
+            }
+            Err(e)
+        }
+    }
+}
+
+fn capture(
+    source: File,
+    output: &mut File,
+    size: u64,
+    sector: u64,
+    cancel: &AtomicBool,
+    progress: &impl Fn(Json),
+) -> Result<Json> {
+    if !sector.is_power_of_two()
+        || !(512..=CHUNK as u64).contains(&sector)
+        || !size.is_multiple_of(sector)
+    {
+        return Err("Invalid device sector size.".into());
+    }
+    let meta = source.metadata()?;
+    let block = meta.file_type().is_block_device();
+    let dev = meta.rdev();
+    let sys_size = format!(
+        "/sys/dev/block/{}:{}/size",
+        libc::major(dev),
+        libc::minor(dev)
+    );
+    // Buffered I/O can report a whole page as unreadable for one failed
+    // sector. On block devices, retry individual failures outside the cache.
+    let alignment = (sector as usize).max(4096);
+    let mut storage = vec![0u8; CHUNK + alignment];
+    let start = storage.as_ptr().align_offset(alignment);
+    let buf = &mut storage[start..start + CHUNK];
+    let fd = source.as_raw_fd();
+    let mut total = 0;
+    let mut bad = 0;
+    let mut last = Instant::now();
+    while total < size {
+        let len = (size - total).min(buf.len() as u64) as usize;
+        let mut checked = false;
+        let mut read = |bytes: &mut [u8], at| {
+            let result = source.read_exact_at(bytes, at);
+            // Unplugging a disk can also produce EIO. Never synthesize a
+            // successful zero-filled image after the source disappears.
+            if !block || !matches!(&result, Err(e) if e.raw_os_error() == Some(libc::EIO)) {
+                return result;
+            }
+            if !checked {
+                checked = true;
+                if fs::read_to_string(&sys_size)
+                    .ok()
+                    .and_then(|s| s.trim().parse::<u64>().ok())
+                    != Some(size / 512)
+                {
+                    return Err(io::Error::new(
+                        io::ErrorKind::NotConnected,
+                        "The source device is no longer available.",
+                    ));
+                }
+            }
+            if bytes.len() == sector as usize {
+                // This is the private source descriptor for this copy. Keep
+                // buffered reads if the device does not support direct I/O.
+                let flags = unsafe { libc::fcntl(fd, libc::F_GETFL) };
+                if flags >= 0
+                    && unsafe { libc::fcntl(fd, libc::F_SETFL, flags | libc::O_DIRECT) } == 0
+                {
+                    let retry = source.read_exact_at(bytes, at);
+                    if unsafe { libc::fcntl(fd, libc::F_SETFL, flags) } < 0 {
+                        return Err(io::Error::last_os_error());
+                    }
+                    if !matches!(&retry, Err(e) if matches!(e.raw_os_error(), Some(libc::EINVAL | libc::EOPNOTSUPP)))
+                    {
+                        return retry;
+                    }
+                }
+            }
+            result
+        };
+        bad += recover(&mut read, total, &mut buf[..len], sector as usize, cancel)?;
+        output.write_all(&buf[..len])?;
+        total += len as u64;
+        if last.elapsed().as_millis() >= 100 {
+            progress(json!({"progress":total as f64 / size as f64,"unreadableSectors":bad}));
+            last = Instant::now();
+        }
+    }
+    output.sync_all()?;
+    progress(json!({"progress":1.0,"unreadableSectors":bad}));
+    Ok(json!({"ok":true,"unreadableSectors":bad,"unreadableBytes":bad*sector,"imageBytes":size}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    struct Scratch(std::path::PathBuf);
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let path = std::env::temp_dir().join(format!("drives-{}-{name}", std::process::id()));
+            use std::os::unix::fs::DirBuilderExt;
+            fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+
+    fn compressed(bytes: &[u8], dir: &Scratch) -> Vec<u8> {
+        let input = dir.0.join("xz-input");
+        fs::write(&input, bytes).unwrap();
+        let output = xz().args(["-0", "-c", "--"]).arg(input).output().unwrap();
+        assert!(output.status.success());
+        output.stdout
+    }
+
+    #[test]
+    fn images_round_trip_at_buffer_boundaries() -> Result<()> {
+        let dir = Scratch::new("images");
+        let dest = dir.0.join("out");
+        let cancel = AtomicBool::new(false);
+        for len in [512, 4096, CHUNK - 512, CHUNK, CHUNK + 4096, 3 * CHUNK + 512] {
+            let data: Vec<_> = (0..len)
+                .map(|i| (i.wrapping_mul(31337) >> 8) as u8)
+                .collect();
+            let packed = compressed(&data, &dir);
+            let mut multi = compressed(&data[..len / 2], &dir);
+            multi.extend(compressed(&data[len / 2..], &dir));
+            for (name, bytes) in [
+                ("raw.img", &data),
+                ("packed.img.xz", &packed),
+                ("renamed", &packed),
+                ("תמונה.XZ", &multi),
+            ] {
+                let p = dir.0.join(name);
+                fs::write(&p, bytes)?;
+                let path = p.to_str().unwrap();
+                let info = inspect(path)?;
+                assert_eq!(n(&info, "bytes"), len as u64);
+                assert_eq!(b(&info, "compressed"), name != "raw.img");
+                let sector = if len % 4096 == 0 { 4096 } else { 512 };
+                let image = Image::open(
+                    path,
+                    s(&info, "identity"),
+                    len as u64 + 512,
+                    sector,
+                    &cancel,
+                    &drop,
+                )?;
+                fs::write(&dest, vec![0x55; len + 512])?;
+                image.apply(OpenOptions::new().write(true).open(&dest)?, &cancel, &drop)?;
+                let result = fs::read(&dest)?;
+                assert_eq!(&result[..len], data);
+                assert_eq!(&result[len..], &[0x55; 512]);
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_images_rejected_before_writing() -> Result<()> {
+        let dir = Scratch::new("bad-xz");
+        let path = dir.0.join("file.xz");
+        let p = path.to_str().unwrap();
+        let cancel = AtomicBool::new(false);
+        let valid = compressed(&vec![37; 65536], &dir);
+        let mut corrupt = valid.clone();
+        let mid = corrupt.len() / 2;
+        corrupt[mid] ^= 1;
+        for input in [
+            corrupt,
+            valid[..valid.len() - 2].to_vec(),
+            vec![9; 512],
+            compressed(&[], &dir),
+            compressed(&[1; 513], &dir),
+            compressed(&vec![0; CHUNK + 512], &dir),
+        ] {
+            fs::write(p, input)?;
+            assert!(Image::open(p, "", 65536, 512, &cancel, &drop).is_err());
+        }
+        fs::write(p, valid)?;
+        let tag = inspect(p)?;
+        assert!(Image::open(p, "", 65535, 512, &cancel, &drop).is_err());
+        assert!(Image::open(p, "", 65536, 512, &AtomicBool::new(true), &drop).is_err());
+        let img = Image::open(p, "", 65536, 512, &cancel, &drop)?;
+        fs::write(p, compressed(&[0; 512], &dir))?;
+        assert!(Image::open(p, s(&tag, "identity"), 65536, 512, &cancel, &drop).is_err());
+        let dest = dir.0.join("dst");
+        assert!(img.apply(File::create(&dest)?, &cancel, &drop).is_err());
+        assert_eq!(fs::metadata(dest)?.len(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn sector_recovery_preserves_offsets() -> Result<()> {
+        for sector in [512, 2048, 4096] {
+            for count in [1, 2, 3, 7, 16, 31, 257, CHUNK / sector] {
+                for stride in [1, 3, 17, 251, 8191] {
+                    let broken = |i: usize| i == 0 || i + 1 == count || i.is_multiple_of(stride);
+                    let mut buf = vec![0xaa; count * sector];
+                    let mut read = |dst: &mut [u8], offset: u64| {
+                        let start = offset as usize / sector;
+                        if (start..start + dst.len() / sector).any(broken) {
+                            dst.fill(99);
+                            return Err(io::Error::from_raw_os_error(libc::EIO));
+                        }
+                        for (i, block) in dst.chunks_exact_mut(sector).enumerate() {
+                            block.fill(((start + i) % 255 + 1) as u8);
+                        }
+                        Ok(())
+                    };
+                    let bad = recover(&mut read, 0, &mut buf, sector, &AtomicBool::new(false))?;
+                    assert_eq!(bad, (0..count).filter(|i| broken(*i)).count() as u64);
+                    for (i, block) in buf.chunks_exact(sector).enumerate() {
+                        let expected = if broken(i) { 0 } else { (i % 255 + 1) as u8 };
+                        assert!(block.iter().all(|b| *b == expected));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn copy_errors_and_cancellation_are_not_bad_sectors() -> Result<()> {
+        let dir = Scratch::new("io");
+        let src = dir.0.join("source");
+        let dest = dir.0.join("dest");
+        let path = dest.to_str().unwrap();
+        fs::write(&src, vec![2; CHUNK + 512])?;
+        let cancel = AtomicBool::new(false);
+        let calls = Cell::new(0);
+        let mut read = |_: &mut [u8], _: u64| {
+            calls.set(calls.get() + 1);
+            cancel.store(true, Ordering::Release);
+            Err(io::Error::from_raw_os_error(libc::EIO))
+        };
+        assert!(recover(&mut read, 0, &mut [0; 4096], 512, &cancel).is_err());
+        assert_eq!(calls.get(), 1);
+        assert!(create(File::open(&src)?, path, 512, 512, &cancel, &drop).is_err());
+        assert!(!dest.exists());
+        cancel.store(false, Ordering::Release);
+        for errno in [libc::EACCES, libc::ENODEV, libc::ENXIO] {
+            assert!(
+                recover(
+                    &mut |_, _| Err(io::Error::from_raw_os_error(errno)),
+                    0,
+                    &mut [0; 512],
+                    512,
+                    &cancel
+                )
+                .is_err()
+            );
+        }
+        assert!(
+            create(
+                File::open(&src)?,
+                path,
+                (CHUNK + 1024) as u64,
+                512,
+                &cancel,
+                &drop
+            )
+            .is_err()
+        );
+        assert!(!dest.exists());
+        let ok = create(
+            File::open(&src)?,
+            path,
+            (CHUNK + 512) as u64,
+            512,
+            &cancel,
+            &drop,
+        )?;
+        assert_eq!(n(&ok, "unreadableSectors"), 0);
+        assert!(create(File::open(&src)?, path, 512, 512, &cancel, &drop).is_err());
+        assert_eq!(fs::read(&dest)?, fs::read(&src)?);
+        let tag = identity(&fs::metadata(&dest)?);
+        fs::write(&dest, "replacement")?;
+        assert!(discard(path, &tag).is_err());
+        assert!(dest.exists());
+        let mut full = OpenOptions::new().write(true).open("/dev/full")?;
+        assert!(capture(File::open(&src)?, &mut full, 512, 512, &cancel, &drop).is_err());
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires a read-only sample source and private temporary storage"]
+    fn read_only_image_sample() -> Result<()> {
+        let source = File::open(std::env::var("DRIVES_SAMPLE_SOURCE")?)?;
+        let cancel = AtomicBool::new(false);
+        let dir = Scratch::new("sample");
+        let raw = dir.0.join("sample.img");
+        let archive = dir.0.join("sample.img.xz");
+        let dest = dir.0.join("applied.img");
+        let len = 64 * MIB;
+        let report = create(
+            source.try_clone()?,
+            raw.to_str().unwrap(),
+            len,
+            512,
+            &cancel,
+            &drop,
+        )?;
+        assert_eq!(n(&report, "unreadableSectors"), 0);
+        let bytes = fs::read(&raw)?;
+        let mut expected = vec![0; len as usize];
+        source.read_exact_at(&mut expected, 0)?;
+        assert!(bytes == expected);
+        fs::write(&archive, compressed(&bytes, &dir))?;
+        let p = archive.to_str().unwrap();
+        let info = inspect(p)?;
+        assert_eq!(n(&info, "bytes"), len);
+        Image::open(p, s(&info, "identity"), len, 512, &cancel, &drop)?.apply(
+            File::create(&dest)?,
+            &cancel,
+            &drop,
+        )?;
+        assert!(fs::read(dest)? == expected);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires UDisks permission to create a disposable loop device"]
+    fn xz_loop_round_trip() -> Result<()> {
+        let dir = Scratch::new("xz-loop");
+        let device = dir.0.join("device.img");
+        let archive = dir.0.join("archive.img.xz");
+        let copy = dir.0.join("copy.img");
+        let data = vec![0xab; 3 * CHUNK + 512];
+        let packed = compressed(&data, &dir);
+        let send = |q: Json| run(&q.to_string(), &AtomicBool::new(false), |_| {});
+        let created = send(json!({"op":"newImage","file":device,"mib":16}))?;
+        let id = s(&created, "select");
+        assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+        let action = |op: &str, file: &std::path::Path| -> Result<Json> {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            let scan = send(json!({"op":"scan"}))?;
+            let disk = scan["drives"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|d| s(d, "id") == id && s(d, "file") == device.to_str().unwrap())
+                .ok_or("Missing disposable loop device")?;
+            let mut q = json!({"op":op,"whole":true,"disk":id,"token":disk["token"],
+                "confirm":disk["dev"],"file":file});
+            if op == "restore" {
+                q["imageIdentity"] = inspect(file.to_str().unwrap())?["identity"].clone();
+            }
+            send(q)
+        };
+        let result = (|| -> Result<()> {
+            let mut corrupt = packed.clone();
+            corrupt[packed.len() / 2] ^= 1;
+            for bad in [corrupt, compressed(&vec![1; 4 * CHUNK + 512], &dir)] {
+                fs::write(&archive, bad)?;
+                if action("restore", &archive).is_ok() || fs::read(&device)?.iter().any(|b| *b != 0)
+                {
+                    return Err("Invalid image was accepted or changed the loop device".into());
+                }
+            }
+            fs::write(&archive, packed)?;
+            action("restore", &archive)?;
+            let report = action("backup", &copy)?;
+            if n(&report, "unreadableSectors") != 0 {
+                return Err("Unexpected unreadable sectors".into());
+            }
+            Ok(())
+        })();
+        let detached = action("detach", &device);
+        result?;
+        detached?;
+        let bytes = fs::read(copy)?;
+        assert_eq!(bytes.len(), 4 * CHUNK);
+        assert!(bytes.starts_with(&data));
+        assert!(bytes[data.len()..].iter().all(|b| *b == 0));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "read-only test of an isolated linear/error device mapper fixture"]
+    fn kernel_sector_errors() -> Result<()> {
+        let path = std::env::var("DRIVES_FAULT_SOURCE")?;
+        assert!(path.starts_with("/dev/mapper/drives-fault-"));
+        let dir = Scratch::new("kernel");
+        let dest = dir.0.join("result");
+        let output = dest.to_str().unwrap();
+        let result = create(
+            File::open(path)?,
+            output,
+            8 * MIB,
+            512,
+            &AtomicBool::new(false),
+            &drop,
+        )?;
+        println!("{result}");
+        let failed: u64 = std::env::var("DRIVES_FAULT_LENGTH")?.parse()?;
+        assert_eq!(n(&result, "unreadableSectors"), 2 * failed);
+        assert_eq!(n(&result, "unreadableBytes"), 1024 * failed);
+        let bytes = fs::read(output)?;
+        assert_eq!(bytes.len(), 8 * MIB as usize);
+        for (i, sector) in bytes.as_chunks::<512>().0.iter().enumerate() {
+            let bad = [2048, 8192]
+                .iter()
+                .any(|&start| (start..start + failed as usize).contains(&i));
+            let expected = if bad { 0 } else { 0x5a };
+            assert!(sector.iter().all(|b| *b == expected), "sector {i}");
+        }
+        discard(output, s(&result["incompleteImage"], "tag"))?;
+        assert!(!dest.exists());
+        Ok(())
+    }
 }

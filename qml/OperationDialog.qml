@@ -36,6 +36,34 @@ Dialog {
     readonly property bool converting: op === "encrypt"
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool applyingImage: op === "restore"
+    property int imageRequest: 0
+    property var imageInfo: null
+    readonly property string imageIssue: {
+        if (op === "backup" && filePath.text.toLowerCase().endsWith(".xz"))
+            return qsTr("Choose a .img filename for the raw image.")
+        if (!applyingImage || !imageInfo) return ""
+        if (imageInfo.error) return imageInfo.error
+        if (!imageInfo.bytes) return qsTr("The image is empty.")
+        if (imageInfo.bytes > v.size)
+            return qsTr("The image exceeds the target size by %1.").arg(app.ltr(app.size(imageInfo.bytes - v.size)))
+        if (imageInfo.bytes % Math.max(512, Number(d.sector) || 512))
+            return qsTr("The image does not contain a whole number of sectors.")
+        return ""
+    }
+    Timer {
+        id: inspectDelay
+        interval: 200
+        onTriggered: if (form.visible && form.applyingImage)
+            form.app.backend.inspectImage(filePath.text, form.imageRequest)
+    }
+    Connections {
+        target: form.app.backend
+        ignoreUnknownSignals: true
+        function onImageInspected(request, result) {
+            if (form.visible && form.applyingImage && request === form.imageRequest)
+                form.imageInfo = JSON.parse(result)
+        }
+    }
     readonly property bool imaging: applyingImage || op === "backup"
     readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting || (imaging && !whole)
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
@@ -203,6 +231,7 @@ Dialog {
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
         if (canOverwrite) payload.erase = erase.checked
+        if (applyingImage) payload.imageIdentity = imageInfo.identity
         if (app.submit(payload,title)) close()
     }
     EncryptionDialog {
@@ -222,6 +251,7 @@ Dialog {
             : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
         defaultSuffix: form.saving ? "img" : ""
+        nameFilters: form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
         onAccepted: {
             const url = selectedFile.toString()
             filePath.text = url.startsWith("file:///") ? decodeURIComponent(url.slice(7)) : ""
@@ -378,9 +408,16 @@ Dialog {
                     objectName: "imagePath"
                     Layout.minimumWidth: 0
                     placeholderText: !form.imaging ? qsTr("Absolute image path")
-                        : form.saving ? qsTr("Choose a new image file") : qsTr("Choose a raw image file")
+                        : form.saving ? qsTr("Choose a new image file") : qsTr("Choose a raw or XZ-compressed image")
                     Accessible.name: form.imaging ? imageLabel.text : placeholderText
-                    onTextChanged: if (form.applyingImage) form.resetAnswer()
+                    onTextChanged: {
+                        inspectDelay.stop()
+                        ++form.imageRequest
+                        form.imageInfo = null
+                        if (!form.applyingImage) return
+                        form.resetAnswer()
+                        if (text.startsWith("/") && !text.endsWith("/")) inspectDelay.restart()
+                    }
                 }
                 Button {
                     objectName: "browseImage"
@@ -390,11 +427,26 @@ Dialog {
                 }
             }
             Prompt {
-                visible: form.imaging
+                objectName: "imageSize"
+                visible: form.imaging && !!text
                 opacity: 0.8
-                text: !form.imaging ? "" : form.saving
-                    ? qsTr("The image includes unused space and requires %1 of free space.").arg(form.app.ltr(form.app.size(form.v.size)))
-                    : qsTr("The image must be %1 or smaller.").arg(form.app.ltr(form.app.size(form.v.size)))
+                text: {
+                    if (!form.imaging) return ""
+                    if (form.saving) return qsTr("The image includes unused space and requires %1 of free space.").arg(form.app.ltr(form.app.size(form.v.size)))
+                    if (!filePath.text) return qsTr("Raw and XZ-compressed images are supported.")
+                    if (!filePath.text.startsWith("/") || filePath.text.endsWith("/")) return ""
+                    if (!form.imageInfo) return qsTr("Checking image size...")
+                    if (!form.imageInfo.bytes) return ""
+                    const size = form.app.ltr(form.app.size(form.imageInfo.bytes))
+                    return form.imageInfo.compressed ? qsTr("Decompressed size: %1").arg(size) : qsTr("Image size: %1").arg(size)
+                }
+            }
+            Prompt {
+                objectName: "imageIssue"
+                visible: !!text
+                color: form.imageIssue ? form.app.ink.negative : Kirigami.Theme.neutralTextColor
+                text: form.imageIssue || (form.applyingImage && form.imageInfo?.bytes && form.v.size - form.imageInfo.bytes > 1000000
+                    ? qsTr("The image is %1 smaller than the target.").arg(form.app.ltr(form.app.size(form.v.size - form.imageInfo.bytes))) : "")
             }
             CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
             CheckBox {
@@ -831,6 +883,7 @@ Dialog {
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
                 && (!form.picking || (filePath.text.startsWith("/") && !filePath.text.endsWith("/")))
+                && !form.imageIssue && (!form.applyingImage || !!form.imageInfo?.identity)
                 && (!form.imaging || (!!form.v.size && !form.v.busy && !form.v.free && !form.v.container
                     && (!form.applyingImage || (!form.v.ro && !form.d.ro && !form.v.system))))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))

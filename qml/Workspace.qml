@@ -46,6 +46,8 @@ Rectangle {
     property string pending: ""
     readonly property bool working: pending !== "" && pending !== "scan"
     property real progress: -1
+    property bool checkingImage: false
+    property real unreadableSectors: 0
     property bool loaded: false
     property string errorText: ""
     property var activeMenu: null
@@ -146,6 +148,8 @@ Rectangle {
         if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
         pending = q.op
         progress = -1
+        checkingImage = false
+        unreadableSectors = 0
         jobTitle = title || ""
         if (working) banner.visible = false
         return true
@@ -183,6 +187,8 @@ Rectangle {
         if (!pending) return
         if (msg.progress !== undefined) {
             progress = msg.progress
+            checkingImage = !!msg.checkingImage
+            unreadableSectors = msg.unreadableSectors || 0
             if (pending === "benchmark") benchmark.update(msg)
             return
         }
@@ -261,7 +267,10 @@ Rectangle {
             refresh()
             return
         }
-        if (msg.error) notice(msg.error, true)
+        if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {
+            recovery.report = msg
+            recovery.open()
+        } else if (msg.error) notice(msg.error, true)
         else {
             preferred = msg.select || ""
             if (was !== "eject" && was !== "closeTray")
@@ -616,10 +625,17 @@ Rectangle {
                         objectName: "jobLabel"
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        text: root.jobTitle
+                        text: root.checkingImage ? qsTr("Verifying XZ image...") : root.jobTitle
                         textFormat: Text.PlainText
                         wrapMode: Text.Wrap
                         font.bold: true
+                    }
+                    Label {
+                        visible: root.unreadableSectors > 0
+                        Layout.fillWidth: true
+                        text: qsTr("Unreadable sectors: %1").arg(root.unreadableSectors.toLocaleString(Qt.locale(), "f", 0))
+                        color: Kirigami.Theme.neutralTextColor
+                        wrapMode: Text.Wrap
                     }
                     ProgressBar {
                         objectName: "jobProgress"
@@ -635,6 +651,78 @@ Rectangle {
                     icon.name: "dialog-cancel"
                     text: qsTr("Cancel")
                     onClicked: root.backend.cancel()
+                }
+            }
+        }
+    }
+    Dialog {
+        id: recovery
+        objectName: "imageRecovery"
+        property var report: ({})
+        anchors.centerIn: parent
+        width: Math.min(520, root.width - 28)
+        title: qsTr("Image Created with Read Errors")
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape
+        contentItem: RowLayout {
+            spacing: 12
+            Kirigami.Icon {
+                source: "dialog-warning"
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+                Layout.alignment: Qt.AlignTop
+            }
+            ColumnLayout {
+                spacing: 8
+                Label {
+                    Layout.fillWidth: true
+                    text: root.ltr(recovery.report.imagePath)
+                    font.bold: true
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 4
+                    elide: Text.ElideMiddle
+                }
+                Label {
+                    objectName: "recoverySummary"
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    textFormat: Text.PlainText
+                    text: {
+                        const r = recovery.report
+                        if (!r.imageBytes) return ""
+                        const percent = 100 * r.unreadableBytes / r.imageBytes
+                        const ratio = percent < 0.01 ? qsTr("less than 0.01%") : qsTr("%1%").arg(percent.toLocaleString(Qt.locale(),"f",2))
+                        return qsTr("Unreadable sectors: %1 (%2, %3 of the image).")
+                            .arg(r.unreadableSectors.toLocaleString(Qt.locale(),"f",0))
+                            .arg(root.ltr(root.size(r.unreadableBytes))).arg(ratio)
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: qsTr("Drives replaced unreadable data with zeros. Some files may be damaged or missing.")
+                }
+            }
+        }
+        footer: DialogButtonBox {
+            Button {
+                objectName: "keepImage"
+                text: qsTr("Keep Image")
+                icon.name: "dialog-ok"
+                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
+                onClicked: recovery.close()
+            }
+            Button {
+                objectName: "discardImage"
+                text: qsTr("Delete Image")
+                icon.name: "user-trash"
+                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
+                onClicked: {
+                    const error = root.backend.discardIncompleteImage()
+                    recovery.close()
+                    if (error) root.notice(error,true)
                 }
             }
         }

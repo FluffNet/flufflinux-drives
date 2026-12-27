@@ -18,7 +18,7 @@ mod inventory;
 pub(crate) mod optical;
 mod release;
 pub(crate) mod self_tests;
-mod transfer;
+pub(crate) mod transfer;
 mod transport;
 use inventory::{config, get, properties, scan};
 
@@ -610,23 +610,35 @@ fn execute(
             if op == "benchmark" && s(q, "mode") == "write" {
                 return Err("No writable test area with enough free space was found.".into());
             }
+            let sector = s(disk, "sector").parse::<u64>().unwrap_or(512).max(512);
+            // logind releases the inhibition as soon as this descriptor drops,
+            // including on cancellation. Sessions may deny inhibition.
+            let _inhibit = if op != "benchmark" {
+                c.call_method(
+                    Some("org.freedesktop.login1"),
+                    "/org/freedesktop/login1",
+                    Some("org.freedesktop.login1.Manager"),
+                    "Inhibit",
+                    &("sleep:shutdown", "Drives", "Copying a disk image", "block"),
+                )
+                .ok()
+                .and_then(|reply| reply.body().deserialize::<OwnedFd>().ok())
+            } else {
+                None
+            };
             let source = if restore {
-                let f = OpenOptions::new()
-                    .read(true)
-                    .custom_flags(libc::O_NONBLOCK)
-                    .open(file)?;
-                let meta = f.metadata()?;
-                if !meta.is_file()
-                    || meta.len() == 0
-                    || meta.len() > size
-                    || meta.len() % s(disk, "sector").parse::<u64>().unwrap_or(512).max(512) != 0
-                {
-                    return Err(
-                        "Choose a raw image with a whole number of sectors that fits the target."
-                            .into(),
-                    );
-                }
-                Some((f, meta.len()))
+                let image = transfer::Image::open(
+                    file,
+                    s(q, "imageIdentity"),
+                    size,
+                    sector,
+                    cancel,
+                    &progress,
+                )?;
+                // Checking a large XZ stream may take minutes. Revalidate the
+                // confirmed target and its mount state before opening it.
+                target(&scan(&objects(c)?), q)?;
+                Some(image)
             } else {
                 None
             };
@@ -645,22 +657,31 @@ fn execute(
             )
             .body()
             .deserialize()?;
-            let device = File::from(std::os::fd::OwnedFd::from(fd));
+            let mut device = File::from(std::os::fd::OwnedFd::from(fd));
             if op == "benchmark" {
                 return benchmark::run(device, size, q, cancel, progress, None);
             }
-            let progress = |fraction: f64| progress(json!({"progress":fraction}));
-            if let Some((source, len)) = source {
-                let result = transfer::copy(source, device, len, cancel, progress);
-                call!(id, "Block", "Rescan", empty());
+            // Removable media can change before UDisks updates its cache.
+            use std::io::{Seek, SeekFrom};
+            if device.seek(SeekFrom::End(0))? != size {
+                return Err(
+                    "The device size changed. Check the selected media and try again.".into(),
+                );
+            }
+            device.rewind()?;
+            if let Some(source) = source {
+                let result = source.apply(device, cancel, &progress);
+                let rescan = c.call_method(
+                    Some(SERVICE),
+                    id,
+                    Some("org.freedesktop.UDisks2.Block"),
+                    "Rescan",
+                    &empty(),
+                );
                 result?;
+                rescan?;
             } else {
-                let out = OpenOptions::new()
-                    .create_new(true)
-                    .write(true)
-                    .mode(0o600)
-                    .open(file)?;
-                transfer::copy(device, out, size, cancel, progress)?;
+                return transfer::create(device, file, size, sector, cancel, &progress);
             }
         }
         _ => return Err("Unknown operation.".into()),

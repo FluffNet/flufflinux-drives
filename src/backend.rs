@@ -31,6 +31,15 @@ mod ffi {
         #[qinvokable]
         fn cancel(self: &Storage);
         #[qinvokable]
+        #[cxx_name = "inspectImage"]
+        fn inspect_image(self: Pin<&mut Storage>, path: &QString, request: i32);
+        #[qsignal]
+        #[cxx_name = "imageInspected"]
+        fn image_inspected(self: Pin<&mut Storage>, request: i32, result: QString);
+        #[qinvokable]
+        #[cxx_name = "discardIncompleteImage"]
+        fn discard_incomplete_image(&self) -> QString;
+        #[qinvokable]
         #[cxx_name = "tpmAvailable"]
         fn tpm_available(&self) -> bool;
         #[qinvokable]
@@ -55,6 +64,7 @@ pub struct StorageRust {
     tests: Arc<Mutex<storage::self_tests::History>>,
     trays: Arc<Mutex<storage::optical::Trays>>,
     results: Mutex<Option<mpsc::Receiver<(bool, String)>>>,
+    incomplete: Arc<Mutex<Option<(String, String)>>>,
 }
 
 impl cxx_qt::Initialize for ffi::Storage {
@@ -73,6 +83,28 @@ impl cxx_qt::Initialize for ffi::Storage {
 }
 
 impl ffi::Storage {
+    fn inspect_image(self: Pin<&mut Self>, path: &QString, request: i32) {
+        let path = path.to_string();
+        let qt = self.qt_thread();
+        std::thread::spawn(move || {
+            let result = storage::transfer::inspect(&path)
+                .unwrap_or_else(|e| json!({"error": e.to_string()}))
+                .to_string();
+            let _ =
+                qt.queue(move |storage| storage.image_inspected(request, QString::from(&result)));
+        });
+    }
+
+    fn discard_incomplete_image(&self) -> QString {
+        let Some((path, tag)) = self.rust().incomplete.lock().unwrap().take() else {
+            return QString::from("The incomplete image is no longer available.");
+        };
+        match storage::transfer::discard(&path, &tag) {
+            Ok(()) => QString::default(),
+            Err(e) => QString::from(&e.to_string()),
+        }
+    }
+
     fn tpm_available(&self) -> bool {
         storage::encryption::tpm_available()
     }
@@ -102,6 +134,7 @@ impl ffi::Storage {
         let cancel = state.cancel.clone();
         let tests = state.tests.clone();
         let trays = state.trays.clone();
+        let incomplete = state.incomplete.clone();
         let (tx, rx) = mpsc::channel();
         *state.results.lock().unwrap() = Some(rx);
         let request = request.to_string();
@@ -111,6 +144,15 @@ impl ffi::Storage {
             });
             let message = match result {
                 Ok(mut value) => {
+                    if let Some(image) = value.get_mut("incompleteImage") {
+                        let image = image.take();
+                        if let (Some(path), Some(tag)) =
+                            (image["path"].as_str(), image["tag"].as_str())
+                        {
+                            *incomplete.lock().unwrap() = Some((path.to_owned(), tag.to_owned()));
+                            value["imagePath"] = image["path"].clone();
+                        }
+                    }
                     trays.lock().unwrap().observe(&mut value);
                     if let Some(drives) = value.get_mut("drives").and_then(|v| v.as_array_mut()) {
                         tests.lock().unwrap().observe(drives);

@@ -15,6 +15,12 @@ Item {
     QtObject {
         id: fake
         signal inventoryChanged()
+        signal imageInspected(int request, string result)
+        property int discarded: 0
+        function discardIncompleteImage() { ++discarded; return "" }
+        function inspectImage(path,request) {
+            imageInspected(request, JSON.stringify({compressed:path.endsWith(".xz"),bytes:1024**3,identity:"fixture"}))
+        }
         property var snapshot: null
         property int scans: 0
         property int operations: 0
@@ -1271,12 +1277,12 @@ Item {
                         if (whole) compare(child("confirmWarning").text,
                             "Applying this image will overwrite all existing data on this drive.")
                         mouseClick(yes)
-                        verify(apply.enabled)
+                        tryCompare(apply,"enabled",true)
                         field.text = "/tmp/Second.img"
                         verify(no.checked && !apply.enabled)
                         mouseClick(yes)
                     }
-                    verify(apply.enabled)
+                    tryCompare(apply,"enabled",true)
                     const scroll = child("dialogScroll")
                     verify(scroll.contentHeight <= scroll.height + 1)
                     mouseClick(apply)
@@ -1284,11 +1290,55 @@ Item {
                     compare(fake.last.whole,whole)
                     compare(fake.last.file,field.text)
                     compare(fake.last.confirm,writing ? target.dev : "")
+                    if (writing) compare(fake.last.imageIdentity,"fixture")
                     if (!whole) compare(fake.last.key,target.key)
                     app.finish({ok:true})
                     child("statusBanner").visible = false
                     tryCompare(dialog,"visible",false)
                 }
+            }
+        }
+        function test_xz_images() {
+            const form = child("operation")
+            const field = child("imagePath")
+            const apply = child("apply")
+            app.ask("restore","Apply Disk Image",true)
+            tryCompare(form,"opened",true)
+            field.text = "/tmp/תמונות (Linux)/test.img.xz"
+            tryVerify(() => !!form.imageInfo)
+            verify(child("imageSize").text.includes("Decompressed size"))
+            verify(child("imageIssue").text.includes("smaller"))
+            mouseClick(child("confirmYes"))
+            verify(apply.enabled)
+            fake.imageInspected(form.imageRequest - 1, JSON.stringify({error:"stale"}))
+            verify(apply.enabled)
+            for (const bad of [{bytes:app.disk.size+512}, {bytes:513}, {bytes:0}, {error:"Invalid XZ"}]) {
+                fake.imageInspected(form.imageRequest,JSON.stringify(Object.assign({identity:"fixture"},bad)))
+                verify(!apply.enabled && !!form.imageIssue)
+            }
+            form.close()
+            tryCompare(form,"visible",false)
+            app.pending = "restore"
+            app.finish({progress:0.5,checkingImage:true})
+            verify(app.checkingImage)
+            app.finish({progress:0})
+            verify(!app.checkingImage)
+            app.finish({ok:true})
+            child("statusBanner").visible = false
+        }
+        function test_read_error_warning() {
+            const dialog = child("imageRecovery")
+            const before = fake.discarded
+            for (const button of ["keepImage","discardImage"]) {
+                app.pending = "backup"
+                app.finish({progress:0.4,unreadableSectors:16})
+                compare(app.unreadableSectors,16)
+                app.finish({ok:true,imagePath:"/tmp/תמונות/test.img",unreadableSectors:16,unreadableBytes:8192,imageBytes:8388608})
+                tryCompare(dialog,"opened",true)
+                verify(child("recoverySummary").text.includes("16"))
+                mouseClick(child(button))
+                tryCompare(dialog,"visible",false)
+                compare(fake.discarded,before+(button==="keepImage"?0:1))
             }
         }
         function test_disk_image_picker() {
