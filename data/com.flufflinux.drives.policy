@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policyconfig>
+  <vendor>FluffNet LLC</vendor>
+  <action id="com.flufflinux.drives.session">
+    <description>Manage drives until Drives closes</description>
+    <message>Allow Drives to manage drives, including formatting, encryption and writing disk images, until this window closes?</message>
+    <icon_name>drive-harddisk</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/flufflinux-drives/drives-session</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">hold</annotate>
+  </action>
+  <action id="com.flufflinux.drives.encryption">
+    <description>Manage partition encryption</description>
+    <message>Authentication is required to manage partition encryption.</message>
+    <icon_name>drive-harddisk</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/flufflinux-drives/drives-encrypt</annotate>
+  </action>
+</policyconfig>

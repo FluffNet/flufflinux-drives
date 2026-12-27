@@ -19,6 +19,7 @@ mod inventory;
 pub(crate) mod optical;
 mod release;
 pub(crate) mod self_tests;
+mod session;
 pub(crate) mod transfer;
 mod transport;
 use inventory::{config, get, properties, scan};
@@ -73,19 +74,27 @@ fn noninteractive_options() -> Options<'static> {
     Options::from([("auth.no_user_interaction", Value::from(true))])
 }
 
-fn mount_filesystem(
-    c: &Connection,
-    v: &Json,
-    mut opts: Options<'static>,
-) -> zbus::Result<zbus::Message> {
+fn mount_filesystem(c: &Connection, v: &Json, interactive: bool) -> zbus::Result<zbus::Message> {
+    let mut opts = if interactive {
+        session::options()
+    } else {
+        noninteractive_options()
+    };
     let mount = |options: &Options<'_>| {
-        c.call_method(
-            Some(SERVICE),
-            s(v, "id"),
-            Some("org.freedesktop.UDisks2.Filesystem"),
-            "Mount",
-            options,
-        )
+        let call = || {
+            c.call_method(
+                Some(SERVICE),
+                s(v, "id"),
+                Some("org.freedesktop.UDisks2.Filesystem"),
+                "Mount",
+                options,
+            )
+        };
+        if interactive {
+            session::invoke(c, s(v, "id"), call)
+        } else {
+            call()
+        }
     };
     // UDisks uses the existing fstab entry verbatim.
     if !v["fstab"].is_null() || s(v, "fs") != "btrfs" {
@@ -119,7 +128,7 @@ fn mount_auth_result(name: &str) -> Option<Json> {
 
 fn mount_partition(c: &Connection, v: &Json) -> Result<Json> {
     // Direct requests follow desktop policy, unlike background benchmarks.
-    let reply = mount_filesystem(c, v, Options::new());
+    let reply = mount_filesystem(c, v, true);
     if let Err(zbus::Error::MethodError(name, _, _)) = &reply
         && let Some(result) = mount_auth_result(name.as_str())
     {
@@ -224,20 +233,33 @@ fn execute(
     cancel: &AtomicBool,
     progress: impl Fn(Json) + Clone + Send + 'static,
 ) -> Result<Json> {
-    macro_rules! call {
-        ($id:expr,$iface:expr,$method:expr,$body:expr) => {
-            c.call_method(
-                Some(SERVICE),
-                $id,
-                Some(format!("{SERVICE}.{}", $iface).as_str()),
-                $method,
-                &$body,
-            )?
-        };
-    }
     let op = s(q, "op");
+    let configuration = matches!(op, "fstab" | "crypttab");
+    macro_rules! call {
+        ($id:expr,$iface:expr,$method:expr,$body:expr) => {{
+            let body = &$body;
+            let request = || {
+                c.call_method(
+                    Some(SERVICE),
+                    $id,
+                    Some(format!("{SERVICE}.{}", $iface).as_str()),
+                    $method,
+                    body,
+                )
+            };
+            if configuration {
+                request()?
+            } else {
+                session::invoke(c, $id, request)?
+            }
+        }};
+    }
     let file = s(q, "file");
-    let mut opts = Options::new();
+    let mut opts = if configuration {
+        Options::new()
+    } else {
+        session::options()
+    };
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
         let ro = op == "attach" && b(q, "readOnly");
@@ -281,7 +303,7 @@ fn execute(
     let new = s(q, "newPassword");
     let kind = s(q, "kind");
     let size = n(v, "size");
-    let empty = Options::new;
+    let empty = session::options;
     match op {
         "mount" if b(v, "encrypted") => return encryption::mount(c, disk, v, password),
         "mount" => return mount_partition(c, v),
@@ -694,13 +716,15 @@ fn execute(
             device.rewind()?;
             if let Some(source) = source {
                 let result = source.apply(device, cancel, &progress);
-                let rescan = c.call_method(
-                    Some(SERVICE),
-                    id,
-                    Some("org.freedesktop.UDisks2.Block"),
-                    "Rescan",
-                    &empty(),
-                );
+                let rescan = session::invoke(c, id, || {
+                    c.call_method(
+                        Some(SERVICE),
+                        id,
+                        Some("org.freedesktop.UDisks2.Block"),
+                        "Rescan",
+                        &empty(),
+                    )
+                });
                 result?;
                 rescan?;
             } else {

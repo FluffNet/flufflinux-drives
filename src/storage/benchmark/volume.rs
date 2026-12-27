@@ -80,7 +80,7 @@ impl Test<'_> {
         }
         (self.emit)(json!({"progress":0,"stage":"mount"}));
         let id = s(v, "id");
-        let result = mount_filesystem(self.c, v, noninteractive_options());
+        let result = mount_filesystem(self.c, v, false);
         let reply = match result {
             Ok(reply) => reply,
             Err(zbus::Error::MethodError(name, _, _))
@@ -119,13 +119,15 @@ impl Test<'_> {
         // run consumes and closes the file before unmounting. Never force an
         // unmount, or unmount a filesystem that was already mounted.
         check_mount()?;
-        self.c.call_method(
-            Some(SERVICE),
-            id,
-            Some("org.freedesktop.UDisks2.Filesystem"),
-            "Unmount",
-            &Options::new(),
-        )?;
+        session::invoke(self.c, id, || {
+            self.c.call_method(
+                Some(SERVICE),
+                id,
+                Some("org.freedesktop.UDisks2.Filesystem"),
+                "Unmount",
+                &session::options(),
+            )
+        })?;
         result
     }
 
@@ -157,7 +159,7 @@ impl Test<'_> {
         } else {
             ""
         };
-        let mut opts = Options::new();
+        let mut opts = session::options();
         opts.insert("take-ownership", true.into());
         opts.insert("label", marker.as_str().into());
         let offset = n(&disk["volumes"][0], "offset");
@@ -167,13 +169,15 @@ impl Test<'_> {
         (self.emit)(json!({"progress":0,"stage":"create"}));
         // Let UDisks format the partition it creates, never a path guessed
         // from a drive name or an inventory position.
-        let created = self.c.call_method(
-            Some(SERVICE),
-            s(&disk, "id"),
-            Some("org.freedesktop.UDisks2.PartitionTable"),
-            "CreatePartitionAndFormat",
-            &(offset, length, "", name, Options::new(), "ext4", opts),
-        );
+        let created = session::invoke(self.c, s(&disk, "id"), || {
+            self.c.call_method(
+                Some(SERVICE),
+                s(&disk, "id"),
+                Some("org.freedesktop.UDisks2.PartitionTable"),
+                "CreatePartitionAndFormat",
+                &(offset, length, "", name, session::options(), "ext4", &opts),
+            )
+        });
         let reply = created.map_err(|e| {
             format!(
                 "Could not prepare the temporary partition. Check {} for {marker}. {e}",
@@ -208,13 +212,15 @@ impl Test<'_> {
             {
                 return Err("The temporary partition is in use.".into());
             }
-            self.c.call_method(
-                Some(SERVICE),
-                id.as_str(),
-                Some("org.freedesktop.UDisks2.Partition"),
-                "Delete",
-                &Options::new(),
-            )?;
+            session::invoke(self.c, id.as_str(), || {
+                self.c.call_method(
+                    Some(SERVICE),
+                    id.as_str(),
+                    Some("org.freedesktop.UDisks2.Partition"),
+                    "Delete",
+                    &session::options(),
+                )
+            })?;
             Ok(())
         };
         remove().map_err(|e| {

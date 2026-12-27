@@ -92,13 +92,17 @@ fn options(mode: Mode, step: &Step) -> Options<'static> {
 }
 
 fn run_step(c: &Connection, step: &Step, mode: Mode) -> Result<()> {
-    match c.call_method(
-        Some(SERVICE),
-        step.id,
-        Some(format!("{SERVICE}.{}", step.interface).as_str()),
-        step.method,
-        &options(mode, step),
-    ) {
+    let mut opts = options(mode, step);
+    opts.extend(session::options());
+    match session::invoke(c, step.id, || {
+        c.call_method(
+            Some(SERVICE),
+            step.id,
+            Some(format!("{SERVICE}.{}", step.interface).as_str()),
+            step.method,
+            &opts,
+        )
+    }) {
         Ok(_) => Ok(()),
         Err(zbus::Error::MethodError(name, _, _)) if name.ends_with(".DeviceBusy") => Err(format!(
             "{} is still in use. Close any open files and try again.",

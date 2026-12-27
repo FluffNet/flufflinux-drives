@@ -45,18 +45,19 @@ pub(super) fn close(c: &Connection, disk: &Json) -> Result<()> {
         Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
             // Remote sessions may lack the local seat's optical device ACL.
             // Ask UDisks only in response to an explicit Close Tray action.
-            let mut opts = Options::new();
+            let mut opts = session::options();
             opts.insert("flags", libc::O_NONBLOCK.into());
-            let fd: OwnedFd = c
-                .call_method(
+            let fd: OwnedFd = session::invoke(c, s(disk, "id"), || {
+                c.call_method(
                     Some(SERVICE),
                     s(disk, "id"),
                     Some("org.freedesktop.UDisks2.Block"),
                     "OpenDevice",
-                    &("r", opts),
-                )?
-                .body()
-                .deserialize()?;
+                    &("r", &opts),
+                )
+            })?
+            .body()
+            .deserialize()?;
             File::from(std::os::fd::OwnedFd::from(fd))
         }
         Err(e) => return Err(e.into()),

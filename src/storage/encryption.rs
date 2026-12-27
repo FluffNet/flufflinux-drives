@@ -84,15 +84,23 @@ pub(super) fn validate(q: &Json) -> Result<()> {
 
 fn enroll(device: &Path, key: &[u8]) -> Result<()> {
     // Keep the key out of argv, environment, files and diagnostics.
-    let mut child = Command::new("/usr/bin/pkexec")
-        .args([
-            "--disable-internal-agent",
-            "/usr/bin/systemd-cryptenroll",
+    let mut cmd = if unsafe { libc::geteuid() } == 0 {
+        let mut cmd = Command::new("/usr/bin/systemd-cryptenroll");
+        cmd.args([
             "--unlock-key-file=/dev/stdin",
             "--tpm2-device=auto",
             "--tpm2-pcrs=7",
         ])
-        .arg(device)
+        .arg(device);
+        cmd
+    } else {
+        session::ensure()?;
+        let mut cmd = Command::new("/usr/bin/pkexec");
+        cmd.args(["--disable-internal-agent", session::ENCRYPT, "enroll"])
+            .arg(device.file_name().ok_or(StaleTarget)?);
+        cmd
+    };
+    let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -143,28 +151,35 @@ fn try_tpm(c: &Connection, v: &Json) -> Result<Option<std::path::PathBuf>> {
         return Ok(None);
     }
     let name = format!("luks-{uuid}");
+    let ro = b(v, "ro") || options.any(|opt| matches!(opt, "readonly" | "read-only" | "ro"));
     let mut cmd = if privileged {
-        Command::new("/usr/bin/cryptsetup")
+        let mut cmd = Command::new("/usr/bin/cryptsetup");
+        cmd.args([
+            "open",
+            "--type",
+            "luks2",
+            "--batch-mode",
+            "--token-only",
+            "--token-type",
+            "systemd-tpm2",
+        ]);
+        if ro {
+            cmd.arg("--readonly");
+        }
+        cmd.arg(path).arg(&name);
+        cmd
     } else {
+        session::ensure()?;
         let mut cmd = Command::new("/usr/bin/pkexec");
-        cmd.args(["--disable-internal-agent", "/usr/bin/cryptsetup"]);
+        cmd.args([
+            "--disable-internal-agent",
+            session::ENCRYPT,
+            if ro { "open-ro" } else { "open" },
+            &uuid,
+        ]);
         cmd
     };
-    cmd.args([
-        "open",
-        "--type",
-        "luks2",
-        "--batch-mode",
-        "--token-only",
-        "--token-type",
-        "systemd-tpm2",
-    ]);
-    if b(v, "ro") || options.any(|opt| matches!(opt, "readonly" | "read-only" | "ro")) {
-        cmd.arg("--readonly");
-    }
     let opened = cmd
-        .arg(path)
-        .arg(&name)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -211,13 +226,15 @@ pub(super) fn mount(c: &Connection, disk: &Json, v: &Json, password: &str) -> Re
         };
         (None, Some(device))
     } else {
-        let reply = c.call_method(
-            Some(SERVICE),
-            s(v, "id"),
-            Some("org.freedesktop.UDisks2.Encrypted"),
-            "Unlock",
-            &(password, Options::new()),
-        );
+        let reply = session::invoke(c, s(v, "id"), || {
+            c.call_method(
+                Some(SERVICE),
+                s(v, "id"),
+                Some("org.freedesktop.UDisks2.Encrypted"),
+                "Unlock",
+                &(password, session::options()),
+            )
+        });
         if let Err(zbus::Error::MethodError(name, detail, _)) = &reply {
             if let Some(result) = mount_auth_result(name.as_str()) {
                 return Ok(result);
@@ -271,13 +288,15 @@ pub(super) fn mount(c: &Connection, disk: &Json, v: &Json, password: &str) -> Re
         if !result.as_ref().is_ok_and(|msg| msg["message"].is_string()) {
             // A denied or failed mount must not leave an idle mapping open.
             // Lock directly so a concurrent mount can never be unmounted here.
-            if c.call_method(
-                Some(SERVICE),
-                s(parent, "id"),
-                Some("org.freedesktop.UDisks2.Encrypted"),
-                "Lock",
-                &Options::new(),
-            )
+            if session::invoke(c, s(parent, "id"), || {
+                c.call_method(
+                    Some(SERVICE),
+                    s(parent, "id"),
+                    Some("org.freedesktop.UDisks2.Encrypted"),
+                    "Lock",
+                    &session::options(),
+                )
+            })
             .is_err()
             {
                 return Err("Mount failed and the partition could not be locked again.".into());

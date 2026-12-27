@@ -332,9 +332,63 @@ fn convert(req: &Value, work: &str) -> Result<String> {
     }
     .into())
 }
+// No general pkexec permission for cryptsetup or systemd-cryptenroll.
+// Accept only a LUKS UUID and one of the three fixed operations.
+fn tpm(mode: &str, id: &str) -> Result<String> {
+    if !valid_uuid(id) || !matches!(mode, "open" | "open-ro" | "enroll") {
+        return Err("Invalid TPM request.".into());
+    }
+    let dev = format!("/dev/disk/by-uuid/{id}");
+    if !fs::metadata(&dev)?.file_type().is_block_device()
+        || probe(&dev, "TYPE")? != "crypto_LUKS"
+        || probe(&dev, "UUID")? != id
+    {
+        return Err("The encrypted partition changed.".into());
+    }
+    if mode == "enroll" {
+        let mut key = Vec::new();
+        io::stdin().take(513).read_to_end(&mut key)?;
+        if key.is_empty() || key.len() > 512 {
+            return Err("Invalid key.".into());
+        }
+        keyed(
+            "systemd-cryptenroll",
+            &[
+                "--unlock-key-file=/dev/stdin",
+                "--tpm2-device=auto",
+                "--tpm2-pcrs=7",
+                &dev,
+            ],
+            &key,
+        )?;
+    } else {
+        let mut args = vec![
+            "open",
+            "--type",
+            "luks2",
+            "--batch-mode",
+            "--token-only",
+            "--token-type",
+            "systemd-tpm2",
+        ];
+        if mode == "open-ro" {
+            args.push("--readonly")
+        }
+        let name = format!("luks-{id}");
+        args.extend([dev.as_str(), name.as_str()]);
+        checked("cryptsetup", &args)?;
+    }
+    Ok(String::new())
+}
+
 fn run() -> Result<String> {
     if unsafe { libc::geteuid() } != 0 {
         return Err("Administrator authorization is required.".into());
+    }
+    match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
+        [] => {}
+        [mode, id] => return tpm(mode, id),
+        _ => return Err("Invalid encryption request.".into()),
     }
     let req: Value = serde_json::from_reader(io::stdin().take(8192))?;
     // Private, non-propagating scratch mounts never appear on the desktop.

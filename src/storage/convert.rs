@@ -3,7 +3,7 @@ use super::*;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
-const HELPER: &str = "/usr/lib/flufflinux-drives/drives-encrypt";
+use session::ENCRYPT as HELPER;
 
 pub(super) fn validate(d: &Json, v: &Json, q: &Json) -> Result<()> {
     if !b(q, "encrypt") || !matches!(s(q, "encryptionMode"), "password" | "tpm") || b(q, "erase") {
@@ -50,6 +50,8 @@ pub(super) fn run(
             "Install the Drives encryption helper before encrypting existing partitions.".into(),
         );
     }
+    session::ensure()?;
+    target(&scan(&objects(c)?), q)?;
     let request = json!({"dev":v["dev"],"uuid":v["uuid"],"fs":v["fs"],"bytes":v["size"],
         "sequence":d["sequence"],"automount":v["fstab"].is_object(),"tpm":s(q,"encryptionMode")=="tpm",
         "key":q["newPassword"]});

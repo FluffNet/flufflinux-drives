@@ -13,6 +13,12 @@ target/release/flufflinux-drives
 
 Run as your desktop user. UDisks2 handles privileged operations through the system bus. To build a local Arch package from the checkout, run `cd packaging && makepkg`. To stage an install, use `make install DESTDIR="$PWD/staging"` after building.
 
+## Administrator approval
+
+The packaged application first asks UDisks to perform an operation as the desktop user without prompting. If authorization is required, Polkit asks whether to allow drive management until this instance of Drives exits. This covers all drives in the window, including newly attached ones. Close Drives to revoke the approval. Minimizing the window keeps it active. Confirmations and encrypted partition keys are still required where applicable.
+
+The installed session helper holds a kernel lock while the original process and its private pipe are alive. It cannot execute commands. The packaged Polkit rule recognizes only the listed storage actions and the fixed Drives encryption helper. It does not authorize generic pkexec, sudo, other applications or other Drives instances. System-wide configuration changes such as editing fstab or crypttab still use the system policy. Development builds outside /usr/bin use normal per-operation authorization.
+
 ## Using Drives
 
 The list updates automatically when UDisks2 reports a drive, media, partition or mount change. Drives keeps your selection when possible. If the target of an open operation dialog disappears or changes, Drives closes the dialog so you can review the new layout.

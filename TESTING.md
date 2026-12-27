@@ -49,9 +49,21 @@ Run `make stress-map` with the English and Hebrew locales installed. The test us
 
 The checks cover label and icon bounds, paths, shared edges, selection, focus after resizing, expansion and collapse. A separate long-label case checks expansion when all tiles fit. Each locale and scale also runs 40 keyboard selections during resizing and checks that switching drives clears the expanded tile. The ordinary UI suite exercises synthetic wheel and touch events. Neither test measures physical input feel.
 
+## Drives authorization
+
+Use a disposable VM with an interactive Polkit agent. Check the installed package as a normal user. Running the development binary directly will use the distribution's usual authorization policy.
+
+1. Launch two instances. Check that neither has a session on startup. Opening a dialog or scanning drives must not request authorization.
+2. In the first instance, attach a private read-only test image under a policy that challenges loop setup. Cancel the first prompt and verify no loop device was created. Try again and approve the session. Detach and repeat after the distribution's normal authorization timeout.
+3. While the first instance is approved, verify the second still requires authorization. Check that generic pkexec, system configuration, access to configuration secrets and secure erase have the same policy decisions as before. Do not execute those operations to check permissions.
+4. Verify that changing media during the prompt cancels the retry. Keep explicit destructive confirmations and LUKS key entry independent of the session.
+5. Check normal shutdown and forced exit with no operation in progress. The helper should exit and the new instance should have no approval. The empty file under /run carries no authorization by itself.
+
+A VM-only test client exercised the application's challenge and retry logic through a terminal Polkit agent and a read-only 8 MiB loop image. The test helper was bound to that client's installed path. A second attach and detach succeeded 305 seconds after the first approval without an authentication agent. A second instance had no grant, and closing the pipe revoked the first instance's grant. The encryption helper rejected an invalid operation without being given a device. This check does not exercise a real TPM or the graphical KDE prompt.
+
 ## Still needs hardware or an isolated system test
 
 - ATA and NVMe SMART data, self-tests and configuration, power states, physical hotplug, optical eject and actual USB power-off.
 - Real touchscreen, touchpad and mouse feel. Small synthesized deltas are only a proxy for touchpad input.
-- Interactive polkit prompts, changing the host's boot configuration, swap activation and ownership changes. The privileged loop test bypasses interactive polkit.
+- Interactive KDE Polkit prompts, changing the host's boot configuration, swap activation and ownership changes. The privileged loop test bypasses interactive polkit.
 - Power interruption and failing media. The tests do not establish crash recovery or backup integrity on damaged drives.

@@ -30,6 +30,9 @@ stress-map:
 	done; done
 
 install:
+	install -Dm755 target/release/drives-session "$(DESTDIR)$(PREFIX)/lib/flufflinux-drives/drives-session"
+	install -Dm644 data/$(APP_ID).policy "$(DESTDIR)$(PREFIX)/share/polkit-1/actions/$(APP_ID).policy"
+	install -Dm644 data/99-flufflinux-drives.rules "$(DESTDIR)$(PREFIX)/share/polkit-1/rules.d/99-flufflinux-drives.rules"
 	install -Dm644 data/80-flufflinux-drives-btrfs.rules "$(DESTDIR)$(PREFIX)/lib/udev/rules.d/80-flufflinux-drives-btrfs.rules"
 	install -Dm755 target/release/drives-encrypt "$(DESTDIR)$(PREFIX)/lib/flufflinux-drives/drives-encrypt"
 	install -Dm644 LICENSE.fluffinstall "$(DESTDIR)$(PREFIX)/share/licenses/$(BIN)/LICENSE.fluffinstall"
