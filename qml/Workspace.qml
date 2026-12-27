@@ -483,12 +483,16 @@ Rectangle {
                     ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
                     ActionButton {
                         objectName: "ejectDrive"
+                        readonly property bool emptyTray: !!root.disk.optical && !root.hasMedia(root.disk)
+                        readonly property bool closing: emptyTray && !!root.disk.trayOpen
                         flat: true
                         visible: !!root.disk.eject
                         enabled: !root.pending && !root.disk.system
                         symbol: "media-eject"
-                        hint: root.disk.optical && !root.hasMedia(root.disk) ? qsTr("Open Tray") : qsTr("Eject")
-                        onClicked: root.submit({op:"eject", disk:root.disk.id, token:root.disk.token, whole:true}, hint)
+                        iconRotation: closing ? 180 : 0
+                        hint: closing ? qsTr("Close Tray") : emptyTray ? qsTr("Open Tray") : qsTr("Eject")
+                        onClicked: root.submit({op:closing ? "closeTray" : "eject",
+                                               disk:root.disk.id, token:root.disk.token, whole:true}, hint)
                     }
                     ActionButton {
                         objectName: "powerOffDrive"
@@ -524,6 +528,7 @@ Rectangle {
                     outerWheel: details.wheel
                     app: root
                     width: Math.max(0, details.width - 2 * drivePane.inset)
+                    height: hasMedia ? implicitHeight : Math.max(implicitHeight, details.height - 2 * y)
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 16
                 }

@@ -53,6 +53,7 @@ pub struct StorageRust {
     running: AtomicBool,
     cancel: Arc<AtomicBool>,
     tests: Arc<Mutex<storage::self_tests::History>>,
+    trays: Arc<Mutex<storage::optical::Trays>>,
     results: Mutex<Option<mpsc::Receiver<(bool, String)>>>,
 }
 
@@ -100,6 +101,7 @@ impl ffi::Storage {
         state.cancel.store(false, Ordering::Release);
         let cancel = state.cancel.clone();
         let tests = state.tests.clone();
+        let trays = state.trays.clone();
         let (tx, rx) = mpsc::channel();
         *state.results.lock().unwrap() = Some(rx);
         let request = request.to_string();
@@ -109,6 +111,7 @@ impl ffi::Storage {
             });
             let message = match result {
                 Ok(mut value) => {
+                    trays.lock().unwrap().observe(&mut value);
                     if let Some(drives) = value.get_mut("drives").and_then(|v| v.as_array_mut()) {
                         tests.lock().unwrap().observe(drives);
                     }

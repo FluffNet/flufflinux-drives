@@ -6,6 +6,7 @@ Button {
     id: control
     required property string symbol
     required property string hint
+    property real iconRotation: 0
     property color iconColor: palette.window.hslLightness < 0.5 ? "white" : palette.windowText
 
     implicitWidth: 36
@@ -31,6 +32,7 @@ Button {
             width: 24
             height: width
             source: control.symbol
+            rotation: control.iconRotation
             isMask: true
             color: control.enabled ? control.iconColor : control.palette.windowText
         }

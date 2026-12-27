@@ -137,7 +137,7 @@ ColumnLayout {
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]
     }
-    Rectangle { Layout.fillWidth: true; height: 1; color: view.app.line }
+    Rectangle { objectName: "driveSeparator"; Layout.fillWidth: true; Layout.preferredHeight: 1; color: view.app.line }
     Label {
         objectName: "driveOverview"
         visible: view.hasPartitions
@@ -145,13 +145,20 @@ ColumnLayout {
         font.bold: true
         font.pixelSize: 17
     }
-    Kirigami.PlaceholderMessage {
+    Item {
         visible: !view.hasMedia
         Layout.fillWidth: true
-        Layout.topMargin: 30
-        icon.name: "media-optical"
-        text: qsTr("No media")
-        explanation: qsTr("Insert a disc to view its contents.")
+        Layout.fillHeight: true
+        implicitHeight: emptyMessage.implicitHeight
+        Kirigami.PlaceholderMessage {
+            id: emptyMessage
+            objectName: "noMediaMessage"
+            anchors.centerIn: parent
+            width: parent.width
+            icon.name: "media-optical"
+            text: qsTr("No media")
+            explanation: qsTr("Insert a disc to view its contents.")
+        }
     }
     ColumnLayout {
         visible: view.hasPartitions

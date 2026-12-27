@@ -15,6 +15,7 @@ mod convert;
 pub(crate) mod encryption;
 mod health;
 mod inventory;
+pub(crate) mod optical;
 mod release;
 pub(crate) mod self_tests;
 mod transfer;
@@ -315,6 +316,13 @@ fn execute(
         "eject" => {
             release::prepare(c, drives, disk, disk, release::Mode::Eject)?;
             call!(drive, "Drive", "Eject", opts);
+            if b(disk, "optical") {
+                return Ok(optical::completed(disk, true));
+            }
+        }
+        "closeTray" => {
+            optical::close(c, disk)?;
+            return Ok(optical::completed(disk, false));
         }
         "standby" | "wake" => {
             // The drive may have changed state while its confirmation was open.
@@ -703,6 +711,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             "initialize"
                 | "power"
                 | "eject"
+                | "closeTray"
                 | "detach"
                 | "autoclear"
                 | "standby"
@@ -740,6 +749,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "restore"
                 | "power"
                 | "eject"
+                | "closeTray"
                 | "detach"
                 | "autoclear"
                 | "standby"
@@ -776,10 +786,13 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if protected && (b(v, "ro") || b(v, "system") || b(disk, "ro")) {
         return Err("The selected drive or partition is read-only or in use by the system.".into());
     }
+    if op == "closeTray" && !optical::empty_tray(disk) {
+        return Err(StaleTarget.into());
+    }
     if op == "eject" && (!b(disk, "eject") || s(disk, "drive").len() <= 1) {
         return Err("This drive does not support ejecting media.".into());
     }
-    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject") {
+    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject" | "closeTray") {
         return Err("System partition in use.".into());
     }
     if b(v, "busy")

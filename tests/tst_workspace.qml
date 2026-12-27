@@ -174,6 +174,41 @@ Item {
             tryCompare(child("driveList"), "count", 0)
             child("statusBanner").visible = false
         }
+        function test_optical_tray() {
+            const tray = fixture(1, 0)[0]
+            Object.assign(tray, {dev:"/dev/sr0", optical:true, eject:true, ro:true,
+                                model:"HL-DT-ST DVDRAM GH24NSD1", revision:"LE00",
+                                bus:"sata", linkMbps:1500, token:"empty"})
+            app.drives = [tray]
+            app.selectDrive(tray)
+            const details = child("details")
+            const message = child("noMediaMessage")
+            const line = child("driveSeparator")
+            const button = child("ejectDrive")
+            for (const [w,h] of [[app.implicitWidth,app.implicitHeight],[1160,850],[900,610]]) {
+                scene.width = w
+                scene.height = h
+                wait(70)
+                verify(message.visible && message.height > 0)
+                const center = message.mapToItem(details,message.width/2,message.height/2)
+                const top = line.mapToItem(details,0,line.height).y
+                verify(Math.abs(center.x - details.width/2) <= 1)
+                verify(Math.abs(center.y - (details.height + top)/2) <= 1)
+                verify(details.contentHeight <= details.height + 1)
+            }
+            for (const opened of [true,false]) {
+                compare(button.hint,opened ? "Open Tray" : "Close Tray")
+                compare(button.iconRotation,opened ? 0 : 180)
+                fake.snapshot = [Object.assign({},tray,{trayOpen:opened})]
+                mouseClick(button)
+                compare(fake.last.op,opened ? "eject" : "closeTray")
+                verify(fake.last.whole && fake.last.disk === tray.id && fake.last.token === tray.token)
+                verify(!button.enabled)
+                app.finish({ok:true})
+                tryCompare(button,"hint",opened ? "Close Tray" : "Open Tray")
+                child("statusBanner").visible = false
+            }
+        }
         function test_media_insertion_and_ejection() {
             const tray = fixture(1, 0)[0]
             Object.assign(tray, {dev:"/dev/sr0", optical:true, eject:true, ro:true, model:"DVD drive", token:"empty"})
