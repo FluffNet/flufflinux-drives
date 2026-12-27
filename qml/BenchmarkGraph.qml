@@ -27,9 +27,14 @@ ColumnLayout {
     }
     function runName(index) { return qsTr("Run %1").arg(index + 1) }
     function ink(side) {
-        return side === "read" ? bench.accent
-            : side === "write" ? (bench.dark ? "#5dc9f6" : "#0873ac")
-            : (bench.dark ? "#efbf60" : "#976300")
+        if (side === "read") return bench.app.ink.readable(bench.accent, bench.surface, 3.2)
+        if (side === "write") {
+            // Breeze blue would otherwise give both traces the same hue.
+            const hue = bench.accent.hslHue
+            if (hue >= 0.45 && hue <= 0.72) return bench.dark ? "#ff9275" : "#b94426"
+            return bench.dark ? "#5dc9f6" : "#0873ac"
+        }
+        return bench.dark ? "#efbf60" : "#976300"
     }
     function at(side) {
         const score = measurements[side]

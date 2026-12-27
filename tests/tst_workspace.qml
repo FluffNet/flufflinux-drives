@@ -85,6 +85,31 @@ Item {
             child("benchmark").close()
             wait(300)
         }
+        function contrast(a, b) {
+            const x = app.ink.luminance(a) + 0.05
+            const y = app.ink.luminance(b) + 0.05
+            return Math.max(x,y) / Math.min(x,y)
+        }
+        function test_light_palette_contrast() {
+            const light = Qt.color("#eff0f1")
+            const dark = Qt.color("#202326")
+            for (const hex of ["#27ae60", "#f67400", "#da4453", "#2980b9"]) {
+                const original = Qt.color(hex)
+                const adjusted = app.ink.readable(original, light)
+                verify(contrast(adjusted, light) >= 4.5, hex)
+                const smartRow = Qt.tint("white", Qt.alpha(adjusted, 0.1))
+                verify(contrast(adjusted, smartRow) >= 4.5, hex)
+                verify(Math.abs(adjusted.hslHue - original.hslHue) < 0.01)
+                compare(app.ink.readable(original, dark), original)
+                compare(app.ink.readable(adjusted, light), adjusted)
+            }
+            compare(app.ink.readable(dark, light), dark)
+            if (app.palette.window.hslLightness >= 0.5) {
+                const report = child("results")
+                for (const level of [0, 1, 2])
+                    verify(contrast(report.tone(level), app.palette.window) >= 4.5)
+            }
+        }
         function test_automatic_device_changes() {
             app.selectDrive(app.drives[1])
             app.volumeKey = app.volumes[2].key
@@ -558,7 +583,9 @@ Item {
             const second = links.find(item => item.path === "/")
             verify(first && second)
             verify(first.font.underline)
-            compare(first.color,first.palette.link)
+            compare(first.color,app.ink.readable(first.palette.link, app.palette.window))
+            if (app.palette.window.hslLightness >= 0.5)
+                verify(contrast(first.color, app.palette.window) >= 4.5)
             verify(first.lineCount >= 4 && first.contentWidth <= first.width + 1)
             const position = name => first.positionToRectangle(first.text.indexOf(name))
             const docs = position("מסמכים")
@@ -1277,6 +1304,13 @@ Item {
             compare(passes.currentText, "All runs")
             compare(graph.visibleRuns, 3)
             compare(plot.series.length, 2)
+            const read = graph.ink("read")
+            const write = Qt.color(graph.ink("write"))
+            if (!d.dark) {
+                verify(contrast(read, d.surface) >= 3)
+                verify(contrast(write, d.surface) >= 3)
+            }
+            verify(Math.abs(read.hslHue - write.hslHue) > 0.1)
             for (const line of plot.series) compare(line.values.length, 75)
             for (let i = 0; i < graph.visibleRuns; ++i) {
                 const label = findChild(plot,"graphRunLabel-" + i)
@@ -2405,7 +2439,7 @@ Item {
             const state = findChild(option,"encryptionState")
             const padlock = findChild(option,"padlockIcon")
             const erase = findChild(dialog,"zeroDrive")
-            verify(option.mapToItem(erase,0,option.height).y <= 0)
+            tryVerify(() => option.mapToItem(erase,0,option.height).y <= 0)
             compare(state.text,"Off")
             compare(option.text,"")
             compare(option.Accessible.name,"Encryption: Off")
@@ -2423,7 +2457,9 @@ Item {
             tryCompare(editor,"visible",false)
             compare(state.text,"On")
             compare(padlock.unlocked,false)
-            compare(state.color,Qt.color("#27ae60"))
+            compare(state.color,app.ink.readable(Qt.color("#27ae60"), option.palette.button))
+            if (option.palette.button.hslLightness >= 0.5)
+                verify(contrast(state.color, option.palette.button) >= 4.5)
             verify(state.font.bold)
             compare(option.text,"")
             compare(option.Accessible.name,"Encryption: On (TPM)")

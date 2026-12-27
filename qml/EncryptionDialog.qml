@@ -7,6 +7,7 @@ import QtCore
 
 Dialog {
     id: dialog
+    readonly property ReadableColors ink: ReadableColors { background: dialog.palette.window }
     required property var encryptionBackend
     property bool portable: false
     property bool tpmAvailable: false
@@ -177,7 +178,7 @@ Dialog {
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
                 visible: text.length > 0
-                color: success ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.negativeTextColor
+                color: success ? dialog.ink.positive : dialog.ink.negative
             }
             CheckBox {
                 id: saved
@@ -212,7 +213,7 @@ Dialog {
             }
             Label {
                 visible: text.length > 0
-                color: Kirigami.Theme.negativeTextColor
+                color: dialog.ink.negative
                 text: first.problem ? first.problem
                     : second.length && first.text !== second.text ? "Passwords do not match." : ""
             }

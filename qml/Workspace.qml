@@ -39,6 +39,7 @@ Rectangle {
     LayoutMirroring.childrenInherit: true
     readonly property color line: Qt.alpha(palette.text, 0.14)
     readonly property color surface: Qt.tint(palette.window, Qt.alpha(palette.text, 0.045))
+    readonly property ReadableColors ink: ReadableColors { background: root.palette.window }
     property string pending: ""
     readonly property bool working: pending !== "" && pending !== "scan"
     property real progress: -1

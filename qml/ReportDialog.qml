@@ -38,9 +38,9 @@ Dialog {
     onTestingChanged: testMessage = ""
 
     function tone(level) {
-        return level === 2 ? Kirigami.Theme.negativeTextColor
-             : level === 1 ? Kirigami.Theme.neutralTextColor
-             : level === 0 ? Kirigami.Theme.positiveTextColor : palette.text
+        return level === 2 ? app.ink.negative
+             : level === 1 ? app.ink.warning
+             : level === 0 ? app.ink.positive : palette.text
     }
     function number(v) {
         if (v == null || v < 0) return "-"

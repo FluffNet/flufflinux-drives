@@ -612,7 +612,7 @@ Dialog {
             Prompt {
                 visible: !!text
                 text: form.formatIssue
-                color: Kirigami.Theme.negativeTextColor
+                color: form.app.ink.negative
             }
             Field { id: options; objectName: "mountOptions"; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
             CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
@@ -655,7 +655,8 @@ Dialog {
                         text: form.encrypting ? qsTr("On") : qsTr("Off")
                         font.pixelSize: encryptionOption.font.pixelSize
                         font.bold: form.encrypting
-                        color: form.encrypting ? "#27ae60" : encryptionOption.palette.buttonText
+                        color: form.encrypting ? form.app.ink.readable(Qt.color("#27ae60"), encryptionOption.palette.button)
+                                               : encryptionOption.palette.buttonText
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
@@ -703,7 +704,7 @@ Dialog {
             SecretField { id: repeated; objectName: "repeat"; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
             Prompt {
                 visible: form.passwords && repeated.length > 0 && repeated.text !== replacement.text
-                color: Kirigami.Theme.negativeTextColor
+                color: form.app.ink.negative
                 text: qsTr("Passphrases do not match.")
             }
             Kirigami.Separator { visible: form.inlineConfirmation; Layout.fillWidth: true }
@@ -759,7 +760,7 @@ Dialog {
             Prompt {
                 visible: form.typedConfirmation
                 text: qsTr("Type %1 to confirm.").arg(form.app.ltr(form.path))
-                color: Kirigami.Theme.negativeTextColor
+                color: form.app.ink.negative
             }
             Field { id: confirmation; objectName: "confirmation"; visible: form.typedConfirmation; placeholderText: form.path }
         }

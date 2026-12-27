@@ -1,10 +1,11 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import org.kde.kirigami as Kirigami
 
 Column {
     id: facts
+    required property ReadableColors ink
+    readonly property color linkColor: ink.readable(palette.link, ink.background)
     required property var rows
     signal linkActivated(string url)
     property real labelWidth: Math.min(140, width * 0.31)
@@ -65,8 +66,8 @@ Column {
                 text: "\u2066" + (link ? modelData[1].text : modelData[1] || "") + "\u2069"
                 // Only the locally formatted health status contains markup.
                 textFormat: modelData[5] ? TextEdit.RichText : TextEdit.PlainText
-                color: link ? palette.link : severity === 2 ? Kirigami.Theme.negativeTextColor
-                     : severity === 1 ? Kirigami.Theme.neutralTextColor : palette.text
+                color: link ? facts.linkColor : severity === 2 ? facts.ink.negative
+                     : severity === 1 ? facts.ink.warning : palette.text
                 font.bold: severity > 0
                 font.underline: !!link
                 HoverHandler {

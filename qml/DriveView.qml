@@ -80,7 +80,7 @@ ColumnLayout {
                                       : severity === 1 ? qsTr("Warning") : qsTr("Healthy")
     readonly property bool healthy: hasSmartData && severity === 0
     readonly property string displayStatus: healthy
-        ? "<font color=\"" + Kirigami.Theme.positiveTextColor + "\">" + status + "</font>" : status
+        ? "<font color=\"" + app.ink.positive + "\">" + status + "</font>" : status
     readonly property string assessment: assessmentText(status)
     readonly property string displayAssessment: assessmentText(displayStatus)
     function assessmentText(state) {
@@ -99,16 +99,10 @@ ColumnLayout {
         : v.free ? ["create","list-add",qsTr("Create Partition")] : []
     // Preserve the theme's selected text when it contrasts with the accent.
     // Bright accents such as Breeze blue need a darker foreground for small text.
-    function luminance(color) {
-        function linear(c) {
-            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-        }
-        return 0.2126 * linear(color.r) + 0.7152 * linear(color.g) + 0.0722 * linear(color.b)
-    }
     readonly property color accent: app.palette.highlight
     readonly property color accentText: {
-        const a = luminance(accent) + 0.05
-        const t = luminance(app.palette.highlightedText) + 0.05
+        const a = app.ink.luminance(accent) + 0.05
+        const t = app.ink.luminance(app.palette.highlightedText) + 0.05
         if (Math.max(a, t) / Math.min(a, t) >= 4.5) return app.palette.highlightedText
         return a > 0.229 ? "black" : "white"
     }
@@ -129,6 +123,7 @@ ColumnLayout {
     }
     Facts {
         id: driveFacts
+        ink: view.app.ink
         Layout.fillWidth: true
         rows: [
             [qsTr("Image file:"),view.d.file],
@@ -491,6 +486,7 @@ ColumnLayout {
         }
         Facts {
             id: volumeFacts
+            ink: view.app.ink
             visible: !!view.v.key
             objectName: "volumeFacts"
             Layout.fillWidth: true

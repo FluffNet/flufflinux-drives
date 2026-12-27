@@ -6,6 +6,7 @@ fn main() {
     for name in [
         "Main",
         "Workspace",
+        "ReadableColors",
         "ActionButton",
         "Facts",
         "PageScrollBar",
