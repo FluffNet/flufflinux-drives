@@ -10,6 +10,9 @@ Rectangle {
     palette.windowText: Kirigami.Theme.textColor
     palette.window: Kirigami.Theme.backgroundColor
     palette.base: Kirigami.Theme.alternateBackgroundColor
+    // Plasma lightens the selection background on light themes. The focus
+    // color carries the original KDE accent chosen by the user.
+    palette.highlight: color.hslLightness >= 0.5 ? Kirigami.Theme.focusColor : Kirigami.Theme.highlightColor
     id: root
     // At 100% scale the sidebar fits "999.5 GiB HDD (7200RPM)" and the
     // details pane fits a single-line NVMe title and six mounted EFI rows.
@@ -369,11 +372,11 @@ Rectangle {
                         Accessible.name: [modelLabel.text, summaryLabel.text, device, entryIcon.statusText].filter(Boolean).join(", ")
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
-                            color: entry.highlighted ? Qt.alpha(entry.palette.highlight,0.2)
+                            color: entry.highlighted ? Qt.alpha(root.palette.highlight,0.2)
                                    : entry.hovered ? Qt.alpha(entry.palette.text,0.06) : "transparent"
                             radius: 11
                             border.width: entry.highlighted || entry.visualFocus ? 1 : 0
-                            border.color: Qt.alpha(entry.palette.highlight,0.72)
+                            border.color: Qt.alpha(root.palette.highlight,0.72)
                         }
                         contentItem: RowLayout {
                             spacing: 12

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs as Dialogs
 import QtTest
+import org.kde.kirigami as Kirigami
 import org.kde.coreaddons as KCoreAddons
 import "../qml"
 
@@ -9,6 +10,7 @@ Item {
     width: 1000
     height: 700
     id: scene
+    readonly property color kdeAccent: Kirigami.Theme.focusColor
     QtObject {
         id: fake
         signal inventoryChanged()
@@ -105,6 +107,7 @@ Item {
             }
             compare(app.ink.readable(dark, light), dark)
             if (app.palette.window.hslLightness >= 0.5) {
+                compare(app.palette.highlight, scene.kdeAccent)
                 const report = child("results")
                 for (const level of [0, 1, 2])
                     verify(contrast(report.tone(level), app.palette.window) >= 4.5)
@@ -1779,7 +1782,11 @@ Item {
             // When mounted, the usage bar supplies the Size row above the facts.
             compare(visibleLabels(),["Mounted at:","Device:","Partition type:","UUID:"])
             compare(child("volumeFacts").rows[0][1],"")
-            compare(track.transform[0].yScale,1.5)
+            const fill = track.mapToItem(scene,track.width / 8,track.height / 2)
+            const frame = grabImage(scene)
+            const scale = scene.Screen.devicePixelRatio
+            compare(frame.pixel(Math.floor(fill.x * scale), Math.floor(fill.y * scale)).toString(),
+                    app.palette.highlight.toString())
             compare(app.rtl ? track.x + track.width : track.x,
                     app.rtl ? caption.x + caption.width : caption.x)
             compare(track.palette.highlight, app.palette.highlight)
@@ -1824,8 +1831,9 @@ Item {
             verify(tile.selected)
             const origin = tile.mapToItem(scene, 0, 0)
             const snapshot = grabImage(scene)
+            const scale = scene.Screen.devicePixelRatio
             for (let y of [12, 48, 94])
-                compare(snapshot.pixel(Math.round(origin.x) + 18, Math.round(origin.y) + y).toString(),
+                compare(snapshot.pixel(Math.round((origin.x + 18) * scale), Math.round((origin.y + y) * scale)).toString(),
                         app.palette.highlight.toString())
         }
         function test_unselected_partition_map() {

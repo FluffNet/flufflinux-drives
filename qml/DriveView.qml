@@ -458,15 +458,28 @@ ColumnLayout {
                     Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5
                     Layout.alignment: Qt.AlignLeft
                     Layout.preferredHeight: usageCaption.implicitHeight
-                    // Breeze draws a fixed-height groove inside the control.
-                    transform: Scale { origin.y: usageBar.height / 2; yScale: 1.5 }
-                    topInset: 0
-                    bottomInset: 0
-                    // Align the visible groove past Breeze's two transparent edge pixels.
-                    leftInset: -2
-                    rightInset: -2
                     palette.highlight: view.accent
                     value: usage.visible ? view.fs.fsUsed / view.fs.fsTotal : 0
+                    // Breeze's native groove blends the fill with the track.
+                    // Keep its rounded shape but paint the actual accent at full opacity.
+                    padding: 0
+                    background: null
+                    contentItem: Item {
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width
+                            height: 9
+                            radius: height / 2
+                            color: Qt.alpha(usageBar.palette.windowText, 0.12)
+                            border.color: Qt.alpha(usageBar.palette.windowText, 0.09)
+                            Rectangle {
+                                width: parent.width * usageBar.position
+                                height: parent.height
+                                radius: parent.radius
+                                color: usageBar.palette.highlight
+                            }
+                        }
+                    }
                     Accessible.name: qsTr("Used space")
                     Accessible.description: usageCaption.text
                 }

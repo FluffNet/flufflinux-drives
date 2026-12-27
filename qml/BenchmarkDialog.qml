@@ -16,7 +16,7 @@ Dialog {
     readonly property bool dark: palette.window.hslLightness < 0.5
     readonly property color surface: Qt.tint(palette.window, Qt.alpha(palette.windowText,0.055))
     readonly property color accent: {
-        const base = palette.highlight
+        const base = app.palette.highlight
         return dark && base.hslLightness < 0.48 ? Qt.hsla(base.hslHue,base.hslSaturation*0.74,0.52,1) : base
     }
     readonly property var units: ["MB/s","GB/s","IOPS","µs"]
