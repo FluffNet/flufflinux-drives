@@ -214,10 +214,25 @@ Dialog {
         else if (deleting) confirmNo.forceActiveFocus()
         else if (imaging) filePath.forceActiveFocus()
     }
-    onAboutToHide: encryption.clearSettings()
+    // The storage worker handles one request at a time. A background scan
+    // should only affect the form if the user actually clicks during it.
+    property bool waitingForScan: false
+    function scanFinished(success) {
+        if (!waitingForScan) return
+        waitingForScan = false
+        if (success) perform()
+    }
+    onAboutToHide: {
+        waitingForScan = false
+        encryption.clearSettings()
+    }
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
         if (!opened || needsLiveUsb || !apply.enabled) return
+        if (app.pending === "scan") {
+            waitingForScan = true
+            return
+        }
         if (unlocking) {
             if (app.submit({op:"mount", disk:d.id, key:v.key, token:d.token, password:password.text}, title)) {
                 password.clear()
@@ -321,6 +336,7 @@ Dialog {
     contentItem: PaneScroll {
         id: scroll
         objectName: "dialogScroll"
+        enabled: !form.waitingForScan
         implicitWidth: 420
         implicitHeight: fields.implicitHeight + 6
         contentHeight: fields.implicitHeight + 6
@@ -879,7 +895,7 @@ Dialog {
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
                 : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
-            enabled: !form.app.pending && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
+            enabled: !form.app.working && !form.waitingForScan && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))

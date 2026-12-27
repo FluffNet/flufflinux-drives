@@ -234,6 +234,7 @@ Rectangle {
             loaded = true
             errorText = msg.error || ""
             if (msg.error) {
+                editor.scanFinished(false)
                 if (drives.length) notice(msg.error, true)
                 return
             }
@@ -252,6 +253,8 @@ Rectangle {
             if (diskId !== disk.id || !vol.key) volumeKey = ""
             diskId = disk.id || ""
             if (!diskId && banner.type === Kirigami.MessageType.Positive) banner.visible = false
+            // Obsolete dialogs have closed and discarded their queued click.
+            editor.scanFinished(true)
             return
         }
         if (was === "benchmark" && benchmark.visible) {

@@ -1319,6 +1319,72 @@ Item {
                 }
             }
         }
+        function test_apply_during_refresh() {
+            const form = child("operation")
+            const apply = child("apply")
+            const path = "/tmp/תמונות (Linux)/flufflinux.iso"
+            const start = fake.operations
+            function prepare() {
+                app.ask("restore","Apply Disk Image",true)
+                tryCompare(form,"opened",true)
+                child("imagePath").text = path
+                tryCompare(child("confirmYes"),"enabled",true)
+                mouseClick(child("confirmYes"))
+                verify(apply.enabled)
+            }
+            function scan(token) {
+                fake.hold = true
+                fake.snapshot = fixture(3,3)
+                fake.snapshot[0].token = token
+                app.refresh()
+                compare(app.pending,"scan")
+                verify(apply.enabled, "Inventory refresh disabled Apply")
+            }
+            function finishScan() {
+                fake.snapshot = null
+                fake.hold = false
+                tryVerify(() => app.pending !== "scan")
+            }
+            prepare()
+            scan("at-scan")
+            finishScan()
+            verify(apply.enabled && child("confirmYes").checked)
+            scan("at-scan")
+            mouseClick(apply)
+            fake.packet = JSON.stringify({error:"Inventory unavailable"})
+            finishScan()
+            verify(form.opened && apply.enabled)
+            compare(fake.operations,start)
+            child("statusBanner").visible = false
+            scan("at-scan")
+            mouseClick(apply)
+            verify(!apply.enabled)
+            mouseClick(child("cancelOperation"))
+            finishScan()
+            tryCompare(form,"visible",false)
+            compare(fake.operations,start)
+
+            prepare()
+            scan("replacement")
+            mouseClick(apply)
+            finishScan()
+            tryCompare(form,"visible",false)
+            compare(fake.operations,start)
+
+            prepare()
+            scan("replacement")
+            mouseClick(apply)
+            mouseClick(apply)
+            compare(fake.operations,start)
+            finishScan()
+            compare(fake.operations,start + 1)
+            compare(fake.last.op,"restore")
+            compare(fake.last.token,"replacement")
+            compare(fake.last.file,path)
+            compare(fake.last.imageIdentity,"fixture")
+            app.finish({ok:true})
+            child("statusBanner").visible = false
+        }
         function test_xz_images() {
             const form = child("operation")
             const field = child("imagePath")
