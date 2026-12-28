@@ -1351,6 +1351,63 @@ Item {
             verify(dialog.settingsMode)
             return dialog
         }
+        function test_resize_preview() {
+            const disk = fixture(1,2)[0]
+            const v = disk.volumes[0]
+            const mib = 1048576
+            disk.size += 512*mib
+            v.resize = {min:512,max:1536}
+            v.label = "גיבוי (USB)"
+            disk.volumes.splice(1,0,{key:"gap",free:true,size:512*mib})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(v.key)
+            const menu = child("volumeMenu")
+            compare(menu.items.map(item => item[0]), ["partitionSettings","resize","backup","restore","format"])
+            menu.itemAt(1).click()
+            const dialog = child("operation")
+            tryCompare(dialog,"opened",true)
+            compare(dialog.title, "Resize Partition")
+            verify(!child("volumeLabel").visible)
+            const slider = child("partitionSlider")
+            const field = child("partitionMiB")
+            const preview = child("resizePreview")
+            const apply = child("apply")
+            compare(slider.from,512)
+            compare(slider.to,1536)
+            compare(slider.value,1024)
+            verify(slider.width > dialog.availableWidth / 2)
+            verify(!apply.enabled && !dialog.settingsMode)
+            slider.forceActiveFocus()
+            keyClick(Qt.Key_Right)
+            tryVerify(()=>slider.value !== 1024)
+            compare(preview.shownParts[0].size, slider.value*mib)
+            for (let j=0;j<45;j++) {
+                const value = 512 + (j*97)%1025
+                field.text = String(value)
+                compare(preview.shownParts[0].size, value*mib)
+                compare(preview.shownParts[1].size, (1536-value)*mib)
+                compare(preview.shownParts[2].key, disk.volumes[2].key)
+            }
+            field.text = "1536"
+            compare(preview.shownParts.length,2)
+            mouseClick(child("confirmYes"))
+            verify(apply.enabled)
+            field.text = "1537"
+            verify(!apply.enabled && !dialog.validSize && child("confirmNo").checked)
+            field.text = "511"
+            verify(!dialog.validSize)
+            compare(disk.volumes[0].size,1024*mib)
+            compare(disk.volumes[1].size,512*mib)
+            field.text = "768"
+            mouseClick(child("confirmYes"))
+            mouseClick(apply)
+            compare(fake.last.op,"resize")
+            compare(fake.last.mib,768)
+            compare(fake.last.confirm,v.dev)
+            app.finish({ok:true})
+            tryCompare(dialog,"visible",false)
+        }
         function test_partition_settings() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -1413,12 +1470,6 @@ Item {
             verify(!!dialog.inputIssue)
             label.text = "18446744073709551615"
             compare(dialog.inputIssue,"")
-            choosePartitionTool("resize")
-            child("resizeMiB").text = "1025"
-            verify(!!dialog.inputIssue)
-            child("resizeMiB").text = "800"
-            mouseClick(yes)
-            verify(button.enabled)
             choosePartitionTool("label")
             compare(label.text,v.label)
             verify(!yes.visible && !button.enabled)
@@ -2870,7 +2921,7 @@ Item {
             verify(!namedTitle.truncated)
             const summary = child("partitionSize1")
             compare(summary.font.pixelSize, child("partitionDetail1").font.pixelSize)
-            compare(summary.text, app.ltr("FAT32") + " " + app.ltr(child("driveView").compactSize(parts[1].size)))
+            compare(summary.text, app.ltr("FAT32") + " " + app.ltr(app.compactSize(parts[1].size)))
             compare(summary.lineCount, 1)
             verify(!summary.truncated)
             compare(child("tile2").name, "Free space")
@@ -2969,7 +3020,7 @@ Item {
                     const summary = child("partitionSize"+i)
                     const description = parts[i].encrypted ? "Encrypted" : app.ltr(app.format(parts[i]))
                     compare(summary.text, parts[i].free ? gib : description + " "
-                        + app.ltr(child("driveView").compactSize(parts[i].size)))
+                        + app.ltr(app.compactSize(parts[i].size)))
                     verify(!summary.truncated)
                 }
             }
@@ -2977,8 +3028,11 @@ Item {
             compare(findChild(child("operation"),"allocationPreview").text, app.ltr(gib) + " selected")
         }
         function test_partition_usage() {
-            scene.width = app.implicitWidth
-            scene.height = app.implicitHeight
+            // QtTest crops the offscreen capture to logical dimensions. Leave
+            // room for the physical pixel sampled below on high-DPI screens.
+            const scale = scene.Screen.devicePixelRatio
+            scene.width = Math.ceil(app.implicitWidth * scale)
+            scene.height = Math.ceil(app.implicitHeight * scale)
             const devices = fixture(1,4)
             const gib = 1024**3
             const parts = devices[0].volumes
@@ -2990,9 +3044,8 @@ Item {
             app.volumeKey = app.volumes[0].key
             wait(120)
             const caption = child("usageCaption")
-            const view = child("driveView")
-            const sizes = "\u2066" + view.compactSize(128*gib) + " / " + view.compactSize(512*gib) + "\u2069"
-            compare(caption.text, sizes + " (\u2066" + view.compactSize(300*gib) + "\u2069 free)")
+            const sizes = "\u2066" + app.compactSize(128*gib) + " / " + app.compactSize(512*gib) + "\u2069"
+            compare(caption.text, sizes + " (\u2066" + app.compactSize(300*gib) + "\u2069 free)")
             compare(caption.lineCount,1)
             const usage = child("partitionUsage")
             const track = child("usageTrack")
@@ -3003,7 +3056,6 @@ Item {
             compare(child("volumeFacts").rows[0][1],"")
             const fill = track.mapToItem(scene,track.width / 8,track.height / 2)
             const frame = grabImage(scene)
-            const scale = scene.Screen.devicePixelRatio
             compare(frame.pixel(Math.floor(fill.x * scale), Math.floor(fill.y * scale)).toString(),
                     app.palette.highlight.toString())
             compare(app.rtl ? track.parent.x + track.parent.width : track.parent.x,
@@ -3019,7 +3071,7 @@ Item {
                 compare(percent.text,app.ltr(String(fraction*100)+"%"))
                 verify(percent.x >= track.x + track.width && !percent.truncated)
                 compare(track.width, Math.round(caption.contentWidth) + 5)
-                compare(child("partitionSize"+index).text,app.ltr("ext4") + " " + app.ltr(view.compactSize(parts[index].size)))
+                compare(child("partitionSize"+index).text,app.ltr("ext4") + " " + app.ltr(app.compactSize(parts[index].size)))
                 compare(caption.lineCount,1)
             }
             mouseClick(child("tile3"))
@@ -4131,11 +4183,9 @@ Item {
             app.ask("resize","Resize Partition")
             tryCompare(dialog,"opened",true)
             const field = findChild(dialog,"confirmation")
-            verify(field.visible && !button.enabled)
-            field.text="/dev/test1p1"
+            verify(!field.visible && !button.enabled)
+            mouseClick(child("confirmYes"))
             verify(!button.enabled)
-            field.text=app.vol.dev
-            verify(button.enabled)
         }
         function test_sizes_and_actions(){
             scene.width = app.implicitWidth; scene.height = app.implicitHeight

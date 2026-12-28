@@ -40,7 +40,7 @@ Dialog {
     readonly property bool blocked: settingsMode && !tool?.enabled
     readonly property var toolTitles: ({
         type:qsTr("Partition Type"), flags:qsTr("Partition Flags"),
-        resize:qsTr("Resize Partition"), label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
+        label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
         repair:qsTr("Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
         encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
         crypttab:qsTr("Unlock Options")
@@ -59,7 +59,7 @@ Dialog {
     }
     readonly property var questions: ({
         type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
-        resize:qsTr("Resize this partition?"), repair:qsTr("Repair this filesystem?"),
+        repair:qsTr("Repair this filesystem?"),
         ownership:qsTr("Take ownership of this filesystem?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
@@ -76,9 +76,6 @@ Dialog {
         if (op === "flags" && metadata.rawFlags && (!/^(0|[1-9][0-9]{0,19})$/.test(text)
                 || (text.length === 20 && text > "18446744073709551615")))
             return qsTr("Enter a valid unsigned 64-bit number.")
-        if (op === "resize" && (!amount.acceptableInput || Number(amount.text) < 2
-                || Number(amount.text) > maxResizeMiB))
-            return qsTr("Choose a size between 2 and %1 MiB.").arg(maxResizeMiB)
         if (op === "fstab" || (op === "label" && v.fstab?.multiple)) return mount.issue
         if (config && v[op]?.keyfile) return qsTr("This entry uses a managed key file and must be edited manually.")
         if (config && !remove.checked) {
@@ -88,18 +85,12 @@ Dialog {
         }
         return ""
     }
-    readonly property real maxResizeMiB: {
-        if (op !== "resize") return 0
-        const i = d.volumes?.findIndex(item => item.key === v.key) ?? -1
-        const next = i < 0 ? null : d.volumes[i+1]
-        return Math.floor(((v.size || 0) + (next?.free ? next.size : 0)) / 1048576)
-    }
     readonly property bool unchanged: {
         switch (op) {
         case "label": return label.text === (v.label || "")
         case "type": return label.text.toLowerCase() === (v.partType || "").toLowerCase()
         case "flags": return metadata.rawFlags ? label.text === (v.flags || "0") : !Object.keys(metadata.changes).length
-        case "resize": return Number(amount.text) === maximumMiB
+        case "resize": return partitionBytes === v.size
         case "fstab": return mount.unchanged
         case "crypttab":
             return !!v[op] && !remove.checked && label.text === v.crypttab.name
@@ -117,9 +108,26 @@ Dialog {
     readonly property string selectedFilesystem: kind.currentValue || ""
     readonly property bool formatting: formattingPartition || creating
     readonly property bool formattingPartition: op === "format"
-    readonly property real maximumMiB: Math.floor((v.size || 0) / 1048576)
-    readonly property real partitionBytes: creating ? createSize.mib * 1048576 : v.size || 0
-    readonly property bool validSize: !creating || (createSize.mib >= 1 && createSize.mib <= maximumMiB)
+    readonly property bool resizing: op === "resize"
+    readonly property bool sizing: creating || resizing
+    readonly property real minimumMiB: resizing ? v.resize?.min || 1 : 1
+    readonly property real maximumMiB: resizing ? v.resize?.max || 0 : Math.floor((v.size || 0) / 1048576)
+    readonly property real partitionBytes: sizing ? createSize.mib * 1048576 : v.size || 0
+    readonly property bool validSize: !sizing || (createSize.mib >= minimumMiB && createSize.mib <= maximumMiB)
+    readonly property var resizeParts: {
+        if (!resizing || !d.volumes) return []
+        const parts = d.volumes.slice()
+        const i = parts.findIndex(p => p.key === v.key)
+        if (i < 0 || !validSize || unchanged) return parts
+        const gap = parts[i + 1]?.free ? parts[i + 1] : null
+        const remaining = v.size + (gap?.size || 0) - partitionBytes
+        parts[i] = Object.assign({}, v, {size: partitionBytes})
+        if (gap) parts.splice(i + 1, 1)
+        if (remaining > 0)
+            parts.splice(i + 1, 0, {key:"resizeGap", free:true, size:remaining,
+                                    offset:(v.offset || 0) + partitionBytes})
+        return parts
+    }
     // 32 GiB is a default for portable media. FAT32 availability depends on the sector size.
     readonly property bool preferExfat: portable && partitionBytes > 32 * 1024 ** 3
     // Rebuild the menu only when a size limit is crossed during a drag.
@@ -194,14 +202,14 @@ Dialog {
         }
     }
     readonly property bool imaging: applyingImage || op === "backup"
-    readonly property bool tracksPartition: settingsMode || unmounting || (imaging && !whole)
+    readonly property bool tracksPartition: resizing || settingsMode || unmounting || (imaging && !whole)
     readonly property bool partitionTarget: tracksPartition || deleting || formattingPartition || unlocking || converting
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
     readonly property bool inlineConfirmation: {
         if (blocked) return false
         if (op === "label") return mount.labelAutoMount && !unchanged
         if (converting) return !needsLiveUsb
-        return settingsMode ? destructive : initializing || deleting || formattingPartition || applyingImage
+        return settingsMode ? destructive : resizing || initializing || deleting || formattingPartition || applyingImage
     }
     readonly property bool typedConfirmation: !settingsMode && destructive && !inlineConfirmation
     readonly property bool config: op === "crypttab"
@@ -217,10 +225,11 @@ Dialog {
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
     readonly property string formatIssue: {
-        if (!formatting) return ""
+        if (!formatting && !resizing) return ""
         if (!validSize) return qsTr("Enter a size between %1 and %2.")
-            .arg(app.ltr(createSize.sizeText(1) + " " + sizeUnit.currentText))
+            .arg(app.ltr(createSize.sizeText(minimumMiB) + " " + sizeUnit.currentText))
             .arg(app.ltr(createSize.sizeText(maximumMiB) + " " + sizeUnit.currentText))
+        if (resizing) return ""
         const fs = kind.currentValue
         if (!fs) return qsTr("Choose a filesystem.")
         if (encrypting) {
@@ -238,7 +247,6 @@ Dialog {
     readonly property var descriptions: ({
         label: qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
-        resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
@@ -248,7 +256,7 @@ Dialog {
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
-    width: Math.min(settingsMode ? 564 : targetHeader ? 520 : 490, app.width - 28)
+    width: Math.min(resizing ? 612 : settingsMode ? 564 : targetHeader ? 520 : 490, app.width - 28)
     readonly property real heightLimit: app.height - 32
     height: Math.min(heightLimit, settingsMode ? Math.max(530, implicitHeight) : implicitHeight)
     modal: true
@@ -338,9 +346,9 @@ Dialog {
         readonlyBox.checked = true
         autoDetach.checked = !!d.autoclear
         chosenFormat = ""
-        if (creating) {
+        if (sizing) {
             sizeUnit.currentIndex = 0
-            createSize.showMiB(maximumMiB)
+            createSize.showMiB(resizing ? Math.floor(v.size / 1048576) : maximumMiB)
         }
         setupFormats()
         gpt.checked = true
@@ -358,7 +366,7 @@ Dialog {
         if (initializing) gpt.forceActiveFocus()
         else if (unlocking) password.forceActiveFocus()
         else if (converting && !needsLiveUsb) encryptionOption.forceActiveFocus()
-        else if (creating) sizeSlider.forceActiveFocus()
+        else if (sizing) sizeSlider.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
         else if (imaging) filePath.forceActiveFocus()
@@ -392,7 +400,7 @@ Dialog {
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation || creating || op === "fstab" || op === "label" ? path : confirmation.text,
             file:backupPath(filePath.text),kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
-            label:label.visible || op === "type" ? label.text : "",mib:creating ? createSize.mib : Number(amount.text),
+            label:label.visible || op === "type" ? label.text : "",mib:sizing ? createSize.mib : Number(amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
@@ -724,21 +732,36 @@ Dialog {
                     }
                 }
                 RowLayout {
-                    visible: ["newImage","resize"].includes(form.op)
+                    visible: form.op === "newImage"
                     Label { text: qsTr("Size (MiB):") }
-                    Field { id: amount; objectName: "resizeMiB"; onTextChanged: form.resetAnswer(); Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
+                    Field { id: amount; objectName: "newImageMiB"; onTextChanged: form.resetAnswer(); Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
                     Label {
                         text: amount.acceptableInput ? form.app.size(Number(amount.text) * 1048576) : ""
                         opacity: 0.8
                     }
                 }
                 CheckBox { id: remove; objectName: "removeConfiguration"; onCheckedChanged: form.resetAnswer(); visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
+                Prompt { visible: form.resizing; text: qsTr("Drive overview:"); font.bold: true }
+                Loader {
+                    active: form.resizing
+                    visible: active
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 119
+                    sourceComponent: PartitionMap {
+                        objectName: "resizePreview"
+                        app: form.app
+                        outerWheel: scroll.wheel
+                        preview: true
+                        v: form.v
+                        shownParts: form.resizeParts
+                    }
+                }
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: form.formatting ? 2 : 1
+                    columns: form.formatting || form.resizing ? 2 : 1
                     columnSpacing: 14
                     rowSpacing: 8
-                    visible: form.formatting || ["label","crypttab"].includes(form.op)
+                    visible: form.resizing || form.formatting || ["label","crypttab"].includes(form.op)
                         || (form.op === "type" && metadata.customType) || (form.op === "flags" && metadata.rawFlags)
                     Prompt {
                         visible: form.config || form.op === "type" || form.op === "flags"
@@ -746,23 +769,23 @@ Dialog {
                             : form.op === "flags" ? qsTr("Flags (decimal):")
                             : form.d.table === "gpt" ? qsTr("Type GUID:") : qsTr("Type code:")
                     }
-                    Label { visible: form.creating; text: qsTr("Size:") }
+                    Label { visible: form.sizing; text: qsTr("Size:") }
                     RowLayout {
-                        visible: form.creating
+                        visible: form.sizing
                         Layout.fillWidth: true
                         spacing: 8
                         Slider {
                             id: sizeSlider
                             objectName: "partitionSlider"
                             Layout.fillWidth: true
-                            from: 1
-                            to: Math.max(1, form.maximumMiB)
+                            from: form.minimumMiB
+                            to: Math.max(from, form.maximumMiB)
                             enabled: to > from
                             stepSize: 1
                             // The scale below supplies the ticks independently of the MiB step.
                             Kirigami.StyleHints.tickMarkStepSize: -1
                             snapMode: Slider.SnapAlways
-                            value: Math.max(1, Math.min(to, createSize.mib))
+                            value: Math.max(from, Math.min(to, createSize.mib))
                             Accessible.name: qsTr("Partition size in MiB")
                             onMoved: createSize.showMiB(Math.round(value))
                             // Follow the handle's travel, keeping the exact 1 MiB step.
@@ -786,6 +809,7 @@ Dialog {
                             objectName: "partitionMiB"
                             // Keep the slider, filesystem checks and storage request in whole MiB.
                             property real mib: 0
+                            onMibChanged: if (form.resizing) form.resetAnswer()
                             property bool updating: false
                             // Enough decimal places to round-trip every 1 MiB slider position.
                             function digits(index) { return index === 2 ? 7 : index === 1 ? 4 : 0 }
@@ -848,14 +872,15 @@ Dialog {
                             onCurrentIndexChanged: if (currentIndex >= 0) createSize.showMiB(createSize.mib)
                         }
                     }
-                    Item { visible: form.creating }
+                    Item { visible: form.sizing }
                     Prompt {
                         objectName: "allocationPreview"
-                        visible: form.creating
+                        visible: form.sizing
                         opacity: 0.85
                         text: {
-                            if (!form.creating || !form.validSize) return ""
+                            if (!form.sizing || !form.validSize) return ""
                             const selected = form.app.ltr(form.app.size(form.partitionBytes))
+                            if (form.resizing) return qsTr("Current size: %1").arg(form.app.ltr(form.app.size(form.v.size)))
                             if (form.partitionBytes === form.v.size) return qsTr("%1 selected").arg(selected)
                             return qsTr("%1 selected, %2 remaining").arg(selected)
                                 .arg(form.app.ltr(form.app.size(form.v.size - form.partitionBytes)))
@@ -964,7 +989,7 @@ Dialog {
                     Field {
                         id: label
                         objectName: "volumeLabel"
-                        visible: !form.formatting || kind.currentValue !== "empty"
+                        visible: !form.resizing && (!form.formatting || kind.currentValue !== "empty")
                         enabled: !remove.checked
                         placeholderText: form.formatting ? qsTr("Optional")
                             : form.op === "crypttab" ? qsTr("Mapping name") : form.actionTitle
@@ -1091,6 +1116,7 @@ Dialog {
                             text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
                                   : form.applyingImage ? (form.whole ? qsTr("Apply this image to the entire drive?") : qsTr("Apply this image to the selected partition?"))
                                   : form.converting ? qsTr("Encrypt this partition?")
+                                  : form.resizing ? qsTr("Resize this partition?")
                                   : form.op === "label" ? qsTr("Change the filesystem label?")
                                   : form.settingsMode ? form.questions[form.op] || ""
                                   : form.formattingPartition ? form.partitionQuestion()
@@ -1105,6 +1131,7 @@ Dialog {
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                     : qsTr("Applying this image will overwrite existing data on this partition."))
+                                : form.resizing ? qsTr("Back up your files before resizing. Keep the drive connected until resizing finishes.")
                                 : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
                                     ? qsTr("Changing boot settings can prevent the system from starting.") : "")
@@ -1160,6 +1187,7 @@ Dialog {
             height: cancelButton.height
             icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
                 : form.settingsMode && !form.converting ? "dialog-ok-apply"
+                : form.resizing ? "transform-scale"
                 : form.unmounting ? "media-playback-stop"
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.unmounting ? qsTr("Unmount") : form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
@@ -1174,6 +1202,8 @@ Dialog {
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.unmounting || (!form.whole && !!form.v.mount && !form.v.system))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
+                && (!form.resizing || (!form.whole && !!form.v.resize && form.validSize && !form.unchanged
+                    && !form.d.ro && !form.v.ro && !form.v.system))
                 && (!form.creating || (!mount.issue && !form.whole && !!form.path && !!form.v.free && !form.d.ro && !form.v.ro && !form.formatIssue))
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))

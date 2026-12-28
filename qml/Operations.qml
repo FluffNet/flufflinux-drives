@@ -28,8 +28,6 @@ Menu {
             show:v.number, enabled:offline},
         {op:"flags", group:qsTr("Partition"), label:qsTr("Flags"),
             show:v.number, enabled:offline},
-        {op:"resize", group:qsTr("Partition"), label:qsTr("Resize"),
-            show:v.number && ["ext2","ext3","ext4"].includes(v.fs), enabled:offline},
         {op:"label", group:qsTr("Filesystem"), label:qsTr("Label"),
             show:fs.filesystem || fs.swap, enabled:fsWritable},
         {op:"check", group:qsTr("Filesystem"), label:qsTr("Check"),
@@ -52,6 +50,7 @@ Menu {
     readonly property var items: [
         ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
         ["partitionSettings",qsTr("Partition Settings..."),"configure",tools.length > 0,true],
+        ["resize",qsTr("Resize..."),"transform-scale",!whole && writable && !!v.resize,true],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata && !d.optical && Object.keys(d.settings || {}).length > 0,true],
         ["standby",qsTr("Standby"),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
@@ -71,6 +70,7 @@ Menu {
             text: modelData[1]; icon.name: modelData[2]
             enabled: !!modelData[4]
             onTriggered: if (modelData[0] === "partitionSettings") menu.app.openPartitionSettings(menu.tools)
+                         else if (modelData[0] === "resize") menu.app.ask("resize", qsTr("Resize Partition"), false)
                          else menu.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),menu.whole)
         }
         onObjectAdded: (index, object) => menu.insertItem(index, object)

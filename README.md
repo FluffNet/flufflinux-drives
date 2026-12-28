@@ -105,7 +105,11 @@ Drives retries failed reads down to the logical sector size. Unreadable sectors 
 
 Image progress shows the percentage, recent speed and estimated time left for the current phase. Apply counts writes after Linux flushes each batch of up to 4 MiB. If progress stalls, the estimate disappears until data starts moving again. **Cancel** requests a stop after any write already in progress. Wait for the operation to end before removing the drive. Canceling after writing starts leaves an incomplete image on the destination.
 
-The supported resize workflow is offline ext2/3/4 partition and filesystem resize. Shrinking reduces the filesystem before the partition. Growing extends the partition first. A failed second step can leave unused space.
+Select a partition and choose **Resize** in its options menu. The preview tracks the new size and adjacent free space. Confirm the size before applying it. Back up important files first.
+
+Drives checks UDisks capabilities and the current mount state. Supported cases include unmounted ext2/3/4 and FAT32, mounted single-device Btrfs, and online growth for supported ext and XFS filesystems. Only whole-MiB aligned partitions are eligible. Growth requires contiguous free space immediately after the partition. The filesystem tools can reject a shrink if the remaining space is insufficient. System, encrypted, read-only, extended and logical partitions are excluded. NTFS resizing is unavailable because a pending Windows check can prevent a subsequent resize.
+
+Drives shrinks the filesystem before reducing its partition and expands the partition before growing the filesystem. A failed second step can leave unused space.
 
 This version does not cover every GNOME Disks workflow. Direct attachment of compressed images, automatic key-file storage and general online resizing are outside this version. The interface is in English and follows the system layout direction.
 

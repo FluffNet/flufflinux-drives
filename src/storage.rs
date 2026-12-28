@@ -21,6 +21,7 @@ mod inventory;
 pub(crate) mod optical;
 mod power;
 mod release;
+mod resize;
 pub(crate) mod self_tests;
 mod session;
 mod settings;
@@ -212,6 +213,7 @@ pub fn run(
             transport::add_details(drive);
             health::add_details(&c, drive);
         }
+        resize::annotate(&c, &mut drives);
         let mut formats: Vec<_> = [
             "ext4", "btrfs", "vfat", "exfat", "ntfs", "xfs", "ext3", "ext2",
         ]
@@ -588,32 +590,37 @@ fn execute(
         }
         "resize" => {
             let len = request_size(q)?;
-            if len > n(disk, "size").saturating_sub(n(v, "offset")) {
-                return Err(
-                    "The requested partition would extend past the end of the disk.".into(),
-                );
-            }
-            if !matches!(s(v, "fs"), "ext2" | "ext3" | "ext4") || n(v, "number") == 0 {
-                return Err("Offline resize requires an ext partition.".into());
-            }
-            if len < size {
+            resize::validate(c, disk, v, len)?;
+            if s(v, "mount").is_empty() {
                 let clean: bool = call!(id, "Filesystem", "Check", empty())
                     .body()
                     .deserialize()?;
                 if !clean {
                     return Err("Repair the filesystem before resizing.".into());
                 }
-                // Leave an alignment margin so partition rounding cannot truncate the filesystem.
-                let safe = len
-                    .checked_sub(MIB)
-                    .filter(|x| *x > 0)
-                    .ok_or("Requested size is too small.")?;
-                call!(id, "Filesystem", "Resize", (safe, empty()));
+                if matches!(s(v, "fs"), "ext2" | "ext3" | "ext4") {
+                    // Read-only Check does not record the forced check required by resize2fs.
+                    target(&scan(&objects(c)?), q)?;
+                    let ready: bool = call!(id, "Filesystem", "Repair", empty())
+                        .body()
+                        .deserialize()?;
+                    if !ready {
+                        return Err("The filesystem check failed. Resize was stopped.".into());
+                    }
+                }
             }
-            if len != size {
-                call!(id, "Partition", "Resize", (len, empty()));
+            // A failed shrink must leave the original partition boundary in place.
+            // Growing does the reverse, after the kernel sees the new boundary.
+            target(&scan(&objects(c)?), q)?;
+            if len < size {
+                call!(id, "Filesystem", "Resize", (len, empty()));
+                target(&scan(&objects(c)?), q)?;
             }
-            call!(id, "Filesystem", "Resize", (0u64, opts));
+            call!(id, "Partition", "Resize", (len, empty()));
+            resize::wait_partition(c, disk, v, len)?;
+            if len > size {
+                call!(id, "Filesystem", "Resize", (0u64, opts));
+            }
         }
         "selftest" => {
             call!(drive, health, "SmartSelftestStart", (kind, opts));
@@ -959,15 +966,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if b(v, "busy")
         && matches!(
             op,
-            "restore"
-                | "resize"
-                | "check"
-                | "repair"
-                | "detach"
-                | "standby"
-                | "type"
-                | "flags"
-                | "startSwap"
+            "restore" | "check" | "repair" | "detach" | "standby" | "type" | "flags" | "startSwap"
         )
     {
         return Err(

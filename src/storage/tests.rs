@@ -1193,3 +1193,112 @@ fn eject_format_and_delete_mounted_partitions() -> Result<()> {
     }
     result
 }
+
+#[test]
+#[ignore = "VM only, requires UDisks privileges and a new DRIVES_TEST_DIR"]
+fn resize_round_trip() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let kind = std::env::var("DRIVES_TEST_FS")?;
+    let image = dir.join("resize.img");
+    let created = send(json!({"op":"newImage","file":image,"mib":1540}))?;
+    let id = s(&created, "select");
+    let c = Connection::system()?;
+    let current = || -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(350));
+        let mut list = scan(&objects(&c)?);
+        resize::annotate(&c, &mut list);
+        list.into_iter()
+            .find(|d| {
+                id.starts_with("/org/freedesktop/UDisks2/block_devices/loop")
+                    && s(d, "id") == id
+                    && s(d, "file") == image.to_str().unwrap()
+            })
+            .ok_or_else(|| "unexpected loop identity".into())
+    };
+    let action = |op: &str, index: usize, mib: u64, format: &str| -> Result<Json> {
+        let d = current()?;
+        let v = &d["volumes"][index];
+        let whole = matches!(op, "initialize" | "detach");
+        if op == "resize" {
+            println!(
+                "{kind} from {} to {mib} MiB, limits {}",
+                n(v, "size") / MIB,
+                v["resize"]
+            );
+        }
+        send(
+            json!({"op":op,"disk":id,"whole":whole,"key":v["key"],"token":d["token"],"mib":mib,"kind":format,
+            "confirm":if whole || b(v,"free"){&d["dev"]}else{&v["dev"]}}),
+        )
+    };
+    let result = (|| -> Result<()> {
+        action("initialize", 0, 0, "gpt")?;
+        action("create", 0, 1024, &kind)?;
+        action("create", 1, 128, "ext4")?;
+        let d = current()?;
+        let neighbor = d["volumes"][1].clone();
+        if action("resize", 0, 1100, "").is_ok() {
+            return Err("grew across neighbor".into());
+        }
+        let mounted = action("mount", 0, 0, "")?;
+        let path = std::path::PathBuf::from(
+            s(&mounted, "message")
+                .strip_prefix("Mounted at ")
+                .ok_or("mount failed")?,
+        )
+        .join("resize-check.bin");
+        let bytes: Vec<_> = (0..1024 * 1024).map(|i| (i % 251) as u8).collect();
+        fs::write(&path, &bytes)?;
+        if kind != "btrfs" {
+            if action("resize", 0, 768, "").is_ok() {
+                return Err("unsafe mounted shrink".into());
+            }
+            action("unmount", 0, 0, "")?;
+        }
+        let mut stale = None;
+        for mib in [768, 960, 640, 1024] {
+            let d = current()?;
+            let v = &d["volumes"][0];
+            if v["resize"].is_null() {
+                return Err("missing resize".into());
+            }
+            if let Some(old) = stale.take()
+                && send(old).is_ok()
+            {
+                return Err("accepted stale layout".into());
+            }
+            stale = Some(
+                json!({"op":"resize","disk":id,"key":v["key"],"token":d["token"],"confirm":v["dev"],"mib":840}),
+            );
+            action("resize", 0, mib, "")?;
+            let after = current()?;
+            if n(&after["volumes"][0], "size") != mib * MIB
+                || !after["volumes"].as_array().unwrap().contains(&neighbor)
+            {
+                return Err("wrong size or neighbor changed".into());
+            }
+        }
+        if kind != "btrfs" {
+            action("check", 0, 0, "")?;
+            action("mount", 0, 0, "")?;
+        }
+        if fs::read(&path)? != bytes {
+            return Err("payload changed".into());
+        }
+        if kind == "ext4" {
+            action("unmount", 0, 0, "")?;
+            action("resize", 0, 768, "")?;
+            action("mount", 0, 0, "")?;
+            action("resize", 0, 1024, "")?;
+            if fs::read(&path)? != bytes {
+                return Err("payload changed after online growth".into());
+            }
+        }
+        Ok(())
+    })();
+    let d = current()?;
+    release::prepare(&c, std::slice::from_ref(&d), &d, &d, release::Mode::Eject)?;
+    action("detach", 0, 0, "")?;
+    fs::remove_file(image)?;
+    result
+}

@@ -37,6 +37,7 @@ struct Space {
     total: u64,
     used: u64,
     available: u64,
+    read_only: bool,
 }
 
 fn space_from_blocks(blocks: u64, free: u64, available: u64, bytes: u64) -> Option<Space> {
@@ -48,6 +49,7 @@ fn space_from_blocks(blocks: u64, free: u64, available: u64, bytes: u64) -> Opti
         total: blocks.checked_mul(bytes)?,
         used: (blocks - free) * bytes,
         available: available * bytes,
+        read_only: false,
     })
 }
 
@@ -59,7 +61,9 @@ fn filesystem_space(mount: &str) -> Option<Space> {
         return None;
     }
     let st = unsafe { st.assume_init() };
-    space_from_blocks(st.f_blocks, st.f_bfree, st.f_bavail, st.f_frsize)
+    let mut space = space_from_blocks(st.f_blocks, st.f_bfree, st.f_bavail, st.f_frsize)?;
+    space.read_only = st.f_flag & libc::ST_RDONLY != 0;
+    Some(space)
 }
 
 fn mounted_space(part: &Json) -> Option<Space> {
@@ -67,6 +71,12 @@ fn mounted_space(part: &Json) -> Option<Space> {
         .as_array()?
         .iter()
         .find_map(|path| filesystem_space(path.as_str()?))
+}
+
+pub(super) fn writable_space(part: &Json) -> Option<u64> {
+    mounted_space(part)
+        .filter(|space| !space.read_only)
+        .map(|space| space.available)
 }
 
 pub(super) fn available_space(part: &Json) -> Option<u64> {
@@ -117,6 +127,7 @@ pub(super) fn add_power_and_usage(c: &Connection, drive: &mut Json) {
         };
         if let Some(space) = mounted_space(fs) {
             fs["available"] = json!(space.available);
+            fs["mountReadOnly"] = json!(space.read_only);
             fs["fsTotal"] = json!(space.total);
             fs["fsUsed"] = json!(space.used);
         }

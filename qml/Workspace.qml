@@ -111,6 +111,10 @@ Rectangle {
     function size(bytes) {
         return bytes == null ? qsTr("No media") : KCoreAddons.Format.formatByteSize(bytes, 1)
     }
+    function compactSize(bytes) {
+        const locale = Qt.locale()
+        return app.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
+    }
     function partitionLabel(v) {
         if (v.free) return qsTr("Free space")
         return (v.cleartext?.label || "").trim() || (v.label || "").trim() || (v.name || "").trim()
