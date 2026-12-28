@@ -3792,6 +3792,63 @@ Item {
             tryCompare(dialog,"visible",false)
             app.mountNames = []
         }
+        function test_multiple_mount_options() {
+            const disk = fixture(1,2)[0]
+            const v = disk.volumes[0]
+            const first = {source:"/dev/disk/by-partlabel/nvme-pcie-1",dir:"/mnt/nvme-pcie-1",type:"auto",options:"nosuid,nodev,nofail,x-gvfs-show"}
+            const second = {source:"/dev/nvme1n1p1",dir:"/mnt/nvme1n1p1",type:"ext4",options:"rw,nofail,noauto"}
+            Object.assign(v,{dev:second.source, mount:second.dir, mounts:[second.dir,first.dir],
+                            fstab:{multiple:true,entries:[first,second]}})
+            const dialog = openSettingsFor(disk)
+            choosePartitionTool("fstab")
+            const entry = child("savedMount")
+            const automatic = child("autoMount")
+            const point = child("mountPoint")
+            const source = child("mountSource")
+            const apply = child("apply")
+            function select(i) {
+                entry.currentIndex = i
+                entry.activated(i)
+            }
+            verify(entry.visible && !dialog.inputIssue && !apply.enabled)
+            compare(entry.currentText,second.dir)
+            for (let i=0;i<30;++i) {
+                verify(!automatic.checked && !point.visible && !apply.enabled)
+                automatic.click()
+                compare(point.currentText,second.dir)
+                compare(source.currentText,second.source)
+                verify(apply.enabled)
+                select(0)
+                verify(automatic.checked && !apply.enabled)
+                compare(point.currentText, first.dir)
+                compare(source.currentText, first.source)
+                if (i<29) select(1)
+            }
+            automatic.click()
+            apply.click()
+            compare(fake.last.mountEntry,first)
+            compare(fake.last.mountSource,first.source)
+            compare(fake.last.label,first.dir)
+            compare(fake.last.options,first.options+",noauto")
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            openSettingsFor(disk)
+            choosePartitionTool("fstab")
+            compare(entry.currentText,second.dir)
+            automatic.click()
+            source.currentIndex = source.model.indexOf("UUID="+v.uuid)
+            point.currentIndex = 1
+            const next = point.currentText
+            verify(next !== first.dir && next !== second.dir && apply.enabled)
+            apply.click()
+            compare(fake.last.mountEntry,second)
+            compare(fake.last.mountSource,"UUID="+v.uuid)
+            compare(fake.last.mountType,"ext4")
+            compare(fake.last.options,"rw,nofail")
+            compare(fake.last.label,next)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
         function test_auto_mount_create() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

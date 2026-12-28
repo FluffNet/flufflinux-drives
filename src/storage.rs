@@ -678,10 +678,21 @@ fn execute(
             call!(drive, "Drive", "SetConfiguration", (config, opts));
         }
         "fstab" | "crypttab" => {
+            let selected;
+            let multi = op == "fstab" && b(&v["fstab"], "multiple");
+            let v = if multi {
+                selected = automount::select_entry(v, q)?;
+                &selected
+            } else {
+                v
+            };
             let mut entries = config(properties(data, id, "Block"))
                 .into_iter()
-                .filter(|x| x.0 == op);
+                .filter(|x| x.0 == op && (!multi || inventory::mount_entry(&x.1) == v["fstab"]));
             let old = entries.next();
+            if multi && old.is_none() {
+                return Err(StaleTarget.into());
+            }
             if entries.next().is_some() || b(&v[op], "keyfile") {
                 return Err(
                     "Multiple entries or managed key files require manual configuration.".into(),

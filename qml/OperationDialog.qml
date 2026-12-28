@@ -407,8 +407,9 @@ Dialog {
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
         if (op === "label" && v.fstab) payload.mountPoint = mount.renamedPoint
         if (op === "flags" && !metadata.rawFlags) payload.flagChanges = metadata.changes
-        if (op === "fstab") Object.assign(payload, {label:mount.active ? mount.directory : v.fstab.dir,
-            options:mount.options,mountSource:mount.active ? mount.source : v.fstab.source,mountType:mount.filesystem})
+        if (op === "fstab") Object.assign(payload, {label:mount.active ? mount.directory : mount.saved.dir,
+            mountEntry:mount.saved, options:mount.options,
+            mountSource:mount.active ? mount.source : mount.saved.source,mountType:mount.filesystem})
         if (creating && mount.active) Object.assign(payload, {autoMount:true,mountPoint:mount.directory,mountSource:mount.source})
         if (canOverwrite) payload.erase = erase.checked
         if (applyingImage) payload.imageIdentity = imageInfo.identity

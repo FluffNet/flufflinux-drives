@@ -33,6 +33,29 @@ pub(super) fn byte_string(p: Option<&Props>, key: &str) -> String {
 pub(super) fn config(p: Option<&Props>) -> Vec<(String, Props)> {
     get(p, "Configuration")
 }
+
+pub(super) fn mount_entry(props: &Props) -> Json {
+    let field = |name| byte_string(Some(props), name);
+    json!({"source":field("fsname"),"dir":field("dir"),"type":field("type"),
+        "options":field("opts"),"freq":get::<i32>(Some(props),"freq"),
+        "passno":get::<i32>(Some(props),"passno")})
+}
+
+fn mount_config(mut entries: Vec<Json>) -> Json {
+    match entries.len() {
+        0 => Json::Null,
+        1 => entries.pop().unwrap(),
+        _ => {
+            // Include every path in the layout token, independent of D-Bus order.
+            entries.sort_by(|a, b| {
+                s(a, "dir")
+                    .cmp(s(b, "dir"))
+                    .then_with(|| s(a, "source").cmp(s(b, "source")))
+            });
+            json!({"multiple":true,"entries":entries})
+        }
+    }
+}
 struct Space {
     total: u64,
     used: u64,
@@ -364,28 +387,32 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         "backing":path(block,"CryptoBackingDevice"),"sequence":fs::read_to_string(sys.join("diskseq")).unwrap_or_default().trim(),
         "sector":fs::read_to_string(sys.join("queue/logical_block_size")).unwrap_or_default().trim(),
     });
+    let mut mounts_config = Vec::new();
     for (kind, props) in config(block) {
-        if kind == "fstab" || kind == "crypttab" {
+        if kind == "fstab" {
+            mounts_config.push(mount_entry(&props));
+        } else if kind == "crypttab" {
             let multiple = v[&kind].is_object();
             v[&kind] = json!({"dir":byte_string(Some(&props),"dir"),"name":byte_string(Some(&props),"name"),
                 "multiple":multiple,
-                "options":byte_string(Some(&props),if kind=="fstab"{"opts"}else{"options"}),
+                "options":byte_string(Some(&props),"options"),
                 "keyfile":!byte_string(Some(&props),"passphrase-path").is_empty()});
-            if kind == "fstab" {
-                v[&kind]["source"] = json!(byte_string(Some(&props), "fsname"));
-                v[&kind]["type"] = json!(byte_string(Some(&props), "type"));
-            }
         }
     }
     // An encrypted partition can have a saved filesystem entry even while locked.
     let children = get::<Vec<(String, Props)>>(p("Encrypted"), "ChildConfiguration");
     let managed = |opts: &str| opts.split(',').any(|o| o == "x-flufflinux-drives");
     v["managedMount"] = json!(
-        managed(s(&v["fstab"], "options"))
+        mounts_config
+            .iter()
+            .any(|entry| managed(s(entry, "options")))
             || children
                 .iter()
                 .any(|(kind, props)| kind == "fstab" && managed(&byte_string(Some(props), "opts")))
     );
+    if !mounts_config.is_empty() {
+        v["fstab"] = mount_config(mounts_config);
+    }
     if b(&v, "filesystem") {
         let mut links: Vec<_> = get::<Vec<Vec<u8>>>(block, "Symlinks")
             .into_iter()

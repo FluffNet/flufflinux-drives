@@ -14,6 +14,7 @@ ColumnLayout {
         && !form.physicalDrive.optical && ["ext4","btrfs"].includes(form.selectedFilesystem)
     visible: form.op === "fstab" || eligible
     readonly property var volume: form.v
+    property var entries: []
     property var saved: null
     readonly property bool configured: !!saved && (!saved.options?.split(",").includes("noauto")
         || saved.options?.split(",").includes("x-systemd.automount"))
@@ -98,32 +99,63 @@ ColumnLayout {
     readonly property bool unchanged: active === configured && (!active ||
         (directory === saved?.dir && source === (saved?.source || identifiers[0])))
     readonly property string issue: {
-        if (saved?.multiple) return qsTr("This partition has multiple mount entries. Edit them manually.")
+        if (form.op === "label" && volume.fstab?.multiple) {
+            if (!entries.length || entries.some(e => !e.source || e.source.startsWith("LABEL=")
+                    || e.source.startsWith("/dev/disk/by-label/")))
+                return qsTr("Change label-based mount entries to use the UUID before renaming this filesystem.")
+            return ""
+        }
+        if (form.op === "fstab" && volume.fstab?.multiple &&
+                (!saved?.dir || entries.filter(e => e.dir === saved.dir).length !== 1))
+            return qsTr("More than one entry uses this mount point. Choose a different entry.")
         if (active && (!directory || !source)) return qsTr("Choose a mount point and device identifier.")
         return ""
     }
     function reset() {
-        saved = creating ? null : volume.fstab || null
+        entries = creating ? [] : volume.fstab?.entries || []
         otherLabels = labelsInUse()
-        used = new Set(form.app.mountNames.concat(otherLabels))
+        used = new Set(form.app.mountNames.concat(otherLabels, entries.filter(e => e.dir.startsWith("/mnt/"))
+                       .map(e => e.dir.slice(5).toLowerCase())))
+        const current = Math.max(0, entries.findIndex(e => e.dir === volume.mount))
+        entry.currentIndex = current
+        selectEntry(current)
+    }
+    function selectEntry(index) {
+        saved = creating ? null : entries[index] || volume.fstab || null
         enable.checked = creating || configured
         point.currentIndex = 0
         identity.currentIndex = 0
     }
-    CheckBox {
-        id: enable
-        objectName: "autoMount"
-        text: qsTr("Auto mount")
-    }
     GridLayout {
-        visible: editor.active && !editor.creating
+        id: fields
+        readonly property bool multiple: form.op === "fstab" && editor.entries.length > 1
+        readonly property bool editing: editor.active && !editor.creating
         Layout.fillWidth: true
         columns: 2
         columnSpacing: 12
         rowSpacing: 8
-        Label { text: qsTr("Mount Point:") }
+        Label { visible: fields.multiple; text: qsTr("Saved Mount:") }
+        DriveComboBox {
+            id: entry
+            visible: fields.multiple
+            objectName: "savedMount"
+            Accessible.name: qsTr("Saved Mount")
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            LayoutMirroring.enabled: false
+            model: editor.entries.map(e => e.dir)
+            onActivated: index => editor.selectEntry(index)
+        }
+        CheckBox {
+            id: enable
+            Layout.columnSpan: 2
+            objectName: "autoMount"
+            text: qsTr("Auto mount")
+        }
+        Label { visible: fields.editing; text: qsTr("Mount Point:") }
         DriveComboBox {
             id: point
+            visible: fields.editing
             objectName: "mountPoint"
             Accessible.name: qsTr("Mount Point")
             Layout.fillWidth: true
@@ -131,9 +163,10 @@ ColumnLayout {
             LayoutMirroring.enabled: false
             model: editor.points
         }
-        Label { text: qsTr("Identify As:") }
+        Label { visible: fields.editing; text: qsTr("Identify As:") }
         DriveComboBox {
             id: identity
+            visible: fields.editing
             objectName: "mountSource"
             Accessible.name: qsTr("Identify As")
             Layout.fillWidth: true

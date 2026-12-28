@@ -23,6 +23,51 @@ pub(super) fn reserved() -> BTreeSet<String> {
     names
 }
 
+// Match the saved path and its original settings, never a list position.
+// Validate edits against this entry only, including its existing custom path.
+pub(super) fn select_entry(v: &Json, q: &Json) -> Result<Json> {
+    let entries = v["fstab"]["entries"].as_array().ok_or(StaleTarget)?;
+    let old = &q["mountEntry"];
+    let dir = s(old, "dir");
+    let mut matching = entries.iter().filter(|entry| s(entry, "dir") == dir);
+    let saved = matching.next().ok_or(StaleTarget)?;
+    if dir.is_empty() || saved != old || matching.next().is_some() {
+        return Err(StaleTarget.into());
+    }
+    if entries
+        .iter()
+        .any(|entry| entry != saved && s(entry, "dir") == s(q, "label"))
+    {
+        return Err("That mount point is already in use. Choose another one.".into());
+    }
+    let mut selected = v.clone();
+    selected["fstab"] = saved.clone();
+    Ok(selected)
+}
+
+#[test]
+fn mount_selection_is_bound_to_the_original_entry() {
+    let first = json!({"source":"UUID=demo","dir":"/mnt/data","type":"auto","options":"noauto"});
+    let second =
+        json!({"source":"UUID=demo","dir":"/srv/archive","type":"ext4","options":"rw,nofail"});
+    let mut v = json!({"fstab":{"multiple":true,"entries":[first,second]}});
+    let mut q = json!({"mountEntry":second,"label":"/srv/archive"});
+    for _ in 0..2 {
+        let selected = select_entry(&v, &q).unwrap();
+        assert_eq!(selected["fstab"], second);
+        check_point(&[], &selected, "/srv/archive").unwrap();
+        v["fstab"]["entries"].as_array_mut().unwrap().reverse();
+    }
+    q["label"] = json!("/mnt/data");
+    assert!(select_entry(&v, &q).is_err());
+    q["label"] = json!("/srv/archive");
+    assert!(select_entry(&v, &json!({})).is_err());
+    v["fstab"]["entries"][1]["options"] = json!("ro");
+    assert!(select_entry(&v, &q).is_err());
+    v["fstab"]["entries"] = json!([second, second]);
+    assert!(select_entry(&v, &q).is_err());
+}
+
 fn conflicting_label(drives: &[Json], except: &str, name: &str) -> bool {
     drives
         .iter()
@@ -129,7 +174,21 @@ pub(super) fn relabel(
         return set(label);
     }
     if b(saved, "multiple") {
-        return Err("This partition has multiple mount entries. Edit them manually.".into());
+        if saved["entries"].as_array().is_some_and(|entries| {
+            !entries.is_empty()
+                && entries.iter().all(|entry| {
+                    let source = s(entry, "source");
+                    !source.is_empty()
+                        && !source.starts_with("LABEL=")
+                        && !source.starts_with("/dev/disk/by-label/")
+                })
+        }) {
+            return set(label);
+        }
+        return Err(
+            "Change label-based mount entries to use the UUID before renaming this filesystem."
+                .into(),
+        );
     }
     let dir = s(q, "mountPoint");
     let previous = s(saved, "dir");
