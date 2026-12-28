@@ -40,7 +40,7 @@ Item {
         function submit(raw) {
             last = JSON.parse(raw)
             if (last.op === "scan") {
-                if (app.loaded && !snapshot) return false
+                if (workspace.loaded && !snapshot) return false
                 ++scans
                 packet = JSON.stringify({drives:snapshot || fixture(3,3)})
             } else {
@@ -62,13 +62,15 @@ Item {
         return drives
     }
     Workspace {
-        id: app
+        id: workspace
         anchors.fill: parent
         backend: fake
     }
-    SignalSpy { id: folderSpy; target: app; signalName: "openFolder" }
+    SignalSpy { id: folderSpy; target: workspace; signalName: "openFolder" }
     TextEdit { id: copiedPath; visible: false; textFormat: TextEdit.PlainText }
     TestCase {
+        // Keep the test shorthand out of Workspace's QML creation context.
+        readonly property alias app: workspace
         name: "Drives"
         when: windowShown
         function child(name) {
@@ -3170,7 +3172,7 @@ Item {
             const frame = child("volumeFrame")
             compare(frame.color.a, 1)
             verify(frame.color !== app.palette.window)
-            for (const count of [1, 3, 20]) {
+            for (const count of [1, 2, 3, 20]) {
                 const devices = fixture(1, count)
                 const disk = devices[0]
                 disk.volumes[count - 1].size *= 5
@@ -3190,6 +3192,9 @@ Item {
                     let edge = 2
                     for (let i = 0; i < count; ++i) {
                         const tile = child("tile" + (app.rtl ? count - i - 1 : i))
+                        const summary = child("partitionSize" + tile.index)
+                        verify(summary.visible && summary.text.includes("ext4"))
+                        verify(summary.text.includes(app.compactSize(disk.volumes[tile.index].size)))
                         const origin = tile.mapToItem(frame, 0, 0)
                         compare(origin.x, edge)
                         compare(origin.y, 2)

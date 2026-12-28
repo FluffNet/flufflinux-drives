@@ -7,10 +7,10 @@ Item {
     Window {
         id: win
         visible: true
-        width: app.implicitWidth
-        height: app.implicitHeight
+        width: workspace.implicitWidth
+        height: workspace.implicitHeight
         Workspace {
-            id: app
+            id: workspace
             anchors.fill: parent
             backend: QtObject {
                 signal inventoryChanged()
@@ -20,6 +20,7 @@ Item {
         }
     }
     TestCase {
+        readonly property alias app: workspace
         name: "PartitionMap"
         when: windowShown && win.visible
         readonly property var windows: [

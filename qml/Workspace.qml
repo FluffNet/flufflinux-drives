@@ -113,7 +113,7 @@ Rectangle {
     }
     function compactSize(bytes) {
         const locale = Qt.locale()
-        return app.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
+        return root.size(bytes).replace(locale.decimalPoint + locale.zeroDigit, "").replace(/\s+(?=\S+$)/, "")
     }
     function partitionLabel(v) {
         if (v.free) return qsTr("Free space")
