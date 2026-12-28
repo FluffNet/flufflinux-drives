@@ -3022,6 +3022,50 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
+        function test_created_selection_data() {
+            return ["same", "delayed", "away", "back", "manual", "replacement", "failed"]
+                .map(mode => ({tag:mode, mode:mode}))
+        }
+        function test_created_selection(data) {
+            const mode = data.mode
+            const result = "/org/freedesktop/UDisks2/block_devices/test0p2"
+            const before = fixture(2,3)
+            const drive = before[0]
+            drive.sequence = "123"
+            const after = JSON.parse(JSON.stringify(before))
+            after[0].token = "new-layout"
+            if (mode === "replacement") after[0].sequence = "456"
+            Object.assign(after[0].volumes[1],{id:result,key:result})
+            drive.volumes[1] = {key:"gap",free:true,size:1024**3}
+            app.drives = before
+            app.selectDrive(drive)
+            app.selectVolume("gap")
+            verify(app.submit({op:"create",disk:drive.id,token:drive.token,key:"gap"},"Create Partition"))
+            if (mode === "away" || mode === "back") app.selectDrive(before[1])
+            if (mode === "back") app.selectDrive(drive)
+            const delayed = mode === "delayed" || mode === "manual"
+            fake.snapshot = delayed ? before : after
+            app.finish(mode === "failed" ? {error:"Creation failed"} : {volume:result})
+            tryCompare(app,"pending","")
+            if (delayed) {
+                compare(app.volumeKey,"gap")
+                if (mode === "manual") mouseClick(child("tile0"))
+                fake.snapshot = after
+                app.refresh()
+                tryCompare(app,"pending","")
+            }
+            compare(app.disk.id,mode === "away" ? "d1" : "d0")
+            const selected = mode === "same" || mode === "delayed"
+            compare(app.volumeKey,selected ? result : mode === "manual" ? "d00" : "")
+            if (selected) {
+                tryVerify(() => child("tile1").selected && child("volumeFacts").visible)
+                app.selectVolume("d00")
+                app.refresh()
+                tryCompare(app,"pending","")
+                compare(app.volumeKey,"d00")
+            }
+            child("statusBanner").visible = false
+        }
         function test_create_partition() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

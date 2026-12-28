@@ -321,7 +321,7 @@ ColumnLayout {
                             modelData.encrypted ? (modelData.unlocked ? qsTr("Unlocked") : qsTr("Locked")) : ""].filter(Boolean).join(" ")
                         Accessible.selected: selected
                         onClicked: {
-                            view.app.volumeKey = modelData.key
+                            view.app.selectVolume(modelData.key)
                             const squeezed = map.crowded || titleLabel.truncated || deviceLabel.truncated
                             map.expandedKey = squeezed && map.expandedKey !== modelData.key ? modelData.key : ""
                             Qt.callLater(map.revealCurrent)

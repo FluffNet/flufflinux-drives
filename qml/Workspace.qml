@@ -103,6 +103,7 @@ Rectangle {
     // null while probing, [] when no reliable layout could be read.
     property var imagePreview: null
     property string preferred: ""
+    property var createdSelection: null
 
     function ltr(text) { return "\u2066" + (text || "") + "\u2069" }
     // KDE applies the user's binary unit dialect and number locale to raw bytes.
@@ -190,12 +191,35 @@ Rectangle {
         else dismiss.stop()
     }
     function selectDrive(d) {
+        if (d.id !== disk.id) createdSelection = null
         diskId = d.id
         volumeKey = ""
         details.contentY = 0
     }
+    function selectVolume(key) {
+        createdSelection = null
+        volumeKey = key
+    }
+    function selectCreatedPartition() {
+        const target = createdSelection
+        if (!target?.volume) return
+        // Creation changes the layout token. Match the original device and media instead.
+        if (disk.id !== target.id || disk.sequence !== target.sequence
+                || disk.mediaDetected !== target.mediaDetected || disk.serial !== target.serial
+                || Date.now() > target.expires) {
+            createdSelection = null
+            return
+        }
+        const part = volumes.find(v => !v.free && v.id === target.volume)
+        if (part) selectVolume(part.key)
+    }
     function submit(q, title) {
         if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
+        if (q.op !== "scan") {
+            createdSelection = q.op === "create" && q.disk === disk.id
+                ? {id:disk.id, sequence:disk.sequence, serial:disk.serial, mediaDetected:disk.mediaDetected}
+                : null
+        }
         // An unlocked partition may have its own UDisks ID. Keep its job on
         // the physical drive even when the user changes the selection.
         jobDriveId = q.disk && q.op !== "newImage" && q.op !== "attach"
@@ -303,6 +327,12 @@ Rectangle {
             return
         }
         let was = pending
+        if (was === "create" && createdSelection) {
+            // UDisks can publish the new partition a scan after returning its object path.
+            createdSelection = msg.volume && !msg.error && !msg.staleTarget
+                ? Object.assign({}, createdSelection, {volume:msg.volume, expires:Date.now() + 15000})
+                : null
+        }
         transferDelay.stop()
         pending = ""
         applyingDisk = false
@@ -331,6 +361,7 @@ Rectangle {
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = "" }
             if (diskId !== disk.id || !vol.key) volumeKey = ""
             diskId = disk.id || ""
+            selectCreatedPartition()
             if (!diskId && banner.type === Kirigami.MessageType.Positive) banner.visible = false
             // Obsolete dialogs have closed and discarded their queued click.
             const action = queuedAction
