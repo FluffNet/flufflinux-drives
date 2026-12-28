@@ -432,7 +432,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         let ata = properties(data, &drive, "Drive.Ata");
         let nv = properties(data, &drive, "NVMe.Controller");
         let smart = nv.or(ata);
-        let table = get::<String>(properties(data, id, "PartitionTable"), "Type");
+        let mut table = get::<String>(properties(data, id, "PartitionTable"), "Type");
         let backing = byte_string(properties(data, id, "Loop"), "BackingFile");
         let mut disk = volume(data, id);
         let size = n(&disk, "size");
@@ -447,10 +447,20 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         parts.sort_by_key(|v| n(v, "offset"));
         let busy = b(&disk, "busy") || parts.iter().any(|v| b(v, "busy"));
         let system = b(&disk, "system") || parts.iter().any(|v| b(v, "system"));
+        let optical = get::<bool>(d, "Optical") || s(&disk, "dev").starts_with("/dev/sr");
+        if table.is_empty()
+            && parts.is_empty()
+            && !optical
+            && let Some(uuid) = hybrid::empty_gpt(&disk)
+        {
+            table = "gpt".into();
+            disk["emptyGpt"] = json!(uuid);
+        }
         let serial = get::<String>(d, "Serial");
         let detected = get::<u64>(d, "TimeDetected");
         let media_detected = get::<u64>(d, "TimeMediaDetected");
         let mut identity = std::collections::hash_map::DefaultHasher::new();
+        s(&disk, "emptyGpt").hash(&mut identity);
         for v in std::iter::once(&disk).chain(&parts) {
             for k in [
                 "sequence", "dev", "size", "offset", "uuid", "partUuid", "fs", "label", "ro",
@@ -479,7 +489,6 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
             .and_then(|value| i32::try_from(value).ok())
             .filter(|value| (0..=100).contains(value));
         let (media, rotational) = physical_media(d, s(&disk, "dev"));
-        let optical = get::<bool>(d, "Optical") || s(&disk, "dev").starts_with("/dev/sr");
         let mut extra = json!({
             "settings":settings::snapshot(d,ata,optical,rotational),
             "cacheEnabled":get::<bool>(ata,"WriteCacheEnabled"),

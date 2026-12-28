@@ -2825,22 +2825,19 @@ Item {
             tryCompare(dialog, "visible", false)
             verify(!app.pending)
         }
-        function test_whole_drive_iso() {
-            const disk = Object.assign(fixture(1,1)[0], {table:"", mediaType:"usb", size:15669919744})
-            const iso = {key:disk.id, id:disk.id, dev:disk.dev, size:disk.size, number:0,
-                         filesystem:true, fs:"iso9660", label:"Fluff Linux Server"}
-            disk.volumes = [iso]
+        function test_whole_filesystem_trash() {
+            const disk = Object.assign(fixture(1,1)[0], {table:"",mediaType:"usb"})
+            const v = {id:disk.id,key:disk.id,number:0,filesystem:true,fs:"iso9660",
+                       label:"Installer",size:disk.size,dev:disk.dev}
+            disk.volumes = [v]
             app.drives = [disk]
             app.selectDrive(disk)
-            const button = child("formatImageDrive")
-            verify(!button.visible)
-            tryCompare(child("partitionSize0"),"text","ISO9660 disk image")
-            mouseClick(child("tile0"))
-            verify(button.visible && !child("deleteVolumeAction").visible)
-            verify(child("volumeFacts").rows.some(r => r[1] === "ISO9660 (read-only)"))
-            compare(child("primaryVolumeAction").hint, "Mount")
+            app.volumeKey = v.key
+            const trash = child("deleteVolumeAction")
+            verify(trash.visible && trash.enabled)
+            compare(trash.hint,"Format Drive")
             const before = fake.operations
-            mouseClick(button)
+            mouseClick(trash)
             const dialog = child("operation")
             tryCompare(dialog,"opened",true)
             verify(dialog.whole && dialog.initializing && child("confirmNo").checked)
@@ -2848,12 +2845,33 @@ Item {
             mouseClick(child("cancelOperation"))
             tryCompare(dialog,"visible",false)
             compare(fake.operations,before)
-            for (const change of [{system:true},{ro:true},{file:"image.iso"},{optical:true},{table:"gpt"}]) {
+            for (const change of [{system:true},{ro:true},{file:"disk.iso"},{optical:true},
+                                   {table:"gpt"},{backing:"/other"}]) {
                 app.drives = [Object.assign({},disk,change)]
-                verify(!button.visible)
+                verify(!trash.visible)
             }
-            app.drives = [Object.assign({},disk,{volumes:[Object.assign({},iso,{number:1,id:"partition"})]})]
-            verify(!button.visible && child("deleteVolumeAction").visible)
+        }
+        function test_empty_hybrid_gpt() {
+            const disk = Object.assign(fixture(1,1)[0], {table:"gpt", mediaType:"usb",
+                fs:"iso9660", label:"Fluff Linux Server", size:15669919744, emptyGpt:"original"})
+            disk.volumes = [{id:disk.id,key:"gap",free:true,offset:1048576,size:14942*1048576}]
+            app.drives = [disk]
+            app.selectDrive(disk)
+            tryCompare(child("partitionTitle0"),"text","Free space")
+            verify(!app.vol.key)
+            mouseClick(child("tile0"))
+            verify(!child("deleteVolumeAction").visible && !child("partitionOptionsButton").visible)
+            const button = child("primaryVolumeAction")
+            compare(button.hint, "Create Partition")
+            const before = fake.operations
+            mouseClick(button)
+            const dialog = child("operation")
+            tryCompare(dialog,"opened",true)
+            verify(!dialog.whole && dialog.creating)
+            verify(child("apply").enabled)
+            mouseClick(child("cancelOperation"))
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,before)
         }
         function test_format_drive() {
             scene.width = app.implicitWidth
@@ -3129,11 +3147,13 @@ Item {
                 verify(pos.y >= 0 && pos.y + label.height <= list.height, label.text)
                 // A blank space reserved for the heading must fail too.
                 const center = label.mapToItem(scene,0,label.height / 2)
-                const x = Math.round(center.x)
-                const y = Math.round(center.y)
+                // grabImage samples physical pixels, mapToItem returns logical units.
+                const scale = scene.Screen.devicePixelRatio
+                const x = Math.round(center.x * scale)
+                const y = Math.round(center.y * scale)
                 const background = image.pixel(x,y).toString()
                 let painted = false
-                for (let dx = 1; dx < label.width && !painted; ++dx)
+                for (let dx = 1; dx < label.width * scale && !painted; ++dx)
                     painted = image.pixel(x + dx,y).toString() !== background
                 verify(painted, "Blank heading: " + label.text)
                 headings.push(label.text)

@@ -126,11 +126,6 @@ Rectangle {
         return !!v.number && !!v.dev && !v.free && !v.container && !d.ro && !v.ro && !v.system
             && (!v.held || !!v.unlocked)
     }
-    function wholeDriveIso(d, v) {
-        // A hybrid ISO can still be mountable after its last partition is deleted.
-        return !!d.id && v.id === d.id && !v.number && !d.table && !d.optical && !d.file
-            && d.volumes?.length === 1 && v.fs === "iso9660"
-    }
     function luksName(v) {
         const name = "LUKS" + (v.version || "")
         return rtl ? ltr(name) : name

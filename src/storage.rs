@@ -14,6 +14,7 @@ mod benchmark;
 mod convert;
 pub(crate) mod encryption;
 mod health;
+mod hybrid;
 mod image_preview;
 mod inventory;
 pub(crate) mod optical;
@@ -485,6 +486,9 @@ fn execute(
                 opts.insert("take-ownership", true.into());
             }
             if op == "create" {
+                if !s(disk, "emptyGpt").is_empty() {
+                    hybrid::prepare(c, disk, q)?;
+                }
                 let created: OwnedObjectPath = call!(
                     id,
                     "PartitionTable",

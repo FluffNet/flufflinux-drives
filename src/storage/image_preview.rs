@@ -10,13 +10,13 @@ use std::{
 const HEADER: u64 = 256 * 1024;
 const MAX_PARTS: usize = 128;
 
-fn memory_file() -> Option<File> {
+pub(super) fn memory_file() -> Option<File> {
     // SAFETY: the name is NUL-terminated and a successful call returns an owned fd.
     let fd = unsafe { libc::memfd_create(c"drives-preview".as_ptr(), libc::MFD_CLOEXEC) };
     (fd >= 0).then(|| unsafe { File::from_raw_fd(fd) })
 }
 
-fn probe(command: &mut Command, file: &File) -> Option<Json> {
+pub(super) fn probe(command: &mut Command, file: &File) -> Option<Json> {
     let result = command
         .arg("/proc/self/fd/0")
         .stdin(file.try_clone().ok()?)
