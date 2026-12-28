@@ -60,7 +60,6 @@ Dialog {
         type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
         resize:qsTr("Resize this partition?"), repair:qsTr("Repair this filesystem?"),
         ownership:qsTr("Take ownership of this filesystem?"),
-        fstab:mount.active ? qsTr("Save these mount settings?") : qsTr("Turn off auto mount?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
     readonly property string inputIssue: {
@@ -112,7 +111,7 @@ Dialog {
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
-    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","label","ownership","fstab","crypttab","repair"].includes(op)
+    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","crypttab","repair"].includes(op)
     readonly property bool creating: op === "create"
     readonly property string selectedFilesystem: kind.currentValue || ""
     readonly property bool formatting: formattingPartition || creating
@@ -176,8 +175,12 @@ Dialog {
     readonly property bool imaging: applyingImage || op === "backup"
     readonly property bool partitionTarget: settingsMode || deleting || formattingPartition || unlocking || converting || (imaging && !whole)
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
-    readonly property bool inlineConfirmation: settingsMode ? !blocked && ((op === "fstab" || op === "label") ? !unchanged : (destructive || (converting && !needsLiveUsb)))
-        : initializing || deleting || formattingPartition || applyingImage || op === "label" || (converting && !needsLiveUsb)
+    readonly property bool inlineConfirmation: {
+        if (blocked) return false
+        if (op === "label") return mount.labelAutoMount && !unchanged
+        if (converting) return !needsLiveUsb
+        return settingsMode ? destructive : initializing || deleting || formattingPartition || applyingImage
+    }
     readonly property bool typedConfirmation: !settingsMode && destructive && !inlineConfirmation
     readonly property bool config: op === "crypttab"
     readonly property bool passwords: op === "passphrase"
@@ -232,7 +235,7 @@ Dialog {
     closePolicy: Popup.CloseOnEscape
 
     function resetAnswer() {
-        if ((inlineConfirmation || op === "fstab" || op === "label") && visible) confirmNo.checked = true
+        if ((inlineConfirmation || op === "label") && visible) confirmNo.checked = true
     }
     function setupFormats() {
         // Keep this selection stable when a background scan updates app.formats.
@@ -366,7 +369,7 @@ Dialog {
             return
         }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
-            confirm:inlineConfirmation || creating ? path : confirmation.text,
+            confirm:inlineConfirmation || creating || op === "fstab" || op === "label" ? path : confirmation.text,
             file:backupPath(filePath.text),kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
             label:label.visible || op === "type" ? label.text : "",mib:creating ? createSize.mib : Number(amount.text),
             readOnly:readonlyBox.checked,

@@ -1380,15 +1380,9 @@ Item {
             label.cursorPosition = label.text.indexOf("Projects") + 2
             keyClick(Qt.Key_Right,Qt.ShiftModifier)
             compare(label.selectedText,"r")
-            verify(no.checked && !button.enabled)
-            compare(child("confirmQuestion").text,"Change the filesystem label?")
-            verify(child("confirmWarning").text.includes("mount path"))
-            mouseClick(yes)
-            verify(button.enabled)
+            verify(button.enabled && !yes.visible && !no.visible)
             label.text = ""
-            verify(no.checked && !button.enabled)
-            mouseClick(yes)
-            verify(button.enabled)
+            verify(button.enabled && !yes.visible)
             label.text = v.label
             verify(!button.enabled && !yes.visible)
             choosePartitionTool("type")
@@ -1442,11 +1436,9 @@ Item {
             verify(no.checked)
             verify(!child("autoMount").checked && !button.enabled)
             mouseClick(child("autoMount"))
-            waitForRendering(yes,500)
-            mouseClick(yes)
-            verify(button.enabled)
+            verify(button.enabled && !yes.visible && !no.visible)
             child("mountPoint").currentIndex = 1
-            verify(no.checked && !button.enabled)
+            verify(button.enabled && !yes.visible && !no.visible)
             choosePartitionTool("restore")
             child("imagePath").text = "/tmp/old.img"
             const request = dialog.imageRequest
@@ -1482,7 +1474,7 @@ Item {
             choosePartitionTool("label")
             compare(dialog.d.id,mapping.id)
             child("volumeLabel").text = "Data"
-            mouseClick(child("confirmYes"))
+            verify(!child("confirmYes").visible)
             mouseClick(child("apply"))
             compare(fake.last.confirm,mapping.dev)
             compare(fake.last.disk,mapping.id)
@@ -1511,7 +1503,7 @@ Item {
             }
             choosePartitionTool("label")
             child("volumeLabel").text = "New"
-            mouseClick(child("confirmYes"))
+            verify(!child("confirmYes").visible)
             const start = fake.operations
             fake.snapshot = JSON.parse(JSON.stringify([disk]))
             fake.snapshot[0].token = "changed"
@@ -3459,14 +3451,20 @@ Item {
                 ["TEST","/mnt/TEST","BACKUP","/mnt/BACKUP3"],
                 ["TEST","/mnt/TEST2","Archive","/mnt/Archive2"],
                 ["TEST","/mnt/TEST","","/mnt/sandisk2"],
-                ["","/mnt/sandisk2","Work גיבוי","/mnt/Work גיבוי"],
+                ["TEST","/mnt/TEST","Work גיבוי","/mnt/Work גיבוי"],
                 ["TEST","/mnt/Keep","New","/mnt/Keep"],
                 ["TEST","/srv/TEST","New","/srv/TEST"]
             ]) {
                 v.label = old
-                v.fstab = {source:"UUID="+v.uuid,type:"ext4",dir:point,options:"rw,nofail"}
+                v.fstab = {source:"LABEL="+old,type:"ext4",dir:point,options:"rw,nofail"}
                 const dialog = openSettingsFor(disk)
                 choosePartitionTool("label")
+                label.text = next
+                verify(yes.visible && warning.visible && child("confirmNo").checked)
+                yes.click()
+                verify(apply.enabled)
+                label.text = "Revised"
+                verify(!apply.enabled && child("confirmNo").checked)
                 label.text = next
                 verify(warning.text.includes(app.ltr(point)))
                 verify(warning.text.includes(app.ltr(expected)),warning.text + " expected " + expected)
@@ -3486,6 +3484,33 @@ Item {
             choosePartitionTool("label")
             label.text = "Test 2"
             verify(!!dialog.inputIssue && !apply.enabled)
+        }
+        function test_label_confirmation_conditions() {
+            const apply = child("apply")
+            for (const [source, options, prompt] of [
+                ["UUID=123","defaults",false], ["PARTUUID=123","defaults",false],
+                ["/dev/mapper/test","defaults",false], ["LABEL=TEST","rw,noauto",false],
+                ["LABEL=TEST","noauto,x-systemd.automount",true],
+                ["/dev/disk/by-label/TEST","rw,nofail",true], ["","",false]
+            ]) {
+                const disk = fixture(1,1)[0]
+                const v = disk.volumes[0]
+                v.label = "TEST"
+                if (source) v.fstab = {source:source, type:"auto",dir:"/mnt/TEST",options:options}
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("label")
+                child("volumeLabel").text = "BACKUP"
+                compare(child("confirmYes").visible,prompt)
+                compare(child("confirmNo").visible,prompt)
+                compare(child("confirmWarning").visible,prompt)
+                compare(apply.enabled,!prompt)
+                if (prompt) child("confirmYes").click()
+                apply.click()
+                compare(fake.last.confirm,v.dev)
+                compare(fake.last.mountPoint,source ? (prompt ? "/mnt/BACKUP" : "/mnt/TEST") : undefined)
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
         }
         function test_mount_options() {
             const disk = fixture(1,2)[0]
@@ -3508,21 +3533,20 @@ Item {
             compare(source.currentText,"LABEL=EFI")
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
-            mouseClick(yes)
-            verify(apply.enabled)
+            verify(apply.enabled && !yes.visible && !child("confirmNo").visible)
             point.currentIndex = 1
-            verify(!apply.enabled)
+            verify(apply.enabled)
             for (let i=0;i<40;i++) {
                 automatic.click()
                 automatic.click()
                 source.currentIndex = i % source.count
                 point.currentIndex = i % point.count
-                verify(!apply.enabled)
+                verify(apply.enabled && !yes.visible)
             }
             point.currentIndex = 0
             source.currentIndex = 1
-            yes.click()
             apply.click()
+            compare(fake.last.confirm,v.dev)
             compare(fake.last.op,"fstab")
             compare(fake.last.mountSource,"UUID="+v.uuid)
             compare(fake.last.mountType,"auto")
@@ -3537,9 +3561,9 @@ Item {
             compare(point.currentText,"/mnt/Keep")
             compare(source.currentText,v.fstab.source)
             mouseClick(automatic)
-            verify(!point.visible)
-            yes.click()
+            verify(!point.visible && !yes.visible && apply.enabled)
             apply.click()
+            compare(fake.last.confirm,v.dev)
             compare(fake.last.options,"rw,nofail,custom=1,noauto")
             compare(fake.last.label,"/mnt/Keep")
             app.finish({staleTarget:true})

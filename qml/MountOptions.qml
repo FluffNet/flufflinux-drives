@@ -53,10 +53,12 @@ ColumnLayout {
         for (let i=2; used.has(candidate.toLowerCase()); i++) candidate = base + i
         return "/mnt/" + candidate
     }
+    readonly property bool labelAutoMount: configured && !saved.multiple && !!volume.filesystem
+        && !!saved.source && (saved.source.startsWith("LABEL=") || saved.source.startsWith("/dev/disk/by-label/"))
     readonly property string renamedPoint: {
         if (form.op !== "label" || !saved) return ""
         const old = saved.dir || ""
-        if (!volume.filesystem || old === "/mnt/" + volume.uuid) return old
+        if (!labelAutoMount || old === "/mnt/" + volume.uuid) return old
         // Only follow generated paths, including /mnt/Projects2 and the
         // manufacturer fallback for an initially unnamed filesystem.
         const base = "/mnt/" + (pathName(volume.label || "") || pathName(maker) || "drive")
@@ -67,10 +69,7 @@ ColumnLayout {
         return available(next)
     }
     readonly property string renameWarning: {
-        if (form.op !== "label") return ""
-        if (volume.swap) return saved?.source?.startsWith("LABEL=") ? qsTr("The saved swap settings will be updated.") : ""
-        if (!saved) return qsTr("The mount path may change the next time you mount this partition.")
-        if (saved.multiple) return ""
+        if (form.op !== "label" || !labelAutoMount) return ""
         if (renamedPoint === saved.dir)
             return qsTr("The mount path will stay at %1.").arg(form.app.ltr(renamedPoint))
         return qsTr("The mount path will change from %1 to %2 the next time you mount this partition.")
@@ -111,13 +110,10 @@ ColumnLayout {
         point.currentIndex = 0
         identity.currentIndex = 0
     }
-    onDirectoryChanged: form.resetAnswer()
-    onSourceChanged: form.resetAnswer()
     CheckBox {
         id: enable
         objectName: "autoMount"
         text: qsTr("Auto mount")
-        onCheckedChanged: editor.form.resetAnswer()
     }
     GridLayout {
         visible: editor.active && !editor.creating
