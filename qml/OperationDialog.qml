@@ -24,9 +24,12 @@ Dialog {
     readonly property real maximumMiB: Math.floor((v.size || 0) / 1048576)
     readonly property real partitionBytes: creating ? createSize.mib * 1048576 : v.size || 0
     readonly property bool validSize: !creating || (createSize.mib >= 1 && createSize.mib <= maximumMiB)
+    // 32 GiB is a default for portable media. FAT32 availability depends on the sector size.
+    readonly property bool preferExfat: portable && partitionBytes > 32 * 1024 ** 3
     // Rebuild the menu only when a size limit is crossed during a drag.
     readonly property int formatRange: !validSize ? -1 : (partitionBytes >= d.fat32Min ? 1 : 0)
         + (partitionBytes > d.fat32Max ? 2 : 0) + (partitionBytes >= d.btrfsMin ? 4 : 0)
+        + (preferExfat ? 8 : 0)
     onFormatRangeChanged: if (creating && visible && validSize) setupFormats()
     property string chosenFormat: ""
     readonly property bool initializing: op === "initialize"
@@ -153,7 +156,7 @@ Dialog {
             }
         }
         const defaults = portable
-            ? (aboveFatLimit ? ["exfat","ntfs"] : ["vfat","exfat"])
+            ? (preferExfat ? ["exfat","vfat","ntfs"] : ["vfat","exfat"])
             : ["btrfs","ext4"]
         const preferred = [chosenFormat, ...defaults].find(code => kind.indexOfValue(code) >= 0)
         kind.currentIndex = preferred ? kind.indexOfValue(preferred)

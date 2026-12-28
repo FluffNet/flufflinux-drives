@@ -10,6 +10,12 @@ Item {
     width: 1000
     height: 700
     id: scene
+    // QtTest crops the window in physical pixels using the item's bounds.
+    Item {
+        id: captureBounds
+        width: Math.ceil(scene.width * scene.Screen.devicePixelRatio)
+        height: Math.ceil(scene.height * scene.Screen.devicePixelRatio)
+    }
     readonly property color kdeAccent: Kirigami.Theme.focusColor
     readonly property color kdeWarning: Kirigami.Theme.neutralTextColor
     QtObject {
@@ -3098,6 +3104,13 @@ Item {
             verify(slider.value > 1 && slider.value < slider.to)
             compare(Number.fromLocaleString(Qt.locale(),size.text),slider.value)
             verify(apply.enabled)
+            size.text = "32768"
+            compare(picker.currentText,"FAT32")
+            size.text = "32769"
+            compare(picker.currentText,"exFAT")
+            verify(picker.indexOfValue("vfat") >= 0)
+            size.text = "32768"
+            compare(picker.currentText,"FAT32")
             size.text = "8192"
             compare(slider.value,8192)
             compare(picker.currentText,"FAT32")
@@ -3134,6 +3147,10 @@ Item {
             }
             size.text = "8192"
             compare(dialog.formatIssue,"")
+            picker.currentIndex = picker.indexOfValue("vfat")
+            picker.activated(picker.currentIndex)
+            size.text = "65536"
+            compare(picker.currentText,"FAT32")
             picker.currentIndex = picker.indexOfValue("ext4")
             picker.activated(picker.currentIndex)
             size.text = "3000000"
@@ -3185,7 +3202,7 @@ Item {
             // The original model can have every category even when the style
             // discards all of them. Inspect the rendered headings in row order.
             waitForRendering(list,500)
-            const image = grabImage(scene)
+            const image = grabImage(captureBounds)
             const headings = []
             for (let i = 0; i < picker.count; ++i) {
                 const row = list.itemAtIndex(i)
@@ -3196,7 +3213,6 @@ Item {
                 verify(pos.y >= 0 && pos.y + label.height <= list.height, label.text)
                 // A blank space reserved for the heading must fail too.
                 const center = label.mapToItem(scene,0,label.height / 2)
-                // grabImage samples physical pixels, mapToItem returns logical units.
                 const scale = scene.Screen.devicePixelRatio
                 const x = Math.round(center.x * scale)
                 const y = Math.round(center.y * scale)
@@ -3274,12 +3290,15 @@ Item {
             const dialog = child("operation")
             const picker = findChild(dialog,"filesystem")
             const max = 4294967295 * 512
+            const cutoff = 32 * 1024**3
             for (const [media, size, expected, drive] of [
                 ["ssd", 1024**3, "BTRFS"], ["hdd", 4*1024**4, "BTRFS"],
-                ["usb", 8*1024**3, "FAT32"], ["sd", max, "FAT32"],
+                ["usb", 8*1024**3, "FAT32"], ["sd", max, "exFAT"],
+                ["usb", cutoff - 512, "FAT32"], ["sd", cutoff, "FAT32"],
+                ["usb", cutoff + 512, "exFAT"], ["ssd", cutoff + 512, "BTRFS"],
                 ["usb_hdd", max + 512, "exFAT"], ["removable", 4*1024**4, "exFAT"],
-                ["ssd", max, "FAT32", {bus:"usb"}], ["ssd", max, "FAT32", {removable:true}],
-                ["usb_hdd", 4*1024**4, "FAT32", {fat32Max:max*8, fat32Min:67584*4096}],
+                ["ssd", max, "exFAT", {bus:"usb"}], ["ssd", max, "exFAT", {removable:true}],
+                ["usb_hdd", 4*1024**4, "exFAT", {fat32Max:max*8, fat32Min:67584*4096}],
                 ["sd", 16*1024**2, "FAT"], ["hdd", 64*1024**2, "ext4"]
             ]) {
                 const disk = fixture(1,1)[0]
