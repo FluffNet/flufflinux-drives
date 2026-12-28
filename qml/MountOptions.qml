@@ -85,8 +85,8 @@ ColumnLayout {
     readonly property var identifiers: {
         if (form.op !== "fstab") return []
         const unique = label && !otherLabels.includes(label.toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
-        const ids = [saved?.source, unique && "LABEL=" + label, volume.uuid && "UUID=" + volume.uuid,
-            volume.partUuid && "PARTUUID=" + volume.partUuid, ...(volume.mountLinks || []), volume.dev]
+        // Keep an existing custom identifier without listing every device alias.
+        const ids = [saved?.source, unique && "LABEL=" + label, volume.uuid && "UUID=" + volume.uuid, volume.dev]
         return ids.filter((id,i) => id && ids.indexOf(id) === i)
     }
     readonly property string options: {

@@ -3739,6 +3739,7 @@ Item {
             const v = disk.volumes[0]
             disk.vendor = "SanDisk"
             v.label = "EFI"
+            v.partUuid = "abcd-1234"
             v.mountLinks = ["/dev/disk/by-id/usb-TEST-part1"]
             app.mountNames = ["sandisk"]
             const dialog = openSettingsFor(disk)
@@ -3753,6 +3754,7 @@ Item {
             waitForRendering(point,500)
             verify(point.visible && source.visible)
             compare(source.currentText,"LABEL=EFI")
+            compare(source.model, ["LABEL=EFI", "UUID="+v.uuid, v.dev])
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
             verify(apply.enabled && !yes.visible && !child("confirmNo").visible)
@@ -3797,7 +3799,8 @@ Item {
             const v = disk.volumes[0]
             const first = {source:"/dev/disk/by-partlabel/nvme-pcie-1",dir:"/mnt/nvme-pcie-1",type:"auto",options:"nosuid,nodev,nofail,x-gvfs-show"}
             const second = {source:"/dev/nvme1n1p1",dir:"/mnt/nvme1n1p1",type:"ext4",options:"rw,nofail,noauto"}
-            Object.assign(v,{dev:second.source, mount:second.dir, mounts:[second.dir,first.dir],
+            Object.assign(v,{dev:second.source, label:"", partUuid:"abcd-1234", mount:second.dir, mounts:[second.dir,first.dir],
+                            mountLinks:[first.source,"/dev/disk/by-path/pci-0000:01:00.0-nvme-1-part1"],
                             fstab:{multiple:true,entries:[first,second]}})
             const dialog = openSettingsFor(disk)
             choosePartitionTool("fstab")
@@ -3817,11 +3820,13 @@ Item {
                 automatic.click()
                 compare(point.currentText,second.dir)
                 compare(source.currentText,second.source)
+                compare(source.model,[second.source,"UUID="+v.uuid])
                 verify(apply.enabled)
                 select(0)
                 verify(automatic.checked && !apply.enabled)
                 compare(point.currentText, first.dir)
                 compare(source.currentText, first.source)
+                compare(source.model,[first.source,"UUID="+v.uuid,second.source])
                 if (i<29) select(1)
             }
             automatic.click()
