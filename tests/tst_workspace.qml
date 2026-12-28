@@ -1952,6 +1952,19 @@ Item {
                     compare(dialog.whole,whole)
                     verify(!dialog.settingsMode && !child("partitionTabs").visible)
                     compare(child("imageChooser").title,(writing ? "Open" : "Save") + (whole ? " Disk Image" : " Partition Image"))
+                    const chooser = child("imageChooser")
+                    if (!writing) {
+                        compare(chooser.nameFilters.length, 1)
+                        compare(chooser.nameFilters[0], whole ? "Compressed disk image (*.img.xz)"
+                                                              : "Compressed partition image (*.img.xz)")
+                        compare(chooser.defaultSuffix, "img.xz")
+                        for (const name of ["test", "test.img", "test.img.xz", "test.img.img.xz", "test.img.xz.img.xz"]) {
+                            chooser.selectedFile = "file:///tmp/" + name
+                            chooser.accepted()
+                            compare(field.text, "/tmp/test.img.xz")
+                        }
+                        field.clear()
+                    }
                     verify(child("operationIcon").visible && child("targetTitle").visible)
                     const target = whole ? app.disk : app.vol
                     compare(child("targetDevice").text,app.ltr(target.dev))
@@ -2170,6 +2183,7 @@ Item {
                 const save = op === "newImage" || op === "backup"
                 compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
                 compare(picker.defaultSuffix, op === "backup" ? "img.xz" : save ? "img" : "")
+                if (op === "newImage") compare(picker.nameFilters[0], "Disk image (*.img)")
                 picker.selectedFile = save ? "file:///tmp/" + encodeURIComponent(filename) : existing
                 picker.accepted()
                 compare(path.text, save ? "/tmp/" + filename + (op === "backup" ? ".xz" : "") : decodeURIComponent(existing.slice(7)))

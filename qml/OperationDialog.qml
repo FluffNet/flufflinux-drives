@@ -403,10 +403,16 @@ Dialog {
             : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
         defaultSuffix: form.op === "backup" ? "img.xz" : form.saving ? "img" : ""
-        nameFilters: form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
+        nameFilters: form.op === "backup"
+            ? [form.whole ? qsTr("Compressed disk image (*.img.xz)") : qsTr("Compressed partition image (*.img.xz)")]
+            : form.op === "newImage" ? [qsTr("Disk image (*.img)")]
+            : form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
         onAccepted: {
             const url = selectedFile.toString()
-            filePath.text = url.startsWith("file:///") ? form.backupPath(decodeURIComponent(url.slice(7))) : ""
+            let path = url.startsWith("file:///") ? decodeURIComponent(url.slice(7)) : ""
+            // KDE can append the entire compound suffix to a name ending in .img.
+            if (form.op === "backup") path = path.replace(/(\.img|\.xz)\.img\.xz$/i, "$1")
+            filePath.text = form.backupPath(path)
         }
     }
     function revealField(field) {
