@@ -1316,6 +1316,233 @@ Item {
             verify(!findChild(dialog, "apply").enabled)
             dialog.close()
         }
+        function choosePartitionTool(op) {
+            const dialog = child("operation")
+            const tabs = child("partitionTabs")
+            const index = dialog.pages.findIndex(group => group.actions.some(item => item.op === op))
+            verify(index >= 0,op)
+            if (tabs.currentIndex !== index) mouseClick(tabs.itemAt(index))
+            tryCompare(tabs,"currentIndex",index)
+            wait(60)
+            if (dialog.op !== op) {
+                const button = findChild(dialog.contentItem, "tool_" + op)
+                verify(!!button, op)
+                mouseClick(button)
+            }
+            tryCompare(dialog,"op",op)
+            wait(25)
+        }
+        function openSettingsFor(d) {
+            app.drives = [d]
+            app.selectDrive(d)
+            app.selectVolume(d.volumes[0].key)
+            const menu = child("volumeMenu")
+            compare(menu.items.map(item => item[0]), ["partitionSettings","format"])
+            menu.itemAt(0).click()
+            const dialog = child("operation")
+            tryCompare(dialog,"opened",true)
+            compare(dialog.title,"Partition Settings")
+            verify(dialog.settingsMode)
+            return dialog
+        }
+        function test_partition_settings() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,2)[0]
+            const v = disk.volumes[0]
+            Object.assign(v,{name:"Archive",partType:"0fc63daf-8483-4772-8e79-3d69d8477de4",
+                flags:"9223372036854775808",flagBits:[63],offset:1048576})
+            const dialog = openSettingsFor(disk)
+            const button = child("apply")
+            const label = child("volumeLabel")
+            const yes = child("confirmYes")
+            const no = child("confirmNo")
+            const control = name => findChild(dialog.contentItem,name)
+            const start = fake.operations
+            compare(child("partitionTabs").count,5)
+            compare(dialog.op,"name")
+            compare(label.text,"Archive")
+            verify(!button.enabled)
+            label.text = "גיבוי (Projects) 2027"
+            label.forceActiveFocus()
+            label.selectAll()
+            compare(label.selectedText,label.text)
+            label.deselect()
+            label.cursorPosition = label.text.indexOf("Projects") + 2
+            keyClick(Qt.Key_Right,Qt.ShiftModifier)
+            compare(label.selectedText,"r")
+            verify(button.enabled)
+            choosePartitionTool("type")
+            const picker = child("partitionTypePreset")
+            compare(picker.currentText,"Linux filesystem")
+            verify(!label.visible && !button.enabled)
+            picker.currentIndex = 1
+            picker.activated(1)
+            compare(label.text,"ebd0a0a2-b9e5-4433-87c0-68b6b72699c7")
+            mouseClick(yes)
+            verify(button.enabled)
+            picker.currentIndex = picker.count-1
+            picker.activated(picker.currentIndex)
+            verify(no.checked && label.visible)
+            label.text = "invalid"
+            mouseClick(yes)
+            verify(!button.enabled)
+            choosePartitionTool("flags")
+            verify(no.checked && !button.enabled)
+            verify(control("flag_63").checked)
+            mouseClick(control("flag_2"))
+            mouseClick(yes)
+            verify(button.enabled)
+            mouseClick(control("flag_2"))
+            verify(no.checked && dialog.unchanged)
+            mouseClick(child("rawFlags"))
+            label.text = "18446744073709551616"
+            verify(!!dialog.inputIssue)
+            label.text = "18446744073709551615"
+            compare(dialog.inputIssue,"")
+            choosePartitionTool("resize")
+            child("resizeMiB").text = "1025"
+            verify(!!dialog.inputIssue)
+            child("resizeMiB").text = "800"
+            mouseClick(yes)
+            verify(button.enabled)
+            choosePartitionTool("label")
+            compare(label.text,v.label)
+            verify(!yes.visible && !button.enabled)
+            choosePartitionTool("check")
+            verify(button.enabled && !yes.visible)
+            choosePartitionTool("repair")
+            verify(no.checked && !button.enabled)
+            mouseClick(yes)
+            choosePartitionTool("ownership")
+            verify(no.checked && !button.enabled)
+            mouseClick(yes)
+            mouseClick(child("recursive"))
+            verify(no.checked)
+            choosePartitionTool("fstab")
+            verify(no.checked)
+            label.text = "/"
+            mouseClick(yes)
+            verify(!button.enabled)
+            label.text = "/mnt/דיסק"
+            verify(no.checked)
+            mouseClick(yes)
+            verify(button.enabled)
+            child("mountOptions").text = "defaults, nofail"
+            verify(no.checked && !!dialog.inputIssue)
+            choosePartitionTool("restore")
+            child("imagePath").text = "/tmp/old.img"
+            const request = dialog.imageRequest
+            choosePartitionTool("flags")
+            fake.imageInspected(request,JSON.stringify({bytes:4096,identity:"old"}))
+            verify(!dialog.imageInfo && no.checked && !child("rawFlags").checked)
+            compare(fake.operations,start)
+            mouseClick(control("flag_2"))
+            mouseClick(yes)
+            mouseClick(button)
+            compare(fake.last.op,"flags")
+            compare(fake.last.confirm,v.dev)
+            compare(fake.last.flagChanges,{"2":true})
+            verify(!fake.last.file && !fake.last.password && !fake.last.recursive)
+            compare(fake.operations,start+1)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
+        function test_partition_settings_encrypted() {
+            const d = fixture(1,1)[0]
+            const part = d.volumes[0]
+            const mapping = Object.assign({},part,{id:"mapped",key:"fs",token:"cleartext",dev:"/dev/dm-1"})
+            Object.assign(part,{encrypted:true,unlocked:true,busy:true,filesystem:false,fs:"crypto_LUKS",cleartext:mapping})
+            const dialog = openSettingsFor(d)
+            choosePartitionTool("passphrase")
+            child("currentPassword").text = "old"
+            child("passphrase").text = "new"
+            child("repeat").text = "new"
+            verify(child("apply").enabled)
+            choosePartitionTool("crypttab")
+            verify(!child("currentPassword").text && !child("passphrase").text && !child("repeat").text)
+            compare(dialog.d.id,d.id)
+            choosePartitionTool("label")
+            compare(dialog.d.id,mapping.id)
+            child("volumeLabel").text = "Data"
+            mouseClick(child("apply"))
+            compare(fake.last.disk,mapping.id)
+            compare(fake.last.key,mapping.key)
+            compare(fake.last.token,mapping.token)
+            verify(!fake.last.password)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            openSettingsFor(d)
+            choosePartitionTool("label")
+            fake.snapshot = JSON.parse(JSON.stringify([d]))
+            fake.snapshot[0].volumes[0].cleartext.token = "replaced"
+            app.refresh()
+            tryCompare(dialog,"visible",false)
+        }
+        function test_partition_settings_guard() {
+            const disk = fixture(1,1)[0]
+            disk.table = "dos"
+            Object.assign(disk.volumes[0],{fs:"vfat",partType:"0x0c",busy:true,mount:"/media/USB"})
+            const dialog = openSettingsFor(disk)
+            compare(dialog.op,"label")
+            verify(!dialog.tools.some(t=>["encrypt","name","resize"].includes(t.op)))
+            for (const op of ["check","repair","type","flags","backup","restore"]) {
+                choosePartitionTool(op)
+                verify(dialog.blocked && !child("apply").visible && dialog.unavailable.includes("Unmount"))
+            }
+            choosePartitionTool("label")
+            child("volumeLabel").text = "New"
+            const start = fake.operations
+            fake.snapshot = JSON.parse(JSON.stringify([disk]))
+            fake.snapshot[0].token = "changed"
+            fake.hold = true
+            app.refresh()
+            mouseClick(child("apply"))
+            verify(!!app.queuedAction)
+            fake.hold = false
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,start)
+            fake.snapshot = null
+            Object.assign(disk.volumes[0],{busy:false,mount:""})
+            openSettingsFor(disk)
+            choosePartitionTool("type")
+            const picker = child("partitionTypePreset")
+            compare(picker.currentText,"FAT32 (LBA)")
+            picker.currentIndex = picker.indexOfValue("0x07")
+            picker.activated(picker.currentIndex)
+            mouseClick(child("confirmYes"))
+            mouseClick(child("apply"))
+            compare(fake.last.op,"type")
+            compare(fake.last.label,"0x07")
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
+        function test_partition_settings_stress() {
+            const disk = fixture(1,1)[0]
+            Object.assign(disk.volumes[0],{flags:"0",flagBits:[],partType:"0fc63daf-8483-4772-8e79-3d69d8477de4"})
+            const dialog = openSettingsFor(disk)
+            const before = fake.operations
+            const scroll = child("dialogScroll")
+            for (const [w,h] of [[app.implicitWidth,app.implicitHeight],[1200,900],[550,420]]) {
+                scene.width = w
+                scene.height = h
+                for (let pass=0; pass<3; ++pass) {
+                    for (const item of dialog.tools) {
+                        choosePartitionTool(item.op)
+                        verify(dialog.width < w && dialog.height < h)
+                        verify(dialog.visible && child("toolTitle").visible && !child("toolTitle").truncated)
+                        verify(!child("confirmation").visible)
+                        if (dialog.inlineConfirmation) verify(child("confirmNo").checked)
+                        if (h > 600) verify(scroll.contentHeight <= scroll.height + 1,item.op)
+                    }
+                }
+            }
+            verify(scroll.contentHeight > scroll.height)
+            wait(180)
+            mouseWheel(scroll,60,175,0,-120)
+            tryVerify(()=>scroll.contentY>0)
+            compare(fake.operations,before)
+        }
         function test_encrypt_existing_partition() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -1327,16 +1554,16 @@ Item {
             app.selectDrive(d)
             app.volumeKey = app.volumes[0].key
             const menu = child("volumeMenu")
-            const action = () => menu.items.findIndex(row => row[0] === "encrypt")
+            const action = () => menu.tools.findIndex(row => row.op === "encrypt")
             const dialog = child("operation")
             const editor = dialog.encryptionDialog
             const apply = findChild(dialog,"apply")
             const option = findChild(dialog,"encrypt")
             const control = name => findChild(editor.contentItem,name)
             tryVerify(()=>action() >= 0)
-            menu.itemAt(action()).click()
+            menu.itemAt(0).click()
             tryCompare(dialog,"opened",true)
-            compare(dialog.op,"encrypt")
+            choosePartitionTool("encrypt")
             verify(!apply.enabled && option.visible && !findChild(dialog,"zeroDrive").visible)
             verify(!findChild(dialog,"filesystem").visible)
             verify(!findChild(dialog,"confirmWarning").text.includes("removed"))
@@ -1626,11 +1853,17 @@ Item {
                 const menu = child(whole ? "driveMenu" : "volumeMenu")
                 for (const writing of [false,true]) {
                     const op = writing ? "restore" : "backup"
-                    const action = menu.items.find(row => row[0] === op)
                     const verb = writing ? "Apply" : "Create"
-                    compare(action[1], verb + (whole ? " Disk Image..." : " Partition Image..."))
-                    app.ask(op,action[1].slice(0,-3),whole)
+                    if (whole) {
+                        const action = menu.items.find(row => row[0] === op)
+                        compare(action[1],verb + " Disk Image...")
+                        app.ask(op,action[1].slice(0,-3),true)
+                    } else menu.itemAt(0).click()
                     tryCompare(dialog,"opened",true)
+                    if (!whole) {
+                        choosePartitionTool(op)
+                        compare(dialog.actionTitle,verb + " Partition Image")
+                    }
                     verify(child("operationIcon").visible && child("targetTitle").visible)
                     const target = whole ? app.disk : app.vol
                     compare(child("targetDevice").text,app.ltr(target.dev))
@@ -2677,7 +2910,8 @@ Item {
             mouseClick(child("tile2"))
             compare(app.vol.key,"d12")
             let m=child("volumeMenu")
-            verify(m.count>5)
+            compare(m.count,2)
+            compare(m.items[0][0],"partitionSettings")
             m.open();wait(80);verify(m.visible);m.close()
             app.drives=[app.drives[2]]
             compare(app.disk.id,"d2")

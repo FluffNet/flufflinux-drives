@@ -335,6 +335,7 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         .unwrap_or(true);
     let cleartext = path(p("Encrypted"), "CleartextDevice");
     let unlocked = cleartext.len() > 1;
+    let flags = get::<u64>(part, "Flags");
     let mut v = json!({
         "id":id,"dev":dev,"display":byte_string(block,"PreferredDevice"),
         "size":get::<u64>(block,"Size"),"ro":get::<bool>(block,"ReadOnly"),
@@ -346,7 +347,8 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
         "encrypted":p("Encrypted").is_some(),"unlocked":unlocked,"cleartextId":cleartext,
         "number":get::<u32>(part,"Number"),"offset":get::<u64>(part,"Offset"),
         "name":get::<String>(part,"Name"),"partType":get::<String>(part,"Type"),
-        "partUuid":get::<String>(part,"UUID"),"flags":get::<u64>(part,"Flags").to_string(),
+        "partUuid":get::<String>(part,"UUID"),"flags":flags.to_string(),
+        "flagBits":(0..64).filter(|i| flags & (1_u64 << i) != 0).collect::<Vec<_>>(),
         "container":get::<bool>(part,"IsContainer"),"logical":get::<bool>(part,"IsContained"),
         "backing":path(block,"CryptoBackingDevice"),"sequence":fs::read_to_string(sys.join("diskseq")).unwrap_or_default().trim(),
         "sector":fs::read_to_string(sys.join("queue/logical_block_size")).unwrap_or_default().trim(),

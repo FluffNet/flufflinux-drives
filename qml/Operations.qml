@@ -18,33 +18,51 @@ Menu {
     readonly property var v: whole ? d : app.vol
     readonly property var fs: v.cleartext || v
     readonly property bool fsWritable: writable && !fs.ro && !fs.system
-    readonly property bool writable: !!v.size && !v.ro && !v.system && !v.container
+    readonly property bool writable: !d.ro && !!v.size && !v.ro && !v.system && !v.container
     readonly property bool offline: writable && !v.busy
+    // Take a snapshot when opening settings. An inventory refresh must never
+    // silently redirect an edit to a different partition.
+    readonly property var tools: whole || v.free || !v.key ? [] : [
+        {op:"name", group:qsTr("Partition"), label:qsTr("Name"),
+            show:v.number && d.table === "gpt", enabled:writable},
+        {op:"type", group:qsTr("Partition"), label:qsTr("Type"),
+            show:v.number, enabled:offline},
+        {op:"flags", group:qsTr("Partition"), label:qsTr("Flags"),
+            show:v.number, enabled:offline},
+        {op:"resize", group:qsTr("Partition"), label:qsTr("Resize"),
+            show:v.number && ["ext2","ext3","ext4"].includes(v.fs), enabled:offline},
+        {op:"label", group:qsTr("Filesystem"), label:qsTr("Label"),
+            show:fs.filesystem || fs.swap, enabled:fsWritable},
+        {op:"check", group:qsTr("Filesystem"), label:qsTr("Check"),
+            show:fs.filesystem, enabled:!fs.busy},
+        {op:"repair", group:qsTr("Filesystem"), label:qsTr("Repair"),
+            show:fs.filesystem, enabled:fsWritable && !fs.busy},
+        {op:"ownership", group:qsTr("Filesystem"), label:qsTr("Ownership"),
+            show:fs.filesystem, enabled:fsWritable},
+        {op:"fstab", group:qsTr("Mount"), label:qsTr("Mount Options"),
+            show:fs.filesystem, enabled:fsWritable},
+        {op:"encrypt", group:qsTr("Encryption"), label:qsTr("Encrypt"),
+            show:v.filesystem && !v.encrypted && !v.container && (!v.backing || v.backing === "/")
+                && (!d.backing || d.backing === "/") && ["btrfs","ext4","ext3","ext2"].includes(v.fs),
+            enabled:!d.ro && !v.ro && !v.held && !v.crypttab && v.size >= 320 * 1024 ** 2},
+        {op:"passphrase", group:qsTr("Encryption"), label:qsTr("Passphrase"),
+            show:v.encrypted, enabled:writable},
+        {op:"crypttab", group:qsTr("Encryption"), label:qsTr("Unlock Options"),
+            show:v.encrypted, enabled:writable},
+        {op:"backup", group:qsTr("Images"), label:qsTr("Create Image"),
+            show:!v.container, enabled:!!v.size && !v.busy},
+        {op:"restore", group:qsTr("Images"), label:qsTr("Apply Image"),
+            show:!v.container, enabled:offline}
+    ].filter(tool => tool.show)
     readonly property var items: [
         ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
-        ["create",qsTr("Create Partition..."),"list-add",!whole && !!v.free,offline],
-        ["name",qsTr("Edit Partition Name..."),"edit-rename",!whole && v.number && d.table === "gpt",writable],
-        ["type",qsTr("Edit Partition Type..."),"document-edit",!whole && v.number,offline],
-        ["flags",qsTr("Edit Partition Flags..."),"flag",!whole && v.number,offline],
-        ["resize",qsTr("Resize Partition..."),"transform-scale",!whole && v.number && ["ext2","ext3","ext4"].includes(v.fs),offline],
-        ["label",qsTr("Edit Filesystem Label..."),"edit-rename",!whole && (fs.filesystem || fs.swap),fsWritable],
-        ["check",qsTr("Check Filesystem..."),"tools-check-spelling",!whole && fs.filesystem,!fs.busy],
-        ["repair",qsTr("Repair Filesystem..."),"tools-wizard",!whole && fs.filesystem,fsWritable && !fs.busy],
-        ["ownership",qsTr("Take Ownership..."),"user-identity",!whole && fs.filesystem,fsWritable],
-        ["fstab",qsTr("Edit Mount Options..."),"configure",!whole && fs.filesystem,fsWritable],
-        ["encrypt",qsTr("Encrypt Partition..."),"document-encrypt",
-            !whole && v.filesystem && !v.encrypted && !v.free && !v.container
-                && (!v.backing || v.backing === "/") && (!d.backing || d.backing === "/")
-                && ["btrfs","ext4","ext3","ext2"].includes(v.fs),
-            !d.ro && !v.ro && !v.held && !v.crypttab && v.size >= 320 * 1024 ** 2],
-        ["passphrase",qsTr("Change Passphrase..."),"document-encrypt",!whole && v.encrypted,writable],
-        ["crypttab",qsTr("Edit Encryption Options..."),"configure",!whole && v.encrypted,writable],
+        ["partitionSettings",qsTr("Partition Settings..."),"configure",tools.length > 0,true],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata && !d.optical && Object.keys(d.settings || {}).length > 0,true],
         ["standby",qsTr("Standby"),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up"),"media-playback-start",canCheckPower && d.sleeping === true,true],
-        ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),"document-save-as",!v.free && !v.container,!!v.size && !v.busy],
-        ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),"document-open",!v.free && !v.container,offline && !d.ro],
+        ["backup",qsTr("Create Disk Image..."),"document-save-as",whole && !v.container,!!v.size && !v.busy],
+        ["restore",qsTr("Apply Disk Image..."),"document-open",whole && !v.container,offline && !d.ro],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
         ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,writable],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]
@@ -55,7 +73,8 @@ Menu {
             required property var modelData
             text: modelData[1]; icon.name: modelData[2]
             enabled: !!modelData[4]
-            onTriggered: menu.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),menu.whole)
+            onTriggered: if (modelData[0] === "partitionSettings") menu.app.openPartitionSettings(menu.tools)
+                         else menu.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),menu.whole)
         }
         onObjectAdded: (index, object) => menu.insertItem(index, object)
         onObjectRemoved: (index, object) => menu.removeItem(object)

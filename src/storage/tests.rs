@@ -5,6 +5,39 @@ fn send(q: Json) -> Result<Json> {
 }
 
 #[test]
+fn partition_flag_switches_preserve_other_bits() {
+    let gpt = json!({"table":"gpt"});
+    let mbr = json!({"table":"dos"});
+    let v = json!({"flags":"9223372036854775809"});
+    for old in [0, 1, u64::MAX, (1 << 61) | 3] {
+        for bit in [0, 2, 60, 62, 63] {
+            for on in [true, false] {
+                let q = json!({"flagChanges":{(bit.to_string()):on}});
+                let result = partition_flags(&gpt, &json!({"flags":old.to_string()}), &q).unwrap();
+                assert_eq!(result, (old & !(1_u64 << bit)) | ((on as u64) << bit));
+                assert!(partition_flags(&mbr, &v, &q).is_err());
+            }
+        }
+    }
+    let boot = json!({"flagChanges":{"7":true}});
+    assert_eq!(
+        partition_flags(&mbr, &json!({"flags":"0"}), &boot).unwrap(),
+        128
+    );
+    for q in [
+        boot,
+        json!({"flagChanges":{"64":true}}),
+        json!({"flagChanges":{"0":1}}),
+    ] {
+        assert!(partition_flags(&gpt, &v, &q).is_err());
+    }
+    assert_eq!(
+        partition_flags(&gpt, &v, &json!({"label":u64::MAX.to_string()})).unwrap(),
+        u64::MAX
+    );
+}
+
+#[test]
 fn partition_formatter_options() {
     let mut disk = json!({"mediaType":"hdd","fat32Min":33*MIB,"btrfsMin":109*MIB,"fat32Max":u64::from(u32::MAX)*512});
     for (media, rotational) in [
@@ -231,6 +264,13 @@ fn loop_round_trip() -> Result<()> {
             json!({"kind":"ext4","label":"FluffTest","mib":100}),
         )?;
         action("name", false, json!({"label":"Testing"}))?;
+        action("flags", false, json!({"flagChanges":{"2":true}}))?;
+        action("flags", false, json!({"flagChanges":{"2":false}}))?;
+        action(
+            "type",
+            false,
+            json!({"label":"0fc63daf-8483-4772-8e79-3d69d8477de4"}),
+        )?;
         action("label", false, json!({"label":"Drives"}))?;
         action("check", false, json!({}))?;
         action("resize", false, json!({"mib":124}))?;
@@ -255,6 +295,12 @@ fn loop_round_trip() -> Result<()> {
         assert_eq!(fs::read(std::path::Path::new(dir).join("proof"))?, payload);
         action("unmount", false, json!({}))?;
         action("repair", false, json!({}))?;
+        let partition_image = image.with_extension("partition.img.xz");
+        action("backup", false, json!({"file":partition_image}))?;
+        action("label", false, json!({"label":"Changed"}))?;
+        action("restore", false, json!({"file":partition_image}))?;
+        fs::remove_file(partition_image)?;
+        action("check", false, json!({}))?;
         let report = action(
             "benchmark",
             true,

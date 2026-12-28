@@ -12,6 +12,7 @@ Button {
     implicitWidth: 36
     implicitHeight: 34
     display: AbstractButton.IconOnly
+    hoverEnabled: true
     Accessible.name: hint
     ToolTip.text: hint
     ToolTip.visible: !down && (hovered || visualFocus)

@@ -19,6 +19,7 @@ fn main() {
         "PadlockIcon",
         "PasswordEntry",
         "Operations",
+        "PartitionMetadata",
         "OperationDialog",
         "EncryptionDialog",
         "ReportDialog",

@@ -290,6 +290,10 @@ Rectangle {
         return drives.find(d => d.id === snapshot.id && d.serial === snapshot.serial
                            && d.model === snapshot.model) || snapshot
     }
+    function openPartitionSettings(tools) {
+        if (working || !vol.key || vol.free || !tools.length) return
+        editor.beginSettings(tools)
+    }
     function ask(op, title, whole = false) {
         if (working) return
         if (op === "standby" || op === "wake") {
@@ -352,7 +356,8 @@ Rectangle {
             // Dismiss controls for an obsolete target before replacing the selection.
             if (results.visible && !stillCurrent(disk)) results.close()
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
-            if (editor.visible && !["attach", "newImage"].includes(editor.op) && !stillCurrent(editor.d))
+            if (editor.visible && !["attach", "newImage"].includes(editor.op)
+                    && (!stillCurrent(editor.d) || (editor.settingsMode && !editor.matchesSelection(msg.drives))))
                 editor.close()
             if (driveSettings.visible && !stillCurrent(driveSettings.drive)) driveSettings.close()
             if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()

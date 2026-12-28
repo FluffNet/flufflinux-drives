@@ -12,6 +12,99 @@ Dialog {
     palette.text: Kirigami.Theme.textColor
     required property var app
     property string op: ""
+    property var tools: []
+    property var partition: ({})
+    readonly property var pages: {
+        const groups = []
+        for (const item of tools) {
+            const last = groups[groups.length - 1]
+            if (last && last.title === item.group) last.actions.push(item)
+            else groups.push({title:item.group, actions:[item]})
+        }
+        return groups
+    }
+    readonly property var page: pages[tabs.currentIndex]
+    function selectPage() {
+        const group = pages[tabs.currentIndex]
+        if (!group) return
+        const first = group.actions.find(item => item.enabled) || group.actions[0]
+        chooseTool(first.op)
+    }
+    readonly property bool settingsMode: tools.length > 0
+    readonly property var tool: tools.find(item => item.op === op)
+    readonly property bool blocked: settingsMode && !tool?.enabled
+    readonly property var toolTitles: ({
+        name:qsTr("Partition Name"), type:qsTr("Partition Type"), flags:qsTr("Partition Flags"),
+        resize:qsTr("Resize Partition"), label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
+        repair:qsTr("Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
+        encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
+        crypttab:qsTr("Unlock Options"), backup:qsTr("Create Partition Image"), restore:qsTr("Apply Partition Image")
+    })
+    readonly property string actionTitle: settingsMode ? toolTitles[op] || "" : title
+    readonly property string unavailable: {
+        if (!blocked) return ""
+        if (v.system || needsLiveUsb) return qsTr("This partition is in use by the system. Start from a live USB to make changes.")
+        if (op === "encrypt" && v.size < 320 * 1024 ** 2) return qsTr("Encryption requires at least 320 MiB.")
+        if (op === "encrypt" && v.crypttab) return qsTr("This partition already has an encryption configuration.")
+        if (op !== "backup" && op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
+        if (v.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
+        if (v.active) return qsTr("Turn off swap before using this tool.")
+        if (v.mount) return qsTr("Unmount this partition before using this tool.")
+        return qsTr("This partition is in use.")
+    }
+    readonly property var questions: ({
+        type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
+        resize:qsTr("Resize this partition?"), repair:qsTr("Repair this filesystem?"),
+        ownership:qsTr("Take ownership of this filesystem?"),
+        fstab:remove.checked ? qsTr("Remove these mount settings?") : qsTr("Save these mount settings?"),
+        crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
+    })
+    readonly property string inputIssue: {
+        if (!settingsMode || blocked) return ""
+        const text = label.text
+        if (op === "name" && text.length > 36) return qsTr("Use up to 36 characters for the partition name.")
+        if (op === "label" && ["vfat","exfat"].includes(v.fs) && text.length > 11)
+            return qsTr("Use up to 11 characters for the label.")
+        if (op === "type" && !text) return qsTr("Enter a partition type.")
+        if (op === "type" && d.table === "gpt" && !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(text))
+            return qsTr("Enter a valid GPT type identifier.")
+        if (op === "type" && d.table === "dos" && !/^0x[0-9a-f]{2}$/i.test(text))
+            return qsTr("Enter a type code such as 0x83.")
+        if (op === "flags" && metadata.rawFlags && (!/^(0|[1-9][0-9]{0,19})$/.test(text)
+                || (text.length === 20 && text > "18446744073709551615")))
+            return qsTr("Enter a valid unsigned 64-bit number.")
+        if (op === "resize" && (!amount.acceptableInput || Number(amount.text) < 2
+                || Number(amount.text) > maxResizeMiB))
+            return qsTr("Choose a size between 2 and %1 MiB.").arg(maxResizeMiB)
+        if (config && v[op]?.keyfile) return qsTr("This entry uses a managed key file and must be edited manually.")
+        if (config && !remove.checked) {
+            if (!v.uuid) return qsTr("This partition has no UUID.")
+            if (!text || !options.text || /\s/.test(text + options.text)) return qsTr("Fill in both fields without spaces.")
+            if (op === "fstab" && (!text.startsWith("/") || text === "/" || text.includes("..")))
+                return qsTr("Choose an absolute mount path other than the root directory.")
+            if (op === "crypttab" && text.includes("/")) return qsTr("The mapping name cannot contain a slash.")
+        }
+        return ""
+    }
+    readonly property real maxResizeMiB: {
+        if (op !== "resize") return 0
+        const i = d.volumes?.findIndex(item => item.key === v.key) ?? -1
+        const next = i < 0 ? null : d.volumes[i+1]
+        return Math.floor(((v.size || 0) + (next?.free ? next.size : 0)) / 1048576)
+    }
+    readonly property bool unchanged: {
+        switch (op) {
+        case "name": return label.text === (v.name || "")
+        case "label": return label.text === (v.label || "")
+        case "type": return label.text.toLowerCase() === (v.partType || "").toLowerCase()
+        case "flags": return metadata.rawFlags ? label.text === (v.flags || "0") : !Object.keys(metadata.changes).length
+        case "resize": return Number(amount.text) === maximumMiB
+        case "fstab": case "crypttab":
+            return !!v[op] && !remove.checked && label.text === (op === "fstab" ? v.fstab.dir : v.crypttab.name)
+                    && options.text === v[op].options
+        default: return false
+        }
+    }
     property var d: ({})
     property var physicalDrive: ({})
     property var v: ({})
@@ -78,10 +171,11 @@ Dialog {
         }
     }
     readonly property bool imaging: applyingImage || op === "backup"
-    readonly property bool partitionTarget: deleting || formattingPartition || unlocking || converting || (imaging && !whole)
+    readonly property bool partitionTarget: settingsMode || deleting || formattingPartition || unlocking || converting || (imaging && !whole)
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
-    readonly property bool inlineConfirmation: initializing || deleting || formattingPartition || applyingImage || (converting && !needsLiveUsb)
-    readonly property bool typedConfirmation: destructive && !inlineConfirmation
+    readonly property bool inlineConfirmation: settingsMode ? !blocked && (destructive || (converting && !needsLiveUsb))
+        : initializing || deleting || formattingPartition || applyingImage || (converting && !needsLiveUsb)
+    readonly property bool typedConfirmation: !settingsMode && destructive && !inlineConfirmation
     readonly property bool config: op === "fstab" || op === "crypttab"
     readonly property bool passwords: op === "passphrase"
     readonly property bool encrypting: (formatting || converting) && encryption.mode !== "off"
@@ -111,21 +205,24 @@ Dialog {
         return ""
     }
     readonly property var descriptions: ({
+        name: qsTr("This name is stored in the GPT partition table. The filesystem label stays the same."),
+        label: qsTr("This is the name shown in the file manager when you mount the partition."),
+        check: qsTr("Scan the filesystem for errors without changing any files."),
+        backup: settingsMode ? qsTr("Save a compressed copy of this partition to a new image file.") : "",
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
         fstab: qsTr("This changes /etc/fstab. Incorrect options can prevent startup."),
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
-        flags: qsTr("Enter the partition flags as a decimal bitmask. Changing boot flags can prevent startup."),
-        type: qsTr("Enter a partition type GUID for GPT or a hexadecimal type code for MBR. This does not convert the filesystem."),
-        ownership: qsTr("Change the filesystem owner to your account."),
+        type: qsTr("This changes how the partition is identified. The filesystem stays the same."),
+        ownership: qsTr("Set your account as the owner of the filesystem’s top-level folder."),
         repair: qsTr("Repair may modify or remove damaged files. Back up important files first."),
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
-    width: Math.min(targetHeader ? 520 : 490, app.width - 28)
+    width: Math.min(settingsMode ? 564 : targetHeader ? 520 : 490, app.width - 28)
     readonly property real heightLimit: app.height - 32
-    height: Math.min(heightLimit, implicitHeight)
+    height: Math.min(heightLimit, settingsMode ? Math.max(516, implicitHeight) : implicitHeight)
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
@@ -169,12 +266,41 @@ Dialog {
         return encrypting ? qsTr("Format this partition as %1 with LUKS2 encryption?").arg(name)
                                   : qsTr("Format this partition as %1?").arg(name)
     }
+    function matchesSelection(drives) {
+        const drive = drives.find(item => item.id === physicalDrive.id && item.token === physicalDrive.token)
+        const part = drive?.volumes?.find(item => item.key === partition.key)
+        return !!part && app.disk.id === physicalDrive.id && app.vol.key === partition.key
+            && part.cleartext?.id === partition.cleartext?.id && part.cleartext?.token === partition.cleartext?.token
+    }
+    function beginSettings(available) {
+        tools = available
+        physicalDrive = app.disk
+        partition = app.vol
+        title = qsTr("Partition Settings")
+        tabs.currentIndex = Math.max(0, pages.findIndex(group => group.actions.some(item => item.enabled)))
+        selectPage()
+        open()
+    }
+    function chooseTool(operation) {
+        if (app.working || !tools.some(item => item.op === operation) || (visible && op === operation)) return
+        if (!matchesSelection(app.drives)) { close(); return }
+        prepare(operation, false)
+    }
     function begin(operation, caption, onDisk) {
-        op = operation
+        tools = []
+        partition = ({})
+        physicalDrive = app.disk
         title = caption
+        prepare(operation, onDisk)
+        open()
+    }
+    function prepare(operation, onDisk) {
+        inspectDelay.stop()
+        ++imageRequest
+        imageInfo = null
+        op = operation
         whole = onDisk
         const mapped = whole ? null : app.filesystemTarget(operation)
-        physicalDrive = app.disk
         d = mapped || physicalDrive
         v = whole ? d : (mapped || app.vol)
         filePath.clear()
@@ -191,14 +317,14 @@ Dialog {
         setupFormats()
         gpt.checked = true
         confirmNo.checked = true
-        label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? v.flags
+        label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? (v.flags || "0")
             : (op === "label" || formattingPartition) ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
         options.text = v[op]?.options ?? (op === "crypttab" ? "luks,nofail"
             : op === "fstab" && v.mountDefaults ? v.mountDefaults + ",nofail" : "defaults,nofail")
+        if (op === "type" || op === "flags") metadata.reset()
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
         scroll.contentY = 0
-        open()
     }
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
@@ -211,11 +337,15 @@ Dialog {
     }
     onAboutToHide: {
         app.cancelDeferred(form)
+        inspectDelay.stop()
+        ++imageRequest
+        if (chooser.visible) chooser.close()
         encryption.clearSettings()
     }
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        if (!opened || needsLiveUsb || !apply.enabled) return
+        if (!opened || needsLiveUsb || !apply.enabled || blocked) return
+        if (settingsMode && !matchesSelection(app.drives)) { close(); return }
         if (app.deferUntilScanned(form, () => form.perform())) return
         if (unlocking) {
             if (app.submit({op:"mount", disk:d.id, key:v.key, token:d.token, password:password.text}, title)) {
@@ -227,21 +357,22 @@ Dialog {
         if (converting) {
             if (app.submit({op:"encrypt", disk:d.id, key:v.key, token:d.token, confirm:path,
                     encrypt:true,
-                    encryptionMode:encryption.mode, newPassword:encryption.key, repeat:encryption.key},title))
+                    encryptionMode:encryption.mode, newPassword:encryption.key, repeat:encryption.key},actionTitle))
                 close()
             return
         }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation || creating ? path : confirmation.text,
             file:backupPath(filePath.text),kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
-            label:label.visible ? label.text : "",mib:creating ? createSize.mib : Number(amount.text),
+            label:label.visible || op === "type" ? label.text : "",mib:creating ? createSize.mib : Number(amount.text),
             readOnly:readonlyBox.checked,
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
+        if (op === "flags" && !metadata.rawFlags) payload.flagChanges = metadata.changes
         if (canOverwrite) payload.erase = erase.checked
         if (applyingImage) payload.imageIdentity = imageInfo.identity
-        if (app.submit(payload,title)) close()
+        if (app.submit(payload,actionTitle)) close()
     }
     EncryptionDialog {
         id: encryption
@@ -362,7 +493,46 @@ Dialog {
                     }
                 }
             }
-            Kirigami.Separator { visible: form.targetHeader && !form.deleting; Layout.fillWidth: true }
+            TabBar {
+                id: tabs
+                objectName: "partitionTabs"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                visible: form.pages.length > 1
+                onCurrentIndexChanged: if (form.visible && form.settingsMode) form.selectPage()
+                TabButton {
+                    objectName: "partitionTab0"
+                    text: form.pages[0]?.title || ""
+                }
+                Repeater {
+                    model: form.pages.slice(1)
+                    TabButton {
+                        required property int index
+                        required property var modelData
+                        objectName: "partitionTab" + (index + 1)
+                        text: modelData.title
+                    }
+                }
+            }
+            Kirigami.Separator { visible: form.targetHeader && !form.deleting && !tabs.visible; Layout.fillWidth: true }
+            Flow {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.preferredHeight: implicitHeight
+                visible: form.settingsMode && choices.count > 1
+                spacing: 14
+                Repeater {
+                    id: choices
+                    model: form.page?.actions || []
+                    RadioButton {
+                        required property var modelData
+                        objectName: "tool_" + modelData.op
+                        text: modelData.label
+                        checked: modelData.op === form.op
+                        onClicked: form.chooseTool(modelData.op)
+                    }
+                }
+            }
             Prompt {
                 visible: form.initializing
                 text: qsTr("Partition table:")
@@ -402,469 +572,511 @@ Dialog {
                 text: [form.app.ltr(form.path), form.app.ltr(form.app.size(form.v.size)), form.v.label].filter(Boolean).join(", ")
                 font.bold: true
             }
-            Prompt { visible: !!text; text: form.descriptions[form.op] || ""; opacity: 0.84 }
             Prompt {
-                id: imageLabel
-                visible: form.imaging
+                objectName: "toolTitle"
+                visible: form.settingsMode
+                text: form.actionTitle
                 font.bold: true
-                text: form.saving ? qsTr("Save image to:") : qsTr("Image file:")
-            }
-            RowLayout {
-                visible: form.picking
-                Layout.fillWidth: true
-                spacing: 8
-                Field {
-                    id: filePath
-                    objectName: "imagePath"
-                    Layout.minimumWidth: 0
-                    placeholderText: !form.imaging ? qsTr("Absolute image path")
-                        : form.saving ? qsTr("Choose a new image file")
-                        : form.whole ? qsTr("Choose an image to apply to the drive")
-                                     : qsTr("Choose an image to apply to the partition")
-                    Accessible.name: form.imaging ? imageLabel.text : placeholderText
-                    onEditingFinished: if (form.op === "backup") text = form.backupPath(text)
-                    onTextChanged: {
-                        inspectDelay.stop()
-                        ++form.imageRequest
-                        form.imageInfo = null
-                        if (!form.applyingImage) return
-                        form.resetAnswer()
-                        if (text.startsWith("/") && !text.endsWith("/")) inspectDelay.restart()
-                    }
-                }
-                Button {
-                    objectName: "browseImage"
-                    icon.name: "folder-open"
-                    text: form.app.rtl ? form.app.ltr(qsTr("Browse...")) : qsTr("Browse...")
-                    onClicked: chooser.open()
-                }
-            }
-            Prompt {
-                objectName: "imageSize"
-                visible: form.applyingImage && filePath.text.startsWith("/") && !filePath.text.endsWith("/")
-                    && !form.imageInfo && !inspectDelay.running
-                opacity: 0.8
-                text: qsTr("Checking image size...")
-            }
-            Prompt {
-                objectName: "imageIssue"
-                visible: !!text
-                color: form.app.ink.negative
-                text: form.imageIssue
-            }
-            CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
-            CheckBox {
-                id: autoDetach
-                visible: form.op === "autoclear"
-                text: qsTr("Detach when no longer in use")
-            }
-            RowLayout {
-                visible: ["newImage","resize"].includes(form.op)
-                Label { text: qsTr("Size (MiB):") }
-                Field { id: amount; Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
-                Label {
-                    text: amount.acceptableInput ? form.app.size(Number(amount.text) * 1048576) : ""
-                    opacity: 0.8
-                }
-            }
-            CheckBox { id: remove; visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
-            GridLayout {
-                Layout.fillWidth: true
-                columns: form.formatting ? 2 : 1
-                columnSpacing: 14
-                rowSpacing: 8
-                visible: form.formatting || ["name","type","flags","label","fstab","crypttab"].includes(form.op)
-                Label { visible: form.creating; text: qsTr("Size:") }
-                RowLayout {
-                    visible: form.creating
-                    Layout.fillWidth: true
-                    spacing: 8
-                    Slider {
-                        id: sizeSlider
-                        objectName: "partitionSlider"
-                        Layout.fillWidth: true
-                        from: 1
-                        to: Math.max(1, form.maximumMiB)
-                        enabled: to > from
-                        stepSize: 1
-                        // The scale below supplies the ticks independently of the MiB step.
-                        Kirigami.StyleHints.tickMarkStepSize: -1
-                        snapMode: Slider.SnapAlways
-                        value: Math.max(1, Math.min(to, createSize.mib))
-                        Accessible.name: qsTr("Partition size in MiB")
-                        onMoved: createSize.showMiB(Math.round(value))
-                        // Follow the handle's travel, keeping the exact 1 MiB step.
-                        Repeater {
-                            model: sizeSlider.enabled ? 21 : 0
-                            delegate: Rectangle {
-                                required property int index
-                                readonly property bool major: index % 5 === 0
-                                x: Math.round(sizeSlider.leftPadding + sizeSlider.handle.width / 2
-                                    + (sizeSlider.availableWidth - sizeSlider.handle.width) * index / 20)
-                                y: Math.round(sizeSlider.handle.y + sizeSlider.handle.height + 1)
-                                width: 1
-                                height: major ? 7 : 4
-                                color: sizeSlider.palette.windowText
-                                opacity: major ? 0.55 : 0.3
-                            }
-                        }
-                    }
-                    Field {
-                        id: createSize
-                        objectName: "partitionMiB"
-                        // Keep the slider, filesystem checks and storage request in whole MiB.
-                        property real mib: 0
-                        property bool updating: false
-                        // Enough decimal places to round-trip every 1 MiB slider position.
-                        function digits(index) { return index === 2 ? 7 : index === 1 ? 4 : 0 }
-                        readonly property var numberLocale: {
-                            const loc = Qt.locale()
-                            loc.numberOptions = Locale.OmitGroupSeparator | Locale.RejectGroupSeparator
-                            return loc
-                        }
-                        function sizeText(value) {
-                            const index = Math.max(0, sizeUnit.currentIndex)
-                            const precision = digits(index)
-                            let result = (value / (1024 ** index)).toLocaleString(numberLocale, "f", precision)
-                            if (precision) {
-                                while (result.endsWith(numberLocale.zeroDigit)) result = result.slice(0, -1)
-                                if (result.endsWith(numberLocale.decimalPoint)) result = result.slice(0, -1)
-                            }
-                            return result
-                        }
-                        function showMiB(value) {
-                            updating = true
-                            mib = value
-                            text = value > 0 ? sizeText(value) : ""
-                            updating = false
-                        }
-                        onTextChanged: {
-                            if (updating) return
-                            try {
-                                mib = acceptableInput ? Math.round(Number.fromLocaleString(numberLocale, text)
-                                    * (1024 ** sizeUnit.currentIndex)) : 0
-                            } catch (error) {
-                                mib = 0
-                            }
-                        }
-                        Layout.fillWidth: false
-                        // Reserve room for the finest available unit display so the track stays still.
-                        Layout.preferredWidth: {
-                            const index = Math.max(0, sizeUnit.count - 1)
-                            const widest = (form.maximumMiB / (1024 ** index)).toFixed(digits(index))
-                            return Math.max(85, sizeMetrics.advanceWidth(widest) + 24)
-                        }
-                        horizontalAlignment: TextInput.AlignRight
-                        Accessible.name: qsTr("Partition size in %1").arg(sizeUnit.currentText)
-                        inputMethodHints: Qt.ImhFormattedNumbersOnly
-                        validator: DoubleValidator {
-                            bottom: 0
-                            decimals: createSize.digits(sizeUnit.currentIndex)
-                            notation: DoubleValidator.StandardNotation
-                        }
-                        FontMetrics { id: sizeMetrics; font: createSize.font }
-                    }
-                    DriveComboBox {
-                        id: sizeUnit
-                        objectName: "partitionUnit"
-                        Layout.preferredWidth: Math.max(76, sizeMetrics.advanceWidth("MiB") + 48)
-                        Accessible.name: qsTr("Partition size unit")
-                        model: form.maximumMiB >= 1048576 ? ["MiB", "GiB", "TiB"]
-                             : form.maximumMiB >= 1024 ? ["MiB", "GiB"] : ["MiB"]
-                        enabled: count > 1
-                        popup.width: width
-                        onCurrentIndexChanged: if (currentIndex >= 0) createSize.showMiB(createSize.mib)
-                    }
-                }
-                Item { visible: form.creating }
-                Prompt {
-                    objectName: "allocationPreview"
-                    visible: form.creating
-                    opacity: 0.85
-                    text: {
-                        if (!form.creating || !form.validSize) return ""
-                        const selected = form.app.ltr(form.app.size(form.partitionBytes))
-                        if (form.partitionBytes === form.v.size) return qsTr("%1 selected").arg(selected)
-                        return qsTr("%1 selected, %2 remaining").arg(selected)
-                            .arg(form.app.ltr(form.app.size(form.v.size - form.partitionBytes)))
-                    }
-                }
-                Label { visible: form.formatting; text: qsTr("Filesystem:") }
-                ComboBox {
-                    id: kind
-                    objectName: "filesystem"
-                    Layout.fillWidth: true
-                    visible: form.formatting
-                    Accessible.name: qsTr("Filesystem")
-                    textRole: "name"
-                    valueRole: "code"
-                    model: ListModel { id: formatChoices }
-                    function highlightOption(index) {
-                        if (!formatMenu.opened) return
-                        // With the popup open these move the read-only highlightedIndex
-                        // without committing a selection. Enter and arrows follow the pointer.
-                        const delta = index - highlightedIndex
-                        for (let i = 0; i < Math.abs(delta); ++i) {
-                            if (delta > 0) incrementCurrentIndex()
-                            else decrementCurrentIndex()
-                        }
-                    }
-                    // KDE styles use different popup models. Keep the heading in
-                    // the first row of each group, outside the clickable item.
-                    popup: Popup {
-                        id: formatMenu
-                        y: kind.height
-                        width: kind.width
-                        padding: 4
-                        leftPadding: kind.mirrored && formatBar.visible ? formatBar.gutter : padding
-                        rightPadding: !kind.mirrored && formatBar.visible ? formatBar.gutter : padding
-                        margins: 6
-                        popupType: Popup.Item
-                        focus: false // ComboBox handles the arrow keys.
-                        implicitHeight: Math.min(formatList.contentHeight + topPadding + bottomPadding,
-                                                 form.app.height - 2 * margins)
-                        contentItem: ListView {
-                            id: formatList
-                            clip: true
-                            model: formatChoices
-                            currentIndex: kind.highlightedIndex
-                            delegate: Column {
-                                id: choice
-                                required property int index
-                                required property string category
-                                required property bool heading
-                                required property string name
-                                width: formatList.width
-                                RowLayout {
-                                    visible: choice.heading
-                                    width: parent.width
-                                    spacing: 10
-                                    Label {
-                                        objectName: "filesystemHeading"
-                                        Layout.leftMargin: 10
-                                        Layout.topMargin: 6
-                                        Layout.bottomMargin: 5
-                                        text: choice.category
-                                        font.bold: true
-                                        opacity: 0.8
-                                    }
-                                    Kirigami.Separator {
-                                        Layout.fillWidth: true
-                                        Layout.rightMargin: 10
-                                    }
-                                }
-                                MenuItem {
-                                    objectName: "filesystemOption"
-                                    width: parent.width
-                                    text: choice.name
-                                    highlighted: kind.highlightedIndex === choice.index
-                                    onHoveredChanged: if (hovered) kind.highlightOption(choice.index)
-                                    onClicked: {
-                                        kind.currentIndex = choice.index
-                                        kind.activated(choice.index)
-                                        formatMenu.close()
-                                    }
-                                }
-                            }
-                            boundsBehavior: Flickable.StopAtBounds
-                            ScrollBar.vertical: PageScrollBar {
-                                id: formatBar
-                                parent: formatList.parent
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                anchors.right: parent.right
-                            }
-                            Kirigami.WheelHandler {
-                                target: formatList
-                                blockTargetWheel: true
-                                scrollFlickableTarget: true
-                                filterMouseEvents: false
-                            }
-                        }
-                    }
-                    onActivated: if (form.creating) form.chosenFormat = currentValue
-                    onCurrentValueChanged: {
-                        form.resetAnswer()
-                        if (currentValue === "empty") encryption.clearSettings()
-                    }
-                }
-                Label { visible: form.formatting && label.visible; text: qsTr("Name:") }
-                Field {
-                    id: label
-                    objectName: "volumeLabel"
-                    visible: !form.formatting || kind.currentValue !== "empty"
-                    enabled: !remove.checked
-                    placeholderText: form.formatting ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : qsTr("Name")
-                    Accessible.name: form.formatting ? qsTr("Name") : placeholderText
-                    onTextChanged: form.resetAnswer()
-                }
+                font.pixelSize: 15
             }
             Prompt {
                 visible: !!text
-                text: form.formatIssue
-                color: form.app.ink.negative
-            }
-            Field { id: options; objectName: "mountOptions"; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options") }
-            CheckBox { id: recursive; visible: form.op === "ownership"; text: qsTr("Include all files and folders") }
-            Prompt {
-                objectName: "conversionInfo"
-                visible: form.converting
-                text: form.needsLiveUsb
-                    ? qsTr("This partition is in use by the running system. Start from a Fluff Linux live USB, open Drives and choose Encrypt Partition again.")
-                    : qsTr("Drives will encrypt your existing files with LUKS2. Close any open files before continuing.")
-            }
-            Prompt {
-                visible: form.converting && !form.needsLiveUsb && !!form.v.fstab
-                text: qsTr("Drives will keep the existing mount point and configure unlocking at startup or on first access.")
-            }
-            Button {
-                id: encryptionOption
-                objectName: "encrypt"
-                visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsLiveUsb)
-                readonly property string caption: qsTr("Encryption:")
-                // KDE paints Button.text in its background, even with a custom contentItem.
-                Accessible.name: caption + " " + encryption.statusText
-                horizontalPadding: 8
-                verticalPadding: 7
-                contentItem: Row {
-                    spacing: 5
-                    PadlockIcon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        unlocked: !form.encrypting
-                        color: encryptionOption.palette.buttonText
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: encryptionOption.caption
-                        font: encryptionOption.font
-                        color: encryptionOption.palette.buttonText
-                    }
-                    Text {
-                        objectName: "encryptionState"
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: form.encrypting ? qsTr("On") : qsTr("Off")
-                        font.pixelSize: encryptionOption.font.pixelSize
-                        font.bold: form.encrypting
-                        color: form.encrypting ? form.app.ink.readable(Qt.color("#27ae60"), encryptionOption.palette.button)
-                                               : encryptionOption.palette.buttonText
-                    }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: form.encrypting
-                        text: encryption.mode === "tpm" ? qsTr("(TPM)") : qsTr("(Password)")
-                        font: encryptionOption.font
-                        color: encryptionOption.palette.buttonText
-                    }
-                }
-                onClicked: encryption.configure(form.portable, form.converting)
+                text: form.unavailable || form.descriptions[form.op] || ""
+                opacity: 0.84
             }
             ColumnLayout {
-                visible: form.canOverwrite
+                visible: !form.blocked
                 Layout.fillWidth: true
-                spacing: 2
-                CheckBox {
-                    id: erase
-                    objectName: "zeroDrive"
-                    text: qsTr("Overwrite existing data with zeros")
-                    Accessible.description: eraseHelp.text
-                    onCheckedChanged: form.resetAnswer()
+                spacing: form.settingsMode ? 8 : 10
+                Prompt {
+                    id: imageLabel
+                    visible: form.imaging
+                    font.bold: true
+                    text: form.saving ? qsTr("Save image to:") : qsTr("Image file:")
+                }
+                RowLayout {
+                    visible: form.picking
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Field {
+                        id: filePath
+                        objectName: "imagePath"
+                        Layout.minimumWidth: 0
+                        placeholderText: !form.imaging ? qsTr("Absolute image path")
+                            : form.saving ? qsTr("Choose a new image file")
+                            : form.whole ? qsTr("Choose an image to apply to the drive")
+                                         : qsTr("Choose an image to apply to the partition")
+                        Accessible.name: form.imaging ? imageLabel.text : placeholderText
+                        onEditingFinished: if (form.op === "backup") text = form.backupPath(text)
+                        onTextChanged: {
+                            inspectDelay.stop()
+                            ++form.imageRequest
+                            form.imageInfo = null
+                            if (!form.applyingImage) return
+                            form.resetAnswer()
+                            if (text.startsWith("/") && !text.endsWith("/")) inspectDelay.restart()
+                        }
+                    }
+                    Button {
+                        objectName: "browseImage"
+                        icon.name: "folder-open"
+                        text: form.app.rtl ? form.app.ltr(qsTr("Browse...")) : qsTr("Browse...")
+                        onClicked: chooser.open()
+                    }
                 }
                 Prompt {
-                    id: eraseHelp
-                    objectName: "zeroDriveHelp"
-                    Layout.leftMargin: 24
-                    text: qsTr("Helps protect your privacy if you discard or transfer ownership of the drive.\nThis process can take a long time.")
+                    objectName: "imageSize"
+                    visible: form.applyingImage && filePath.text.startsWith("/") && !filePath.text.endsWith("/")
+                        && !form.imageInfo && !inspectDelay.running
                     opacity: 0.8
+                    text: qsTr("Checking image size...")
                 }
-            }
-            Prompt {
-                visible: form.unlocking
-                text: qsTr("Password or recovery key:")
-                font.bold: true
-            }
-            SecretField {
-                id: password
-                objectName: "currentPassword"
-                visible: form.passwords || form.unlocking
-                placeholderText: form.unlocking ? "" : qsTr("Current passphrase")
-                Accessible.name: form.unlocking ? qsTr("Password or recovery key") : placeholderText
-                onAccepted: if (form.unlocking) form.perform()
-            }
-            SecretField { id: replacement; objectName: "passphrase"; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
-            SecretField { id: repeated; objectName: "repeat"; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
-            Prompt {
-                visible: form.passwords && repeated.length > 0 && repeated.text !== replacement.text
-                color: form.app.ink.negative
-                text: qsTr("Passphrases do not match.")
-            }
-            Kirigami.Separator { visible: form.inlineConfirmation; Layout.fillWidth: true }
-            RowLayout {
-                visible: form.inlineConfirmation
-                spacing: 12
-                Kirigami.Icon {
-                    source: "dialog-warning"
-                    Layout.alignment: Qt.AlignTop
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
+                Prompt {
+                    objectName: "imageIssue"
+                    visible: !!text
+                    color: form.app.ink.negative
+                    text: form.imageIssue
+                }
+                CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
+                CheckBox {
+                    id: autoDetach
+                    visible: form.op === "autoclear"
+                    text: qsTr("Detach when no longer in use")
+                }
+                PartitionMetadata {
+                    id: metadata
+                    table: form.d.table || ""
+                    partition: form.v
+                    editingType: form.op === "type"
+                    editingFlags: form.op === "flags"
+                    onEdited: form.resetAnswer()
+                    onCodeSelected: code => {
+                        label.text = code
+                        form.resetAnswer()
+                    }
+                }
+                RowLayout {
+                    visible: ["newImage","resize"].includes(form.op)
+                    Label { text: qsTr("Size (MiB):") }
+                    Field { id: amount; objectName: "resizeMiB"; onTextChanged: form.resetAnswer(); Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
+                    Label {
+                        text: amount.acceptableInput ? form.app.size(Number(amount.text) * 1048576) : ""
+                        opacity: 0.8
+                    }
+                }
+                CheckBox { id: remove; objectName: "removeConfiguration"; onCheckedChanged: form.resetAnswer(); visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: form.formatting ? 2 : 1
+                    columnSpacing: 14
+                    rowSpacing: 8
+                    visible: form.formatting || ["name","label","fstab","crypttab"].includes(form.op)
+                        || (form.op === "type" && metadata.customType) || (form.op === "flags" && metadata.rawFlags)
+                    Prompt {
+                        visible: form.config || form.op === "type" || form.op === "flags"
+                        text: form.op === "fstab" ? qsTr("Mount directory:") : form.op === "crypttab" ? qsTr("Mapping name:")
+                            : form.op === "flags" ? qsTr("Flags (decimal):")
+                            : form.d.table === "gpt" ? qsTr("Type GUID:") : qsTr("Type code:")
+                    }
+                    Label { visible: form.creating; text: qsTr("Size:") }
+                    RowLayout {
+                        visible: form.creating
+                        Layout.fillWidth: true
+                        spacing: 8
+                        Slider {
+                            id: sizeSlider
+                            objectName: "partitionSlider"
+                            Layout.fillWidth: true
+                            from: 1
+                            to: Math.max(1, form.maximumMiB)
+                            enabled: to > from
+                            stepSize: 1
+                            // The scale below supplies the ticks independently of the MiB step.
+                            Kirigami.StyleHints.tickMarkStepSize: -1
+                            snapMode: Slider.SnapAlways
+                            value: Math.max(1, Math.min(to, createSize.mib))
+                            Accessible.name: qsTr("Partition size in MiB")
+                            onMoved: createSize.showMiB(Math.round(value))
+                            // Follow the handle's travel, keeping the exact 1 MiB step.
+                            Repeater {
+                                model: sizeSlider.enabled ? 21 : 0
+                                delegate: Rectangle {
+                                    required property int index
+                                    readonly property bool major: index % 5 === 0
+                                    x: Math.round(sizeSlider.leftPadding + sizeSlider.handle.width / 2
+                                        + (sizeSlider.availableWidth - sizeSlider.handle.width) * index / 20)
+                                    y: Math.round(sizeSlider.handle.y + sizeSlider.handle.height + 1)
+                                    width: 1
+                                    height: major ? 7 : 4
+                                    color: sizeSlider.palette.windowText
+                                    opacity: major ? 0.55 : 0.3
+                                }
+                            }
+                        }
+                        Field {
+                            id: createSize
+                            objectName: "partitionMiB"
+                            // Keep the slider, filesystem checks and storage request in whole MiB.
+                            property real mib: 0
+                            property bool updating: false
+                            // Enough decimal places to round-trip every 1 MiB slider position.
+                            function digits(index) { return index === 2 ? 7 : index === 1 ? 4 : 0 }
+                            readonly property var numberLocale: {
+                                const loc = Qt.locale()
+                                loc.numberOptions = Locale.OmitGroupSeparator | Locale.RejectGroupSeparator
+                                return loc
+                            }
+                            function sizeText(value) {
+                                const index = Math.max(0, sizeUnit.currentIndex)
+                                const precision = digits(index)
+                                let result = (value / (1024 ** index)).toLocaleString(numberLocale, "f", precision)
+                                if (precision) {
+                                    while (result.endsWith(numberLocale.zeroDigit)) result = result.slice(0, -1)
+                                    if (result.endsWith(numberLocale.decimalPoint)) result = result.slice(0, -1)
+                                }
+                                return result
+                            }
+                            function showMiB(value) {
+                                updating = true
+                                mib = value
+                                text = value > 0 ? sizeText(value) : ""
+                                updating = false
+                            }
+                            onTextChanged: {
+                                if (updating) return
+                                try {
+                                    mib = acceptableInput ? Math.round(Number.fromLocaleString(numberLocale, text)
+                                        * (1024 ** sizeUnit.currentIndex)) : 0
+                                } catch (error) {
+                                    mib = 0
+                                }
+                            }
+                            Layout.fillWidth: false
+                            // Reserve room for the finest available unit display so the track stays still.
+                            Layout.preferredWidth: {
+                                const index = Math.max(0, sizeUnit.count - 1)
+                                const widest = (form.maximumMiB / (1024 ** index)).toFixed(digits(index))
+                                return Math.max(85, sizeMetrics.advanceWidth(widest) + 24)
+                            }
+                            horizontalAlignment: TextInput.AlignRight
+                            Accessible.name: qsTr("Partition size in %1").arg(sizeUnit.currentText)
+                            inputMethodHints: Qt.ImhFormattedNumbersOnly
+                            validator: DoubleValidator {
+                                bottom: 0
+                                decimals: createSize.digits(sizeUnit.currentIndex)
+                                notation: DoubleValidator.StandardNotation
+                            }
+                            FontMetrics { id: sizeMetrics; font: createSize.font }
+                        }
+                        DriveComboBox {
+                            id: sizeUnit
+                            objectName: "partitionUnit"
+                            Layout.preferredWidth: Math.max(76, sizeMetrics.advanceWidth("MiB") + 48)
+                            Accessible.name: qsTr("Partition size unit")
+                            model: form.maximumMiB >= 1048576 ? ["MiB", "GiB", "TiB"]
+                                 : form.maximumMiB >= 1024 ? ["MiB", "GiB"] : ["MiB"]
+                            enabled: count > 1
+                            popup.width: width
+                            onCurrentIndexChanged: if (currentIndex >= 0) createSize.showMiB(createSize.mib)
+                        }
+                    }
+                    Item { visible: form.creating }
+                    Prompt {
+                        objectName: "allocationPreview"
+                        visible: form.creating
+                        opacity: 0.85
+                        text: {
+                            if (!form.creating || !form.validSize) return ""
+                            const selected = form.app.ltr(form.app.size(form.partitionBytes))
+                            if (form.partitionBytes === form.v.size) return qsTr("%1 selected").arg(selected)
+                            return qsTr("%1 selected, %2 remaining").arg(selected)
+                                .arg(form.app.ltr(form.app.size(form.v.size - form.partitionBytes)))
+                        }
+                    }
+                    Label { visible: form.formatting; text: qsTr("Filesystem:") }
+                    ComboBox {
+                        id: kind
+                        objectName: "filesystem"
+                        Layout.fillWidth: true
+                        visible: form.formatting
+                        Accessible.name: qsTr("Filesystem")
+                        textRole: "name"
+                        valueRole: "code"
+                        model: ListModel { id: formatChoices }
+                        function highlightOption(index) {
+                            if (!formatMenu.opened) return
+                            // With the popup open these move the read-only highlightedIndex
+                            // without committing a selection. Enter and arrows follow the pointer.
+                            const delta = index - highlightedIndex
+                            for (let i = 0; i < Math.abs(delta); ++i) {
+                                if (delta > 0) incrementCurrentIndex()
+                                else decrementCurrentIndex()
+                            }
+                        }
+                        // KDE styles use different popup models. Keep the heading in
+                        // the first row of each group, outside the clickable item.
+                        popup: Popup {
+                            id: formatMenu
+                            y: kind.height
+                            width: kind.width
+                            padding: 4
+                            leftPadding: kind.mirrored && formatBar.visible ? formatBar.gutter : padding
+                            rightPadding: !kind.mirrored && formatBar.visible ? formatBar.gutter : padding
+                            margins: 6
+                            popupType: Popup.Item
+                            focus: false // ComboBox handles the arrow keys.
+                            implicitHeight: Math.min(formatList.contentHeight + topPadding + bottomPadding,
+                                                     form.app.height - 2 * margins)
+                            contentItem: ListView {
+                                id: formatList
+                                clip: true
+                                model: formatChoices
+                                currentIndex: kind.highlightedIndex
+                                delegate: Column {
+                                    id: choice
+                                    required property int index
+                                    required property string category
+                                    required property bool heading
+                                    required property string name
+                                    width: formatList.width
+                                    RowLayout {
+                                        visible: choice.heading
+                                        width: parent.width
+                                        spacing: 10
+                                        Label {
+                                            objectName: "filesystemHeading"
+                                            Layout.leftMargin: 10
+                                            Layout.topMargin: 6
+                                            Layout.bottomMargin: 5
+                                            text: choice.category
+                                            font.bold: true
+                                            opacity: 0.8
+                                        }
+                                        Kirigami.Separator {
+                                            Layout.fillWidth: true
+                                            Layout.rightMargin: 10
+                                        }
+                                    }
+                                    MenuItem {
+                                        objectName: "filesystemOption"
+                                        width: parent.width
+                                        text: choice.name
+                                        highlighted: kind.highlightedIndex === choice.index
+                                        onHoveredChanged: if (hovered) kind.highlightOption(choice.index)
+                                        onClicked: {
+                                            kind.currentIndex = choice.index
+                                            kind.activated(choice.index)
+                                            formatMenu.close()
+                                        }
+                                    }
+                                }
+                                boundsBehavior: Flickable.StopAtBounds
+                                ScrollBar.vertical: PageScrollBar {
+                                    id: formatBar
+                                    parent: formatList.parent
+                                    anchors.top: parent.top
+                                    anchors.bottom: parent.bottom
+                                    anchors.right: parent.right
+                                }
+                                Kirigami.WheelHandler {
+                                    target: formatList
+                                    blockTargetWheel: true
+                                    scrollFlickableTarget: true
+                                    filterMouseEvents: false
+                                }
+                            }
+                        }
+                        onActivated: if (form.creating) form.chosenFormat = currentValue
+                        onCurrentValueChanged: {
+                            form.resetAnswer()
+                            if (currentValue === "empty") encryption.clearSettings()
+                        }
+                    }
+                    Label { visible: form.formatting && label.visible; text: qsTr("Name:") }
+                    Field {
+                        id: label
+                        objectName: "volumeLabel"
+                        visible: !form.formatting || kind.currentValue !== "empty"
+                        enabled: !remove.checked
+                        placeholderText: form.formatting ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory")
+                            : form.op === "crypttab" ? qsTr("Mapping name") : form.actionTitle
+                        Accessible.name: form.formatting ? qsTr("Name") : placeholderText
+                        onTextChanged: form.resetAnswer()
+                    }
+                }
+                Prompt {
+                    visible: !!text
+                    text: form.formatIssue
+                    color: form.app.ink.negative
+                }
+                Prompt { visible: form.config; text: qsTr("Options:") }
+                Field { id: options; objectName: "mountOptions"; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options"); onTextChanged: form.resetAnswer() }
+                CheckBox { id: recursive; objectName: "recursive"; visible: form.op === "ownership"; text: qsTr("Include all files and folders"); onCheckedChanged: form.resetAnswer() }
+                Prompt { visible: !!text; text: form.inputIssue; color: form.app.ink.negative }
+                Prompt {
+                    objectName: "conversionInfo"
+                    visible: form.converting
+                    text: form.needsLiveUsb
+                        ? qsTr("This partition is in use by the running system. Start from a Fluff Linux live USB, open Drives and choose Encrypt Partition again.")
+                        : qsTr("Drives will encrypt your existing files with LUKS2. Close any open files before continuing.")
+                }
+                Prompt {
+                    visible: form.converting && !form.needsLiveUsb && !!form.v.fstab
+                    text: qsTr("Drives will keep the existing mount point and configure unlocking at startup or on first access.")
+                }
+                Button {
+                    id: encryptionOption
+                    objectName: "encrypt"
+                    visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsLiveUsb)
+                    readonly property string caption: qsTr("Encryption:")
+                    // KDE paints Button.text in its background, even with a custom contentItem.
+                    Accessible.name: caption + " " + encryption.statusText
+                    horizontalPadding: 8
+                    verticalPadding: 7
+                    contentItem: Row {
+                        spacing: 5
+                        PadlockIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            unlocked: !form.encrypting
+                            color: encryptionOption.palette.buttonText
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: encryptionOption.caption
+                            font: encryptionOption.font
+                            color: encryptionOption.palette.buttonText
+                        }
+                        Text {
+                            objectName: "encryptionState"
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: form.encrypting ? qsTr("On") : qsTr("Off")
+                            font.pixelSize: encryptionOption.font.pixelSize
+                            font.bold: form.encrypting
+                            color: form.encrypting ? form.app.ink.readable(Qt.color("#27ae60"), encryptionOption.palette.button)
+                                                   : encryptionOption.palette.buttonText
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: form.encrypting
+                            text: encryption.mode === "tpm" ? qsTr("(TPM)") : qsTr("(Password)")
+                            font: encryptionOption.font
+                            color: encryptionOption.palette.buttonText
+                        }
+                    }
+                    onClicked: encryption.configure(form.portable, form.converting)
                 }
                 ColumnLayout {
-                    spacing: 5
-                    Prompt {
-                        id: confirmQuestion
-                        objectName: "confirmQuestion"
-                        text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
-                              : form.applyingImage ? (form.whole ? qsTr("Apply this image to the entire drive?") : qsTr("Apply this image to the selected partition?"))
-                              : form.converting ? qsTr("Encrypt this partition?")
-                              : form.formattingPartition ? form.partitionQuestion()
-                              : none.checked ? qsTr("Remove the partition table from this drive?")
-                              : qsTr("Format this drive using %1?").arg(form.app.ltr(mbr.checked ? "MBR" : "GPT"))
-                        font.bold: true
+                    visible: form.canOverwrite
+                    Layout.fillWidth: true
+                    spacing: 2
+                    CheckBox {
+                        id: erase
+                        objectName: "zeroDrive"
+                        text: qsTr("Overwrite existing data with zeros")
+                        Accessible.description: eraseHelp.text
+                        onCheckedChanged: form.resetAnswer()
                     }
                     Prompt {
-                        objectName: "confirmWarning"
-                        text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
-                            : form.applyingImage ? (form.whole
-                                ? qsTr("Applying this image will overwrite all existing data on this drive.")
-                                : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
-                            : form.partitionTarget ? form.partitionWarning
-                            : qsTr("All partitions and files on this drive will be removed.")
+                        id: eraseHelp
+                        objectName: "zeroDriveHelp"
+                        Layout.leftMargin: 24
+                        text: qsTr("Helps protect your privacy if you discard or transfer ownership of the drive.\nThis process can take a long time.")
+                        opacity: 0.8
                     }
-                    Prompt {
-                        visible: form.converting && !form.v.fstab
-                        text: qsTr("Drives updates startup settings for supported Fluff Linux installations. Other systems may need manual setup to boot.")
+                }
+                Prompt {
+                    visible: form.unlocking
+                    text: qsTr("Password or recovery key:")
+                    font.bold: true
+                }
+                SecretField {
+                    id: password
+                    objectName: "currentPassword"
+                    visible: form.passwords || form.unlocking
+                    placeholderText: form.unlocking ? "" : qsTr("Current passphrase")
+                    Accessible.name: form.unlocking ? qsTr("Password or recovery key") : placeholderText
+                    onAccepted: if (form.unlocking) form.perform()
+                }
+                SecretField { id: replacement; objectName: "passphrase"; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
+                SecretField { id: repeated; objectName: "repeat"; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
+                Prompt {
+                    visible: form.passwords && repeated.length > 0 && repeated.text !== replacement.text
+                    color: form.app.ink.negative
+                    text: qsTr("Passphrases do not match.")
+                }
+                Kirigami.Separator { visible: form.inlineConfirmation; Layout.fillWidth: true }
+                RowLayout {
+                    visible: form.inlineConfirmation
+                    spacing: 12
+                    Kirigami.Icon {
+                        source: "dialog-warning"
+                        Layout.alignment: Qt.AlignTop
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
                     }
-                    RowLayout {
-                        spacing: 20
-                        Layout.topMargin: 4
-                        enabled: !form.applyingImage || form.imageReady
-                        RadioButton {
-                            id: confirmYes
-                            objectName: "confirmYes"
-                            text: qsTr("Yes")
-                            Accessible.description: confirmQuestion.text
+                    ColumnLayout {
+                        spacing: 5
+                        Prompt {
+                            id: confirmQuestion
+                            objectName: "confirmQuestion"
+                            text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
+                                  : form.applyingImage ? (form.whole ? qsTr("Apply this image to the entire drive?") : qsTr("Apply this image to the selected partition?"))
+                                  : form.converting ? qsTr("Encrypt this partition?")
+                                  : form.settingsMode ? form.questions[form.op] || ""
+                                  : form.formattingPartition ? form.partitionQuestion()
+                                  : none.checked ? qsTr("Remove the partition table from this drive?")
+                                  : qsTr("Format this drive using %1?").arg(form.app.ltr(mbr.checked ? "MBR" : "GPT"))
+                            font.bold: true
                         }
-                        RadioButton {
-                            id: confirmNo
-                            objectName: "confirmNo"
-                            text: qsTr("No")
-                            Accessible.description: confirmQuestion.text
+                        Prompt {
+                            objectName: "confirmWarning"
+                            visible: !!text
+                            text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
+                                : form.applyingImage ? (form.whole
+                                    ? qsTr("Applying this image will overwrite all existing data on this drive.")
+                                    : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
+                                : form.settingsMode ? (["flags","type"].includes(form.op)
+                                    ? qsTr("Changing boot settings can prevent the system from starting.") : "")
+                                : form.partitionTarget ? form.partitionWarning
+                                : qsTr("All partitions and files on this drive will be removed.")
+                        }
+                        Prompt {
+                            visible: form.converting && !form.v.fstab
+                            text: qsTr("Drives updates startup settings for supported Fluff Linux installations. Other systems may need manual setup to boot.")
+                        }
+                        RowLayout {
+                            spacing: 20
+                            Layout.topMargin: 4
+                            enabled: !form.applyingImage || form.imageReady
+                            RadioButton {
+                                id: confirmYes
+                                objectName: "confirmYes"
+                                text: qsTr("Yes")
+                                Accessible.description: confirmQuestion.text
+                            }
+                            RadioButton {
+                                id: confirmNo
+                                objectName: "confirmNo"
+                                text: qsTr("No")
+                                Accessible.description: confirmQuestion.text
+                            }
                         }
                     }
                 }
+                Prompt {
+                    visible: form.typedConfirmation
+                    text: qsTr("Type %1 to confirm.").arg(form.app.ltr(form.path))
+                    color: form.app.ink.negative
+                }
+                Field { id: confirmation; objectName: "confirmation"; visible: form.typedConfirmation; placeholderText: form.path }
             }
-            Prompt {
-                visible: form.typedConfirmation
-                text: qsTr("Type %1 to confirm.").arg(form.app.ltr(form.path))
-                color: form.app.ink.negative
-            }
-            Field { id: confirmation; objectName: "confirmation"; visible: form.typedConfirmation; placeholderText: form.path }
         }
     }
     footer: DialogButtonBox {
         Button {
             id: cancelButton
             objectName: "cancelOperation"
-            text: form.needsLiveUsb ? qsTr("Close") : qsTr("Cancel")
+            text: form.needsLiveUsb || form.blocked ? qsTr("Close") : qsTr("Cancel")
             icon.name: "dialog-cancel"
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             onClicked: form.close()
@@ -872,14 +1084,19 @@ Dialog {
         Button {
             id: apply
             objectName: "apply"
-            visible: !form.needsLiveUsb
+            visible: !form.needsLiveUsb && !form.blocked
             width: visible ? implicitWidth : 0
             height: cancelButton.height
             icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
+                : form.settingsMode && !form.converting ? "dialog-ok-apply"
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
+                : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Repair")
+                : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
+                : form.settingsMode && !form.imaging ? qsTr("Apply")
                 : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.working && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
+                && (!form.settingsMode || (!form.blocked && !form.inputIssue && !form.unchanged))
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))

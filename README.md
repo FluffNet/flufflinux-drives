@@ -74,13 +74,15 @@ TPM mode requires a saved recovery key. Store it separately from the partition b
 
 Back up important data before modifying a disk. **Format Drive** lets you choose GPT, MBR or no partition table. Review the model, capacity and device path, then select **Yes** and click **Format**. This affects every partition on the drive. Changing the partition table selection or overwrite option resets the answer to **No**.
 
+**Partition Settings** groups the available tools into Partition, Filesystem, Mount, Encryption and Images tabs. Select a tool to edit one setting or run one operation. Switching tools discards unsaved input and clears confirmations. If a tool requires an unmounted partition, the dialog explains why it is unavailable.
+
 **Format Partition** shows the current partition, preselects a filesystem and keeps the current label editable. Select **Yes** and then **Format** to proceed. Editing any format option resets the answer to **No**.
 
 - Internal SSDs and HDDs default to Btrfs when available and large enough. Create Partition and Format Partition use `--data=single --metadata=dup` on rotating drives, including USB and removable HDDs. Drives checks the kernel rotation flag and UDisks RPM independently of the displayed icon. Btrfs selects its SSD optimizations at mount time. Both metadata copies live on the same drive.
 - External drives and SD cards default to FAT32 for partitions up to and including 32 GiB and exFAT for larger partitions. You can still choose FAT32 up to 4,294,967,295 logical sectors per partition. On very small partitions the FAT tool selects a suitable FAT variant. FAT32 limits individual files to less than 4 GiB.
 - You can change the selection. Drives only offers installed formatters and falls back to another available filesystem if necessary.
 
-**Delete Partition** opens with **No** selected. Check the partition name, size, filesystem, device path and parent drive before selecting **Yes** and clicking **Delete**. Drives requests a forced unmount of the selected partition and releases its dependencies first. If that fails or the drive layout changes, deletion stops. Other destructive dialogs require typing the device path.
+**Delete Partition** opens with **No** selected. Check the partition name, size, filesystem, device path and parent drive before selecting **Yes** and clicking **Delete**. Drives requests a forced unmount of the selected partition and releases its dependencies first. If that fails or the drive layout changes, deletion stops.
 
 After you confirm formatting, Drives requests forced unmounts, deactivates swap and locks encrypted partitions on the target. **Format Drive** affects the entire drive. **Format Partition** releases only the selected partition and its dependencies. Save any open files first. If a partition cannot be released, formatting stops and previously released partitions may remain offline.
 

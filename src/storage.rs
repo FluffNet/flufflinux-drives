@@ -404,7 +404,8 @@ fn execute(
             call!(id, "Partition", "SetType", (label, opts));
         }
         "flags" => {
-            call!(id, "Partition", "SetFlags", (label.parse::<u64>()?, opts));
+            let flags = partition_flags(disk, v, q)?;
+            call!(id, "Partition", "SetFlags", (flags, opts));
         }
         "encrypt" => return convert::run(c, drives, disk, v, q, progress),
         "delete" => {
@@ -727,6 +728,28 @@ fn execute(
         _ => return Err("Unknown operation.".into()),
     }
     Ok(done)
+}
+
+// QML numbers cannot represent all 64-bit flag combinations. Merge only the
+// switches the user edited into the freshly validated partition flags.
+fn partition_flags(disk: &Json, v: &Json, q: &Json) -> Result<u64> {
+    let Some(changes) = q.get("flagChanges") else {
+        return Ok(s(q, "label").parse()?);
+    };
+    let mut flags = s(v, "flags").parse::<u64>()?;
+    for (key, value) in changes.as_object().ok_or("Invalid partition flags.")? {
+        let bit = key.parse::<u32>()?;
+        match (s(disk, "table"), bit) {
+            ("gpt", 0 | 2 | 60 | 62 | 63) | ("dos", 7) => {}
+            _ => return Err("Invalid partition flag for this partition table.".into()),
+        }
+        if value.as_bool().ok_or("Invalid partition flag value.")? {
+            flags |= 1_u64 << bit;
+        } else {
+            flags &= !(1_u64 << bit);
+        }
+    }
+    Ok(flags)
 }
 
 fn request_size(q: &Json) -> Result<u64> {
