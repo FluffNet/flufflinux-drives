@@ -856,8 +856,7 @@ Item {
                     compare(child("driveSummary0").text,expected)
                     compare(child("headerSummary").text,expected)
                 }
-                if (types[i] === "usb_hdd") verify(app.subtitle(app.disk).endsWith(" USB HDD"))
-                if (types[i] === "usb") verify(app.subtitle(app.disk).endsWith(" USB drive"))
+                if (["usb","usb_hdd"].includes(types[i])) verify(app.subtitle(app.disk).endsWith(" USB Drive"))
                 if (types[i] === "removable") verify(app.subtitle(app.disk).includes("Removable drive"))
                 if (["usb","usb_hdd","removable"].includes(types[i])) {
                     tryCompare(findChild(entry,"usbArtwork"),"status",Image.Ready)
@@ -1215,7 +1214,7 @@ Item {
             compare(child("driveView").interfaceText,"SATA 6 Gb/s")
             for (const rotation of [0,-1,undefined])
                 compare(app.driveSummary(Object.assign({},drive,{rotation})),capacity + " HDD")
-            compare(app.driveSummary(Object.assign({},drive,{mediaType:"usb_hdd",rotation:5400})),capacity + " USB HDD (5400RPM)")
+            compare(app.driveSummary(Object.assign({},drive,{mediaType:"usb_hdd",rotation:5400})),capacity + " USB Drive")
             compare(app.driveSummary(Object.assign({},drive,{mediaType:"ssd"})),capacity + " SSD")
             compare(app.driveSummary(Object.assign({},drive,{optical:true})),capacity + " Optical disc")
         }
