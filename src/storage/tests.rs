@@ -45,6 +45,29 @@ fn mount_configuration_round_trip() -> Result<()> {
     use std::process::Command;
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let image = dir.join("mount-test.img");
+    // The test loop has 512-byte sectors. Read partition 1's name in both
+    // GPTs directly, even after the partition disappears from UDisks.
+    let verify_gpt_name = |expected: &str| -> Result<()> {
+        use std::os::unix::fs::FileExt;
+        let file = fs::File::open(&image)?;
+        let mut wanted = [0; 72];
+        for (pair, unit) in wanted.chunks_exact_mut(2).zip(expected.encode_utf16()) {
+            pair.copy_from_slice(&unit.to_le_bytes());
+        }
+        for header in [512, file.metadata()?.len() - 512] {
+            let mut lba = [0; 8];
+            file.read_exact_at(&mut lba, header + 72)?;
+            let mut name = [0; 72];
+            file.read_exact_at(&mut name, u64::from_le_bytes(lba) * 512 + 56)?;
+            if name != wanted {
+                return Err(format!(
+                    "unexpected GPT name at header {header}, expected {expected:?}"
+                )
+                .into());
+            }
+        }
+        Ok(())
+    };
     let created = send(json!({"op":"newImage","file":image,"mib":320}))?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
@@ -105,7 +128,31 @@ fn mount_configuration_round_trip() -> Result<()> {
                 .into());
             }
             println!("created and mounted {kind} by {source}");
+            verify_gpt_name("")?;
+            // Simulate a GPT label from another partition editor.
+            let name = "Archive גיבוי";
+            Connection::system()?.call_method(
+                Some(SERVICE),
+                s(outer, "id"),
+                Some("org.freedesktop.UDisks2.Partition"),
+                "SetName",
+                &(name, Options::new()),
+            )?;
+            let named = snapshot()?;
+            let volume = &named["volumes"][0];
+            if s(volume, "name") != name || (!encrypted && s(volume, "label") != "DrivesTest") {
+                return Err("GPT and filesystem labels were not read separately".into());
+            }
+            if action("delete", json!({"confirm":""})).is_ok() {
+                return Err("deleted without confirmation".into());
+            }
+            verify_gpt_name(name)?;
             action("delete", json!({}))?;
+            verify_gpt_name("")?;
+            let free = snapshot()?;
+            if !b(&free["volumes"][0], "free") || !s(&free["volumes"][0], "name").is_empty() {
+                return Err("expected free space without a GPT label".into());
+            }
             if fs::read_to_string("/etc/fstab")?.contains(&point) {
                 return Err("left a stale mount".into());
             }
@@ -447,7 +494,7 @@ fn loop_round_trip() -> Result<()> {
             false,
             json!({"kind":"ext4","label":"FluffTest","mib":100}),
         )?;
-        action("name", false, json!({"label":"Testing"}))?;
+        assert!(action("label", false, json!({"label":"Testing","confirm":""})).is_err());
         action("flags", false, json!({"flagChanges":{"2":true}}))?;
         action("flags", false, json!({"flagChanges":{"2":false}}))?;
         action(

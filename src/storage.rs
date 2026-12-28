@@ -448,9 +448,6 @@ fn execute(
                 (label, opts)
             );
         }
-        "name" => {
-            call!(id, "Partition", "SetName", (label, opts));
-        }
         "type" => {
             call!(id, "Partition", "SetType", (label, opts));
         }
@@ -461,6 +458,8 @@ fn execute(
         "encrypt" => return convert::run(c, drives, disk, v, q, progress),
         "delete" => {
             release::prepare(c, drives, disk, v, release::Mode::ForceUnmount)?;
+            // Deleting the GPT entry removes its name with it. A separate rename
+            // would lose the original label if deletion fails or is cancelled.
             call!(id, "Partition", "Delete", opts);
         }
         "check" | "repair" => {
@@ -920,7 +919,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "repair"
             | "label"
             | "type"
-            | "name"
             | "flags"
             | "ownership"
             | "passphrase"
@@ -970,6 +968,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "create"
             | "resize"
             | "repair"
+            | "label"
             | "type"
             | "flags"
             | "ownership"

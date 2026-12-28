@@ -38,7 +38,7 @@ Dialog {
     readonly property var tool: tools.find(item => item.op === op)
     readonly property bool blocked: settingsMode && !tool?.enabled
     readonly property var toolTitles: ({
-        name:qsTr("Partition Name"), type:qsTr("Partition Type"), flags:qsTr("Partition Flags"),
+        type:qsTr("Partition Type"), flags:qsTr("Partition Flags"),
         resize:qsTr("Resize Partition"), label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
         repair:qsTr("Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
         encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
@@ -66,7 +66,6 @@ Dialog {
     readonly property string inputIssue: {
         if (!settingsMode || blocked) return ""
         const text = label.text
-        if (op === "name" && text.length > 36) return qsTr("Use up to 36 characters for the partition name.")
         if (op === "label" && ["vfat","exfat"].includes(v.fs) && text.length > 11)
             return qsTr("Use up to 11 characters for the label.")
         if (op === "type" && !text) return qsTr("Enter a partition type.")
@@ -97,7 +96,6 @@ Dialog {
     }
     readonly property bool unchanged: {
         switch (op) {
-        case "name": return label.text === (v.name || "")
         case "label": return label.text === (v.label || "")
         case "type": return label.text.toLowerCase() === (v.partType || "").toLowerCase()
         case "flags": return metadata.rawFlags ? label.text === (v.flags || "0") : !Object.keys(metadata.changes).length
@@ -114,7 +112,7 @@ Dialog {
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
-    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","fstab","crypttab","repair"].includes(op)
+    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","label","ownership","fstab","crypttab","repair"].includes(op)
     readonly property bool creating: op === "create"
     readonly property string selectedFilesystem: kind.currentValue || ""
     readonly property bool formatting: formattingPartition || creating
@@ -178,8 +176,8 @@ Dialog {
     readonly property bool imaging: applyingImage || op === "backup"
     readonly property bool partitionTarget: settingsMode || deleting || formattingPartition || unlocking || converting || (imaging && !whole)
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
-    readonly property bool inlineConfirmation: settingsMode ? !blocked && (op === "fstab" ? !unchanged : (destructive || (converting && !needsLiveUsb)))
-        : initializing || deleting || formattingPartition || applyingImage || (converting && !needsLiveUsb)
+    readonly property bool inlineConfirmation: settingsMode ? !blocked && ((op === "fstab" || op === "label") ? !unchanged : (destructive || (converting && !needsLiveUsb)))
+        : initializing || deleting || formattingPartition || applyingImage || op === "label" || (converting && !needsLiveUsb)
     readonly property bool typedConfirmation: !settingsMode && destructive && !inlineConfirmation
     readonly property bool config: op === "crypttab"
     readonly property bool passwords: op === "passphrase"
@@ -213,7 +211,6 @@ Dialog {
         return ""
     }
     readonly property var descriptions: ({
-        name: qsTr("This name is stored in the GPT partition table. The filesystem label stays the same."),
         label: qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
         backup: settingsMode ? qsTr("Save a compressed copy of this partition to a new image file.") : "",
@@ -235,7 +232,7 @@ Dialog {
     closePolicy: Popup.CloseOnEscape
 
     function resetAnswer() {
-        if ((inlineConfirmation || op === "fstab") && visible) confirmNo.checked = true
+        if ((inlineConfirmation || op === "fstab" || op === "label") && visible) confirmNo.checked = true
     }
     function setupFormats() {
         // Keep this selection stable when a background scan updates app.formats.
@@ -324,7 +321,7 @@ Dialog {
         setupFormats()
         gpt.checked = true
         confirmNo.checked = true
-        label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? (v.flags || "0")
+        label.text = (op === "type" ? v.partType : op === "flags" ? (v.flags || "0")
             : (op === "label" || formattingPartition) ? v.label
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
         options.text = op === "crypttab" ? (v.crypttab?.options ?? "luks,nofail") : ""
@@ -687,7 +684,7 @@ Dialog {
                     columns: form.formatting ? 2 : 1
                     columnSpacing: 14
                     rowSpacing: 8
-                    visible: form.formatting || ["name","label","crypttab"].includes(form.op)
+                    visible: form.formatting || ["label","crypttab"].includes(form.op)
                         || (form.op === "type" && metadata.customType) || (form.op === "flags" && metadata.rawFlags)
                     Prompt {
                         visible: form.config || form.op === "type" || form.op === "flags"
@@ -1040,6 +1037,7 @@ Dialog {
                             text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
                                   : form.applyingImage ? (form.whole ? qsTr("Apply this image to the entire drive?") : qsTr("Apply this image to the selected partition?"))
                                   : form.converting ? qsTr("Encrypt this partition?")
+                                  : form.op === "label" ? qsTr("Change the filesystem label?")
                                   : form.settingsMode ? form.questions[form.op] || ""
                                   : form.formattingPartition ? form.partitionQuestion()
                                   : none.checked ? qsTr("Remove the partition table from this drive?")
@@ -1053,6 +1051,7 @@ Dialog {
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                     : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
+                                : form.op === "label" ? qsTr("Changing the label may change the mount path. If auto mount uses this label, update the mount settings too.")
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
                                     ? qsTr("Changing boot settings can prevent the system from starting.") : "")
                                 : form.partitionTarget ? form.partitionWarning

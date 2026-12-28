@@ -560,6 +560,8 @@ ColumnLayout {
                 ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), view.mountLink(path)]),
                 [qsTr("Device:"),view.v.display || view.v.dev],
                 [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
+                [qsTr("GPT partition label:"),view.d.table === "gpt" && view.v.number && !view.v.free
+                    ? (view.v.name || "").trim() : ""],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
                 [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""],
                 [qsTr("UUID:"),view.fs.uuid]

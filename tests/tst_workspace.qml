@@ -1367,9 +1367,11 @@ Item {
             const control = name => findChild(dialog.contentItem,name)
             const start = fake.operations
             compare(child("partitionTabs").count,5)
-            compare(dialog.op,"name")
-            compare(label.text,"Archive")
-            verify(!button.enabled)
+            compare(dialog.op,"type")
+            verify(!dialog.tools.some(t => t.op === "name"))
+            choosePartitionTool("label")
+            compare(label.text,v.label)
+            verify(!button.enabled && !yes.visible)
             label.text = "גיבוי (Projects) 2027"
             label.forceActiveFocus()
             label.selectAll()
@@ -1378,7 +1380,17 @@ Item {
             label.cursorPosition = label.text.indexOf("Projects") + 2
             keyClick(Qt.Key_Right,Qt.ShiftModifier)
             compare(label.selectedText,"r")
+            verify(no.checked && !button.enabled)
+            compare(child("confirmQuestion").text,"Change the filesystem label?")
+            verify(child("confirmWarning").text.includes("mount path"))
+            mouseClick(yes)
             verify(button.enabled)
+            label.text = ""
+            verify(no.checked && !button.enabled)
+            mouseClick(yes)
+            verify(button.enabled)
+            label.text = v.label
+            verify(!button.enabled && !yes.visible)
             choosePartitionTool("type")
             const picker = child("partitionTypePreset")
             compare(picker.currentText,"Linux filesystem")
@@ -1470,7 +1482,9 @@ Item {
             choosePartitionTool("label")
             compare(dialog.d.id,mapping.id)
             child("volumeLabel").text = "Data"
+            mouseClick(child("confirmYes"))
             mouseClick(child("apply"))
+            compare(fake.last.confirm,mapping.dev)
             compare(fake.last.disk,mapping.id)
             compare(fake.last.key,mapping.key)
             compare(fake.last.token,mapping.token)
@@ -1497,6 +1511,7 @@ Item {
             }
             choosePartitionTool("label")
             child("volumeLabel").text = "New"
+            mouseClick(child("confirmYes"))
             const start = fake.operations
             fake.snapshot = JSON.parse(JSON.stringify([disk]))
             fake.snapshot[0].token = "changed"
@@ -2737,6 +2752,26 @@ Item {
             mouseClick(child("tile3"))
             compare(app.vol.key, parts[3].key)
         }
+        function test_gpt_partition_label() {
+            const facts = child("volumeFacts")
+            const name = "Archive גיבוי (2027)"
+            for (const [table, text, number, expected] of [
+                ["gpt",name,1,name], ["gpt","",1,""], ["gpt","  ",1,""],
+                ["gpt",undefined,1,""], ["dos",name,1,""], ["gpt",name,0,""]
+            ]) {
+                const d = fixture(1,1)[0]
+                d.table = table
+                const part = d.volumes[0]
+                Object.assign(part,{name:text,number:number})
+                app.drives = [d]
+                app.selectDrive(d)
+                app.selectVolume(part.key)
+                compare(facts.rows.filter(r => r[0] === "GPT partition label:" && r[1]).map(r => r[1]),
+                        expected ? [expected] : [])
+                compare(facts.rows[facts.rows.length - 1][0],"UUID:")
+                compare(child("tile0").name,part.label)
+            }
+        }
         function test_partition_format_details() {
             const devices = fixture(1,1)
             const base = Object.assign({}, devices[0].volumes[0], {
@@ -3885,7 +3920,7 @@ Item {
         function test_sizes_and_actions(){
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
             wait(60)
-            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","type","flags","label","ownership","delete","initialize","crypttab","name"]){
+            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","type","flags","label","ownership","delete","initialize","crypttab"]){
                 app.ask(op,op)
                 let dialog=child("operation")
                 wait(20)

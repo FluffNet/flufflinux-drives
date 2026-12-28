@@ -23,8 +23,6 @@ Menu {
     // Take a snapshot when opening settings. An inventory refresh must never
     // silently redirect an edit to a different partition.
     readonly property var tools: whole || v.free || !v.key ? [] : [
-        {op:"name", group:qsTr("Partition"), label:qsTr("Name"),
-            show:v.number && d.table === "gpt", enabled:writable},
         {op:"type", group:qsTr("Partition"), label:qsTr("Type"),
             show:v.number, enabled:offline},
         {op:"flags", group:qsTr("Partition"), label:qsTr("Flags"),
