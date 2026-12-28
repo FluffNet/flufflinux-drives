@@ -55,6 +55,10 @@ The QML resize test clicks free space and the neighboring partition and checks t
 - `read_only_image_sample` read the first 64 MiB of a SanDisk Cruzer Blade twice, compared the capture with the second read and verified an XZ round trip to a temporary file. This test opens `DRIVES_SAMPLE_SOURCE` read-only. Use private temporary storage. No USB writes or deliberate physical media damage were involved.
 - The KDE offscreen runs passed 85 checks and 8 focused reruns. Set `QT_QPA_PLATFORMTHEME=kde`, `XDG_CURRENT_DESKTOP=KDE`, `QT_QUICK_CONTROLS_STYLE=org.kde.desktop` and `QT_QUICK_CONTROLS_HOVER_ENABLED=1`. Without the desktop integration, three hover, icon and font wrapping checks failed. The focused English and Hebrew runs exercised the image dialogs, stale size replies, path selection, validation and both read-error decisions.
 
+## Check and Repair
+
+Run `storage::tests::filesystem_maintenance` against a disposable loop image with a single unmounted partition. Set `DRIVES_TEST_IMAGE` to the backing file and place both matching helpers beside the test binary. Run in the test VM as root. Compare the entire partition checksum before and after a clean check. For a damaged fixture set `DRIVES_EXPECT_REPAIR=1`, then unset it for a second check. Compare the sample files with their originals. Cases include an incorrect ext4 file link count, a scheduled NTFS check and a missing exFAT root allocation bit.
+
 ## Removing encryption
 
 Use a disposable 200 MiB GPT data partition with ext4. Keep the original UUID and checksums of several text files on another device. Encrypt it in place, open it via UDisks, mount under `/mnt` and compare the files. Keep the test mount outside protected system paths.

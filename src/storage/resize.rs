@@ -233,8 +233,14 @@ pub(super) fn helper(
     session::ensure()?;
     let req = json!({"dev":v["dev"],"uuid":v["uuid"],"fs":v["fs"],"sequence":d["sequence"],
                    "bytes":bytes,"targetBytes":target,"trial":trial});
-    let mut child = Command::new("/usr/bin/pkexec")
-        .args(["--disable-internal-agent", session::ENCRYPT, mode])
+    let mut command = Command::new("/usr/bin/pkexec");
+    command.args(["--disable-internal-agent", session::ENCRYPT]);
+    #[cfg(test)]
+    if unsafe { libc::geteuid() } == 0 {
+        command = Command::new(std::env::current_exe()?.with_file_name("drives-encrypt"));
+    }
+    let mut child = command
+        .arg(mode)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -297,6 +303,13 @@ pub(super) fn wait_partition(c: &Connection, d: &Json, v: &Json, len: u64) -> Re
 // Use the native NTFS tools. Filesystem.Check alone accepts a pending
 // chkdsk and even a hibernated Windows volume. Never pass --force.
 pub(super) fn ntfs_ready(file: File) -> Result<()> {
+    if ntfs_pending_check(file)? {
+        return Err("NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before resizing.".into());
+    }
+    Ok(())
+}
+
+pub(super) fn ntfs_pending_check(file: File) -> Result<bool> {
     use std::process::Command;
     #[cfg(not(test))]
     let mut command = {
@@ -312,9 +325,10 @@ pub(super) fn ntfs_ready(file: File) -> Result<()> {
     #[cfg(test)]
     let mut command = Command::new(std::env::current_exe()?.with_file_name("drives-ntfs-check"));
     match command.stdin(file).status()?.code() {
-        Some(0) => Ok(()),
-        Some(14) => Err("Windows is hibernated. Resume Windows and shut it down fully before resizing.".into()),
-        Some(10) => Err("NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before resizing.".into()),
+        Some(0) => Ok(false),
+        Some(11) => Ok(true),
+        Some(14) => Err("Windows is hibernated. Resume Windows and shut it down fully before continuing.".into()),
+        Some(10) => Err("NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before continuing.".into()),
         Some(126) => Err("Authorization was cancelled.".into()),
         _ => Err("Unable to check NTFS. Check that Drives and ntfs-3g are installed.".into()),
     }

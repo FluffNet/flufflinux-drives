@@ -40,7 +40,7 @@ Dialog {
     readonly property var toolTitles: ({
         type:qsTr("Partition Type"), flags:qsTr("Partition Flags"),
         label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
-        repair:qsTr("Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
+        repair:qsTr("Check and Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
         decrypt:qsTr("Decrypt Partition"), encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
         crypttab:qsTr("Unlock Options")
     })
@@ -61,7 +61,7 @@ Dialog {
     }
     readonly property var questions: ({
         type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
-        repair:qsTr("Repair this filesystem?"),
+        repair:qsTr("Check this filesystem and repair any errors?"),
         ownership:qsTr("Take ownership of this filesystem?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
@@ -264,7 +264,7 @@ Dialog {
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
         type: qsTr("This changes how the partition is identified. The filesystem stays the same."),
         ownership: qsTr("Set your account as the owner of the filesystem’s top-level folder."),
-        repair: qsTr("Repair may modify or remove damaged files. Back up important files first."),
+        repair: qsTr("Drives checks for errors first. If repairs are needed, it checks the filesystem again afterward."),
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
@@ -1181,6 +1181,7 @@ Dialog {
                                 : form.resizing && form.v.fs === "xfs" && form.partitionBytes < form.v.size
                                     ? qsTr("Shrinking XFS is experimental. Only unused space in the last allocation group can be removed. Back up your files first.")
                                 : form.resizing ? qsTr("Back up your files before resizing. Keep the drive connected until resizing finishes.")
+                                : form.op === "repair" ? qsTr("Repairs may change or remove damaged files. Back up important files first.")
                                 : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
                                     ? qsTr("Changing boot settings can prevent the system from starting.") : "")
@@ -1241,7 +1242,7 @@ Dialog {
                 : form.unmounting ? "media-playback-stop"
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
             text: form.decrypting ? qsTr("Decrypt") : form.unmounting ? qsTr("Unmount") : form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
-                : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Repair")
+                : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Check and Repair")
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
                 : form.settingsMode ? qsTr("Apply")
                 : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")

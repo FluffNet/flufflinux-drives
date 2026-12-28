@@ -117,7 +117,7 @@ For exFAT, Drives validates both boot regions, the allocation bitmap and its clu
 
 Shrinking XFS is experimental. Drives uses the system XFS tools in a private mount, checks that the new size fits inside the last allocation group and verifies the result before reducing the partition. Unsupported kernels or layouts can reject the request. The same restriction applies when making room for encryption.
 
-**Check** scans an unmounted filesystem. **Repair** may modify damaged files and runs another check afterward. On eligible exFAT partitions Drives additionally checks the allocation bits for the root directory and bitmap. Back up important data first. Linux repair tools cannot fix every kind of damage.
+**Check and Repair** checks an unmounted filesystem first. If it finds errors, it attempts a repair and checks again. Repairs can change or remove damaged files. Read-only partitions offer **Check** only. On eligible exFAT partitions Drives additionally checks the allocation bits for the root directory and bitmap. Back up important data first. Linux repair tools cannot fix every kind of damage.
 
 For NTFS, fully shut down Windows first and unmount the partition. Drives uses ntfs-3g to check for hibernation and pending Windows checks. It verifies the volume serial and both boot sectors, keeps the start offset fixed, and runs UDisks repair after a successful resize. If Windows needs to check the filesystem, run `chkdsk /f` from Windows before retrying. Linux checks cannot guarantee that Windows will boot.
 

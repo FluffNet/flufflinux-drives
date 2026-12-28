@@ -55,6 +55,38 @@ fn remove_encryption() -> Result<()> {
 }
 
 #[test]
+#[ignore = "checks and repairs only a disposable loop partition"]
+fn filesystem_maintenance() -> Result<()> {
+    let file = fs::canonicalize(std::env::var("DRIVES_TEST_IMAGE")?)?;
+    let c = Connection::system()?;
+    let disks = scan(&objects(&c)?);
+    let d = disks
+        .iter()
+        .find(|d| {
+            s(d, "id").starts_with("/org/freedesktop/UDisks2/block_devices/loop")
+                && s(d, "file") == file.to_str().unwrap()
+        })
+        .ok_or("Missing test loop")?;
+    let v = &d["volumes"][0];
+    assert_eq!(n(v, "number"), 1);
+    assert!(b(v, "filesystem") && !b(v, "busy"));
+    let mut q = json!({"op":"repair","disk":d["id"],"key":v["key"],"token":d["token"]});
+    assert!(send(q.clone()).is_err());
+    q["confirm"] = v["dev"].clone();
+    let result = send(q)?;
+    println!("{} {}", v["fs"], result["message"]);
+    assert_eq!(
+        result["message"],
+        if std::env::var_os("DRIVES_EXPECT_REPAIR").is_some() {
+            "Filesystem repaired and verified."
+        } else {
+            "No filesystem errors found."
+        }
+    );
+    Ok(())
+}
+
+#[test]
 fn validate_mount_configuration() {
     let v = json!({"filesystem":true,"fs":"ext4","uuid":"abc","label":"Work disk",
         "dev":"/dev/test1","partUuid":"def","mountLinks":["/dev/disk/by-id/test"]});

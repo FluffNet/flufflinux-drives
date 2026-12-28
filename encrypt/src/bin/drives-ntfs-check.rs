@@ -8,17 +8,14 @@ use std::{
 
 const DEVICE: &str = "/proc/self/fd/0";
 
-fn run(program: &str, option: &str) -> Option<i32> {
+fn run(program: &str, option: &str) -> Option<std::process::Output> {
     Command::new(program)
         .env_clear()
         .env("LC_ALL", "C")
         .args([option, DEVICE])
         .stdin(Stdio::inherit())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .ok()?
-        .code()
+        .output()
+        .ok()
 }
 
 fn main() -> ExitCode {
@@ -36,17 +33,26 @@ fn main() -> ExitCode {
     {
         return ExitCode::FAILURE;
     }
-    // ntfsinfo refuses a pre-existing dirty flag. The mountability probe
-    // also identifies hibernation and an unclean Windows journal.
-    match run("/usr/bin/ntfsinfo", "-m") {
+    // A pending Windows check can pass the mountability probe. Distinguish
+    // this specific flag from a failed probe, an I/O error or hibernation.
+    match run("/usr/bin/ntfs-3g.probe", "--readwrite").and_then(|o| o.status.code()) {
         Some(0) => (),
+        Some(14) => return ExitCode::from(14),
         Some(_) => return ExitCode::from(10),
         None => return ExitCode::FAILURE,
     }
-    match run("/usr/bin/ntfs-3g.probe", "--readwrite") {
-        Some(0) => ExitCode::SUCCESS,
-        Some(14) => ExitCode::from(14),
-        Some(_) => ExitCode::from(10),
-        None => ExitCode::FAILURE,
+    let Some(info) = run("/usr/bin/ntfsinfo", "-m") else {
+        return ExitCode::FAILURE;
+    };
+    if info.status.success() {
+        ExitCode::SUCCESS
+    } else if [&info.stderr, &info.stdout].iter().any(|output| {
+        String::from_utf8_lossy(output)
+            .lines()
+            .any(|line| line.trim() == "Volume is scheduled for check.")
+    }) {
+        ExitCode::from(11)
+    } else {
+        ExitCode::from(10)
     }
 }

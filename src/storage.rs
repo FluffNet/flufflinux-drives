@@ -18,6 +18,7 @@ mod health;
 mod hybrid;
 mod image_preview;
 mod inventory;
+mod maintenance;
 pub(crate) mod optical;
 mod power;
 mod release;
@@ -507,43 +508,71 @@ fn execute(
                 && !b(v, "ro")
                 && !s(disk, "sequence").is_empty()
                 && !s(v, "uuid").is_empty()
-                && std::path::Path::new(session::ENCRYPT).is_file();
+                && (cfg!(test) || std::path::Path::new(session::ENCRYPT).is_file());
             if inspect_map {
                 session::ensure()?;
                 target(&scan(&objects(c)?), q)?;
             }
-            if repair {
-                let repaired: bool = call!(id, "Filesystem", "Repair", opts)
-                    .body()
-                    .deserialize()?;
-                if !repaired {
-                    return Err("The filesystem could not be repaired.".into());
-                }
+            let revalidate = || -> Result<()> {
                 target(&scan(&objects(c)?), q)?;
-            }
-            if inspect_map && repair {
-                resize::helper(disk, v, size, size, false, "repair-exfat")?;
-            }
+                Ok(())
+            };
             let check = || -> Result<bool> {
                 Ok(call!(id, "Filesystem", "Check", empty())
                     .body()
                     .deserialize()?)
             };
-            let clean = check().map_err(|err| -> Box<dyn std::error::Error> {
-                if s(v, "fs") == "exfat" && err.to_string().contains("exit code 4") {
-                    "The exFAT filesystem needs repair.".into()
-                } else {
-                    err
-                }
-            })?;
-            if !clean {
-                return Err("The filesystem needs repair.".into());
-            }
-            if inspect_map {
-                resize::helper(disk, v, size, size, false, "check-exfat")?;
-            }
-            return Ok(
-                json!({"message":if op=="check"{"The filesystem is undamaged."}else{"The filesystem was repaired."}}),
+            return maintenance::run(
+                repair,
+                || {
+                    if s(v, "fs") == "ntfs" && n(v, "number") > 0 && !b(v, "ro") && !b(disk, "ro") {
+                        let fd: OwnedFd = call!(id, "Block", "OpenDevice", ("r", empty()))
+                            .body()
+                            .deserialize()?;
+                        let pending =
+                            resize::ntfs_pending_check(File::from(std::os::fd::OwnedFd::from(fd)))?;
+                        revalidate()?;
+                        if pending {
+                            return Ok(false);
+                        }
+                    }
+                    match check() {
+                        Err(err)
+                            if s(v, "fs") == "exfat"
+                                && maintenance::exfat_damage(&err.to_string()) =>
+                        {
+                            Ok(false)
+                        }
+                        result => result,
+                    }
+                },
+                || {
+                    revalidate()?;
+                    let repaired: bool = call!(id, "Filesystem", "Repair", empty())
+                        .body()
+                        .deserialize()?;
+                    if !repaired {
+                        return Err("The filesystem could not be repaired.".into());
+                    }
+                    revalidate()
+                },
+                |fix| {
+                    if !inspect_map {
+                        return Ok(true);
+                    }
+                    revalidate()?;
+                    let mode = if fix { "repair-exfat" } else { "check-exfat" };
+                    match resize::helper(disk, v, size, size, false, mode) {
+                        Ok(()) => Ok(true),
+                        Err(err)
+                            if !fix
+                                && err.to_string() == "The exFAT allocation map needs repair." =>
+                        {
+                            Ok(false)
+                        }
+                        Err(err) => Err(err),
+                    }
+                },
             );
         }
         "ownership" => {

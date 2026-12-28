@@ -1487,9 +1487,9 @@ Item {
             choosePartitionTool("label")
             compare(label.text,v.label)
             verify(!yes.visible && !button.enabled)
-            choosePartitionTool("check")
-            verify(button.enabled && !yes.visible)
+            verify(!dialog.tools.some(t => t.op === "check"))
             choosePartitionTool("repair")
+            compare(button.text,"Check and Repair")
             verify(no.checked && !button.enabled)
             mouseClick(yes)
             choosePartitionTool("ownership")
@@ -1680,7 +1680,34 @@ Item {
             verify(value.visible && !child("currentTypeName").visible)
             compare(value.text,v.partType)
             verify(!child("volumeLabel").visible && !child("apply").visible)
+            verify(!dialog.tools.some(t => t.op === "repair"))
+            choosePartitionTool("check")
+            verify(child("apply").enabled && !child("confirmYes").visible)
+            compare(child("apply").text, "Check")
             dialog.close()
+        }
+        function test_maintenance_request() {
+            for (const mapped of [false,true]) {
+                const d = fixture(1,1)[0]
+                const v = d.volumes[0]
+                const inner = Object.assign({},v,{id:"mapped",key:"fs",token:"cleartext",dev:"/dev/dm-1"})
+                if (mapped) Object.assign(v,{encrypted:true,unlocked:true,busy:true,
+                    filesystem:false,fs:"crypto_LUKS",cleartext:inner})
+                const dialog = openSettingsFor(d)
+                choosePartitionTool("repair")
+                const before = fake.operations
+                dialog.perform()
+                compare(fake.operations,before)
+                mouseClick(child("confirmYes"))
+                mouseClick(child("apply"))
+                compare(fake.operations,before+1)
+                compare(fake.last.op,"repair")
+                compare(fake.last.confirm,mapped ? inner.dev : v.dev)
+                compare(fake.last.key,mapped ? inner.key : v.key)
+                compare(fake.last.token,mapped ? inner.token : d.token)
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
         }
         function test_filesystem_tools() {
             const before = fake.operations
@@ -1688,7 +1715,8 @@ Item {
                 const disk = fixture(1,1)[0]
                 Object.assign(disk.volumes[0], {fs, version:fs === "vfat" ? "FAT32" : ""})
                 const dialog = openSettingsFor(disk)
-                for (const op of ["check","repair","encrypt"]) {
+                verify(!dialog.tools.some(t => t.op === "check"))
+                for (const op of ["repair","encrypt"]) {
                     verify(child("volumeMenu").tools.some(tool => tool.op === op && tool.enabled), fs+" "+op)
                     choosePartitionTool(op)
                     compare(dialog.op,op)
@@ -1696,7 +1724,12 @@ Item {
                         const warning = child("confirmWarning")
                         verify(warning.visible && warning.text.includes("will take a long time and cannot be cancelled."))
                     }
-                    compare(child("apply").enabled,op === "check")
+                    verify(!child("apply").enabled)
+                    if (op === "repair") {
+                        verify(child("confirmNo").checked && child("confirmWarning").visible)
+                        mouseClick(child("confirmYes"))
+                        verify(child("apply").enabled)
+                    }
                 }
                 dialog.close()
                 tryCompare(dialog,"visible",false)
@@ -1753,7 +1786,7 @@ Item {
             verify(!dialog.tools.some(t=>["encrypt","name","resize"].includes(t.op)))
             const menu = child("volumeMenu")
             verify(menu.itemAt(1).enabled && !menu.itemAt(2).enabled)
-            for (const op of ["check","repair","type","flags"]) {
+            for (const op of ["repair","type","flags"]) {
                 choosePartitionTool(op)
                 verify(dialog.blocked && !child("apply").visible && dialog.unavailable.includes("Unmount"))
                 if (op === "type") {
