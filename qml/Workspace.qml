@@ -411,8 +411,7 @@ Rectangle {
         if (was === "decrypt" && msg.passwordRequired) {
             if (disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
                     && vol.encrypted && (vol.cleartext?.token || "") === (msg.mappingToken || "")) {
-                editor.begin("decryptKey",qsTr("Decrypt Partition"),false)
-                editor.invalidKey = !!msg.incorrectPassphrase
+                editor.requestDecryptKey(!!msg.incorrectPassphrase)
             } else refresh()
             return
         }

@@ -1564,13 +1564,24 @@ Item {
                 try {
                     openSettingsFor(d)
                     choosePartitionTool("decrypt")
+                    const before = fake.operations
+                    verify(!key.visible && !apply.enabled)
                     mouseClick(child("confirmYes"))
+                    verify(!key.visible && apply.enabled)
+                    mouseClick(apply)
+                    tryCompare(dialog,"op","decryptKey")
+                    compare(dialog.title,"Decrypt Partition")
+                    verify(!dialog.settingsMode && !child("confirmYes").visible)
                     verify(!apply.enabled && key.visible && !key.text)
+                    tryCompare(key,"activeFocus",true)
+                    compare(fake.operations,before)
                     key.text="password"
                     verify(apply.enabled)
                     mouseClick(apply)
                     tryCompare(dialog,"visible",false)
                     compare(fake.last.password,"password")
+                    compare(fake.last.mappingToken,unlocked ? inner.token : undefined)
+                    compare(fake.last.confirm,v.dev)
                     app.finish(reply)
                     if (!unlocked) verify(!dialog.visible)
                     else {tryCompare(dialog,"opened",true);verify(!key.text);dialog.close();tryCompare(dialog,"visible",false)}

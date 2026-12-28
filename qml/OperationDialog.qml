@@ -145,7 +145,7 @@ Dialog {
     readonly property bool unmounting: op === "unmount"
     readonly property bool converting: op === "encrypt"
     readonly property bool decrypting: op === "decrypt" || op === "decryptKey"
-    readonly property bool askKey: op === "decryptKey" || (op === "decrypt" && !blocked && !app.backend.tpmAvailable())
+    readonly property bool askKey: op === "decryptKey"
     property bool invalidKey: false
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool applyingImage: op === "restore"
@@ -342,6 +342,12 @@ Dialog {
         prepare(operation, onDisk)
         open()
     }
+    function requestDecryptKey(incorrect) {
+        begin("decryptKey", qsTr("Decrypt Partition"), false)
+        invalidKey = incorrect
+        // Without TPM we switch directly from the open settings dialog.
+        if (opened) password.forceActiveFocus()
+    }
     function prepare(operation, onDisk) {
         inspectDelay.stop()
         ++imageRequest
@@ -396,6 +402,10 @@ Dialog {
         if (!opened || needsLiveUsb || !apply.enabled || blocked) return
         if (tracksPartition && !matchesSelection(app.drives)) { close(); return }
         if (app.deferUntilScanned(form, () => form.perform())) return
+        if (op === "decrypt" && !app.backend.tpmAvailable()) {
+            requestDecryptKey(false)
+            return
+        }
         if (decrypting) {
             if (app.submit({op:"decrypt",disk:d.id,key:v.key,token:d.token,confirm:path,
                     mappingId:v.cleartext?.id,mappingToken:v.cleartext?.token,
@@ -1109,7 +1119,7 @@ Dialog {
                     }
                 }
                 Prompt {
-                    visible: form.op === "decryptKey"
+                    visible: form.askKey
                     text: form.invalidKey ? qsTr("Incorrect password or recovery key. Try again.") : qsTr("Enter your password or recovery key to remove encryption.")
                     color: form.invalidKey ? form.app.ink.negative : form.palette.text
                 }
