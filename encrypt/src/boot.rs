@@ -66,7 +66,7 @@ fn replace(path: &Path, data: &[u8], mode: u32) -> Result<()> {
     saved
 }
 
-struct Config {
+pub(super) struct Config {
     first: &'static str,
     old: String,
     new: String,
@@ -93,6 +93,108 @@ impl Config {
         }
         Ok(())
     }
+}
+
+// Reverse only a single identifiable crypttab mapping. Leave unrelated
+// entries, mount options and filesystem UUID mounts untouched.
+pub(super) fn decryption_config(d: &Device, fs_id: &str) -> Result<Option<Config>> {
+    let etc = Path::new("/etc");
+    remove_mapping(
+        regular(&etc.join("fstab"))?,
+        crypttab(etc)?,
+        d.path,
+        d.id,
+        fs_id,
+    )
+}
+
+fn remove_mapping(
+    old: String,
+    old_crypt: String,
+    device: &str,
+    luks: &str,
+    id: &str,
+) -> Result<Option<Config>> {
+    let mut new_crypt = String::new();
+    let mut name = None;
+    for line in old_crypt.split_inclusive('\n') {
+        let c = fields(line);
+        if c.len() < 2 || !source_matches(c[1], device, luks) {
+            new_crypt.push_str(line);
+            continue;
+        }
+        if name.is_some()
+            || !c[0]
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+            || c.get(2).is_some_and(|s| !matches!(*s, "-" | "none"))
+        {
+            return Err(
+                "Review the custom unlock configuration before decrypting this partition.".into(),
+            );
+        }
+        name = Some(c[0]);
+    }
+    let Some(name) = name else { return Ok(None) };
+    if new_crypt.lines().any(|l| fields(l).first() == Some(&name)) {
+        return Err("Ambiguous unlock configuration.".into());
+    }
+    let mapper = format!("/dev/mapper/{name}");
+    let mut new = String::new();
+    for line in old.split_inclusive('\n') {
+        let c = fields(line);
+        if c.first() == Some(&mapper.as_str()) {
+            if c.len() < 4
+                || !c[1].starts_with('/')
+                || matches!(
+                    c[1],
+                    "/" | "/usr" | "/var" | "/etc" | "/boot" | "/boot/efi" | "/efi"
+                )
+            {
+                return Err("This system mount needs manual boot configuration.".into());
+            }
+            new.push_str(&line.replacen(&mapper, &format!("UUID={id}"), 1));
+        } else {
+            new.push_str(line);
+        }
+    }
+    Ok(Some(Config {
+        first: "fstab",
+        old,
+        new,
+        old_crypt,
+        new_crypt,
+    }))
+}
+
+impl Config {
+    pub(super) fn apply_decryption(&self) -> Result<()> {
+        self.write(Path::new("/etc"), true)?;
+        checked("systemctl", &["daemon-reload"])?;
+        Ok(())
+    }
+}
+
+#[test]
+fn decryption_preserves_unrelated_mounts() {
+    let old = "# keep\n/dev/mapper/luks-abc /mnt/photos auto nofail 0 0\nUUID=z /mnt/test ext4 noauto 0 0\n";
+    let tab = "luks-abc UUID=abc none luks,tpm2-device=auto\nother UUID=def none luks\n";
+    let c = remove_mapping(old.into(), tab.into(), "/dev/example", "abc", "123")
+        .unwrap()
+        .unwrap();
+    assert_eq!(c.new_crypt, "other UUID=def none luks\n");
+    assert_eq!(c.new, old.replace("/dev/mapper/luks-abc", "UUID=123"));
+    assert!(remove_mapping(old.into(), tab.repeat(2), "/dev/example", "abc", "123").is_err());
+    assert!(
+        remove_mapping(
+            old.replace("/mnt/photos", "/"),
+            tab.into(),
+            "/dev/example",
+            "abc",
+            "123"
+        )
+        .is_err()
+    );
 }
 
 fn data_config(

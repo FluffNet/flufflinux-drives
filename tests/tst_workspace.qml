@@ -33,7 +33,8 @@ Item {
         property bool hold: false
         property bool cancelled: false
         function cancel() { cancelled = true }
-        function tpmAvailable() { return true }
+        property bool tpmPresent: true
+        function tpmAvailable() { return tpmPresent }
         function newRecoveryKey() { return "0123-4567-89AB-CDEF-0123-4567-89AB-CDEF" }
         property string packet: ""
         property var last: ({})
@@ -1516,6 +1517,58 @@ Item {
             compare(fake.operations,start+1)
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
+        }
+        function test_decrypt_partition() {
+            for (const mounted of [false,true]) {
+                const d = fixture(1,1)[0]
+                const v = d.volumes[0]
+                const inner = Object.assign({},v,{id:"clear",token:"inner",mount:"/mnt/Docs",busy:true})
+                Object.assign(v,{fs:"crypto_LUKS",version:"2",encrypted:true,filesystem:false,
+                    busy:mounted,unlocked:mounted,cleartext:mounted?inner:null})
+                const dialog=openSettingsFor(d)
+                choosePartitionTool("decrypt")
+                const key=child("currentPassword")
+                const apply=child("apply")
+                verify(!apply.enabled && !key.visible && child("confirmNo").checked)
+                verify(child("confirmWarning").text.includes("cannot be cancelled"))
+                mouseClick(child("confirmYes"))
+                mouseClick(apply)
+                compare(fake.last.op,"decrypt")
+                compare(fake.last.password,"")
+                compare(fake.last.confirm,v.dev)
+                compare(fake.last.mappingToken,mounted ? inner.token : undefined)
+                tryCompare(dialog,"visible",false)
+                const reply={passwordRequired:true,disk:d.id,token:d.token,key:v.key,mappingToken:inner.token}
+                app.finish(Object.assign({},reply,{mappingToken:mounted ? inner.token : null}))
+                tryCompare(dialog,"opened",true)
+                verify(key.visible && !apply.enabled && !key.text)
+                key.text="saved recovery key"
+                mouseClick(apply)
+                compare(fake.last.password,"saved recovery key")
+                compare(fake.last.op,"decrypt")
+                tryCompare(dialog,"visible",false)
+                verify(!key.text)
+                app.finish({progress:0.25,bytesPerSecond:10000000,secondsLeft:10})
+                verify(child("jobPercent").visible && child("jobTimeLeft").visible && !child("cancelJob").visible)
+                app.finish({progress:1})
+                compare(child("jobLabel").text,"Finishing decryption...")
+                app.finish({staleTarget:true})
+                fake.tpmPresent=false
+                try {
+                    openSettingsFor(d)
+                    choosePartitionTool("decrypt")
+                    mouseClick(child("confirmYes"))
+                    verify(!apply.enabled && key.visible && !key.text)
+                    key.text="password"
+                    verify(apply.enabled)
+                    mouseClick(apply)
+                    tryCompare(dialog,"visible",false)
+                    compare(fake.last.password,"password")
+                    app.finish(reply)
+                    if (!mounted) verify(!dialog.visible)
+                    else {tryCompare(dialog,"opened",true);verify(!key.text);dialog.close();tryCompare(dialog,"visible",false)}
+                } finally { fake.tpmPresent=true }
+            }
         }
         function test_partition_settings_encrypted() {
             const d = fixture(1,1)[0]

@@ -41,14 +41,15 @@ Dialog {
         type:qsTr("Partition Type"), flags:qsTr("Partition Flags"),
         label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
         repair:qsTr("Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
-        encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
+        decrypt:qsTr("Decrypt Partition"), encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
         crypttab:qsTr("Unlock Options")
     })
     readonly property string actionTitle: settingsMode ? toolTitles[op] || "" : title
     readonly property string unavailable: {
         if (!blocked) return ""
         if (v.system || needsLiveUsb) return qsTr("This partition is in use by the system. Start from a live USB to make changes.")
-        if (op === "encrypt" && v.size < 320 * 1024 ** 2) return qsTr("Encryption requires at least 320 MiB.")
+        if (op === "encrypt" && v.size < tool.minMiB * 1024 ** 2) return qsTr("Encryption requires at least %1 MiB.").arg(tool.minMiB)
+        if (op === "decrypt" && (v.crypttab?.multiple || v.crypttab?.keyfile)) return qsTr("Review this partition’s custom unlock settings before removing encryption.")
         if (op === "encrypt" && v.crypttab) return qsTr("This partition already has an encryption configuration.")
         if (op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
         if ((op === "type" || op === "flags") && v.mount && !v.unlocked)
@@ -104,7 +105,7 @@ Dialog {
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
-    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","crypttab","repair"].includes(op)
+    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","crypttab","repair","decrypt"].includes(op)
     readonly property bool creating: op === "create"
     readonly property string selectedFilesystem: kind.currentValue || ""
     readonly property bool formatting: formattingPartition || creating
@@ -143,6 +144,9 @@ Dialog {
     readonly property bool unlocking: op === "mount"
     readonly property bool unmounting: op === "unmount"
     readonly property bool converting: op === "encrypt"
+    readonly property bool decrypting: op === "decrypt" || op === "decryptKey"
+    readonly property bool askKey: op === "decryptKey" || (op === "decrypt" && !blocked && !app.backend.tpmAvailable())
+    property bool invalidKey: false
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool applyingImage: op === "restore"
     readonly property bool imageReady: !!imageInfo?.identity && !imageIssue && !!path && !!v.size
@@ -203,7 +207,7 @@ Dialog {
         }
     }
     readonly property bool imaging: applyingImage || op === "backup"
-    readonly property bool tracksPartition: resizing || settingsMode || unmounting || (imaging && !whole)
+    readonly property bool tracksPartition: resizing || decrypting || settingsMode || unmounting || (imaging && !whole)
     readonly property bool partitionTarget: tracksPartition || deleting || formattingPartition || unlocking || converting
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
     readonly property bool inlineConfirmation: {
@@ -247,6 +251,7 @@ Dialog {
     }
     readonly property bool portableData: ["vfat","exfat","ntfs"].includes(v.fs)
     readonly property var descriptions: ({
+        decrypt: qsTr("This removes encryption and keeps your files. Close open files first. Drives will unmount the partition if needed."),
         encrypt: portableData
             ? qsTr("Windows and macOS need additional software to unlock this LUKS2 partition.")
             : v.fs === "xfs" ? qsTr("Encryption may need to shrink XFS. Shrinking is experimental and requires free space in the last allocation group.") : "",
@@ -339,6 +344,7 @@ Dialog {
         inspectDelay.stop()
         ++imageRequest
         imageInfo = null
+        invalidKey = false
         op = operation
         whole = onDisk
         const mapped = whole ? null : app.filesystemTarget(operation)
@@ -369,7 +375,7 @@ Dialog {
     }
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
-        else if (unlocking) password.forceActiveFocus()
+        else if (unlocking || askKey) password.forceActiveFocus()
         else if (converting && !needsLiveUsb) encryptionOption.forceActiveFocus()
         else if (sizing) sizeSlider.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
@@ -388,6 +394,15 @@ Dialog {
         if (!opened || needsLiveUsb || !apply.enabled || blocked) return
         if (tracksPartition && !matchesSelection(app.drives)) { close(); return }
         if (app.deferUntilScanned(form, () => form.perform())) return
+        if (decrypting) {
+            if (app.submit({op:"decrypt",disk:d.id,key:v.key,token:d.token,confirm:path,
+                    mappingId:v.cleartext?.id,mappingToken:v.cleartext?.token,
+                    password:askKey ? password.text : ""},qsTr("Decrypt Partition"))) {
+                password.clear()
+                close()
+            }
+            return
+        }
         if (unlocking) {
             if (app.submit({op:"mount", disk:d.id, key:v.key, token:d.token, password:password.text}, title)) {
                 password.clear()
@@ -1091,17 +1106,22 @@ Dialog {
                     }
                 }
                 Prompt {
-                    visible: form.unlocking
+                    visible: form.op === "decryptKey"
+                    text: form.invalidKey ? qsTr("Incorrect password or recovery key. Try again.") : qsTr("Enter your password or recovery key to remove encryption.")
+                    color: form.invalidKey ? form.app.ink.negative : form.palette.text
+                }
+                Prompt {
+                    visible: form.unlocking || form.askKey
                     text: qsTr("Password or recovery key:")
                     font.bold: true
                 }
                 SecretField {
                     id: password
                     objectName: "currentPassword"
-                    visible: form.passwords || form.unlocking
-                    placeholderText: form.unlocking ? "" : qsTr("Current passphrase")
-                    Accessible.name: form.unlocking ? qsTr("Password or recovery key") : placeholderText
-                    onAccepted: if (form.unlocking) form.perform()
+                    visible: form.passwords || form.unlocking || form.askKey
+                    placeholderText: form.unlocking || form.askKey ? "" : qsTr("Current passphrase")
+                    Accessible.name: form.unlocking || form.askKey ? qsTr("Password or recovery key") : placeholderText
+                    onAccepted: if (form.unlocking || form.askKey) form.perform()
                 }
                 SecretField { id: replacement; objectName: "passphrase"; visible: form.passwords; placeholderText: qsTr("New passphrase"); onTextChanged: form.resetAnswer() }
                 SecretField { id: repeated; objectName: "repeat"; visible: form.passwords; placeholderText: qsTr("Confirm passphrase"); onTextChanged: form.resetAnswer() }
@@ -1127,6 +1147,7 @@ Dialog {
                             objectName: "confirmQuestion"
                             text: form.deleting ? qsTr("Delete this partition from %1?").arg(form.app.ltr(form.app.title(form.d)))
                                   : form.applyingImage ? (form.whole ? qsTr("Apply this image to the entire drive?") : qsTr("Apply this image to the selected partition?"))
+                                  : form.decrypting ? qsTr("Remove encryption from this partition?")
                                   : form.converting ? qsTr("Encrypt this partition?")
                                   : form.resizing ? qsTr("Resize this partition?")
                                   : form.op === "label" ? qsTr("Change the filesystem label?")
@@ -1139,7 +1160,8 @@ Dialog {
                         Prompt {
                             objectName: "confirmWarning"
                             visible: !!text
-                            text: form.converting ? qsTr("Encryption will take a long time and cannot be cancelled.\nBack up your files first. Keep the computer on and the drive connected until encryption finishes.")
+                            text: form.decrypting ? qsTr("Decryption will take a long time and cannot be cancelled.\nBack up your files first. Keep the computer on and the drive connected until decryption finishes.")
+                                : form.converting ? qsTr("Encryption will take a long time and cannot be cancelled.\nBack up your files first. Keep the computer on and the drive connected until encryption finishes.")
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                     : qsTr("Applying this image will overwrite existing data on this partition."))
@@ -1200,11 +1222,12 @@ Dialog {
             width: visible ? implicitWidth : 0
             height: cancelButton.height
             icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
+                : form.decrypting ? "document-decrypt"
                 : form.settingsMode && !form.converting ? "dialog-ok-apply"
                 : form.resizing ? "transform-scale"
                 : form.unmounting ? "media-playback-stop"
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
-            text: form.unmounting ? qsTr("Unmount") : form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
+            text: form.decrypting ? qsTr("Decrypt") : form.unmounting ? qsTr("Unmount") : form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
                 : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Repair")
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
                 : form.settingsMode ? qsTr("Apply")

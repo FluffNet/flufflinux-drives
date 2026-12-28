@@ -490,6 +490,7 @@ fn execute(
             let flags = partition_flags(disk, v, q)?;
             call!(id, "Partition", "SetFlags", (flags, opts));
         }
+        "decrypt" => return convert::decrypt(c, drives, q, progress),
         "encrypt" => return convert::run(c, drives, disk, v, q, progress),
         "delete" => {
             release::prepare(c, drives, disk, v, release::Mode::ForceUnmount)?;
@@ -1068,6 +1069,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "restore"
             | "delete"
             | "encrypt"
+            | "decrypt"
             | "resize"
             | "repair"
             | "label"
@@ -1109,6 +1111,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
             | "restore"
             | "delete"
             | "encrypt"
+            | "decrypt"
             | "create"
             | "resize"
             | "repair"

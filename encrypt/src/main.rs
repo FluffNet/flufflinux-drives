@@ -12,6 +12,7 @@ use std::{
     process::{Command, Stdio},
 };
 mod boot;
+mod decrypt;
 mod portable;
 mod xfs;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -147,6 +148,11 @@ struct Device<'a> {
 }
 impl<'a> Device<'a> {
     fn new(req: &'a Value) -> Result<Self> {
+        let d = Self::parse(req, false)?;
+        d.validate()?;
+        Ok(d)
+    }
+    fn parse(req: &'a Value, luks: bool) -> Result<Self> {
         let text = |k: &str| req[k].as_str().unwrap_or_default();
         let path = text("dev");
         let name = path.strip_prefix("/dev/").ok_or("Invalid device.")?;
@@ -155,8 +161,19 @@ impl<'a> Device<'a> {
         let bytes = req["bytes"].as_u64().unwrap_or(0);
         if name.is_empty()
             || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
-            || !portable::valid_id(kind, id)
-            || bytes < if kind == "exfat" { 32 * MIB } else { 320 * MIB }
+            || !(if luks {
+                kind == "crypto_LUKS" && valid_uuid(id)
+            } else {
+                portable::valid_id(kind, id)
+            })
+            || bytes
+                < if luks {
+                    16 * MIB
+                } else if kind == "exfat" {
+                    32 * MIB
+                } else {
+                    encryption_min(kind)
+                }
             || !fs::symlink_metadata(path)?.file_type().is_block_device()
         {
             return Err("Invalid encryption target.".into());
@@ -170,7 +187,6 @@ impl<'a> Device<'a> {
             seq: text("sequence"),
             sys,
         };
-        dev.validate()?;
         Ok(dev)
     }
     fn parent(&self) -> &Path {
@@ -180,7 +196,7 @@ impl<'a> Device<'a> {
             &self.sys
         }
     }
-    fn validate(&self) -> Result<()> {
+    fn identity(&self) -> Result<()> {
         if fs::read_to_string(self.parent().join("diskseq"))?.trim() != self.seq
             || fs::read_to_string(self.sys.join("size"))?
                 .trim()
@@ -188,13 +204,19 @@ impl<'a> Device<'a> {
                 .checked_mul(512)
                 != Some(self.bytes)
             || fs::read_to_string(self.sys.join("ro"))?.trim() != "0"
-            || fs::read_dir(self.sys.join("holders"))?.next().is_some()
             || self.sys.join("dm").exists()
             || self.sys.join("md").exists()
             || probe(self.path, "TYPE")? != self.kind
             || probe(self.path, "UUID")? != self.id
         {
             return Err("The partition changed or is in use.".into());
+        }
+        Ok(())
+    }
+    fn validate(&self) -> Result<()> {
+        self.identity()?;
+        if fs::read_dir(self.sys.join("holders"))?.next().is_some() {
+            return Err("The partition is in use.".into());
         }
         // Linux refuses an exclusive block open for any mounted filesystem,
         // including root, bind mounts and mounts in other namespaces.
@@ -293,6 +315,12 @@ fn with_mount<T>(
     checked("umount", &["-i", dir])?;
     result
 }
+fn encryption_min(kind: &str) -> u64 {
+    match kind {
+        "ext2" | "ext3" | "ext4" | "exfat" => 128 * MIB,
+        _ => 320 * MIB,
+    }
+}
 fn convert(req: &Value, work: &str) -> Result<String> {
     let key = req["key"].as_str().ok_or("Missing key.")?.as_bytes();
     let tpm = req["tpm"].as_bool().ok_or("Missing unlock method.")?;
@@ -310,7 +338,7 @@ fn convert(req: &Value, work: &str) -> Result<String> {
         return Err("Invalid key or unavailable TPM.".into());
     }
     let d = Device::new(req)?;
-    if d.bytes < 320 * MIB {
+    if d.bytes < encryption_min(d.kind) {
         return Err("Partition too small for conversion.".into());
     }
     let _guard = File::open(d.path)?;
@@ -455,7 +483,12 @@ fn run() -> Result<String> {
         [mode]
             if matches!(
                 mode.as_str(),
-                "resize-exfat" | "check-exfat" | "repair-exfat" | "resize-xfs"
+                "resize-exfat"
+                    | "check-exfat"
+                    | "repair-exfat"
+                    | "resize-xfs"
+                    | "verify-decrypt"
+                    | "decrypt"
             ) =>
         {
             mode.as_str()
@@ -464,6 +497,9 @@ fn run() -> Result<String> {
         _ => return Err("Invalid encryption request.".into()),
     };
     let req: Value = serde_json::from_reader(io::stdin().take(8192))?;
+    if matches!(mode, "verify-decrypt" | "decrypt") {
+        return decrypt::run(&req, mode == "verify-decrypt");
+    }
     if mode.ends_with("-exfat") {
         let d = Device::new(&req)?;
         if d.kind != "exfat" || !d.sys.join("partition").exists() {

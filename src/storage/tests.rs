@@ -4,6 +4,56 @@ fn send(q: Json) -> Result<Json> {
     run(&q.to_string(), &AtomicBool::new(false), |_| {})
 }
 
+// Requires a freshly created 200 MiB LUKS2 test partition with a single
+// ext4 filesystem, a unique outer UUID and a disposable test passphrase.
+#[test]
+#[ignore = "decrypts a disposable LUKS2 fixture selected by UUID"]
+fn remove_encryption() -> Result<()> {
+    let uuid = std::env::var("DRIVES_TEST_LUKS_UUID")?;
+    let pass = std::env::var("DRIVES_TEST_PASSPHRASE")?;
+    assert_eq!(uuid.len(), 36);
+    assert!(!pass.is_empty());
+    let c = Connection::system()?;
+    let current = || -> Result<Json> {
+        let drives = scan(&objects(&c)?);
+        let mut requests = vec![];
+        for d in &drives {
+            for v in d["volumes"].as_array().into_iter().flatten() {
+                if s(v, "uuid") != uuid {
+                    continue;
+                }
+                assert_eq!(n(v, "size"), 200 * MIB);
+                assert!(b(v, "encrypted") && !v["crypttab"].is_object());
+                let mut q = json!({"op":"decrypt","disk":d["id"],"token":d["token"],"key":v["key"],"confirm":v["dev"]});
+                if let Some(child) = encryption::mapping(&drives, v) {
+                    assert!(!s(&child["volumes"][0], "mount").is_empty());
+                    q["mappingId"] = child["id"].clone();
+                    q["mappingToken"] = child["token"].clone();
+                }
+                requests.push(q);
+            }
+        }
+        assert_eq!(requests.len(), 1);
+        Ok(requests.pop().unwrap())
+    };
+    let mut q = current()?;
+    let mut stale = q.clone();
+    stale["confirm"] = json!("/dev/invalid");
+    assert!(send(stale).is_err());
+    q["password"] = json!("wrong-test-password");
+    assert_eq!(send(q.clone())?["incorrectPassphrase"], true);
+    assert_eq!(q["mappingToken"], current()?["mappingToken"]);
+    let using_tpm = std::env::var_os("DRIVES_TEST_USE_TPM").is_some();
+    q["password"] = json!("");
+    if !using_tpm {
+        assert_eq!(send(q.clone())?["passwordRequired"], true);
+        q["password"] = json!(pass);
+    }
+    let result = send(q)?;
+    assert_eq!(result["message"], "Partition decrypted.");
+    Ok(())
+}
+
 #[test]
 fn validate_mount_configuration() {
     let v = json!({"filesystem":true,"fs":"ext4","uuid":"abc","label":"Work disk",

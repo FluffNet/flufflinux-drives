@@ -50,8 +50,8 @@ Rectangle {
     readonly property bool working: !!queuedAction || jobActive
     property real progress: -1
     readonly property bool imaging: pending === "backup" || pending === "restore"
-    readonly property bool measuredTransfer: imaging || pending === "encrypt"
-    readonly property bool finishingEncryption: pending === "encrypt" && progress >= 1
+    readonly property bool measuredTransfer: imaging || pending === "encrypt" || pending === "decrypt"
+    readonly property bool finishingEncryption: (pending === "encrypt" || pending === "decrypt") && progress >= 1
     property bool checkingImage: false
     property bool finishingImage: false
     property bool cancelRequested: false
@@ -406,6 +406,14 @@ Rectangle {
         if (was === "unmount" && msg.unmountBusy) {
             notice(qsTr("This partition is in use. Close any files or apps using it and try again."), true)
             refresh()
+            return
+        }
+        if (was === "decrypt" && msg.passwordRequired) {
+            if (disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
+                    && vol.encrypted && (vol.cleartext?.token || "") === (msg.mappingToken || "")) {
+                editor.begin("decryptKey",qsTr("Decrypt Partition"),false)
+                editor.invalidKey = !!msg.incorrectPassphrase
+            } else refresh()
             return
         }
         if (was === "mount" && msg.passwordRequired) {
@@ -817,7 +825,7 @@ Rectangle {
                             objectName: "jobLabel"
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            text: root.finishingEncryption ? qsTr("Finishing encryption...")
+                            text: root.finishingEncryption ? (root.pending === "decrypt" ? qsTr("Finishing decryption...") : qsTr("Finishing encryption..."))
                                 : root.finishingImage ? qsTr("Finishing...")
                                 : root.checkingImage ? qsTr("Verifying XZ image...") : root.jobTitle
                             textFormat: Text.PlainText
