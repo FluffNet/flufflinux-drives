@@ -7,6 +7,16 @@ const ONLINE_SHRINK: u64 = 8;
 const ONLINE_GROW: u64 = 16;
 
 fn modes(c: &Connection, kind: &str) -> u64 {
+    if kind == "exfat" {
+        return if [session::ENCRYPT, "/usr/bin/fsck.exfat"]
+            .iter()
+            .all(|p| std::path::Path::new(p).is_file())
+        {
+            OFFLINE_SHRINK | OFFLINE_GROW
+        } else {
+            0
+        };
+    }
     let query = |method: &str| {
         c.call_method(
             Some(SERVICE),
@@ -34,9 +44,23 @@ fn modes(c: &Connection, kind: &str) -> u64 {
         return 0;
     }
     match query("CanResize").and_then(|m| m.body().deserialize::<(bool, u64, String)>()) {
+        Ok((true, flags, _)) if kind == "xfs" && xfs_tools() => {
+            flags | OFFLINE_SHRINK | OFFLINE_GROW
+        }
         Ok((true, flags, _)) => flags,
         _ => 0,
     }
+}
+
+pub(super) fn xfs_tools() -> bool {
+    [
+        session::ENCRYPT,
+        "/usr/bin/xfs_growfs",
+        "/usr/bin/xfs_repair",
+        "/usr/bin/xfs_db",
+    ]
+    .iter()
+    .all(|path| std::path::Path::new(path).is_file())
 }
 
 // Keep the beginning fixed. Never count gaps behind another partition or
@@ -111,6 +135,14 @@ fn bounds(d: &Json, v: &Json, flags: u64) -> Option<(u64, u64)> {
     let floor = match s(v, "fs") {
         "ext2" | "ext3" | "ext4" => 16 * MIB,
         "ntfs" if !mounted => 32 * MIB,
+        "exfat"
+            if !mounted
+                && len >= 32 * MIB
+                && !s(v, "uuid").is_empty()
+                && !s(d, "sequence").is_empty() =>
+        {
+            32 * MIB
+        }
         "vfat" if s(v, "version") == "FAT32" => {
             max = max.min(n(d, "fat32Max"));
             (512 * MIB).max(n(d, "fat32Min"))
@@ -130,6 +162,9 @@ fn bounds(d: &Json, v: &Json, flags: u64) -> Option<(u64, u64)> {
                 .max(256 * MIB)
         }
         "xfs" if mounted => len,
+        "xfs" if len >= 320 * MIB && !s(v, "uuid").is_empty() && !s(d, "sequence").is_empty() => {
+            320 * MIB
+        }
         _ => return None,
     };
     let min = if flags & shrink != 0 {
@@ -157,7 +192,7 @@ pub(super) fn annotate(c: &Connection, drives: &mut [Json]) {
                 let kind = s(v, "fs");
                 if !matches!(
                     kind,
-                    "ext2" | "ext3" | "ext4" | "vfat" | "ntfs" | "btrfs" | "xfs"
+                    "ext2" | "ext3" | "ext4" | "vfat" | "exfat" | "ntfs" | "btrfs" | "xfs"
                 ) {
                     return None;
                 }
@@ -180,6 +215,45 @@ pub(super) fn validate(c: &Connection, d: &Json, v: &Json, len: u64) -> Result<(
         bounds(d, v, modes(c, s(v, "fs"))).ok_or("Resize is unavailable for this partition.")?;
     if len == n(v, "size") || len < min * MIB || len > max * MIB {
         return Err("Choose a different size within the available space.".into());
+    }
+    Ok(())
+}
+
+// Re-probe the partition identity in the privileged helper on every invocation.
+pub(super) fn helper(
+    d: &Json,
+    v: &Json,
+    bytes: u64,
+    target: u64,
+    trial: bool,
+    mode: &str,
+) -> Result<()> {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+    session::ensure()?;
+    let req = json!({"dev":v["dev"],"uuid":v["uuid"],"fs":v["fs"],"sequence":d["sequence"],
+                   "bytes":bytes,"targetBytes":target,"trial":trial});
+    let mut child = Command::new("/usr/bin/pkexec")
+        .args(["--disable-internal-agent", session::ENCRYPT, mode])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let written = child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(&serde_json::to_vec(&req)?);
+    let out = child.wait_with_output()?;
+    if matches!(out.status.code(), Some(126 | 127)) {
+        return Err("Authorization for the filesystem operation was cancelled or denied.".into());
+    }
+    written?;
+    let result: Json = serde_json::from_slice(&out.stdout)?;
+    if let Some(error) = result["error"].as_str() {
+        return Err(error.into());
+    }
+    if !out.status.success() || !result["message"].is_string() {
+        return Err("Unable to verify the filesystem.".into());
     }
     Ok(())
 }
@@ -356,6 +430,14 @@ mod tests {
         v["mountReadOnly"] = json!(false);
         v["fs"] = json!("exfat");
         assert_eq!(bounds(&d, &v, 16), None);
+        v["mount"] = json!("");
+        v["busy"] = json!(false);
+        d["sequence"] = json!("77");
+        v["uuid"] = json!("4142-4344");
+        assert_eq!(bounds(&d, &v, 6), Some((32, 2046)));
+        v["fs"] = json!("xfs");
+        assert_eq!(bounds(&d, &v, 22), Some((320, 2046)));
+        assert_eq!(bounds(&d, &v, 20), Some((1024, 2046)));
         v["fs"] = json!("ext4");
         d["ro"] = json!(true);
         assert_eq!(bounds(&d, &v, 22), None);

@@ -51,7 +51,12 @@ fn mount_configuration_round_trip() -> Result<()> {
         use std::os::unix::fs::FileExt;
         let file = fs::File::open(&image)?;
         let mut wanted = [0; 72];
-        for (pair, unit) in wanted.chunks_exact_mut(2).zip(expected.encode_utf16()) {
+        for (pair, unit) in wanted
+            .as_chunks_mut::<2>()
+            .0
+            .iter_mut()
+            .zip(expected.encode_utf16())
+        {
             pair.copy_from_slice(&unit.to_le_bytes());
         }
         for header in [512, file.metadata()?.len() - 512] {
@@ -415,6 +420,27 @@ fn partition_flag_switches_preserve_other_bits() {
         partition_flags(&gpt, &v, &json!({"label":u64::MAX.to_string()})).unwrap(),
         u64::MAX
     );
+}
+
+#[test]
+fn partition_types_match_outer_format() {
+    for fs in ["vfat", "exfat", "ntfs"] {
+        assert_eq!(
+            new_partition_type("gpt", fs, false),
+            "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"
+        );
+        assert_eq!(
+            new_partition_type("dos", fs, false),
+            if fs == "vfat" { "0x0c" } else { "0x07" }
+        );
+        assert_eq!(
+            new_partition_type("gpt", fs, true),
+            "ca7d7ccb-63ed-4c53-861c-1742536059cc"
+        );
+        assert_eq!(new_partition_type("dos", fs, true), "");
+    }
+    assert_eq!(new_partition_type("gpt", "ext4", false), "");
+    assert_eq!(new_partition_type("dos", "swap", false), "0x82");
 }
 
 #[test]

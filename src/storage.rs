@@ -38,6 +38,19 @@ const MIB: u64 = 1024 * 1024;
 const BTRFS_MOUNT: &str = "compress=zstd:3,noatime";
 const BTRFS_HDD_MOUNT: &str = "compress=zstd:3,noatime,nossd";
 
+// Set the type at creation. Never retag an existing EFI or recovery partition.
+fn new_partition_type(table: &str, kind: &str, encrypted: bool) -> &'static str {
+    match (table, kind, encrypted) {
+        ("gpt", _, true) => "ca7d7ccb-63ed-4c53-861c-1742536059cc",
+        ("gpt", "vfat" | "exfat" | "ntfs", false) => "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7",
+        ("gpt", "swap", false) => "0657fd6d-a4ab-43c4-84e5-0933c84b4f4f",
+        ("dos", "vfat", false) => "0x0c",
+        ("dos", "exfat" | "ntfs", false) => "0x07",
+        ("dos", "swap", false) => "0x82",
+        _ => "",
+    }
+}
+
 // Only pass fixed formatter arguments derived from the scanned device.
 fn partition_mkfs_args(
     disk: &Json,
@@ -485,21 +498,48 @@ fn execute(
             call!(id, "Partition", "Delete", opts);
         }
         "check" | "repair" => {
-            let ok: bool = call!(
-                id,
-                "Filesystem",
-                if op == "check" { "Check" } else { "Repair" },
-                opts
-            )
-            .body()
-            .deserialize()?;
-            if !ok {
-                return Err(if op == "check" {
-                    "The filesystem needs repair."
-                } else {
-                    "The filesystem could not be repaired."
+            let repair = op == "repair";
+            let inspect_map = s(v, "fs") == "exfat"
+                && n(v, "number") > 0
+                && size >= 32 * MIB
+                && !b(disk, "ro")
+                && !b(v, "ro")
+                && !s(disk, "sequence").is_empty()
+                && !s(v, "uuid").is_empty()
+                && std::path::Path::new(session::ENCRYPT).is_file();
+            if inspect_map {
+                session::ensure()?;
+                target(&scan(&objects(c)?), q)?;
+            }
+            if repair {
+                let repaired: bool = call!(id, "Filesystem", "Repair", opts)
+                    .body()
+                    .deserialize()?;
+                if !repaired {
+                    return Err("The filesystem could not be repaired.".into());
                 }
-                .into());
+                target(&scan(&objects(c)?), q)?;
+            }
+            if inspect_map && repair {
+                resize::helper(disk, v, size, size, false, "repair-exfat")?;
+            }
+            let check = || -> Result<bool> {
+                Ok(call!(id, "Filesystem", "Check", empty())
+                    .body()
+                    .deserialize()?)
+            };
+            let clean = check().map_err(|err| -> Box<dyn std::error::Error> {
+                if s(v, "fs") == "exfat" && err.to_string().contains("exit code 4") {
+                    "The exFAT filesystem needs repair.".into()
+                } else {
+                    err
+                }
+            })?;
+            if !clean {
+                return Err("The filesystem needs repair.".into());
+            }
+            if inspect_map {
+                resize::helper(disk, v, size, size, false, "check-exfat")?;
             }
             return Ok(
                 json!({"message":if op=="check"{"The filesystem is undamaged."}else{"The filesystem was repaired."}}),
@@ -565,11 +605,20 @@ fn execute(
                 if !s(disk, "emptyGpt").is_empty() {
                     hybrid::prepare(c, disk, q)?;
                 }
+                let part_type = new_partition_type(s(disk, "table"), kind, b(q, "encrypt"));
                 let created: OwnedObjectPath = call!(
                     id,
                     "PartitionTable",
                     "CreatePartitionAndFormat",
-                    (n(v, "offset"), format_size, "", "", empty(), kind, opts)
+                    (
+                        n(v, "offset"),
+                        format_size,
+                        part_type,
+                        "",
+                        empty(),
+                        kind,
+                        opts
+                    )
                 )
                 .body()
                 .deserialize()?;
@@ -591,6 +640,33 @@ fn execute(
         "resize" => {
             let len = request_size(q)?;
             resize::validate(c, disk, v, len)?;
+            let exfat = s(v, "fs") == "exfat";
+            if exfat || (s(v, "fs") == "xfs" && s(v, "mount").is_empty() && resize::xfs_tools()) {
+                let mode = if exfat { "resize-exfat" } else { "resize-xfs" };
+                // Shrink the filesystem first. Growth needs an enlarged
+                // partition, so run a read-only layout check before that.
+                session::ensure()?;
+                target(&scan(&objects(c)?), q)?;
+                if exfat || len < size {
+                    resize::helper(disk, v, size, len, len > size, mode)?;
+                } else {
+                    let clean: bool = call!(id, "Filesystem", "Check", empty())
+                        .body()
+                        .deserialize()?;
+                    if !clean {
+                        return Err("Repair the filesystem before resizing.".into());
+                    }
+                }
+                target(&scan(&objects(c)?), q)?;
+                call!(id, "Partition", "Resize", (len, empty()));
+                resize::wait_partition(c, disk, v, len)?;
+                if len > size {
+                    resize::helper(disk, v, len, len, false, mode).map_err(|e| {
+                        format!("The partition grew but the filesystem could not be expanded. {e}")
+                    })?;
+                }
+                return Ok(done);
+            }
             let open_ntfs = || -> Result<File> {
                 let fd: OwnedFd = call!(id, "Block", "OpenDevice", ("r", empty()))
                     .body()

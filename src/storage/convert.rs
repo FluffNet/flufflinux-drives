@@ -26,9 +26,24 @@ pub(super) fn validate(d: &Json, v: &Json, q: &Json) -> Result<()> {
         || s(v, "dev").is_empty()
         || s(d, "sequence").is_empty()
         || v["crypttab"].is_object()
-        || !matches!(s(v, "fs"), "ext2" | "ext3" | "ext4" | "btrfs")
+        || !matches!(
+            s(v, "fs"),
+            "ext2" | "ext3" | "ext4" | "btrfs" | "xfs" | "exfat" | "ntfs" | "vfat"
+        )
+        || (s(v, "fs") == "vfat" && s(v, "version") != "FAT32")
+        || matches!(
+            s(v, "partType").to_ascii_lowercase().as_str(),
+            "c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+                | "0xef"
+                | "0x27"
+                | "0x42"
+                | "e3c9e316-0b5c-4db8-817d-f92df00215ae"
+                | "de94bba4-06d1-4d40-a16a-bfd50179d6ac"
+        )
     {
-        return Err("Choose a writable, unencrypted Btrfs or ext partition.".into());
+        return Err(
+            "Choose a writable, unencrypted data partition with a supported filesystem.".into(),
+        );
     }
     if n(v, "size") < 320 * MIB {
         return Err("This partition is too small for in-place encryption.".into());
@@ -106,13 +121,21 @@ mod tests {
         let v = json!({"key":"v","filesystem":true,"size":1024*MIB,"dev":"/dev/test1","fs":"btrfs","uuid":"u","mount":"/mnt/media","busy":true,"fstab":{"dir":"/mnt/media"}});
         let d = json!({"id":"d","token":"t","sequence":"1","volumes":[v]});
         assert!(validate(&d, &v, &q).is_ok());
+        for kind in ["vfat", "exfat", "ntfs", "xfs"] {
+            let mut data = v.clone();
+            data["fs"] = json!(kind);
+            data["version"] = json!("FAT32");
+            assert!(validate(&d, &data, &q).is_ok());
+            data["partType"] = json!("c12a7328-f81f-11d2-ba4b-00a0c93ec93b");
+            assert!(validate(&d, &data, &q).is_err());
+        }
         for prop in ["system", "held", "encrypted", "ro", "container", "unlocked"] {
             let mut bad = v.clone();
             bad[prop] = json!(true);
             assert!(validate(&d, &bad, &q).is_err());
         }
         for (prop, value) in [
-            ("fs", json!("xfs")),
+            ("fs", json!("iso9660")),
             ("uuid", json!("")),
             ("backing", json!("/dm")),
             ("mount", json!("/")),

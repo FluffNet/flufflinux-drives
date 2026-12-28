@@ -20,6 +20,8 @@ Menu {
     readonly property bool fsWritable: writable && !fs.ro && !fs.system
     readonly property bool writable: !d.ro && !!v.size && !v.ro && !v.system && !v.container
     readonly property bool offline: writable && !v.busy
+    readonly property bool dataFilesystem: ["exfat","ntfs"].includes(v.fs)
+        || (v.fs === "vfat" && v.version === "FAT32")
     readonly property bool imageTarget: !v.container && (whole || (!!v.key && !v.free))
     // Take a snapshot when opening settings. An inventory refresh must never
     // silently redirect an edit to a different partition.
@@ -40,7 +42,10 @@ Menu {
             show:fs.filesystem, enabled:fsWritable},
         {op:"encrypt", group:qsTr("Encryption"), label:qsTr("Encrypt"),
             show:v.filesystem && !v.encrypted && !v.container && (!v.backing || v.backing === "/")
-                && (!d.backing || d.backing === "/") && ["btrfs","ext4","ext3","ext2"].includes(v.fs),
+                && (!d.backing || d.backing === "/") && (["btrfs","ext4","ext3","ext2","xfs"].includes(v.fs)
+                    || (dataFilesystem && !v.system && !["c12a7328-f81f-11d2-ba4b-00a0c93ec93b","0xef","0x27","0x42",
+                        "e3c9e316-0b5c-4db8-817d-f92df00215ae",
+                        "de94bba4-06d1-4d40-a16a-bfd50179d6ac"].includes((v.partType || "").toLowerCase()))),
             enabled:!d.ro && !v.ro && !v.held && !v.crypttab && v.size >= 320 * 1024 ** 2},
         {op:"passphrase", group:qsTr("Encryption"), label:qsTr("Passphrase"),
             show:v.encrypted, enabled:writable},

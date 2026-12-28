@@ -245,7 +245,11 @@ Dialog {
             return qsTr("Use up to 11 characters for the name.")
         return ""
     }
+    readonly property bool portableData: ["vfat","exfat","ntfs"].includes(v.fs)
     readonly property var descriptions: ({
+        encrypt: portableData
+            ? qsTr("Windows and macOS need additional software to unlock this LUKS2 partition.")
+            : v.fs === "xfs" ? qsTr("Encryption may need to shrink XFS. Shrinking is experimental and requires free space in the last allocation group.") : "",
         label: qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
@@ -1139,6 +1143,8 @@ Dialog {
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                     : qsTr("Applying this image will overwrite existing data on this partition."))
+                                : form.resizing && form.v.fs === "xfs" && form.partitionBytes < form.v.size
+                                    ? qsTr("Shrinking XFS is experimental. Only unused space in the last allocation group can be removed. Back up your files first.")
                                 : form.resizing ? qsTr("Back up your files before resizing. Keep the drive connected until resizing finishes.")
                                 : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
@@ -1147,7 +1153,7 @@ Dialog {
                                 : qsTr("All partitions and files on this drive will be removed.")
                         }
                         Prompt {
-                            visible: form.converting && !form.v.fstab
+                            visible: form.converting && !form.v.fstab && !form.portableData
                             text: qsTr("Drives updates startup settings for supported Fluff Linux installations. Other systems may need manual setup to boot.")
                         }
                         RowLayout {

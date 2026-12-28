@@ -14,8 +14,8 @@
     <annotate key="org.freedesktop.policykit.exec.argv1">hold</annotate>
   </action>
   <action id="com.flufflinux.drives.encryption">
-    <description>Manage partition encryption</description>
-    <message>Authentication is required to manage partition encryption.</message>
+    <description>Manage partition encryption and filesystems</description>
+    <message>Authentication is required to manage storage devices.</message>
     <icon_name>drive-harddisk</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>

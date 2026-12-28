@@ -141,6 +141,7 @@ Rectangle {
         if (v.cleartext) return format(v.cleartext)
         if (v.encrypted) return qsTr("%1 (Encrypted Partition)").arg(luksName(v))
         if (v.fs === "vfat") return v.version || "FAT"
+        if (v.fs === "exfat") return "exFAT"
         if (v.fs === "swap") return qsTr("Swap")
         if (v.container) return qsTr("Extended partition")
         if (v.fs) return v.fs.startsWith("ext") ? v.fs : v.fs.toUpperCase()

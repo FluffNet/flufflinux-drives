@@ -1611,6 +1611,64 @@ Item {
             verify(!child("volumeLabel").visible && !child("apply").visible)
             dialog.close()
         }
+        function test_filesystem_tools() {
+            const before = fake.operations
+            for (const fs of ["btrfs","ext4","ext3","ext2","xfs","vfat","ntfs","exfat"]) {
+                const disk = fixture(1,1)[0]
+                Object.assign(disk.volumes[0], {fs, version:fs === "vfat" ? "FAT32" : ""})
+                const dialog = openSettingsFor(disk)
+                for (const op of ["check","repair","encrypt"]) {
+                    verify(child("volumeMenu").tools.some(tool => tool.op === op && tool.enabled), fs+" "+op)
+                    choosePartitionTool(op)
+                    compare(dialog.op,op)
+                    compare(child("apply").enabled,op === "check")
+                }
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            compare(fake.operations,before)
+        }
+        function test_portable_partition_settings() {
+            const disk=fixture(1,1)[0]
+            const v=disk.volumes[0]
+            const before=fake.operations
+            for (const fs of ["vfat","ntfs","exfat"]) {
+                Object.assign(v,{fs,version:fs==="vfat"?"FAT32":"",partType:"ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"})
+                const dialog=openSettingsFor(disk)
+                const picker=child("partitionTypePreset")
+                compare(picker.currentValue,v.partType)
+                for (let i=0;i<4;i++) {
+                    mouseClick(picker)
+                    tryCompare(picker.popup,"opened",true)
+                    const list=picker.popup.contentItem
+                    compare(list.count,picker.count)
+                    verify(list.height>=120)
+                    tryVerify(()=>list.itemAtIndex(0)?.height>0)
+                    mouseMove(list.itemAtIndex(0),10,10)
+                    tryCompare(picker,"highlightedIndex",0)
+                    if (i===3) {
+                        mouseClick(list.itemAtIndex(0))
+                        tryCompare(picker,"currentIndex",0)
+                    } else keyClick(Qt.Key_Escape)
+                    tryCompare(picker.popup,"visible",false)
+                }
+                choosePartitionTool("encrypt")
+                verify(child("encrypt").visible && !child("apply").enabled)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            const menu=child("volumeMenu")
+            for (const attrs of [{fs:"vfat",version:"FAT16"},{fs:"vfat",version:"FAT32",system:true},
+                {fs:"vfat",version:"FAT32",partType:"c12a7328-f81f-11d2-ba4b-00a0c93ec93b"}]) {
+                const other=fixture(1,1)[0]
+                Object.assign(other.volumes[0],attrs)
+                const dialog=openSettingsFor(other)
+                verify(!menu.tools.some(item=>item.op==="encrypt"))
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            compare(fake.operations,before)
+        }
         function test_partition_settings_guard() {
             const disk = fixture(1,1)[0]
             disk.table = "dos"
@@ -1735,7 +1793,7 @@ Item {
             verify(findChild(dialog,"conversionInfo").text.includes("live USB"))
             dialog.close()
             tryCompare(dialog,"visible",false)
-            for (const changes of [{fs:"xfs"},{fs:"btrfs",encrypted:true},{fs:"ext4",encrypted:false,backing:"/luks"}]) {
+            for (const changes of [{fs:"iso9660"},{fs:"btrfs",encrypted:true},{fs:"ext4",encrypted:false,backing:"/luks"}]) {
                 Object.assign(v,changes)
                 app.drives = JSON.parse(JSON.stringify([d]))
                 compare(action(),-1)

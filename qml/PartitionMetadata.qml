@@ -52,6 +52,7 @@ ColumnLayout {
             {name:qsTr("Microsoft basic data"), code:"ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"},
             {name:qsTr("EFI System"), code:"c12a7328-f81f-11d2-ba4b-00a0c93ec93b"},
             {name:qsTr("Linux swap"), code:"0657fd6d-a4ab-43c4-84e5-0933c84b4f4f"},
+            {name:"Linux LUKS", code:"ca7d7ccb-63ed-4c53-861c-1742536059cc"},
             {name:"Linux LVM", code:"e6d6d379-f507-44c2-a23c-238f2a3df928"},
             {name:"Linux RAID", code:"a19d880f-05fc-4d3b-a006-743f0f84911e"}
         ] : [

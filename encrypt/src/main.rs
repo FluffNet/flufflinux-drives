@@ -12,6 +12,8 @@ use std::{
     process::{Command, Stdio},
 };
 mod boot;
+mod portable;
+mod xfs;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 const MIB: u64 = 1024 * 1024;
 const RESERVE: u64 = 32 * MIB;
@@ -106,9 +108,8 @@ impl<'a> Device<'a> {
         let bytes = req["bytes"].as_u64().unwrap_or(0);
         if name.is_empty()
             || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
-            || !matches!(kind, "btrfs" | "ext2" | "ext3" | "ext4")
-            || !valid_uuid(id)
-            || bytes < 320 * MIB
+            || !portable::valid_id(kind, id)
+            || bytes < if kind == "exfat" { 32 * MIB } else { 320 * MIB }
             || !fs::symlink_metadata(path)?.file_type().is_block_device()
         {
             return Err("Invalid encryption target.".into());
@@ -171,7 +172,11 @@ impl<'a> Device<'a> {
             .ok_or("Invalid filesystem size.".into())
     }
     fn check(&self) -> Result<()> {
-        if self.kind == "btrfs" {
+        if self.kind == "xfs" {
+            self.check_xfs()?;
+        } else if self.portable() {
+            self.check_portable()?;
+        } else if self.kind == "btrfs" {
             self.btrfs_size()?;
             checked("btrfs", &["check", "--readonly", self.path])?;
         } else {
@@ -181,7 +186,13 @@ impl<'a> Device<'a> {
         Ok(())
     }
     fn shrink(&self, dir: &str) -> Result<()> {
+        if self.portable() {
+            return self.shrink_portable(self.bytes - RESERVE);
+        }
         let limit = (self.bytes - RESERVE) / MIB * MIB;
+        if self.kind == "xfs" {
+            return self.resize_xfs(dir, limit, true);
+        }
         if self.kind == "btrfs" {
             if self.btrfs_size()? > limit {
                 with_mount(self.path, self.kind, dir, false, || {
@@ -252,6 +263,9 @@ fn convert(req: &Value, work: &str) -> Result<String> {
         return Err("Invalid key or unavailable TPM.".into());
     }
     let d = Device::new(req)?;
+    if d.bytes < 320 * MIB {
+        return Err("Partition too small for conversion.".into());
+    }
     let _guard = File::open(d.path)?;
     if unsafe { libc::flock(_guard.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
         return Err("Device is busy.".into());
@@ -300,6 +314,9 @@ fn convert(req: &Value, work: &str) -> Result<String> {
     }
     keyed("cryptsetup",&["open","--test-passphrase","--key-file=-",d.path],key)
         .map_err(|_|"The partition is encrypted but key verification failed. Keep your key and do not format it.")?;
+    if d.kind == "ntfs" {
+        d.finish_ntfs(&id,key).map_err(|err|format!("Encryption completed but NTFS verification failed. Keep your key and check the filesystem before use. {err}"))?;
+    }
     if tpm
         && keyed(
             "systemd-cryptenroll",
@@ -385,12 +402,48 @@ fn run() -> Result<String> {
     if unsafe { libc::geteuid() } != 0 {
         return Err("Administrator authorization is required.".into());
     }
-    match std::env::args().skip(1).collect::<Vec<_>>().as_slice() {
-        [] => {}
+    let args = std::env::args().skip(1).collect::<Vec<_>>();
+    let mode = match args.as_slice() {
+        [] => "encrypt",
+        [mode]
+            if matches!(
+                mode.as_str(),
+                "resize-exfat" | "check-exfat" | "repair-exfat" | "resize-xfs"
+            ) =>
+        {
+            mode.as_str()
+        }
         [mode, id] => return tpm(mode, id),
         _ => return Err("Invalid encryption request.".into()),
-    }
+    };
     let req: Value = serde_json::from_reader(io::stdin().take(8192))?;
+    if mode.ends_with("-exfat") {
+        let d = Device::new(&req)?;
+        if d.kind != "exfat" || !d.sys.join("partition").exists() {
+            return Err("Invalid exFAT partition.".into());
+        }
+        let guard = File::open(d.path)?;
+        if unsafe { libc::flock(guard.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+            return Err("Partition is busy.".into());
+        }
+        if mode != "resize-exfat" {
+            portable::exfat::check_metadata(&d, mode == "repair-exfat")?;
+            return Ok("exFAT checked.".into());
+        }
+        let target = req["targetBytes"].as_u64().ok_or("Missing size.")?;
+        let trial = req["trial"].as_bool().ok_or("Missing resize mode.")?;
+        if !target.is_multiple_of(MIB)
+            || !d.bytes.is_multiple_of(MIB)
+            || (trial && target <= d.bytes)
+            || (!trial && target > d.bytes)
+        {
+            return Err("Invalid exFAT resize request.".into());
+        }
+        d.check_portable()?;
+        d.validate()?;
+        portable::exfat::resize(&d, target, trial)?;
+        return Ok("exFAT verified.".into());
+    }
     // Private, non-propagating scratch mounts never appear on the desktop.
     if unsafe { libc::unshare(libc::CLONE_NEWNS) } != 0 {
         return Err(io::Error::last_os_error().into());
@@ -398,7 +451,30 @@ fn run() -> Result<String> {
     checked("mount", &["--make-rprivate", "/"])?;
     let work = format!("/run/drives-{}", uuid()?);
     fs::DirBuilder::new().mode(0o700).create(&work)?;
-    let result = convert(&req, &work);
+    let result = if mode == "resize-xfs" {
+        (|| -> Result<String> {
+            let d = Device::new(&req)?;
+            let target = req["targetBytes"].as_u64().ok_or("Missing size.")?;
+            if d.kind != "xfs"
+                || !d.sys.join("partition").exists()
+                || !target.is_multiple_of(MIB)
+                || target > d.bytes
+            {
+                return Err("Invalid XFS resize request.".into());
+            }
+            let guard = File::open(d.path)?;
+            if unsafe { libc::flock(guard.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
+                return Err("Partition is busy.".into());
+            }
+            let dir = format!("{work}/filesystem");
+            fs::create_dir(&dir)?;
+            d.check_xfs()?;
+            d.resize_xfs(&dir, target, false)?;
+            Ok("XFS verified.".into())
+        })()
+    } else {
+        convert(&req, &work)
+    };
     // Never recursively remove a possibly mounted filesystem.
     for f in ["crypttab", "mkinitcpio.conf", "image"] {
         let _ = fs::remove_file(format!("{work}/{f}"));

@@ -1,6 +1,14 @@
 # Verification notes for 2027.1-1
 
-Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDisks2 2.12.1 and Rust 1.100.1. The application used the live system bus. All destructive storage tests ran against loop images backed by a separate mounted virtual data disk.
+Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDisks2 2.12.1 and Rust 1.100.1. The application used the live system bus. The original storage tests used loop images backed by a separate virtual data disk. Additional filesystem tests used disposable loop devices and a dedicated SanDisk USB drive.
+
+## Filesystem coverage
+
+Run `cargo test --release --locked -p drives-encrypt sparse_stress -- --ignored` on a Linux filesystem that supports sparse files up to 128 GiB. It creates private files, checks simulated allocation damage and repeats 96 exFAT resizes, checking size, volume ID, label and filesystem consistency. It requires exfatprogs and util-linux.
+
+On disposable Linux loop images, create an 800 MiB GPT partition for each of ext2, ext3, ext4, Btrfs, XFS, FAT32, exFAT and NTFS. Write a sample file, unmount, check, repair, recheck and compare the file with its original. Verify Microsoft basic data for the last three and Linux filesystem for the others. Repeat those three portable formats on MBR and check for type 0x0c for FAT32 and 0x07 for exFAT and NTFS. Use a disposable copy for encryption and verify the original filesystem ID and file bytes after unlocking.
+
+For XFS, exercise a shrink within the last allocation group, regrowth and refusal to remove the entire group. For exFAT, compare the full image before and after a read-only check that detects a missing allocation bit. Run repair and confirm a subsequent check succeeds and the files still match. Use a separate image to test an occupied tail and a proposed growth too large for the available FAT space.
 
 ## Resize validation
 

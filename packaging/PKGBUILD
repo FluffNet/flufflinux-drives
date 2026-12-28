@@ -6,18 +6,12 @@ arch=(x86_64)
 # GCC LTO objects in generated CXX-Qt archives cannot be linked by Rust's LLD.
 options=(!lto !debug)
 url="https://github.com/FluffNet/flufflinux-drives"
-depends=(gcc-libs glibc qt6-base qt6-declarative qt6-svg qt6-wayland kcoreaddons kirigami qqc2-desktop-style breeze-icons udisks2 polkit util-linux xz)
+depends=(gcc-libs glibc qt6-base qt6-declarative qt6-svg qt6-wayland kcoreaddons kirigami qqc2-desktop-style breeze-icons udisks2 polkit util-linux xz
+         cryptsetup btrfs-progs e2fsprogs dosfstools exfatprogs ntfs-3g xfsprogs libblockdev-fs)
 makedepends=(rust)
 checkdepends=(qt6-tools)
 optdepends=(
     'plasma-integration: native KDE open and save dialogs'
-    'cryptsetup: LUKS encrypted partitions'
-    'btrfs-progs: Btrfs support'
-    'e2fsprogs: ext filesystem tools'
-    'dosfstools: FAT filesystem tools'
-    'exfatprogs: exFAT filesystem tools'
-    'ntfs-3g: NTFS filesystem tools'
-    'xfsprogs: XFS filesystem tools'
 )
 build() {
     cd "$startdir/.."

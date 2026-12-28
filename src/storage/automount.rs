@@ -301,10 +301,7 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
         "label"
             if !s(q, "label").is_empty()
                 && !s(q, "label").contains(char::is_control)
-                && !conflicting_label(drives, "", &s(q, "label").trim().to_lowercase()) =>
-        {
-            ()
-        }
+                && !conflicting_label(drives, "", &s(q, "label").trim().to_lowercase()) => {}
         _ => return Err("Choose a unique label or use the filesystem UUID.".into()),
     }
     // With no label or model, the UUID is available only after formatting.

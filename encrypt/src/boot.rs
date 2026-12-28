@@ -263,6 +263,10 @@ impl Plan {
         expected: bool,
         work: &str,
     ) -> Result<Self> {
+        if d.portable() {
+            d.check_data_partition(dir)?;
+            return Self::data(d, id, tpm, expected);
+        }
         with_mount(d.path, d.kind, dir, true, || {
             let root = Path::new(dir);
             let etc = root.join("etc");
@@ -277,23 +281,7 @@ impl Plan {
             .iter()
             .any(|p| fs::symlink_metadata(root.join(p)).is_ok());
             if !looks_system || expected {
-                let host = Path::new("/etc");
-                let config = data_config(
-                    &regular(&host.join("fstab"))?,
-                    crypttab(host)?,
-                    d.path,
-                    d.id,
-                    id,
-                    tpm,
-                    expected,
-                )?;
-                return Ok(Self {
-                    config,
-                    esp: None,
-                    entry: String::new(),
-                    boot_id: String::new(),
-                    manual: false,
-                });
+                return Self::data(d, id, tpm, expected);
             }
 
             {
@@ -312,6 +300,25 @@ impl Plan {
                     manual: true,
                 })
             }
+        })
+    }
+    fn data(d: &Device, id: &str, tpm: bool, expected: bool) -> Result<Self> {
+        let host = Path::new("/etc");
+        let config = data_config(
+            &regular(&host.join("fstab"))?,
+            crypttab(host)?,
+            d.path,
+            d.id,
+            id,
+            tpm,
+            expected,
+        )?;
+        Ok(Self {
+            config,
+            esp: None,
+            entry: String::new(),
+            boot_id: String::new(),
+            manual: false,
         })
     }
     fn installation(d: &Device, id: &str, tpm: bool, root: &Path, etc: &Path) -> Result<Self> {
