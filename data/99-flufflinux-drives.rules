@@ -19,8 +19,11 @@ polkit.addRule(function(action, subject) {
             "ata-standby", "ata-standby-system", "ata-standby-other-seat"
         ];
         if (storage.indexOf(action.id.substring(prefix.length)) < 0) return;
-    } else if (action.id !== "com.flufflinux.drives.encryption" ||
-               action.lookup("program") !== "/usr/lib/flufflinux-drives/drives-encrypt") {
+    } else if (action.id === "com.flufflinux.drives.encryption") {
+        if (action.lookup("program") !== "/usr/lib/flufflinux-drives/drives-encrypt") return;
+    } else if (action.id === "com.flufflinux.drives.ntfs-check") {
+        if (action.lookup("program") !== "/usr/lib/flufflinux-drives/drives-ntfs-check") return;
+    } else {
         return;
     }
     try {

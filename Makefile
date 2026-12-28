@@ -30,6 +30,7 @@ stress-map:
 	done; done
 
 install:
+	install -Dm755 target/release/drives-ntfs-check "$(DESTDIR)$(PREFIX)/lib/flufflinux-drives/drives-ntfs-check"
 	install -Dm755 target/release/drives-session "$(DESTDIR)$(PREFIX)/lib/flufflinux-drives/drives-session"
 	install -Dm644 data/$(APP_ID).policy "$(DESTDIR)$(PREFIX)/share/polkit-1/actions/$(APP_ID).policy"
 	install -Dm644 data/99-flufflinux-drives.rules "$(DESTDIR)$(PREFIX)/share/polkit-1/rules.d/99-flufflinux-drives.rules"

@@ -1237,6 +1237,7 @@ fn resize_round_trip() -> Result<()> {
         action("create", 1, 128, "ext4")?;
         let d = current()?;
         let neighbor = d["volumes"][1].clone();
+        let original = d["volumes"][0].clone();
         if action("resize", 0, 1100, "").is_ok() {
             return Err("grew across neighbor".into());
         }
@@ -1277,6 +1278,53 @@ fn resize_round_trip() -> Result<()> {
             {
                 return Err("wrong size or neighbor changed".into());
             }
+            if kind == "ntfs" {
+                let dev = s(&after["volumes"][0], "dev");
+                if !dev.starts_with("/dev/loop") || dev != format!("{}p1", s(&after, "dev")) {
+                    return Err("unexpected test partition".into());
+                }
+                let run = |cmd: &str, args: &[&str]| -> Result<bool> {
+                    Ok(std::process::Command::new(cmd)
+                        .args(args)
+                        .arg(dev)
+                        .output()?
+                        .status
+                        .success())
+                };
+                for key in [
+                    "partUuid", "partType", "flags", "offset", "uuid", "name", "number",
+                ] {
+                    if after["volumes"][0][key] != original[key] {
+                        return Err(format!("NTFS identity changed: {key}").into());
+                    }
+                }
+                let data = std::process::Command::new("ntfscat")
+                    .args([dev, "/resize-check.bin"])
+                    .output()?;
+                if !data.status.success() || data.stdout != bytes {
+                    return Err("NTFS test file changed".into());
+                }
+                // Independent check that the next resize will be accepted.
+                if !run("ntfsresize", &["--info"])? {
+                    return Err("NTFS resize left a pending check".into());
+                }
+                if mib == 768 {
+                    // Simulate a pending check on the disposable volume before growth.
+                    if !run("ntfsfix", &[])? || run("ntfsresize", &["--info"])? {
+                        return Err("could not schedule an NTFS check".into());
+                    }
+                    let err = action("resize", 0, 960, "")
+                        .err()
+                        .ok_or("accepted dirty NTFS")?;
+                    if !err.to_string().contains("chkdsk")
+                        || n(&current()?["volumes"][0], "size") != mib * MIB
+                        || run("ntfsresize", &["--info"])?
+                    {
+                        return Err("did not preserve pre-existing NTFS check".into());
+                    }
+                    action("repair", 0, 0, "")?;
+                }
+            }
         }
         if kind != "btrfs" {
             action("check", 0, 0, "")?;
@@ -1284,6 +1332,21 @@ fn resize_round_trip() -> Result<()> {
         }
         if fs::read(&path)? != bytes {
             return Err("payload changed".into());
+        }
+        if kind == "ntfs" {
+            // A synthetic hiberfile exercises the native Windows safety probe.
+            let mut header = vec![0u8; 8192];
+            header[..4].copy_from_slice(b"hibr");
+            fs::write(path.with_file_name("hiberfil.sys"), header)?;
+            action("unmount", 0, 0, "")?;
+            let result = action("resize", 0, 768, "")
+                .err()
+                .ok_or("accepted hibernated NTFS")?;
+            if !result.to_string().contains("hibernated")
+                || n(&current()?["volumes"][0], "size") != 1024 * MIB
+            {
+                return Err(format!("failed hibernation protection: {result}").into());
+            }
         }
         if kind == "ext4" {
             action("unmount", 0, 0, "")?;

@@ -7,18 +7,33 @@ const ONLINE_SHRINK: u64 = 8;
 const ONLINE_GROW: u64 = 16;
 
 fn modes(c: &Connection, kind: &str) -> u64 {
-    let query = || -> zbus::Result<(bool, u64, String)> {
+    let query = |method: &str| {
         c.call_method(
             Some(SERVICE),
             "/org/freedesktop/UDisks2/Manager",
             Some("org.freedesktop.UDisks2.Manager"),
-            "CanResize",
+            method,
             &(kind,),
-        )?
-        .body()
-        .deserialize()
+        )
     };
-    match query() {
+    if kind == "ntfs"
+        && !["/usr/bin/ntfsinfo", "/usr/bin/ntfs-3g.probe"]
+            .iter()
+            .all(|path| std::path::Path::new(path).is_file())
+    {
+        return 0;
+    }
+    if kind == "ntfs"
+        && !["CanCheck", "CanRepair"].iter().all(|method| {
+            matches!(
+                query(method).and_then(|m| m.body().deserialize::<(bool, String)>()),
+                Ok((true, _))
+            )
+        })
+    {
+        return 0;
+    }
+    match query("CanResize").and_then(|m| m.body().deserialize::<(bool, u64, String)>()) {
         Ok((true, flags, _)) => flags,
         _ => 0,
     }
@@ -95,6 +110,7 @@ fn bounds(d: &Json, v: &Json, flags: u64) -> Option<(u64, u64)> {
     }
     let floor = match s(v, "fs") {
         "ext2" | "ext3" | "ext4" => 16 * MIB,
+        "ntfs" if !mounted => 32 * MIB,
         "vfat" if s(v, "version") == "FAT32" => {
             max = max.min(n(d, "fat32Max"));
             (512 * MIB).max(n(d, "fat32Min"))
@@ -139,7 +155,10 @@ pub(super) fn annotate(c: &Connection, drives: &mut [Json]) {
             .iter()
             .map(|v| {
                 let kind = s(v, "fs");
-                if !matches!(kind, "ext2" | "ext3" | "ext4" | "vfat" | "btrfs" | "xfs") {
+                if !matches!(
+                    kind,
+                    "ext2" | "ext3" | "ext4" | "vfat" | "ntfs" | "btrfs" | "xfs"
+                ) {
                     return None;
                 }
                 let flags = *cache
@@ -182,7 +201,8 @@ pub(super) fn wait_partition(c: &Connection, d: &Json, v: &Json, len: u64) -> Re
             .and_then(|parts| parts.iter().find(|p| p["key"] == v["key"]))
             .ok_or(StaleTarget)?;
         if [
-            "offset", "partUuid", "uuid", "fs", "mount", "held", "system", "ro",
+            "offset", "partUuid", "partType", "flags", "uuid", "fs", "mount", "held", "system",
+            "ro",
         ]
         .iter()
         .any(|key| part[*key] != v[*key])
@@ -200,9 +220,98 @@ pub(super) fn wait_partition(c: &Connection, d: &Json, v: &Json, len: u64) -> Re
     )
 }
 
+// Use the native NTFS tools. Filesystem.Check alone accepts a pending
+// chkdsk and even a hibernated Windows volume. Never pass --force.
+pub(super) fn ntfs_ready(file: File) -> Result<()> {
+    use std::process::Command;
+    #[cfg(not(test))]
+    let mut command = {
+        session::ensure()?;
+        let mut cmd = Command::new("/usr/bin/pkexec");
+        cmd.args([
+            "--disable-internal-agent",
+            "/usr/lib/flufflinux-drives/drives-ntfs-check",
+        ]);
+        cmd
+    };
+    // The privileged loop test runs with the freshly built helper.
+    #[cfg(test)]
+    let mut command = Command::new(std::env::current_exe()?.with_file_name("drives-ntfs-check"));
+    match command.stdin(file).status()?.code() {
+        Some(0) => Ok(()),
+        Some(14) => Err("Windows is hibernated. Resume Windows and shut it down fully before resizing.".into()),
+        Some(10) => Err("NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before resizing.".into()),
+        Some(126) => Err("Authorization was cancelled.".into()),
+        _ => Err("Unable to check NTFS. Check that Drives and ntfs-3g are installed.".into()),
+    }
+}
+
+// Validate the primary and backup boot sectors at the requested boundary.
+// The backup may contain the final copy of Windows boot code. Never write
+// either sector directly or shorten a partition around a larger filesystem.
+pub(super) fn ntfs_boot(file: &File, size: u64) -> Result<[u8; 8]> {
+    use std::os::unix::fs::FileExt;
+    let mut boot = [0; 512];
+    file.read_exact_at(&mut boot, 0)?;
+    let sector = u64::from(u16::from_le_bytes(boot[11..13].try_into()?));
+    let sectors = u64::from_le_bytes(boot[40..48].try_into()?);
+    if &boot[3..11] != b"NTFS    "
+        || boot[510..] != [0x55, 0xaa]
+        || !matches!(sector, 512 | 1024 | 2048 | 4096)
+        || sectors == 0
+        || sectors.checked_mul(sector).is_none_or(|bytes| bytes > size)
+    {
+        return Err("The NTFS filesystem does not fit the expected partition layout. Check it in Windows before resizing.".into());
+    }
+    let mut backup = [0; 512];
+    file.read_exact_at(&mut backup, size - sector)?;
+    if boot != backup {
+        return Err(
+            "The NTFS boot sectors do not match. Check the partition in Windows before resizing."
+                .into(),
+        );
+    }
+    Ok(boot[72..80].try_into()?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ntfs_rejects_inconsistent_or_truncated_boot_records() {
+        use std::os::unix::fs::FileExt;
+        let file = image_preview::memory_file().unwrap();
+        let mut boot = [0; 512];
+        boot[3..11].copy_from_slice(b"NTFS    ");
+        boot[11..13].copy_from_slice(&512u16.to_le_bytes());
+        boot[40..48].copy_from_slice(&2047u64.to_le_bytes());
+        boot[510..].copy_from_slice(&[0x55, 0xaa]);
+        file.write_all_at(&boot, 0).unwrap();
+        assert!(ntfs_boot(&file, MIB).is_err());
+        file.write_all_at(&boot, MIB - 512).unwrap();
+        assert_eq!(ntfs_boot(&file, MIB).unwrap(), [0; 8]);
+        file.write_all_at(&[1], MIB - 512 + 72).unwrap();
+        assert!(ntfs_boot(&file, MIB).is_err());
+        boot[40..48].copy_from_slice(&u64::MAX.to_le_bytes());
+        file.write_all_at(&boot, 0).unwrap();
+        file.write_all_at(&boot, MIB - 512).unwrap();
+        assert!(ntfs_boot(&file, MIB).is_err());
+    }
+
+    #[test]
+    fn ntfs_requires_an_offline_partition_and_supported_direction() {
+        let mut v = json!({"key":"p","id":"p","number":1,"offset":MIB,"size":1024*MIB,
+                           "fs":"ntfs","filesystem":true});
+        let d = json!({"table":"gpt","size":2048*MIB,"volumes":[v,
+            {"free":true,"offset":1025*MIB,"size":1022*MIB}]});
+        assert_eq!(bounds(&d, &v, 0), None);
+        assert_eq!(bounds(&d, &v, 6), Some((32, 2046)));
+        v["busy"] = json!(true);
+        v["mount"] = json!("/mnt/test");
+        v["available"] = json!(100 * MIB);
+        assert_eq!(bounds(&d, &v, 30), None);
+    }
 
     #[test]
     fn adjacent_space_only() {

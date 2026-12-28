@@ -107,7 +107,9 @@ Image progress shows the percentage, recent speed and estimated time left for th
 
 Select a partition and choose **Resize** in its options menu. The preview tracks the new size and adjacent free space. Confirm the size before applying it. Back up important files first.
 
-Drives checks UDisks capabilities and the current mount state. Supported cases include unmounted ext2/3/4 and FAT32, mounted single-device Btrfs, and online growth for supported ext and XFS filesystems. Only whole-MiB aligned partitions are eligible. Growth requires contiguous free space immediately after the partition. The filesystem tools can reject a shrink if the remaining space is insufficient. System, encrypted, read-only, extended and logical partitions are excluded. NTFS resizing is unavailable because a pending Windows check can prevent a subsequent resize.
+Drives checks UDisks capabilities and the current mount state. Supported cases include unmounted ext2/3/4, FAT32 and NTFS, mounted single-device Btrfs, and online growth for supported ext and XFS filesystems. Only whole-MiB aligned partitions are eligible. Growth requires contiguous free space immediately after the partition. The filesystem tools can reject a shrink if the remaining space is insufficient. System, encrypted, read-only, extended and logical partitions are excluded.
+
+For NTFS, fully shut down Windows first and unmount the partition. Drives uses ntfs-3g to check for hibernation and pending Windows checks. It verifies the volume serial and both boot sectors, keeps the start offset fixed, and runs UDisks repair after a successful resize. If Windows needs to check the filesystem, run `chkdsk /f` from Windows before retrying. Linux checks cannot guarantee that Windows will boot.
 
 Drives shrinks the filesystem before reducing its partition and expands the partition before growing the filesystem. A failed second step can leave unused space.
 

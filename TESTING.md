@@ -2,6 +2,14 @@
 
 Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDisks2 2.12.1 and Rust 1.100.1. The application used the live system bus. All destructive storage tests ran against loop images backed by a separate mounted virtual data disk.
 
+## Resize validation
+
+The opt-in `storage::tests::resize_round_trip` integration test needs a Linux test machine with UDisks privileges. Set `DRIVES_TEST_DIR` to a new, empty directory and `DRIVES_TEST_FS` to `ntfs`, `vfat`, `ext4` or `btrfs`. Build `drives-ntfs-check` and place it beside the Rust test executable for the NTFS case. Run the test with `--ignored --exact storage::tests::resize_round_trip --nocapture`. It creates and detaches its own 1540 MiB loop image. The privileged test calls the checker directly. The installed desktop uses polkit.
+
+The NTFS test checks the file contents after every resize, confirms that the next resize is allowed, and compares the volume ID, partition ID, flags, type, position and neighboring partition. It also schedules a check on purpose and tests a simulated hibernation file. A successful result does not certify a Windows boot. Test bootability on a disposable Windows installation with a verified backup, including the EFI and recovery partitions, before relying on a system resize.
+
+The QML resize test clicks free space and the neighboring partition and checks that the live preview never retargets the operation.
+
 ## Passed
 
 - Verified the KDE file picker with the native Qt widget application and Plasma integration. Attach and Restore opened the KDE Open dialog. New Image, Backup and Save Recovery Key opened the KDE Save dialog. Cancelled all five using simulated devices and a dummy key.

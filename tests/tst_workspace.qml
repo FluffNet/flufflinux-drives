@@ -1378,6 +1378,16 @@ Item {
             compare(slider.value,1024)
             verify(slider.width > dialog.availableWidth / 2)
             verify(!apply.enabled && !dialog.settingsMode)
+            // The live map is a preview. Neither the neighbor nor free space
+            // can redirect the action away from the original partition.
+            for (const name of ["tile2", "tile1"]) {
+                const tile = findChild(preview, name)
+                verify(tile && !tile.enabled)
+                mouseClick(tile)
+                compare(app.vol.key, v.key)
+                compare(dialog.v.key, v.key)
+                compare(slider.value, 1024)
+            }
             slider.forceActiveFocus()
             keyClick(Qt.Key_Right)
             tryVerify(()=>slider.value !== 1024)
@@ -1403,6 +1413,7 @@ Item {
             mouseClick(child("confirmYes"))
             mouseClick(apply)
             compare(fake.last.op,"resize")
+            compare(fake.last.key,v.key)
             compare(fake.last.mib,768)
             compare(fake.last.confirm,v.dev)
             app.finish({ok:true})

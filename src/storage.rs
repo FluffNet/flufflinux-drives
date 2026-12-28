@@ -591,6 +591,29 @@ fn execute(
         "resize" => {
             let len = request_size(q)?;
             resize::validate(c, disk, v, len)?;
+            let open_ntfs = || -> Result<File> {
+                let fd: OwnedFd = call!(id, "Block", "OpenDevice", ("r", empty()))
+                    .body()
+                    .deserialize()?;
+                Ok(File::from(std::os::fd::OwnedFd::from(fd)))
+            };
+            let ntfs_id = if s(v, "fs") == "ntfs" {
+                let file = open_ntfs()?;
+                let serial = resize::ntfs_boot(&file, size)?;
+                resize::ntfs_ready(file)?;
+                target(&scan(&objects(c)?), q)?;
+                Some(serial)
+            } else {
+                None
+            };
+            let verify_boot = || -> Result<()> {
+                if let Some(serial) = ntfs_id
+                    && resize::ntfs_boot(&open_ntfs()?, len)? != serial
+                {
+                    return Err(StaleTarget.into());
+                }
+                Ok(())
+            };
             if s(v, "mount").is_empty() {
                 let clean: bool = call!(id, "Filesystem", "Check", empty())
                     .body()
@@ -614,12 +637,30 @@ fn execute(
             target(&scan(&objects(c)?), q)?;
             if len < size {
                 call!(id, "Filesystem", "Resize", (len, empty()));
+                verify_boot()?;
                 target(&scan(&objects(c)?), q)?;
             }
             call!(id, "Partition", "Resize", (len, empty()));
             resize::wait_partition(c, disk, v, len)?;
             if len > size {
                 call!(id, "Filesystem", "Resize", (0u64, opts));
+                if ntfs_id.is_some() {
+                    resize::wait_partition(c, disk, v, len)?;
+                    verify_boot()?;
+                }
+            }
+            if ntfs_id.is_some() {
+                // ntfsresize schedules a check even on success. Only repair
+                // our own completed resize, at the verified new boundary.
+                let repaired: bool = call!(id, "Filesystem", "Repair", empty())
+                    .body()
+                    .deserialize()?;
+                if !repaired {
+                    return Err("The partition was resized, but NTFS still needs a check. Run chkdsk /f in Windows.".into());
+                }
+                resize::wait_partition(c, disk, v, len)?;
+                verify_boot()?;
+                resize::ntfs_ready(open_ntfs()?)?;
             }
         }
         "selftest" => {
