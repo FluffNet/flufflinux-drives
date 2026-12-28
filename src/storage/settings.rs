@@ -11,7 +11,7 @@ const FIELDS: [(&str, &str, &str); 4] = [
 
 fn valid(field: &str, value: &Json) -> bool {
     match field {
-        "standby" => matches!(value.as_u64(), Some(0..=253 | 255)),
+        "standby" => matches!(value.as_u64(), Some(0..=252 | 255)),
         "apm" => matches!(value.as_u64(), Some(1..=255)),
         "aam" => matches!(value.as_u64(), Some(0 | 128..=254)),
         "cache" => value.is_boolean(),
@@ -47,7 +47,8 @@ pub(super) fn snapshot(
                 Err(_) => continue,
             },
         };
-        if value.is_null() || valid(name, &value) {
+        // Read existing vendor-defined timers, but never offer or write new ones.
+        if value.is_null() || valid(name, &value) || (name == "standby" && value == 253) {
             fields[name] = value;
         }
     }
@@ -124,7 +125,7 @@ mod tests {
         let original = json!({"standby":null,"apm":null,"aam":null,"cache":null});
         for n in -1..=256 {
             for (field, ok) in [
-                ("standby", (0..=255).contains(&n) && n != 254),
+                ("standby", (0..=252).contains(&n) || n == 255),
                 ("apm", (1..=255).contains(&n)),
                 ("aam", n == 0 || (128..=254).contains(&n)),
                 ("cache", false),
@@ -141,6 +142,30 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn preserve_existing_vendor_timeout_until_edited() {
+        let config = Props::from([("ata-pm-standby".into(), OwnedValue::from(253i32))]);
+        let (d, ata) = fixture(9, config);
+        let current = snapshot(Some(&d), Some(&ata), false, true);
+        assert_eq!(current, json!({"standby":253,"cache":null}));
+        let save = |changes: Json| {
+            update(
+                get(Some(&d), "Configuration"),
+                &current,
+                &json!({"original":current,"changes":changes}),
+            )
+            .unwrap()
+        };
+        assert_eq!(
+            get::<i32>(Some(&save(json!({"cache":true}))), "ata-pm-standby"),
+            253
+        );
+        assert_eq!(
+            get::<i32>(Some(&save(json!({"standby":251}))), "ata-pm-standby"),
+            251
+        );
     }
 
     #[test]

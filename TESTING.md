@@ -53,7 +53,7 @@ The checks cover label and icon bounds, paths, shared edges, selection, focus af
 
 The Rust tests check all 16 capability combinations, optical and non-rotating media, value boundaries, changes to the saved configuration and preservation of other keys. Run the separate simulated UDisks test with `dbus-run-session -- cargo test --release --locked private_bus_settings_round_trip -- --ignored`. It uses a private session bus and checks 512 configuration updates without issuing ATA commands.
 
-The KDE tests cover the 15 nonempty combinations, all 255 selectable timer codes, keyboard and mouse interaction, cancelling edits, Apply during a scan, external changes and removal. The settings tests passed with en_US and he_IL at 100%, 125%, 150% and 200% scale. These are synthetic checks. Actual drive firmware behavior after applying settings requires a hardware test.
+The KDE tests cover the 15 nonempty combinations, all 254 selectable timer codes, preservation of existing manufacturer-defined timers, keyboard and mouse interaction, cancelling edits, Apply during a scan, external changes and removal. The settings tests passed with en_US and he_IL at 100%, 125%, 150% and 200% scale. These are synthetic checks. Actual drive firmware behavior after applying settings requires a hardware test.
 
 ## Drives authorization
 

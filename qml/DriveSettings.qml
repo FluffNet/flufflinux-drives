@@ -73,22 +73,25 @@ Dialog {
         next[field] = value
         values = next
     }
-    // Keep exceptional ATA standby codes in chronological order. Skip reserved 254.
+    // The last exact ATA timeout is code 251 (11 half-hours). Place the
+    // two 21-minute codes before the half-hour steps.
+    readonly property int lastStandbyPosition: 253
     function standbyCode(position) {
         if (position <= 240) return position
         if (position === 241) return 252
         if (position === 242) return 255
-        return position === 254 ? 253 : position - 2
+        return Math.min(position, lastStandbyPosition) - 2
     }
     function standbyPosition(code) {
         if (code <= 240) return code
         if (code === 252) return 241
         if (code === 255) return 242
-        return code === 253 ? 254 : code + 2
+        // Preserve a saved vendor timer until the user edits standby.
+        return code === 253 ? lastStandbyPosition : code + 2
     }
     function duration(code) {
         if (!code) return qsTr("Never")
-        if (code === 253) return qsTr("8 to 12 hours")
+        if (code === 253) return qsTr("Manufacturer-defined")
         const total = code <= 240 ? code*5 : code === 252 ? 1260 : code === 255 ? 1275 : (code-240)*1800
         const hours = Math.floor(total/3600), minutes = Math.floor(total/60)%60, seconds = total%60
         const parts = []
@@ -225,7 +228,7 @@ Dialog {
                     Accessible.description: form.summary
                     Layout.fillWidth: true
                     from: 0
-                    to: form.field === "aam" ? 127 : 254
+                    to: form.field === "standby" ? form.lastStandbyPosition : form.field === "aam" ? 127 : 254
                     stepSize: 1
                     snapMode: Slider.SnapAlways
                     value: form.field === "standby" ? form.standbyPosition(form.level)
@@ -238,6 +241,10 @@ Dialog {
                         }
                     }
                     onMoved: choose(Math.round(value))
+                    onPressedChanged: {
+                        if (!pressed && form.field === "standby" && form.level === 253)
+                            choose(Math.round(value))
+                    }
                     function choose(pos) {
                         form.setValue(form.field === "standby" ? form.standbyCode(pos)
                                       : form.field === "aam" ? (pos ? pos+127 : 0) : pos+1)
@@ -249,7 +256,7 @@ Dialog {
                     Item { Layout.fillWidth: true }
                     Label { text: form.field === "standby" ? qsTr("10 min") : form.field === "aam" ? qsTr("Quieter") : qsTr("128") }
                     Item { Layout.fillWidth: true }
-                    Label { text: form.field === "standby" ? qsTr("8 to 12 h") : form.field === "aam" ? qsTr("Faster") : qsTr("APM off") }
+                    Label { text: form.field === "standby" ? qsTr("5 h 30 min") : form.field === "aam" ? qsTr("Faster") : qsTr("APM off") }
                 }
             }
             Note {

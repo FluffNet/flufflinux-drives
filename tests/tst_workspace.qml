@@ -518,15 +518,26 @@ Item {
                 dialog.close()
                 tryCompare(dialog,"visible",false)
             }
-            for (let i=0;i<=254;i++) {
+            for (let i=0;i<=dialog.lastStandbyPosition;i++) {
                 const code=dialog.standbyCode(i)
-                verify(code!==254)
+                verify(code!==253 && code!==254)
                 compare(dialog.standbyPosition(code),i)
             }
             for (const [code,description] of [[0,"Never"],[12,"1 minute"],[60,"5 minutes"],
                 [240,"20 minutes"],[252,"21 minutes"],[255,"21 minutes 15 seconds"],
-                [241,"30 minutes"],[246,"3 hours"],[251,"5 hours 30 minutes"],[253,"8 to 12 hours"]])
+                [241,"30 minutes"],[246,"3 hours"],[251,"5 hours 30 minutes"],[253,"Manufacturer-defined"]])
                 compare(dialog.duration(code),description)
+            app.drives = [settingsDrive({standby:253,cache:null})]
+            app.ask("settings","Drive Settings",true)
+            tryCompare(dialog,"opened",true)
+            compare(dialog.summary,"Manufacturer-defined")
+            verify(!dialog.changed)
+            const slider=findChild(dialog,"settingsSlider")
+            compare(slider.value,slider.to)
+            slider.forceActiveFocus()
+            keyClick(Qt.Key_End)
+            compare(dialog.changes,{standby:251})
+            compare(dialog.summary,"5 hours 30 minutes")
         }
         function test_drive_settings_apply_cancel_and_refresh() {
             const dialog=child("driveSettings")
@@ -545,7 +556,8 @@ Item {
             verify(dialog.level>100 && dialog.level<150)
             slider.forceActiveFocus()
             keyClick(Qt.Key_End)
-            tryCompare(dialog,"level",253)
+            tryCompare(dialog,"level",251)
+            compare(dialog.summary,"5 hours 30 minutes")
             keyClick(Qt.Key_Home)
             tryCompare(dialog,"summary","Never")
             verify(apply.enabled)
