@@ -2169,6 +2169,42 @@ Item {
                 compare(fake.discarded,before+(button==="keepImage"?0:1))
             }
         }
+        function test_backup_filename() {
+            const form = child("operation")
+            const date = new Date(2027, 0, 9, 0, 5)
+            const disk = fixture(1,1)[0]
+            Object.assign(disk, {vendor:"SanDisk", model:"Cruzer Blade"})
+            Object.assign(disk.volumes[0], {label:" גיבוי (Work) #1 ", name:"Basic data partition"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(disk.volumes[0].key)
+            app.ask("backup","Create Disk Image",true)
+            tryCompare(form,"opened",true)
+            compare(form.backupFilename(date),"SanDisk Cruzer Blade - 2027-01-09.img.xz")
+            form.close()
+            tryCompare(form,"visible",false)
+            app.ask("backup","Create Partition Image",false)
+            tryCompare(form,"opened",true)
+            compare(form.backupFilename(date),"גיבוי (Work) #1 - 2027-01-09.img.xz")
+            const picker = child("imageChooser")
+            picker.selectedFile = form.backupUrl("/tmp/תיקייה #1/")
+            picker.accepted()
+            const field = child("imagePath")
+            const expected = "/tmp/תיקייה #1/גיבוי (Work) #1 - " + Qt.formatDate(new Date(),"yyyy-MM-dd") + ".img.xz"
+            compare(field.text,expected)
+            field.select(0,expected.length)
+            compare(field.selectedText,expected)
+            field.cursorPosition = expected.lastIndexOf("/") + 1
+            compare(field.cursorPosition,expected.lastIndexOf("/") + 1)
+            picker.selectedFile = form.backupUrl("/tmp/Custom #2.img.xz")
+            picker.accepted()
+            compare(field.text,"/tmp/Custom #2.img.xz")
+            verify(decodeURIComponent(form.backupUrl("Custom #3")).endsWith("/Custom #3.img.xz"))
+            form.v = {label:"  ", name:"Basic data partition", dev:"/dev/sda1"}
+            compare(form.backupFilename(date),"2027-01-09.img.xz")
+            form.v = {cleartext:{label:"Home/Work"}}
+            compare(form.backupFilename(date),"Home-Work - 2027-01-09.img.xz")
+        }
         function test_disk_image_picker() {
             const form = child("operation")
             const picker = child("imageChooser")

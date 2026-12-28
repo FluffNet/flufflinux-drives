@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Dialogs as Dialogs
+import QtCore
 import org.kde.kirigami as Kirigami
 
 Dialog {
@@ -143,6 +144,25 @@ Dialog {
         const base = path.substring(path.lastIndexOf("/") + 1)
         if (base.lastIndexOf(".") <= 0) path += ".img"
         return path + ".xz"
+    }
+    function backupFilename(date) {
+        // The GPT name is not a filesystem label. Keep unlabeled images date-only.
+        const label = (v.cleartext?.label || "").trim() || (v.label || "").trim()
+        const source = whole ? app.driveModel(d) : label
+        const name = source.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
+                           .replace(/[\\/:*?"<>|]+/g, "-").replace(/^[. ]+|[. ]+$/g, "").trim()
+        return (name ? name + " - " : "") + Qt.formatDate(date, "yyyy-MM-dd") + ".img.xz"
+    }
+    function backupUrl(path) {
+        if (path.startsWith("/")) {
+            const target = path.endsWith("/") ? path + backupFilename(new Date()) : backupPath(path)
+            return "file://" + target.split("/").map(encodeURIComponent).join("/")
+        }
+        const folder = chooser.currentFolder.toString()
+            || StandardPaths.writableLocation(StandardPaths.HomeLocation).toString()
+        const filename = path.trim() && !path.includes("/")
+            ? backupPath("/" + path).slice(1) : backupFilename(new Date())
+        return folder.replace(/\/$/, "") + "/" + encodeURIComponent(filename)
     }
     property int imageRequest: 0
     property var imageInfo: null
@@ -657,7 +677,10 @@ Dialog {
                         objectName: "browseImage"
                         icon.name: "folder-open"
                         text: form.app.rtl ? form.app.ltr(qsTr("Browse...")) : qsTr("Browse...")
-                        onClicked: chooser.open()
+                        onClicked: {
+                            if (form.op === "backup") chooser.selectedFile = form.backupUrl(filePath.text)
+                            chooser.open()
+                        }
                     }
                 }
                 Prompt {
