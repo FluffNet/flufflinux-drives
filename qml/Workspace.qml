@@ -126,6 +126,11 @@ Rectangle {
         return !!v.number && !!v.dev && !v.free && !v.container && !d.ro && !v.ro && !v.system
             && (!v.held || !!v.unlocked)
     }
+    function wholeDriveIso(d, v) {
+        // A hybrid ISO can still be mountable after its last partition is deleted.
+        return !!d.id && v.id === d.id && !v.number && !d.table && !d.optical && !d.file
+            && d.volumes?.length === 1 && v.fs === "iso9660"
+    }
     function luksName(v) {
         const name = "LUKS" + (v.version || "")
         return rtl ? ltr(name) : name
@@ -780,12 +785,45 @@ Rectangle {
                         color: Kirigami.Theme.neutralTextColor
                         wrapMode: Text.Wrap
                     }
-                    ProgressBar {
-                        objectName: "jobProgress"
+                    Item {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        indeterminate: root.progress < 0
-                        value: Math.max(0, root.progress)
+                        implicitHeight: jobProgress.implicitHeight
+                        ProgressBar {
+                            id: jobProgress
+                            objectName: "jobProgress"
+                            anchors.fill: parent
+                            indeterminate: root.progress < 0
+                            visible: !indeterminate
+                            value: Math.max(0, root.progress)
+                        }
+                        Rectangle {
+                            id: jobTrack
+                            objectName: "jobTrack"
+                            anchors.centerIn: parent
+                            width: Math.max(0, parent.width - 4)
+                            height: 8
+                            radius: height / 2
+                            visible: jobProgress.indeterminate
+                            color: Qt.alpha(root.palette.windowText, root.color.hslLightness < 0.5 ? 0.31 : 0.16)
+                            Accessible.role: Accessible.ProgressBar
+                            Accessible.name: root.jobTitle
+                            property real phase: 0
+                            SequentialAnimation on phase {
+                                running: jobTrack.visible && root.jobActive
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 0; to: 1; duration: 1200; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 1; to: 0; duration: 1200; easing.type: Easing.InOutSine }
+                            }
+                            Rectangle {
+                                objectName: "jobSegment"
+                                width: Math.round(parent.width * 0.22)
+                                x: (parent.width - width) * parent.phase
+                                height: parent.height
+                                radius: parent.radius
+                                color: Kirigami.Theme.focusColor
+                            }
+                        }
                     }
                     RowLayout {
                         visible: root.showSpeed

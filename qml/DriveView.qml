@@ -14,6 +14,7 @@ ColumnLayout {
     readonly property bool previewing: applying && !!app.imagePreview?.length
     readonly property var shownParts: previewing ? app.imagePreview : app.volumes
     readonly property var v: applying ? ({}) : app.vol
+    readonly property bool wholeIso: !applying && app.wholeDriveIso(d, v)
     readonly property var fs: v.cleartext || v
     readonly property var mountPaths: fs.mounts?.length ? fs.mounts : fs.mount ? [fs.mount] : []
     function mountLink(path) {
@@ -33,6 +34,7 @@ ColumnLayout {
     }
     function tileSummary(part) {
         if (part.free) return app.size(part.size)
+        if (!previewing && app.wholeDriveIso(d, part)) return qsTr("ISO9660 disk image")
         if (!app.partitionLabel(part)) return ""
         return qsTr("%1 %2").arg(app.partitionDescription(part)).arg(app.ltr(compactSize(part.size)))
     }
@@ -310,7 +312,9 @@ ColumnLayout {
                         readonly property var filesystem: modelData.cleartext || modelData
                         readonly property bool hasStatus: !!(filesystem.mount || filesystem.active)
                         readonly property string device: !modelData.free && modelData.dev ? view.app.ltr(modelData.dev) : ""
-                        readonly property string name: view.app.partitionTitle(modelData)
+                        readonly property string name: !view.previewing && view.app.wholeDriveIso(view.d, modelData)
+                            ? view.app.partitionLabel(modelData) || qsTr("Disk image")
+                            : view.app.partitionTitle(modelData)
                         readonly property bool first: index === 0
                         readonly property bool last: index === view.shownParts.length - 1
                         enabled: !view.applying
@@ -448,8 +452,11 @@ ColumnLayout {
             ActionButton {
                 visible: !view.v.free
                 objectName: "partitionOptionsButton"
-                hint: qsTr("Partition options"); symbol: "configure"
-                onClicked: volumeMenu.popup()
+                hint: view.wholeIso ? qsTr("Edit Mount Options") : qsTr("Partition options")
+                symbol: "configure"
+                enabled: !view.wholeIso || (!!view.fs.filesystem && !view.fs.ro && !view.fs.system)
+                onClicked: if (view.wholeIso) view.app.ask("fstab", hint)
+                           else volumeMenu.popup()
                 Operations { id: volumeMenu; objectName: "volumeMenu"; app: view.app; whole: false }
             }
             ActionButton {
@@ -460,12 +467,20 @@ ColumnLayout {
                     && !(view.v.encrypted && (view.v.system || view.fs.system))
                 onClicked: view.app.ask(view.primary[0], hint)
             }
+            Button {
+                objectName: "formatImageDrive"
+                visible: view.wholeIso && !view.d.ro && !view.d.system && !view.v.ro
+                    && !view.v.system && !view.v.held && !!view.d.size
+                text: qsTr("Format Drive...")
+                icon.name: "drive-harddisk"
+                onClicked: view.app.ask("initialize", qsTr("Format Drive"), true)
+            }
             Item { Layout.fillWidth: true }
         }
         RowLayout {
             id: usage
             objectName: "partitionUsage"
-            visible: view.hasUsage(view.fs)
+            visible: !view.wholeIso && view.hasUsage(view.fs)
             Layout.fillWidth: true
             Layout.topMargin: 6
             spacing: 14
@@ -548,12 +563,13 @@ ColumnLayout {
             Layout.topMargin: usage.visible ? 0 : 6
             onLinkActivated: url => { if (!view.app.working) view.app.openFolder(url) }
             rows: [
-                [qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
+                [view.wholeIso ? qsTr("Drive size:") : qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
                 ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), view.mountLink(path)]),
                 [qsTr("Device:"),view.v.display || view.v.dev],
-                [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
+                [view.wholeIso ? qsTr("Filesystem:") : qsTr("Partition type:"),
+                    view.wholeIso ? qsTr("ISO9660 (read-only)") : view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],
-                [qsTr("Access:"),view.fs.ro ? qsTr("Read-only") : ""],
+                [qsTr("Access:"),view.fs.ro && !view.wholeIso ? qsTr("Read-only") : ""],
                 [qsTr("UUID:"),view.fs.uuid]
             ]
         }

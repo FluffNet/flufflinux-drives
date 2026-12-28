@@ -1940,6 +1940,21 @@ Item {
             app.finish({ok:true})
             child("statusBanner").visible = false
         }
+        function test_indeterminate_glide() {
+            const track = child("jobTrack")
+            const segment = child("jobSegment")
+            verify(app.submit({op:"backup",disk:app.disk.id}, "Create Disk Image"))
+            tryVerify(() => track.visible && track.width > 0)
+            compare(segment.width, Math.round(track.width * 0.22))
+            compare(segment.color, scene.kdeAccent)
+            tryVerify(() => track.phase > 0.9, 2500)
+            tryVerify(() => track.phase < 0.1, 2500)
+            app.finish({progress:0.25})
+            verify(!track.visible && child("jobProgress").visible)
+            compare(child("jobProgress").value,0.25)
+            app.finish({ok:true})
+            child("statusBanner").visible = false
+        }
         function test_job_panel_follows_active_view() {
             const details = child("details")
             const list = child("driveList")
@@ -2809,6 +2824,36 @@ Item {
             app.finish({drives:[Object.assign({}, disk, {token:"replacement"})]})
             tryCompare(dialog, "visible", false)
             verify(!app.pending)
+        }
+        function test_whole_drive_iso() {
+            const disk = Object.assign(fixture(1,1)[0], {table:"", mediaType:"usb", size:15669919744})
+            const iso = {key:disk.id, id:disk.id, dev:disk.dev, size:disk.size, number:0,
+                         filesystem:true, fs:"iso9660", label:"Fluff Linux Server"}
+            disk.volumes = [iso]
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const button = child("formatImageDrive")
+            verify(!button.visible)
+            tryCompare(child("partitionSize0"),"text","ISO9660 disk image")
+            mouseClick(child("tile0"))
+            verify(button.visible && !child("deleteVolumeAction").visible)
+            verify(child("volumeFacts").rows.some(r => r[1] === "ISO9660 (read-only)"))
+            compare(child("primaryVolumeAction").hint, "Mount")
+            const before = fake.operations
+            mouseClick(button)
+            const dialog = child("operation")
+            tryCompare(dialog,"opened",true)
+            verify(dialog.whole && dialog.initializing && child("confirmNo").checked)
+            verify(!child("apply").enabled)
+            mouseClick(child("cancelOperation"))
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,before)
+            for (const change of [{system:true},{ro:true},{file:"image.iso"},{optical:true},{table:"gpt"}]) {
+                app.drives = [Object.assign({},disk,change)]
+                verify(!button.visible)
+            }
+            app.drives = [Object.assign({},disk,{volumes:[Object.assign({},iso,{number:1,id:"partition"})]})]
+            verify(!button.visible && child("deleteVolumeAction").visible)
         }
         function test_format_drive() {
             scene.width = app.implicitWidth
