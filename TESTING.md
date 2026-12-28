@@ -60,7 +60,7 @@ The KDE tests cover the 15 nonempty combinations, all 254 selectable timer codes
 Use a disposable VM with an interactive Polkit agent. Check the installed package as a normal user. Running the development binary directly will use the distribution's usual authorization policy.
 
 1. Launch two instances. Check that neither has a session on startup. Opening a dialog or scanning drives must not request authorization.
-2. In the first instance, attach a private read-only test image under a policy that challenges loop setup. Cancel the first prompt and verify no loop device was created. Try again and approve the session. Detach and repeat after the distribution's normal authorization timeout.
+2. In the first instance, attach a private read-only test image under a policy that challenges loop setup. Expand Details and verify that the Drives prompt shows `com.flufflinux.drives`. Cancel the first prompt and verify no loop device was created. Try again and approve the session. Detach and repeat after the distribution's normal authorization timeout.
 3. While the first instance is approved, verify the second still requires authorization. Check that generic pkexec, system configuration, access to configuration secrets and secure erase have the same policy decisions as before. Do not execute those operations to check permissions.
 4. Verify that changing media during the prompt cancels the retry. Keep explicit destructive confirmations and LUKS key entry independent of the session.
 5. Check normal shutdown and forced exit with no operation in progress. The helper should exit and the new instance should have no approval. The empty file under /run carries no authorization by itself.
