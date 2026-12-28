@@ -366,6 +366,15 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
             }
         }
     }
+    // An encrypted partition can have a saved filesystem entry even while locked.
+    let children = get::<Vec<(String, Props)>>(p("Encrypted"), "ChildConfiguration");
+    let managed = |opts: &str| opts.split(',').any(|o| o == "x-flufflinux-drives");
+    v["managedMount"] = json!(
+        managed(s(&v["fstab"], "options"))
+            || children
+                .iter()
+                .any(|(kind, props)| kind == "fstab" && managed(&byte_string(Some(props), "opts")))
+    );
     if b(&v, "filesystem") {
         let mut links: Vec<_> = get::<Vec<Vec<u8>>>(block, "Symlinks")
             .into_iter()
@@ -480,8 +489,21 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         s(&disk, "emptyGpt").hash(&mut identity);
         for v in std::iter::once(&disk).chain(&parts) {
             for k in [
-                "sequence", "dev", "size", "offset", "uuid", "partUuid", "fs", "label", "ro",
-                "name", "flags", "partType", "fstab", "crypttab",
+                "sequence",
+                "dev",
+                "size",
+                "offset",
+                "uuid",
+                "partUuid",
+                "fs",
+                "label",
+                "ro",
+                "name",
+                "flags",
+                "partType",
+                "fstab",
+                "crypttab",
+                "managedMount",
             ] {
                 v[k].to_string().hash(&mut identity);
             }

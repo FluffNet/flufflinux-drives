@@ -10,6 +10,7 @@ use zbus::{
     fdo::ManagedObjects,
     zvariant::{Fd, OwnedFd, OwnedObjectPath, OwnedValue, Value},
 };
+mod automount;
 mod benchmark;
 mod convert;
 pub(crate) mod encryption;
@@ -218,7 +219,7 @@ pub fn run(
         .filter(|kind| std::path::Path::new(&format!("/usr/bin/mkfs.{kind}")).exists())
         .collect();
         formats.extend(["swap", "empty"]);
-        return Ok(json!({"drives":drives,"formats":formats}));
+        return Ok(json!({"drives":drives,"formats":formats,"mountNames":automount::reserved()}));
     }
     match execute(&c, &data, &drives, &q, cancel, progress) {
         Err(error) if error.is::<transfer::ApplyCancelled>() => {
@@ -340,6 +341,10 @@ fn execute(
         return Ok(json!({"select":id.as_str()}));
     }
     let (disk, v) = target(drives, q)?;
+    if matches!(op, "delete" | "format") && b(v, "managedMount") {
+        // UDisks must be able to ask separately before removing system configuration.
+        opts = Options::from([("tear-down", true.into())]);
+    }
     let id = s(v, "id");
     let drive = s(disk, "drive");
     let health = if b(disk, "nvme") {
@@ -533,6 +538,9 @@ fn execute(
                 opts.insert("take-ownership", true.into());
             }
             if op == "create" {
+                if b(q, "autoMount") {
+                    automount::check_create(drives, disk, v, q)?;
+                }
                 if !s(disk, "emptyGpt").is_empty() {
                     hybrid::prepare(c, disk, q)?;
                 }
@@ -545,6 +553,13 @@ fn execute(
                 .body()
                 .deserialize()?;
                 encryption::finish(c, created.as_str(), q)?;
+                if b(q, "autoMount")
+                    && let Err(err) = automount::finish(c, disk, v, created.as_str(), q)
+                {
+                    return Ok(
+                        json!({"volume":created.as_str(),"mountWarning":format!("Partition created, but auto mount did not finish. {err}")}),
+                    );
+                }
                 return Ok(json!({"volume":created.as_str()}));
             }
             // Only release volumes after validating the target, confirmation and format options.
@@ -617,6 +632,7 @@ fn execute(
                 let options = s(q, "options");
                 if op == "fstab" {
                     validate_mount(v, q)?;
+                    automount::check_point(drives, v, label)?;
                 } else if label.is_empty()
                     || label
                         .chars()

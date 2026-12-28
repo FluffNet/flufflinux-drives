@@ -45,7 +45,7 @@ fn mount_configuration_round_trip() -> Result<()> {
     use std::process::Command;
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let image = dir.join("mount-test.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":128}))?;
+    let created = send(json!({"op":"newImage","file":image,"mib":320}))?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let snapshot = || -> Result<Json> {
@@ -74,6 +74,43 @@ fn mount_configuration_round_trip() -> Result<()> {
     fs::create_dir(&point)?;
     let result = (|| -> Result<()> {
         action("initialize", json!({"kind":"gpt"}))?;
+        if action("create",json!({"kind":"ext4","mib":96,"autoMount":true,"mountPoint":point,"mountSource":"uuid"})).is_ok(){
+            return Err("accepted existing directory".into());
+        }
+        fs::remove_dir(&point)?;
+        for (kind, source) in [("ext4", "label"), ("btrfs", "uuid"), ("ext4", "mapper")] {
+            let encrypted = source == "mapper";
+            let result = action(
+                "create",
+                json!({"kind":kind,"mib":220,"label":"DrivesTest","autoMount":true,"mountPoint":point,"mountSource":source,
+                    "encrypt":encrypted,"newPassword":"test","repeat":"test"}),
+            )?;
+            let d = snapshot()?;
+            let outer = &d["volumes"][0];
+            let part = if encrypted {
+                &outer["cleartext"]
+            } else {
+                outer
+            };
+            if !result["mountWarning"].is_null()
+                || part["mount"] != point
+                || part["fstab"]["dir"] != point
+                || !b(outer, "managedMount")
+                || (kind == "btrfs" && !s(&part["fstab"], "options").contains(BTRFS_MOUNT))
+            {
+                return Err(format!(
+                    "auto mount failed {result}, {:?}, managed {:?}",
+                    part["fstab"], outer["managedMount"]
+                )
+                .into());
+            }
+            println!("created and mounted {kind} by {source}");
+            action("delete", json!({}))?;
+            if fs::read_to_string("/etc/fstab")?.contains(&point) {
+                return Err("left a stale mount".into());
+            }
+            fs::remove_dir(&point)?;
+        }
         action("create", json!({"kind":"ext4","mib":96}))?;
         let d = snapshot()?;
         let v = &d["volumes"][0];
@@ -127,6 +164,7 @@ fn mount_configuration_round_trip() -> Result<()> {
             println!("verified {kind} {opts}");
             if i % 3 == 2 {
                 action("fstab", json!({"remove":true}))?;
+                fs::remove_dir(&point)?;
                 if !snapshot()?["volumes"][0]["fstab"].is_null() {
                     return Err("entry was not removed".into());
                 }
@@ -143,7 +181,9 @@ fn mount_configuration_round_trip() -> Result<()> {
         action("fstab", json!({"remove":true}))?;
     }
     action("detach", json!({}))?;
-    fs::remove_dir(point)?;
+    if std::path::Path::new(&point).exists() {
+        fs::remove_dir(point)?;
+    }
     fs::remove_file(image)?;
     result
 }

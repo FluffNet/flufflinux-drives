@@ -60,7 +60,7 @@ Dialog {
         type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
         resize:qsTr("Resize this partition?"), repair:qsTr("Repair this filesystem?"),
         ownership:qsTr("Take ownership of this filesystem?"),
-        fstab:mount.automatic ? qsTr("Remove these mount settings?") : qsTr("Save these mount settings?"),
+        fstab:mount.active ? qsTr("Save these mount settings?") : qsTr("Turn off auto mount?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
     readonly property string inputIssue: {
@@ -116,6 +116,7 @@ Dialog {
     readonly property string path: (v.free ? d.dev : v.dev) || ""
     readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","fstab","crypttab","repair"].includes(op)
     readonly property bool creating: op === "create"
+    readonly property string selectedFilesystem: kind.currentValue || ""
     readonly property bool formatting: formattingPartition || creating
     readonly property bool formattingPartition: op === "format"
     readonly property real maximumMiB: Math.floor((v.size || 0) / 1048576)
@@ -327,7 +328,7 @@ Dialog {
             : (op === "label" || formattingPartition) ? v.label
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
         options.text = op === "crypttab" ? (v.crypttab?.options ?? "luks,nofail") : ""
-        if (op === "fstab") mount.reset(v, isPortable(physicalDrive))
+        if (op === "fstab" || creating) mount.reset()
         if (op === "type" || op === "flags") metadata.reset()
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
         scroll.contentY = 0
@@ -376,8 +377,9 @@ Dialog {
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
         if (op === "flags" && !metadata.rawFlags) payload.flagChanges = metadata.changes
-        if (op === "fstab") Object.assign(payload, {label:mount.directory,options:mount.options,
-            remove:mount.automatic,mountSource:mount.source,mountType:mount.filesystem})
+        if (op === "fstab") Object.assign(payload, {label:mount.active ? mount.directory : v.fstab.dir,
+            options:mount.options,mountSource:mount.active ? mount.source : v.fstab.source,mountType:mount.filesystem})
+        if (creating && mount.active) Object.assign(payload, {autoMount:true,mountPoint:mount.directory,mountSource:mount.source})
         if (canOverwrite) payload.erase = erase.checked
         if (applyingImage) payload.imageIdentity = imageInfo.identity
         if (app.submit(payload,actionTitle)) close()
@@ -679,7 +681,6 @@ Dialog {
                         opacity: 0.8
                     }
                 }
-                MountOptions { id: mount; form: form; visible: form.op === "fstab" }
                 CheckBox { id: remove; objectName: "removeConfiguration"; onCheckedChanged: form.resetAnswer(); visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
                 GridLayout {
                     Layout.fillWidth: true
@@ -981,6 +982,7 @@ Dialog {
                     }
                     onClicked: encryption.configure(form.portable, form.converting)
                 }
+                MountOptions { id: mount; objectName: "mountEditor"; form: form; newLabel: label.text }
                 ColumnLayout {
                     visible: form.canOverwrite
                     Layout.fillWidth: true
@@ -1117,7 +1119,7 @@ Dialog {
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
-                && (!form.creating || (!form.whole && !!form.path && !!form.v.free && !form.d.ro && !form.v.ro && !form.formatIssue))
+                && (!form.creating || (!mount.issue && !form.whole && !!form.path && !!form.v.free && !form.d.ro && !form.v.ro && !form.formatIssue))
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
                 && (!form.picking || (filePath.text.startsWith("/") && !filePath.text.endsWith("/")))

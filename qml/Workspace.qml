@@ -26,6 +26,7 @@ Rectangle {
     required property var backend
     signal openFolder(string url)
     property var drives: []
+    property var mountNames: []
     property var formats: ["ext4","btrfs","vfat","exfat","ntfs","xfs","ext3","ext2","swap","empty"]
     property string diskId: ""
     property string volumeKey: ""
@@ -362,6 +363,7 @@ Rectangle {
             if (driveSettings.visible && !stillCurrent(driveSettings.drive)) driveSettings.close()
             if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()
             if (msg.formats) formats = msg.formats
+            mountNames = msg.mountNames || []
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = "" }
             if (diskId !== disk.id || !vol.key) volumeKey = ""
@@ -429,7 +431,8 @@ Rectangle {
         } else if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {
             recovery.report = msg
             recovery.open()
-        } else if (msg.error) notice(msg.error, true)
+        } else if (msg.mountWarning) notice(msg.mountWarning, true)
+        else if (msg.error) notice(msg.error, true)
         else {
             preferred = msg.select || ""
             if (!["eject", "closeTray", "standby", "wake"].includes(was))

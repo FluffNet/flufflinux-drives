@@ -1428,18 +1428,13 @@ Item {
             verify(no.checked)
             choosePartitionTool("fstab")
             verify(no.checked)
-            verify(child("mountAutomatic").checked && !button.enabled)
-            mouseClick(child("mountAutomatic"))
-            const point = child("mountPoint")
-            point.text = "/"
-            mouseClick(yes)
-            verify(!button.enabled)
-            point.text = "/mnt/דיסק"
-            verify(no.checked)
+            verify(!child("autoMount").checked && !button.enabled)
+            mouseClick(child("autoMount"))
+            waitForRendering(yes,500)
             mouseClick(yes)
             verify(button.enabled)
-            child("mountOptions").text = "defaults, nofail"
-            verify(no.checked && !!dialog.inputIssue)
+            child("mountPoint").currentIndex = 1
+            verify(no.checked && !button.enabled)
             choosePartitionTool("restore")
             child("imagePath").text = "/tmp/old.img"
             const request = dialog.imageRequest
@@ -3416,115 +3411,118 @@ Item {
             tryCompare(dialog,"visible",false)
         }
         function test_mount_options() {
-            scene.width = app.implicitWidth
-            scene.height = app.implicitHeight
-            const disk = fixture(1,1)[0]
+            const disk = fixture(1,2)[0]
             const v = disk.volumes[0]
-            const uuid = "UUID="+v.uuid
-            const byId = "/dev/disk/by-id/usb-TEST-part1"
-            const byUuid = "/dev/disk/by-uuid/"+v.uuid
-            v.mountLinks = [byId,byUuid]
-            disk.removable = true
+            disk.vendor = "SanDisk"
+            v.label = "EFI"
+            v.mountLinks = ["/dev/disk/by-id/usb-TEST-part1"]
+            app.mountNames = ["sandisk"]
             const dialog = openSettingsFor(disk)
             choosePartitionTool("fstab")
-            const automatic = child("mountAutomatic")
-            const startup = child("mountAtStartup")
-            const demand = child("mountOnAccess")
-            const auth = child("mountAuth")
-            const show = child("mountShow")
-            const raw = child("mountOptions")
+            const automatic = child("autoMount")
             const source = child("mountSource")
             const point = child("mountPoint")
             const apply = child("apply")
             const yes = child("confirmYes")
-            const no = child("confirmNo")
-            verify(automatic.checked && !startup.visible && !apply.enabled)
+            verify(!automatic.checked && !point.visible && !apply.enabled)
             mouseClick(automatic)
-            waitForRendering(startup,500)
-            verify(!startup.checked && !demand.checked && show.checked && !auth.checked)
-            compare(source.currentText,byId)
-            compare(point.text,"/mnt/usb-TEST-part1")
-            compare(raw.text,"nosuid,nodev,nofail,noauto,x-gvfs-show")
+            waitForRendering(point,500)
+            verify(point.visible && source.visible)
+            compare(source.currentText,"LABEL=EFI")
+            compare(point.currentText,"/mnt/EFI")
+            compare(point.model[1],"/mnt/sandisk2")
             mouseClick(yes)
             verify(apply.enabled)
-            mouseClick(startup)
-            verify(no.checked && !raw.text.includes("noauto"))
-            mouseClick(demand)
-            verify(!startup.checked && raw.text.includes("x-systemd.automount"))
-            mouseClick(demand)
-            verify(!startup.checked && raw.text.includes("noauto"))
-            mouseClick(auth)
-            verify(raw.text.includes("x-udisks-auth"))
-            mouseClick(show)
-            verify(!raw.text.includes("x-gvfs-show"))
-            mouseClick(child("mountAdvanced"))
-            wait(100)
-            verify(raw.visible)
-            raw.text = "subvol=Archive,noauto,nofail,x-gvfs-name=Work%20Disk"
-            compare(child("mountName").text,"Work Disk")
-            verify(!auth.checked && !startup.checked)
+            point.currentIndex = 1
+            verify(!apply.enabled)
             for (let i=0;i<40;i++) {
-                startup.click()
-                demand.click()
-                auth.click()
-                show.click()
-                verify(!startup.checked && demand.checked)
-                const tokens = raw.text.split(",")
-                verify(tokens.includes("subvol=Archive") && tokens.includes("nofail"))
-                verify(tokens.every((t,i)=>tokens.indexOf(t)===i))
+                automatic.click()
+                automatic.click()
+                source.currentIndex = i % source.count
+                point.currentIndex = i % point.count
+                verify(!apply.enabled)
             }
-            point.text = "/mnt/Projects (ארכיון)/Data"
-            point.forceActiveFocus()
-            point.selectAll()
-            compare(point.selectedText,point.text)
-            point.deselect()
-            point.cursorPosition = 6
-            keyClick(Qt.Key_Right,Qt.ShiftModifier)
-            compare(point.selectedText,"r")
-            source.currentIndex = source.model.indexOf(uuid)
-            compare(point.text,"/mnt/Projects (ארכיון)/Data")
-            raw.text = "nosuid,nodev,nofail,x-gvfs-show"
-            verify(startup.checked && show.checked && !demand.checked)
-            child("mountAdvanced").click()
+            point.currentIndex = 0
+            source.currentIndex = 1
             yes.click()
-            verify(apply.enabled)
             apply.click()
             compare(fake.last.op,"fstab")
-            compare(fake.last.mountSource,uuid)
+            compare(fake.last.mountSource,"UUID="+v.uuid)
             compare(fake.last.mountType,"auto")
             compare(fake.last.options,"nosuid,nodev,nofail,x-gvfs-show")
-            compare(fake.last.label,"/mnt/Projects (ארכיון)/Data")
-            verify(!fake.last.remove)
+            compare(fake.last.label,"/mnt/EFI")
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
-            disk.removable = false
-            v.fstab = {source:byId,type:"ext4",dir:"/mnt/Keep",options:"rw,nofail,noauto,custom=1"}
+            v.fstab = {source:"UUID="+v.uuid,type:"ext4",dir:"/mnt/Keep",options:"rw,nofail,custom=1"}
             openSettingsFor(disk)
             choosePartitionTool("fstab")
-            verify(!automatic.checked && !startup.checked && !apply.enabled)
-            compare(source.currentText,byId)
-            compare(child("mountType").currentText,"ext4")
-            compare(raw.text,v.fstab.options)
-            mouseClick(startup)
-            compare(raw.text,"rw,nofail,custom=1")
+            verify(automatic.checked && !apply.enabled)
+            compare(point.currentText,"/mnt/Keep")
+            compare(source.currentText,v.fstab.source)
             mouseClick(automatic)
-            verify(no.checked && !startup.visible)
-            mouseClick(yes)
-            mouseClick(apply)
-            verify(fake.last.remove)
+            verify(!point.visible)
+            yes.click()
+            apply.click()
+            compare(fake.last.options,"rw,nofail,custom=1,noauto")
+            compare(fake.last.label,"/mnt/Keep")
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
-            delete v.fstab
-            openSettingsFor(disk)
-            choosePartitionTool("fstab")
-            mouseClick(automatic)
-            compare(source.currentText,byUuid)
-            verify(startup.checked && !demand.checked)
-            dialog.close()
+            app.mountNames = []
+        }
+        function test_auto_mount_create() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,2)[0]
+            const gap = disk.volumes[0]
+            Object.assign(gap,{free:true,key:"gap",dev:"",fs:"",label:"",filesystem:false})
+            disk.volumes[1].label = "EFI"
+            disk.model = "SAMSUNG SSD"
+            disk.btrfsMin = 109*1024**2
+            app.drives = [disk]
+            app.mountNames = ["samsung","samsung2"]
+            app.selectDrive(disk)
+            app.volumeKey = gap.key
+            const dialog = child("operation")
+            app.ask("create","Create Partition")
+            tryCompare(dialog,"opened",true)
+            const check = child("autoMount")
+            const point = child("mountPoint")
+            const source = child("mountSource")
+            const name = child("volumeLabel")
+            const fs = child("filesystem")
+            compare(fs.currentValue,"btrfs")
+            verify(check.visible && check.checked)
+            const mount = child("mountEditor")
+            verify(!point.visible && !source.visible)
+            compare(mount.directory,"/mnt/samsung3")
+            name.text = "efi"
+            compare(mount.directory,"/mnt/efi2")
+            name.text = "Projects (ארכיון)"
+            compare(mount.directory,"/mnt/Projects (ארכיון)")
+            for (const kind of ["ext4","vfat","ext4","btrfs"]) {
+                fs.currentIndex = fs.indexOfValue(kind)
+                fs.activated(fs.currentIndex)
+                compare(check.visible,kind!=="vfat")
+                verify(!point.visible && !source.visible)
+            }
+            mouseClick(check)
+            verify(!point.visible)
+            mouseClick(check)
+            name.text = "Projects"
+            wait(100)
+            verify(!point.visible && !source.visible)
+            mouseClick(child("apply"))
+            verify(fake.last.autoMount)
+            compare(fake.last.mountPoint,"/mnt/Projects")
+            compare(fake.last.mountSource,"uuid")
+            compare(fake.last.label,"Projects")
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            app.mountNames = []
         }
         function test_btrfs_mount_defaults() {
             const dialog = child("operation")
-            const options = findChild(dialog,"mountOptions")
+            const options = findChild(dialog,"mountEditor")
             const base = "compress=zstd:3,noatime"
             for (const [flags, encrypted, saved] of [
                 [base,false,""], [base + ",nossd",false,""], [base + ",nossd",true,""],
@@ -3542,7 +3540,7 @@ Item {
                 app.volumeKey = app.volumes[0].key
                 app.ask("fstab","Edit Mount Options")
                 tryCompare(dialog,"opened",true)
-                compare(options.text,saved || (flags ? flags + "," : "") + "nosuid,nodev,nofail,x-gvfs-show")
+                compare(options.options,saved || (flags ? flags + "," : "") + "nosuid,nodev,nofail,x-gvfs-show")
                 dialog.close()
                 tryCompare(dialog,"visible",false)
             }
