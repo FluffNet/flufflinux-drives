@@ -550,7 +550,7 @@ ColumnLayout {
         Facts {
             id: volumeFacts
             ink: view.app.ink
-            visible: !!view.v.key
+            visible: !!view.v.key && !view.v.free
             objectName: "volumeFacts"
             Layout.fillWidth: true
             Layout.topMargin: usage.visible ? 0 : 6

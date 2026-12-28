@@ -2598,6 +2598,7 @@ Item {
             }
             mouseClick(child("tile3"))
             verify(!usage.visible)
+            verify(child("volumeFacts").visible)
             verify(!findChild(app,"factLink"))
             compare(child("volumeFacts").rows[0][1],app.size(gib))
             compare(visibleLabels(),["Size:","Device:","Partition type:","UUID:"])
@@ -2860,8 +2861,12 @@ Item {
             tryCompare(child("partitionTitle0"),"text","Free space")
             verify(!app.vol.key)
             mouseClick(child("tile0"))
+            compare(child("partitionSize0").text, app.size(disk.volumes[0].size))
+            verify(child("partitionSize0").visible && !child("volumeFacts").visible)
+            verify(!child("partitionUsage").visible)
             verify(!child("deleteVolumeAction").visible && !child("partitionOptionsButton").visible)
             const button = child("primaryVolumeAction")
+            verify(button.visible && button.enabled)
             compare(button.hint, "Create Partition")
             const before = fake.operations
             mouseClick(button)
