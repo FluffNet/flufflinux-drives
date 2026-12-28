@@ -251,7 +251,9 @@ Dialog {
     }
     readonly property bool portableData: ["vfat","exfat","ntfs"].includes(v.fs)
     readonly property var descriptions: ({
-        decrypt: qsTr("This removes encryption and keeps your files. Close open files first. Drives will unmount the partition if needed."),
+        decrypt: v.cleartext?.mount
+            ? qsTr("This removes encryption and keeps your files. Close open files first. Drives will unmount the partition before decryption.")
+            : qsTr("This removes encryption and keeps your files."),
         encrypt: portableData
             ? qsTr("Windows and macOS need additional software to unlock this LUKS2 partition.")
             : v.fs === "xfs" ? qsTr("Encryption may need to shrink XFS. Shrinking is experimental and requires free space in the last allocation group.") : "",
@@ -654,6 +656,7 @@ Dialog {
                 font.pixelSize: 15
             }
             Prompt {
+                objectName: "toolDescription"
                 visible: !!text
                 text: form.blocked ? "" : form.descriptions[form.op] || ""
                 opacity: 0.84

@@ -1519,14 +1519,21 @@ Item {
             tryCompare(dialog,"visible",false)
         }
         function test_decrypt_partition() {
-            for (const mounted of [false,true]) {
+            for (const state of ["locked", "unmounted", "mounted"]) {
+                const mounted = state === "mounted"
+                const unlocked = state !== "locked"
                 const d = fixture(1,1)[0]
                 const v = d.volumes[0]
-                const inner = Object.assign({},v,{id:"clear",token:"inner",mount:"/mnt/Docs",busy:true})
+                const inner = Object.assign({},v,{id:"clear",token:"inner",mount:mounted ? "/mnt/Docs" : "",busy:mounted})
                 Object.assign(v,{fs:"crypto_LUKS",version:"2",encrypted:true,filesystem:false,
-                    busy:mounted,unlocked:mounted,cleartext:mounted?inner:null})
+                    busy:unlocked,unlocked:unlocked,cleartext:unlocked?inner:null})
                 const dialog=openSettingsFor(d)
                 choosePartitionTool("decrypt")
+                const description = child("toolDescription")
+                verify(description.visible)
+                compare(description.text, mounted
+                    ? "This removes encryption and keeps your files. Close open files first. Drives will unmount the partition before decryption."
+                    : "This removes encryption and keeps your files.")
                 const key=child("currentPassword")
                 const apply=child("apply")
                 verify(!apply.enabled && !key.visible && child("confirmNo").checked)
@@ -1536,10 +1543,10 @@ Item {
                 compare(fake.last.op,"decrypt")
                 compare(fake.last.password,"")
                 compare(fake.last.confirm,v.dev)
-                compare(fake.last.mappingToken,mounted ? inner.token : undefined)
+                compare(fake.last.mappingToken,unlocked ? inner.token : undefined)
                 tryCompare(dialog,"visible",false)
                 const reply={passwordRequired:true,disk:d.id,token:d.token,key:v.key,mappingToken:inner.token}
-                app.finish(Object.assign({},reply,{mappingToken:mounted ? inner.token : null}))
+                app.finish(Object.assign({},reply,{mappingToken:unlocked ? inner.token : null}))
                 tryCompare(dialog,"opened",true)
                 verify(key.visible && !apply.enabled && !key.text)
                 key.text="saved recovery key"
@@ -1565,7 +1572,7 @@ Item {
                     tryCompare(dialog,"visible",false)
                     compare(fake.last.password,"password")
                     app.finish(reply)
-                    if (!mounted) verify(!dialog.visible)
+                    if (!unlocked) verify(!dialog.visible)
                     else {tryCompare(dialog,"opened",true);verify(!key.text);dialog.close();tryCompare(dialog,"visible",false)}
                 } finally { fake.tpmPresent=true }
             }
