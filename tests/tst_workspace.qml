@@ -1550,6 +1550,32 @@ Item {
             app.refresh()
             tryCompare(dialog,"visible",false)
         }
+        function test_partition_settings_first_tab() {
+            const disk = fixture(1,1)[0]
+            const v = disk.volumes[0]
+            Object.assign(v,{system:true,busy:true,mount:"/",fs:"btrfs",
+                partType:"0fc63daf-8483-4772-8e79-3d69d8477de4"})
+            const before = fake.operations
+            for (const op of ["encrypt","flags","type"]) {
+                const dialog = openSettingsFor(disk)
+                compare(child("partitionTabs").currentIndex,0)
+                compare(child("partitionToolTabs").currentIndex,0)
+                compare(dialog.op,"type")
+                verify(dialog.blocked && child("currentTypeName").visible && !child("apply").visible)
+                choosePartitionTool(op)
+                if (op === "encrypt") verify(dialog.needsLiveUsb)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            // A filesystem without a partition table starts on its first available tab.
+            v.number = 0
+            const dialog = openSettingsFor(disk)
+            compare(child("partitionTabs").currentIndex,0)
+            compare(dialog.op,"label")
+            verify(dialog.blocked && !child("apply").visible)
+            dialog.close()
+            compare(fake.operations,before)
+        }
         function test_partition_settings_read_only() {
             const disk = fixture(1,1)[0]
             const v = disk.volumes[0]
@@ -1590,7 +1616,7 @@ Item {
             disk.table = "dos"
             Object.assign(disk.volumes[0],{fs:"vfat",partType:"0x0c",busy:true,mount:"/media/USB",flags:"128",flagBits:[7]})
             const dialog = openSettingsFor(disk)
-            compare(dialog.op,"label")
+            compare(dialog.op,"type")
             verify(!dialog.tools.some(t=>["encrypt","name","resize"].includes(t.op)))
             const menu = child("volumeMenu")
             verify(menu.itemAt(1).enabled && !menu.itemAt(2).enabled)

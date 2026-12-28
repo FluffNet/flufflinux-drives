@@ -30,10 +30,9 @@ Dialog {
         // Replacing the tabs can move the index through unrelated tools.
         toolTabs.switchingPage = true
         toolTabs.actions = group.actions
-        const first = Math.max(0, group.actions.findIndex(item => item.enabled))
-        toolTabs.currentIndex = first
+        toolTabs.currentIndex = 0
         toolTabs.switchingPage = false
-        chooseTool(group.actions[first].op)
+        chooseTool(group.actions[0].op)
     }
     readonly property bool settingsMode: tools.length > 0
     readonly property var tool: tools.find(item => item.op === op)
@@ -315,7 +314,7 @@ Dialog {
         physicalDrive = app.disk
         partition = app.vol
         title = qsTr("Partition Settings")
-        tabs.currentIndex = Math.max(0, pages.findIndex(group => group.actions.some(item => item.enabled)))
+        tabs.currentIndex = 0
         selectPage()
         open()
     }
