@@ -1324,11 +1324,18 @@ Item {
             if (tabs.currentIndex !== index) mouseClick(tabs.itemAt(index))
             tryCompare(tabs,"currentIndex",index)
             wait(60)
-            if (dialog.op !== op) {
-                const button = findChild(dialog.contentItem, "tool_" + op)
-                verify(!!button, op)
-                mouseClick(button)
-            }
+            const tools = child("partitionToolTabs")
+            const actions = dialog.pages[index].actions
+            const toolIndex = actions.findIndex(item => item.op === op)
+            verify(tools instanceof TabBar)
+            compare(tools.count,actions.length)
+            compare(tools.visible,actions.length > 1)
+            const button = tools.itemAt(toolIndex)
+            verify(button instanceof TabButton)
+            compare(button.text,actions[toolIndex].label)
+            if (dialog.op !== op) mouseClick(button)
+            tryCompare(tools,"currentIndex",toolIndex)
+            verify(button.checked)
             tryCompare(dialog,"op",op)
             wait(25)
         }
@@ -1421,10 +1428,13 @@ Item {
             verify(no.checked)
             choosePartitionTool("fstab")
             verify(no.checked)
-            label.text = "/"
+            verify(child("mountAutomatic").checked && !button.enabled)
+            mouseClick(child("mountAutomatic"))
+            const point = child("mountPoint")
+            point.text = "/"
             mouseClick(yes)
             verify(!button.enabled)
-            label.text = "/mnt/דיסק"
+            point.text = "/mnt/דיסק"
             verify(no.checked)
             mouseClick(yes)
             verify(button.enabled)
@@ -3405,6 +3415,113 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
+        function test_mount_options() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,1)[0]
+            const v = disk.volumes[0]
+            const uuid = "UUID="+v.uuid
+            const byId = "/dev/disk/by-id/usb-TEST-part1"
+            const byUuid = "/dev/disk/by-uuid/"+v.uuid
+            v.mountLinks = [byId,byUuid]
+            disk.removable = true
+            const dialog = openSettingsFor(disk)
+            choosePartitionTool("fstab")
+            const automatic = child("mountAutomatic")
+            const startup = child("mountAtStartup")
+            const demand = child("mountOnAccess")
+            const auth = child("mountAuth")
+            const show = child("mountShow")
+            const raw = child("mountOptions")
+            const source = child("mountSource")
+            const point = child("mountPoint")
+            const apply = child("apply")
+            const yes = child("confirmYes")
+            const no = child("confirmNo")
+            verify(automatic.checked && !startup.visible && !apply.enabled)
+            mouseClick(automatic)
+            waitForRendering(startup,500)
+            verify(!startup.checked && !demand.checked && show.checked && !auth.checked)
+            compare(source.currentText,byId)
+            compare(point.text,"/mnt/usb-TEST-part1")
+            compare(raw.text,"nosuid,nodev,nofail,noauto,x-gvfs-show")
+            mouseClick(yes)
+            verify(apply.enabled)
+            mouseClick(startup)
+            verify(no.checked && !raw.text.includes("noauto"))
+            mouseClick(demand)
+            verify(!startup.checked && raw.text.includes("x-systemd.automount"))
+            mouseClick(demand)
+            verify(!startup.checked && raw.text.includes("noauto"))
+            mouseClick(auth)
+            verify(raw.text.includes("x-udisks-auth"))
+            mouseClick(show)
+            verify(!raw.text.includes("x-gvfs-show"))
+            mouseClick(child("mountAdvanced"))
+            wait(100)
+            verify(raw.visible)
+            raw.text = "subvol=Archive,noauto,nofail,x-gvfs-name=Work%20Disk"
+            compare(child("mountName").text,"Work Disk")
+            verify(!auth.checked && !startup.checked)
+            for (let i=0;i<40;i++) {
+                startup.click()
+                demand.click()
+                auth.click()
+                show.click()
+                verify(!startup.checked && demand.checked)
+                const tokens = raw.text.split(",")
+                verify(tokens.includes("subvol=Archive") && tokens.includes("nofail"))
+                verify(tokens.every((t,i)=>tokens.indexOf(t)===i))
+            }
+            point.text = "/mnt/Projects (ארכיון)/Data"
+            point.forceActiveFocus()
+            point.selectAll()
+            compare(point.selectedText,point.text)
+            point.deselect()
+            point.cursorPosition = 6
+            keyClick(Qt.Key_Right,Qt.ShiftModifier)
+            compare(point.selectedText,"r")
+            source.currentIndex = source.model.indexOf(uuid)
+            compare(point.text,"/mnt/Projects (ארכיון)/Data")
+            raw.text = "nosuid,nodev,nofail,x-gvfs-show"
+            verify(startup.checked && show.checked && !demand.checked)
+            child("mountAdvanced").click()
+            yes.click()
+            verify(apply.enabled)
+            apply.click()
+            compare(fake.last.op,"fstab")
+            compare(fake.last.mountSource,uuid)
+            compare(fake.last.mountType,"auto")
+            compare(fake.last.options,"nosuid,nodev,nofail,x-gvfs-show")
+            compare(fake.last.label,"/mnt/Projects (ארכיון)/Data")
+            verify(!fake.last.remove)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            disk.removable = false
+            v.fstab = {source:byId,type:"ext4",dir:"/mnt/Keep",options:"rw,nofail,noauto,custom=1"}
+            openSettingsFor(disk)
+            choosePartitionTool("fstab")
+            verify(!automatic.checked && !startup.checked && !apply.enabled)
+            compare(source.currentText,byId)
+            compare(child("mountType").currentText,"ext4")
+            compare(raw.text,v.fstab.options)
+            mouseClick(startup)
+            compare(raw.text,"rw,nofail,custom=1")
+            mouseClick(automatic)
+            verify(no.checked && !startup.visible)
+            mouseClick(yes)
+            mouseClick(apply)
+            verify(fake.last.remove)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            delete v.fstab
+            openSettingsFor(disk)
+            choosePartitionTool("fstab")
+            mouseClick(automatic)
+            compare(source.currentText,byUuid)
+            verify(startup.checked && !demand.checked)
+            dialog.close()
+        }
         function test_btrfs_mount_defaults() {
             const dialog = child("operation")
             const options = findChild(dialog,"mountOptions")
@@ -3425,7 +3542,7 @@ Item {
                 app.volumeKey = app.volumes[0].key
                 app.ask("fstab","Edit Mount Options")
                 tryCompare(dialog,"opened",true)
-                compare(options.text,saved || (flags || "defaults") + ",nofail")
+                compare(options.text,saved || (flags ? flags + "," : "") + "nosuid,nodev,nofail,x-gvfs-show")
                 dialog.close()
                 tryCompare(dialog,"visible",false)
             }

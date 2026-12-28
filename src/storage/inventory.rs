@@ -355,10 +355,25 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
     });
     for (kind, props) in config(block) {
         if kind == "fstab" || kind == "crypttab" {
+            let multiple = v[&kind].is_object();
             v[&kind] = json!({"dir":byte_string(Some(&props),"dir"),"name":byte_string(Some(&props),"name"),
+                "multiple":multiple,
                 "options":byte_string(Some(&props),if kind=="fstab"{"opts"}else{"options"}),
                 "keyfile":!byte_string(Some(&props),"passphrase-path").is_empty()});
+            if kind == "fstab" {
+                v[&kind]["source"] = json!(byte_string(Some(&props), "fsname"));
+                v[&kind]["type"] = json!(byte_string(Some(&props), "type"));
+            }
         }
+    }
+    if b(&v, "filesystem") {
+        let mut links: Vec<_> = get::<Vec<Vec<u8>>>(block, "Symlinks")
+            .into_iter()
+            .map(bytes)
+            .filter(|p| p.starts_with("/dev/disk/") && !p.contains(char::is_control))
+            .collect();
+        links.sort_unstable();
+        v["mountLinks"] = json!(links);
     }
     v
 }

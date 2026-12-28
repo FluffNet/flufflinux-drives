@@ -5,6 +5,150 @@ fn send(q: Json) -> Result<Json> {
 }
 
 #[test]
+fn validate_mount_configuration() {
+    let v = json!({"filesystem":true,"fs":"ext4","uuid":"abc","label":"Work disk",
+        "dev":"/dev/test1","partUuid":"def","mountLinks":["/dev/disk/by-id/test"]});
+    let mut q = json!({"mountType":"auto","options":"nosuid,nodev,nofail,noauto,x-gvfs-show","label":"/mnt/Work דיסק"});
+    for source in [
+        "UUID=abc",
+        "/dev/test1",
+        "LABEL=Work disk",
+        "PARTUUID=def",
+        "/dev/disk/by-id/test",
+    ] {
+        q["mountSource"] = json!(source);
+        validate_mount(&v, &q).unwrap();
+    }
+    for (key, value) in [
+        ("label", "/"),
+        ("label", "//"),
+        ("label", "/mnt/.."),
+        ("label", "/mnt/./dir"),
+        ("label", "relative"),
+        ("label", "/mnt/a\nb"),
+        ("mountType", "other"),
+        ("mountSource", "/dev/test2"),
+        ("mountSource", "UUID=xyz"),
+        ("options", "defaults, nofail"),
+        ("options", "rw,,nodev"),
+        ("options", ""),
+    ] {
+        let mut bad = q.clone();
+        bad[key] = json!(value);
+        assert!(validate_mount(&v, &bad).is_err());
+    }
+}
+
+#[test]
+#[ignore = "disposable VM only: temporarily adds one loop partition to fstab via UDisks"]
+fn mount_configuration_round_trip() -> Result<()> {
+    use std::process::Command;
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let image = dir.join("mount-test.img");
+    let created = send(json!({"op":"newImage","file":image,"mib":128}))?;
+    let id = s(&created, "select");
+    assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+    let snapshot = || -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(450));
+        let scan = send(json!({"op":"scan"}))?;
+        let d = scan["drives"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| s(d, "id") == id && s(d, "file") == image.to_str().unwrap())
+            .ok_or("missing test image")?;
+        Ok(d.clone())
+    };
+    let action = |op: &str, extra: Json| -> Result<Json> {
+        let d = snapshot()?;
+        let v = &d["volumes"][0];
+        let whole = matches!(op, "initialize" | "detach");
+        let mut q = json!({"op":op,"whole":whole,"disk":id,"token":d["token"],"key":v["key"],
+            "confirm":if whole||b(v,"free"){&d["dev"]}else{&v["dev"]}});
+        q.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        send(q)
+    };
+    let point = format!("/mnt/drivesmounttest{}", std::process::id());
+    fs::create_dir(&point)?;
+    let result = (|| -> Result<()> {
+        action("initialize", json!({"kind":"gpt"}))?;
+        action("create", json!({"kind":"ext4","mib":96}))?;
+        let d = snapshot()?;
+        let v = &d["volumes"][0];
+        if !v["fstab"].is_null() || s(v, "uuid").is_empty() {
+            return Err("expected a fresh filesystem".into());
+        }
+        let source = format!("UUID={}", s(v, "uuid"));
+        for i in 0..6 {
+            let opts = [
+                "nosuid,nodev,nofail,noauto,x-gvfs-show",
+                "nosuid,nodev,nofail,x-gvfs-show",
+                "nosuid,nodev,nofail,x-systemd.automount,x-gvfs-name=Test%20Drive",
+            ][i % 3];
+            let kind = if i < 3 { "auto" } else { "ext4" };
+            action(
+                "fstab",
+                json!({"label":point,"options":opts,"mountSource":source,"mountType":kind}),
+            )?;
+            let d = snapshot()?;
+            let saved = &d["volumes"][0]["fstab"];
+            if saved["dir"] != point
+                || saved["source"] != source
+                || saved["options"] != opts
+                || saved["type"] != kind
+            {
+                return Err(format!("unexpected saved configuration: {saved}").into());
+            }
+            let out = dir.join(format!("generator-{i}"));
+            fs::create_dir(&out)?;
+            let status = Command::new("/usr/lib/systemd/system-generators/systemd-fstab-generator")
+                .arg(&out)
+                .arg(&out)
+                .arg(&out)
+                .status()?;
+            let unit = point[1..].replace('/', "-");
+            let wants = out.join("local-fs.target.wants");
+            if !status.success()
+                || !out.join(format!("{unit}.mount")).exists()
+                || wants.join(format!("{unit}.mount")).is_symlink() != (i % 3 == 1)
+                || wants.join(format!("{unit}.automount")).is_symlink() != (i % 3 == 2)
+            {
+                return Err(format!("wrong generated startup dependencies: {opts}").into());
+            }
+            if i % 3 != 2 {
+                let reply = action("mount", json!({}))?;
+                if s(&reply, "message") != format!("Mounted at {point}") {
+                    return Err("wrong mount point".into());
+                }
+                action("unmount", json!({}))?;
+            }
+            println!("verified {kind} {opts}");
+            if i % 3 == 2 {
+                action("fstab", json!({"remove":true}))?;
+                if !snapshot()?["volumes"][0]["fstab"].is_null() {
+                    return Err("entry was not removed".into());
+                }
+            }
+        }
+        Ok(())
+    })();
+    let d = snapshot()?;
+    let v = &d["volumes"][0];
+    if s(v, "mount") == point {
+        action("unmount", json!({}))?;
+    }
+    if s(&v["fstab"], "dir") == point {
+        action("fstab", json!({"remove":true}))?;
+    }
+    action("detach", json!({}))?;
+    fs::remove_dir(point)?;
+    fs::remove_file(image)?;
+    result
+}
+
+#[test]
 fn partition_flag_switches_preserve_other_bits() {
     let gpt = json!({"table":"gpt"});
     let mbr = json!({"table":"dos"});

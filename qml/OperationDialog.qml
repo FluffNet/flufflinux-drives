@@ -23,12 +23,16 @@ Dialog {
         }
         return groups
     }
-    readonly property var page: pages[tabs.currentIndex]
     function selectPage() {
         const group = pages[tabs.currentIndex]
         if (!group) return
-        const first = group.actions.find(item => item.enabled) || group.actions[0]
-        chooseTool(first.op)
+        // Replacing the tabs can move the index through unrelated tools.
+        toolTabs.switchingPage = true
+        toolTabs.actions = group.actions
+        const first = Math.max(0, group.actions.findIndex(item => item.enabled))
+        toolTabs.currentIndex = first
+        toolTabs.switchingPage = false
+        chooseTool(group.actions[first].op)
     }
     readonly property bool settingsMode: tools.length > 0
     readonly property var tool: tools.find(item => item.op === op)
@@ -56,7 +60,7 @@ Dialog {
         type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
         resize:qsTr("Resize this partition?"), repair:qsTr("Repair this filesystem?"),
         ownership:qsTr("Take ownership of this filesystem?"),
-        fstab:remove.checked ? qsTr("Remove these mount settings?") : qsTr("Save these mount settings?"),
+        fstab:mount.automatic ? qsTr("Remove these mount settings?") : qsTr("Save these mount settings?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
     readonly property string inputIssue: {
@@ -76,12 +80,11 @@ Dialog {
         if (op === "resize" && (!amount.acceptableInput || Number(amount.text) < 2
                 || Number(amount.text) > maxResizeMiB))
             return qsTr("Choose a size between 2 and %1 MiB.").arg(maxResizeMiB)
+        if (op === "fstab") return mount.issue
         if (config && v[op]?.keyfile) return qsTr("This entry uses a managed key file and must be edited manually.")
         if (config && !remove.checked) {
             if (!v.uuid) return qsTr("This partition has no UUID.")
             if (!text || !options.text || /\s/.test(text + options.text)) return qsTr("Fill in both fields without spaces.")
-            if (op === "fstab" && (!text.startsWith("/") || text === "/" || text.includes("..")))
-                return qsTr("Choose an absolute mount path other than the root directory.")
             if (op === "crypttab" && text.includes("/")) return qsTr("The mapping name cannot contain a slash.")
         }
         return ""
@@ -99,8 +102,9 @@ Dialog {
         case "type": return label.text.toLowerCase() === (v.partType || "").toLowerCase()
         case "flags": return metadata.rawFlags ? label.text === (v.flags || "0") : !Object.keys(metadata.changes).length
         case "resize": return Number(amount.text) === maximumMiB
-        case "fstab": case "crypttab":
-            return !!v[op] && !remove.checked && label.text === (op === "fstab" ? v.fstab.dir : v.crypttab.name)
+        case "fstab": return mount.unchanged
+        case "crypttab":
+            return !!v[op] && !remove.checked && label.text === v.crypttab.name
                     && options.text === v[op].options
         default: return false
         }
@@ -173,14 +177,17 @@ Dialog {
     readonly property bool imaging: applyingImage || op === "backup"
     readonly property bool partitionTarget: settingsMode || deleting || formattingPartition || unlocking || converting || (imaging && !whole)
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
-    readonly property bool inlineConfirmation: settingsMode ? !blocked && (destructive || (converting && !needsLiveUsb))
+    readonly property bool inlineConfirmation: settingsMode ? !blocked && (op === "fstab" ? !unchanged : (destructive || (converting && !needsLiveUsb)))
         : initializing || deleting || formattingPartition || applyingImage || (converting && !needsLiveUsb)
     readonly property bool typedConfirmation: !settingsMode && destructive && !inlineConfirmation
-    readonly property bool config: op === "fstab" || op === "crypttab"
+    readonly property bool config: op === "crypttab"
     readonly property bool passwords: op === "passphrase"
     readonly property bool encrypting: (formatting || converting) && encryption.mode !== "off"
-    readonly property bool portable: !!d.removable || ["usb","usb_hdd","sd","removable"].includes(d.mediaType)
-        || ["usb","firewire","thunderbolt"].includes(d.bus)
+    function isPortable(drive) {
+        return !!drive.removable || ["usb","usb_hdd","sd","removable"].includes(drive.mediaType)
+            || ["usb","firewire","thunderbolt"].includes(drive.bus)
+    }
+    readonly property bool portable: isPortable(d)
     readonly property alias encryptionDialog: encryption
     readonly property bool picking: imaging || op === "attach" || op === "newImage"
     readonly property bool saving: ["newImage","backup"].includes(op)
@@ -212,7 +219,6 @@ Dialog {
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
-        fstab: qsTr("This changes /etc/fstab. Incorrect options can prevent startup."),
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
         type: qsTr("This changes how the partition is identified. The filesystem stays the same."),
         ownership: qsTr("Set your account as the owner of the filesystem’s top-level folder."),
@@ -222,13 +228,13 @@ Dialog {
     anchors.centerIn: parent
     width: Math.min(settingsMode ? 564 : targetHeader ? 520 : 490, app.width - 28)
     readonly property real heightLimit: app.height - 32
-    height: Math.min(heightLimit, settingsMode ? Math.max(516, implicitHeight) : implicitHeight)
+    height: Math.min(heightLimit, settingsMode ? Math.max(530, implicitHeight) : implicitHeight)
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
 
     function resetAnswer() {
-        if (inlineConfirmation && visible) confirmNo.checked = true
+        if ((inlineConfirmation || op === "fstab") && visible) confirmNo.checked = true
     }
     function setupFormats() {
         // Keep this selection stable when a background scan updates app.formats.
@@ -318,10 +324,10 @@ Dialog {
         gpt.checked = true
         confirmNo.checked = true
         label.text = (op === "name" ? v.name : op === "type" ? v.partType : op === "flags" ? (v.flags || "0")
-            : (op === "label" || formattingPartition) ? v.label : op === "fstab" ? (v.fstab?.dir || "/mnt/" + v.uuid)
+            : (op === "label" || formattingPartition) ? v.label
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
-        options.text = v[op]?.options ?? (op === "crypttab" ? "luks,nofail"
-            : op === "fstab" && v.mountDefaults ? v.mountDefaults + ",nofail" : "defaults,nofail")
+        options.text = op === "crypttab" ? (v.crypttab?.options ?? "luks,nofail") : ""
+        if (op === "fstab") mount.reset(v, isPortable(physicalDrive))
         if (op === "type" || op === "flags") metadata.reset()
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
         scroll.contentY = 0
@@ -370,6 +376,8 @@ Dialog {
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
         if (op === "flags" && !metadata.rawFlags) payload.flagChanges = metadata.changes
+        if (op === "fstab") Object.assign(payload, {label:mount.directory,options:mount.options,
+            remove:mount.automatic,mountSource:mount.source,mountType:mount.filesystem})
         if (canOverwrite) payload.erase = erase.checked
         if (applyingImage) payload.imageIdentity = imageInfo.identity
         if (app.submit(payload,actionTitle)) close()
@@ -515,21 +523,28 @@ Dialog {
                 }
             }
             Kirigami.Separator { visible: form.targetHeader && !form.deleting && !tabs.visible; Layout.fillWidth: true }
-            Flow {
+            TabBar {
+                id: toolTabs
+                objectName: "partitionToolTabs"
+                property var actions: []
+                property bool switchingPage: false
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                Layout.preferredHeight: implicitHeight
-                visible: form.settingsMode && choices.count > 1
-                spacing: 14
+                visible: form.settingsMode && actions.length > 1
+                onCurrentIndexChanged: {
+                    if (!switchingPage && form.visible && form.settingsMode && actions[currentIndex])
+                        form.chooseTool(actions[currentIndex].op)
+                }
+                TabButton {
+                    objectName: "tool_" + (toolTabs.actions[0]?.op || "")
+                    text: toolTabs.actions[0]?.label || ""
+                }
                 Repeater {
-                    id: choices
-                    model: form.page?.actions || []
-                    RadioButton {
+                    model: toolTabs.actions.slice(1)
+                    TabButton {
                         required property var modelData
                         objectName: "tool_" + modelData.op
                         text: modelData.label
-                        checked: modelData.op === form.op
-                        onClicked: form.chooseTool(modelData.op)
                     }
                 }
             }
@@ -664,17 +679,18 @@ Dialog {
                         opacity: 0.8
                     }
                 }
+                MountOptions { id: mount; form: form; visible: form.op === "fstab" }
                 CheckBox { id: remove; objectName: "removeConfiguration"; onCheckedChanged: form.resetAnswer(); visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
                 GridLayout {
                     Layout.fillWidth: true
                     columns: form.formatting ? 2 : 1
                     columnSpacing: 14
                     rowSpacing: 8
-                    visible: form.formatting || ["name","label","fstab","crypttab"].includes(form.op)
+                    visible: form.formatting || ["name","label","crypttab"].includes(form.op)
                         || (form.op === "type" && metadata.customType) || (form.op === "flags" && metadata.rawFlags)
                     Prompt {
                         visible: form.config || form.op === "type" || form.op === "flags"
-                        text: form.op === "fstab" ? qsTr("Mount directory:") : form.op === "crypttab" ? qsTr("Mapping name:")
+                        text: form.op === "crypttab" ? qsTr("Mapping name:")
                             : form.op === "flags" ? qsTr("Flags (decimal):")
                             : form.d.table === "gpt" ? qsTr("Type GUID:") : qsTr("Type code:")
                     }
@@ -898,7 +914,7 @@ Dialog {
                         objectName: "volumeLabel"
                         visible: !form.formatting || kind.currentValue !== "empty"
                         enabled: !remove.checked
-                        placeholderText: form.formatting ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory")
+                        placeholderText: form.formatting ? qsTr("Optional")
                             : form.op === "crypttab" ? qsTr("Mapping name") : form.actionTitle
                         Accessible.name: form.formatting ? qsTr("Name") : placeholderText
                         onTextChanged: form.resetAnswer()
@@ -910,7 +926,7 @@ Dialog {
                     color: form.app.ink.negative
                 }
                 Prompt { visible: form.config; text: qsTr("Options:") }
-                Field { id: options; objectName: "mountOptions"; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options"); onTextChanged: form.resetAnswer() }
+                Field { id: options; objectName: "unlockOptions"; visible: form.config; enabled: !remove.checked; placeholderText: qsTr("Options"); onTextChanged: form.resetAnswer() }
                 CheckBox { id: recursive; objectName: "recursive"; visible: form.op === "ownership"; text: qsTr("Include all files and folders"); onCheckedChanged: form.resetAnswer() }
                 Prompt { visible: !!text; text: form.inputIssue; color: form.app.ink.negative }
                 Prompt {

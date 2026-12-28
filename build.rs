@@ -20,6 +20,7 @@ fn main() {
         "PasswordEntry",
         "Operations",
         "PartitionMetadata",
+        "MountOptions",
         "OperationDialog",
         "EncryptionDialog",
         "ReportDialog",

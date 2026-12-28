@@ -228,6 +228,52 @@ pub fn run(
     }
 }
 
+// Never accept an arbitrary device or mount helper from the editor. Recheck
+// the requested identity against the current UDisks snapshot at apply time.
+fn validate_mount(v: &Json, q: &Json) -> Result<()> {
+    let dir = s(q, "label");
+    let source = s(q, "mountSource");
+    let kind = s(q, "mountType");
+    let options = s(q, "options");
+    if !b(v, "filesystem")
+        || !dir.starts_with('/')
+        || dir.trim_matches('/').is_empty()
+        || dir.split('/').any(|part| matches!(part, "." | ".."))
+        || dir.contains(char::is_control)
+    {
+        return Err("Choose an absolute mount path other than the root directory.".into());
+    }
+    if options
+        .split(',')
+        .any(|o| o.is_empty() || o.contains(char::is_whitespace) || o.contains(char::is_control))
+    {
+        return Err("Separate mount options with commas and no spaces.".into());
+    }
+    let existing = &v["fstab"];
+    if source.is_empty()
+        || source.contains(char::is_control)
+        || !(source == s(existing, "source")
+            || source == s(v, "dev")
+            || ["uuid", "label", "partUuid"].iter().any(|k| {
+                !s(v, k).is_empty() && source == format!("{}={}", k.to_uppercase(), s(v, k))
+            })
+            || v["mountLinks"]
+                .as_array()
+                .is_some_and(|links| links.iter().any(|link| link == source)))
+    {
+        return Err("Choose an identifier for the selected filesystem.".into());
+    }
+    if kind.is_empty()
+        || !(kind == "auto"
+            || kind == s(v, "fs")
+            || kind == s(existing, "type")
+            || (s(v, "fs") == "ntfs" && matches!(kind, "ntfs3" | "ntfs-3g")))
+    {
+        return Err("Choose a supported filesystem type.".into());
+    }
+    Ok(())
+}
+
 fn execute(
     c: &Connection,
     data: &ManagedObjects,
@@ -569,7 +615,9 @@ fn execute(
             } else {
                 let mut fields = old.as_ref().map(|x| x.1.clone()).unwrap_or_default();
                 let options = s(q, "options");
-                if label.is_empty()
+                if op == "fstab" {
+                    validate_mount(v, q)?;
+                } else if label.is_empty()
                     || label
                         .chars()
                         .chain(options.chars())
@@ -592,13 +640,11 @@ fn execute(
                     Ok(())
                 };
                 if op == "fstab" {
-                    if !label.starts_with('/') || label == "/" || label.contains("..") {
-                        return Err("Use an absolute mount directory other than /.".into());
-                    }
+                    put(&mut fields, "fsname", s(q, "mountSource"))?;
+                    put(&mut fields, "type", s(q, "mountType"))?;
                     put(&mut fields, "dir", label)?;
                     put(&mut fields, "opts", options)?;
                     if old.is_none() {
-                        put(&mut fields, "type", s(v, "fs"))?;
                         fields.insert("freq".into(), 0i32.into());
                         fields.insert("passno".into(), 0i32.into());
                     }
