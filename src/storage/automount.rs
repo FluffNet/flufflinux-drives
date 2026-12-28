@@ -100,6 +100,21 @@ pub(super) fn check_point(drives: &[Json], v: &Json, path: &str) -> Result<()> {
     Ok(())
 }
 
+fn preferred_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
+    if !label.trim().is_empty()
+        && !label.contains(char::is_control)
+        && !conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
+    {
+        Ok(format!("LABEL={label}"))
+    } else if !s(v, "modelSource").is_empty() {
+        Ok(s(v, "modelSource").to_owned())
+    } else if !s(v, "uuid").is_empty() {
+        Ok(format!("UUID={}", s(v, "uuid")))
+    } else {
+        Err("Choose a unique label for this partition before updating auto mount.".into())
+    }
+}
+
 // A by-label symlink also stops resolving when the filesystem is renamed.
 // Never redirect a saved mount to another filesystem with the same label.
 fn rename_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
@@ -107,16 +122,26 @@ fn rename_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
     if !source.starts_with("LABEL=") && !source.starts_with("/dev/disk/by-label/") {
         return Ok(source.to_owned());
     }
-    if !label.trim().is_empty()
-        && !label.contains(char::is_control)
-        && !conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
-    {
-        Ok(format!("LABEL={label}"))
-    } else if !s(v, "uuid").is_empty() {
-        Ok(format!("UUID={}", s(v, "uuid")))
-    } else {
-        Err("Choose a unique label for this partition before updating auto mount.".into())
+    preferred_source(drives, v, label)
+}
+
+#[test]
+fn prefer_mount_label_then_model_then_uuid() {
+    let drives = [json!({"volumes":[{"id":"other","label":"Work"}]})];
+    let mut fs =
+        json!({"id":"v","uuid":"abc","modelSource":"/dev/disk/by-id/ata-Example_123-part1"});
+    assert_eq!(
+        preferred_source(&drives, &fs, "Archive").unwrap(),
+        "LABEL=Archive"
+    );
+    for label in ["", "work", "  ", "Data\nFiles"] {
+        assert_eq!(
+            preferred_source(&drives, &fs, label).unwrap(),
+            fs["modelSource"]
+        );
     }
+    fs["modelSource"] = Json::Null;
+    assert_eq!(preferred_source(&drives, &fs, "").unwrap(), "UUID=abc");
 }
 
 #[test]
@@ -272,7 +297,7 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
     }
     match s(q, "mountSource") {
         "mapper" if b(q, "encrypt") && s(q, "encryptionMode") != "tpm" => (),
-        "uuid" => (),
+        "auto" | "uuid" => (),
         "label"
             if !s(q, "label").is_empty()
                 && !s(q, "label").contains(char::is_control)
@@ -281,6 +306,10 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
             ()
         }
         _ => return Err("Choose a unique label or use the filesystem UUID.".into()),
+    }
+    // With no label or model, the UUID is available only after formatting.
+    if s(q, "mountPoint").is_empty() && matches!(s(q, "mountSource"), "auto" | "mapper") {
+        return Ok(());
     }
     check_point(drives, gap, s(q, "mountPoint"))
 }
@@ -324,7 +353,13 @@ pub(super) fn finish(
     {
         return Err(StaleTarget.into());
     }
-    let dir = s(q, "mountPoint");
+    let uuid_dir;
+    let dir = if s(q, "mountPoint").is_empty() {
+        uuid_dir = format!("/mnt/{}", s(fs, "uuid"));
+        uuid_dir.as_str()
+    } else {
+        s(q, "mountPoint")
+    };
     check_point(&drives, fs, dir)?;
     let password = b(q, "encrypt") && s(q, "encryptionMode") != "tpm";
     let uuid = s(part, "uuid");
@@ -336,6 +371,8 @@ pub(super) fn finish(
             return Err(StaleTarget.into());
         }
         format!("/dev/mapper/{name}")
+    } else if s(q, "mountSource") == "auto" {
+        preferred_source(&drives, fs, s(fs, "label"))?
     } else if s(q, "mountSource") == "label"
         && fs["label"] == q["label"]
         && !conflicting_label(&drives, s(fs, "id"), &s(fs, "label").to_lowercase())

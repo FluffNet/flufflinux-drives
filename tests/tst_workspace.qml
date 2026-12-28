@@ -3738,9 +3738,11 @@ Item {
             const disk = fixture(1,2)[0]
             const v = disk.volumes[0]
             disk.vendor = "SanDisk"
+            disk.model = "Cruzer Blade"
             v.label = "EFI"
             v.partUuid = "abcd-1234"
-            v.mountLinks = ["/dev/disk/by-id/usb-TEST-part1"]
+            v.modelSource = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_12345-0:0-part1"
+            v.mountLinks = [v.modelSource,"/dev/disk/by-path/usb-TEST-part1"]
             app.mountNames = ["sandisk"]
             const dialog = openSettingsFor(disk)
             choosePartitionTool("fstab")
@@ -3754,7 +3756,7 @@ Item {
             waitForRendering(point,500)
             verify(point.visible && source.visible)
             compare(source.currentText,"LABEL=EFI")
-            compare(source.model, ["LABEL=EFI", "UUID="+v.uuid, v.dev])
+            compare(source.model, ["LABEL=EFI", "Model ("+app.ltr(disk.model)+")", "UUID="+v.uuid])
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
             verify(apply.enabled && !yes.visible && !child("confirmNo").visible)
@@ -3768,7 +3770,7 @@ Item {
                 verify(apply.enabled && !yes.visible)
             }
             point.currentIndex = 0
-            source.currentIndex = 1
+            source.currentIndex = 2
             apply.click()
             compare(fake.last.confirm,v.dev)
             compare(fake.last.op,"fstab")
@@ -3792,6 +3794,34 @@ Item {
             compare(fake.last.label,"/mnt/Keep")
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
+            app.mountNames = []
+        }
+        function test_mount_priority() {
+            const link = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_12345-0:0-part1"
+            const uuid = "UUID="+fixture(1,1)[0].volumes[0].uuid
+            app.mountNames = ["sandisk","sandisk2"]
+            for (const [label, model, expected, dir] of [
+                ["Archive",link,"LABEL=Archive","/mnt/Archive"],
+                ["",link,link,"/mnt/sandisk3"],
+                ["Data 1",link,link,"/mnt/Data 12"],
+                ["","",uuid,"/mnt/sandisk3"]
+            ]) {
+                const disk = fixture(1,2)[0]
+                disk.vendor = "SanDisk"
+                disk.model = "Cruzer Blade"
+                Object.assign(disk.volumes[0],{label:label,modelSource:model,name:"GPT-only"})
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                child("autoMount").click()
+                const ids = child("mountSource").model
+                compare(ids[ids.length-1],uuid)
+                compare(child("mountEditor").source,expected)
+                compare(child("mountPoint").currentText,dir)
+                child("apply").click()
+                compare(fake.last.mountSource,expected)
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
             app.mountNames = []
         }
         function test_multiple_mount_options() {
@@ -3826,7 +3856,7 @@ Item {
                 verify(automatic.checked && !apply.enabled)
                 compare(point.currentText, first.dir)
                 compare(source.currentText, first.source)
-                compare(source.model,[first.source,"UUID="+v.uuid,second.source])
+                compare(source.model,[first.source,"UUID="+v.uuid])
                 if (i<29) select(1)
             }
             automatic.click()
@@ -3899,7 +3929,7 @@ Item {
             mouseClick(child("apply"))
             verify(fake.last.autoMount)
             compare(fake.last.mountPoint,"/mnt/Projects")
-            compare(fake.last.mountSource,"uuid")
+            compare(fake.last.mountSource,"auto")
             compare(fake.last.label,"Projects")
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)

@@ -641,12 +641,46 @@ pub(super) fn prepare_drive_list(drives: &mut Vec<Json>) {
     });
 }
 
+// Use only an actual hardware link reported for this partition. A model
+// string alone cannot distinguish two drives or two NVMe namespaces.
+fn model_source<'a>(v: &'a Json, serial: &str) -> Option<&'a str> {
+    let serial = serial.trim();
+    if serial.is_empty() || serial.chars().all(|c| c == '0') || n(v, "number") == 0 {
+        return None;
+    }
+    let suffix = format!("-part{}", n(v, "number"));
+    v["mountLinks"]
+        .as_array()?
+        .iter()
+        .filter_map(Json::as_str)
+        .filter(|link| {
+            let Some(name) = link
+                .strip_prefix("/dev/disk/by-id/")
+                .and_then(|p| p.strip_suffix(&suffix))
+            else {
+                return false;
+            };
+            ["nvme-", "ata-", "usb-", "scsi-", "mmc-"]
+                .iter()
+                .any(|prefix| name.starts_with(prefix))
+                && name.contains(serial)
+                && !name.contains('/')
+                && !name.contains(char::is_whitespace)
+        })
+        // Prefer the namespace-qualified NVMe link over its shorter alias.
+        .max_by_key(|link| link.len())
+}
+
 // Resolve the physical drive before folding the cleartext mapping for the UI.
 // dm-crypt's own queue can report different rotation information.
 fn set_mount_defaults(drives: &mut [Json]) {
     let mut backing = HashMap::new();
+    let mut links = HashMap::new();
     for disk in drives.iter() {
         for v in disk["volumes"].as_array().into_iter().flatten() {
+            if let Some(link) = model_source(v, s(disk, "serial")) {
+                *links.entry(link.to_owned()).or_insert(0) += 1;
+            }
             if b(v, "unlocked") {
                 backing.insert(
                     (s(v, "id").to_owned(), s(v, "cleartextId").to_owned()),
@@ -664,7 +698,13 @@ fn set_mount_defaults(drives: &mut [Json]) {
             None
         }
         .unwrap_or_else(|| b(disk, "rotational"));
+        let serial = s(disk, "serial").to_owned();
         for v in disk["volumes"].as_array_mut().into_iter().flatten() {
+            if let Some(link) = model_source(v, &serial)
+                && links.get(link) == Some(&1)
+            {
+                v["modelSource"] = json!(link);
+            }
             if s(v, "fs") == "btrfs" {
                 v["mountDefaults"] = json!(if rotational {
                     BTRFS_HDD_MOUNT
@@ -720,6 +760,28 @@ fn fold_cleartext(drives: &mut Vec<Json>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn model_mount_uses_unique_partition_links() {
+        let link = "/dev/disk/by-id/nvme-Example_S123_1-part1";
+        let mut disks = vec![json!({"serial":"S123","volumes":[{"number":1,"mountLinks":[
+            "/dev/disk/by-id/nvme-Example_S123-part1",link,
+            "/dev/disk/by-id/nvme-Example_S123_1-part12","/dev/disk/by-path/S123-part1"]}]})];
+        let mut twins = vec![disks[0].clone(), disks[0].clone()];
+        set_mount_defaults(&mut twins);
+        assert!(
+            twins
+                .iter()
+                .all(|d| d["volumes"][0]["modelSource"].is_null())
+        );
+        set_mount_defaults(&mut disks);
+        assert_eq!(disks[0]["volumes"][0]["modelSource"], link);
+        let usb = json!({"number":1,"mountLinks":["/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_0055-0:0-part1"]});
+        assert!(model_source(&usb, "0055").is_some());
+        for serial in ["", "0000", "unknown"] {
+            assert!(model_source(&usb, serial).is_none());
+        }
+    }
 
     #[test]
     fn inserted_disc_format() {

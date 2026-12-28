@@ -20,15 +20,15 @@ ColumnLayout {
         || saved.options?.split(",").includes("x-systemd.automount"))
     readonly property bool passwordMount: creating && form.encrypting && form.encryptionDialog.mode === "password"
     readonly property bool active: enable.checked && (eligible || form.op === "fstab")
-    readonly property string directory: creating ? (available(label) || available(maker) || available("drive")) : point.currentText
-    readonly property string source: creating ? (passwordMount ? "mapper" : "uuid") : identity.currentText
+    readonly property string directory: creating ? (available(label) || available(maker)) : point.currentText
+    readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : identifiers[identity.currentIndex] || ""
     readonly property string filesystem: saved?.type || "auto"
     readonly property string label: creating ? newLabel : (volume.label || "")
     readonly property string maker: {
         const d = form.physicalDrive
         const vendor = (d.vendor || "").trim()
         const name = vendor && !/^(ata|nvme|generic|usb)$/i.test(vendor) ? vendor : (d.model || "").trim()
-        return name.split(/\s+/)[0].toLowerCase() || "drive"
+        return name.split(/\s+/)[0].toLowerCase()
     }
     property var otherLabels: []
     property var used: new Set()
@@ -84,9 +84,10 @@ ColumnLayout {
     }
     readonly property var identifiers: {
         if (form.op !== "fstab") return []
-        const unique = label && !otherLabels.includes(label.toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
-        // Keep an existing custom identifier without listing every device alias.
-        const ids = [saved?.source, unique && "LABEL=" + label, volume.uuid && "UUID=" + volume.uuid, volume.dev]
+        const unique = label.trim() && !otherLabels.includes(label.trim().toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
+        const ids = [unique && "LABEL=" + label, volume.modelSource, volume.uuid && "UUID=" + volume.uuid]
+        if (saved?.source && !ids.includes(saved.source)) ids.unshift(saved.source)
+        if (!ids.some(Boolean)) ids.push(volume.dev)
         return ids.filter((id,i) => id && ids.indexOf(id) === i)
     }
     readonly property string options: {
@@ -108,7 +109,7 @@ ColumnLayout {
         if (form.op === "fstab" && volume.fstab?.multiple &&
                 (!saved?.dir || entries.filter(e => e.dir === saved.dir).length !== 1))
             return qsTr("More than one entry uses this mount point. Choose a different entry.")
-        if (active && (!directory || !source)) return qsTr("Choose a mount point and device identifier.")
+        if (active && !creating && (!directory || !source)) return qsTr("Choose a mount point and device identifier.")
         return ""
     }
     function reset() {
@@ -124,7 +125,7 @@ ColumnLayout {
         saved = creating ? null : entries[index] || volume.fstab || null
         enable.checked = creating || configured
         point.currentIndex = 0
-        identity.currentIndex = 0
+        identity.currentIndex = Math.max(0, identifiers.indexOf(saved?.source))
     }
     GridLayout {
         id: fields
@@ -172,7 +173,9 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             LayoutMirroring.enabled: false
-            model: editor.identifiers
+            model: editor.identifiers.map(id => id === editor.volume.modelSource
+                ? qsTr("Model (%1)").arg(form.app.ltr(form.physicalDrive.model || form.physicalDrive.vendor || id))
+                : id)
         }
     }
     Label {
