@@ -50,13 +50,15 @@ Rectangle {
     readonly property bool working: !!queuedAction || jobActive
     property real progress: -1
     readonly property bool imaging: pending === "backup" || pending === "restore"
+    readonly property bool measuredTransfer: imaging || pending === "encrypt"
+    readonly property bool finishingEncryption: pending === "encrypt" && progress >= 1
     property bool checkingImage: false
     property bool finishingImage: false
     property bool cancelRequested: false
     property bool waitingForDrive: false
     property real bytesPerSecond: 0
     property real secondsLeft: 0
-    readonly property bool showSpeed: imaging && !waitingForDrive && !cancelRequested
+    readonly property bool showSpeed: measuredTransfer && !finishingEncryption && !waitingForDrive && !cancelRequested
         && !finishingImage && bytesPerSecond > 0
     function timeLeft(seconds) {
         const number = n => ltr(n.toLocaleString(Qt.locale(), "f", 0))
@@ -67,7 +69,7 @@ Rectangle {
     Timer {
         id: transferDelay
         interval: 4000
-        onTriggered: if (root.imaging && !root.finishingImage && !root.cancelRequested) root.waitingForDrive = true
+        onTriggered: if (root.measuredTransfer && !root.finishingEncryption && !root.finishingImage && !root.cancelRequested) root.waitingForDrive = true
     }
     property real unreadableSectors: 0
     property bool loaded: false
@@ -324,12 +326,13 @@ Rectangle {
         if (msg.progress !== undefined) {
             progress = msg.progress
             checkingImage = !!msg.checkingImage
-            if (imaging) {
+            if (measuredTransfer) {
                 waitingForDrive = false
                 finishingImage = !!msg.finishingImage
                 bytesPerSecond = msg.bytesPerSecond || 0
                 secondsLeft = msg.secondsLeft || 0
-                if (!finishingImage && !cancelRequested) transferDelay.restart()
+                if (!finishingImage && !finishingEncryption && !cancelRequested) transferDelay.restart()
+                else transferDelay.stop()
             }
             unreadableSectors = msg.unreadableSectors || 0
             if (pending === "benchmark") benchmark.update(msg)
@@ -814,7 +817,8 @@ Rectangle {
                             objectName: "jobLabel"
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
-                            text: root.finishingImage ? qsTr("Finishing...")
+                            text: root.finishingEncryption ? qsTr("Finishing encryption...")
+                                : root.finishingImage ? qsTr("Finishing...")
                                 : root.checkingImage ? qsTr("Verifying XZ image...") : root.jobTitle
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
@@ -822,7 +826,7 @@ Rectangle {
                         }
                         Label {
                             objectName: "jobPercent"
-                            visible: root.imaging && root.progress >= 0 && !root.finishingImage
+                            visible: root.measuredTransfer && root.progress >= 0 && !root.finishingImage
                             text: root.ltr(qsTr("%1%").arg(Math.floor(root.progress * 100).toLocaleString(Qt.locale(),"f",0)))
                             font.bold: true
                         }
@@ -890,7 +894,7 @@ Rectangle {
                     }
                     Label {
                         objectName: "jobWait"
-                        visible: root.imaging && !root.finishingImage && (root.cancelRequested || root.waitingForDrive)
+                        visible: root.measuredTransfer && !root.finishingEncryption && !root.finishingImage && (root.cancelRequested || root.waitingForDrive)
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         text: root.cancelRequested

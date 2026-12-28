@@ -1139,7 +1139,7 @@ Dialog {
                         Prompt {
                             objectName: "confirmWarning"
                             visible: !!text
-                            text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
+                            text: form.converting ? qsTr("Encryption will take a long time and cannot be cancelled.\nBack up your files first. Keep the computer on and the drive connected until encryption finishes.")
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                     : qsTr("Applying this image will overwrite existing data on this partition."))

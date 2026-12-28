@@ -43,6 +43,56 @@ fn emit(value: Value) {
     // A desktop crash must not interrupt the conversion.
     let _ = writeln!(io::stdout().lock(), "{value}");
 }
+// cryptsetup --progress-json reports byte counts and milliseconds as
+// decimal strings. Forward only the measured values required by the UI.
+fn encryption_progress(v: &Value) -> Option<Value> {
+    let count = |k: &str| v[k].as_u64().or_else(|| v[k].as_str()?.parse::<u64>().ok());
+    let bytes = count("device_bytes")?;
+    let size = count("device_size")?;
+    if size == 0 || bytes > size {
+        return None;
+    }
+    let mut update = json!({"progress":bytes as f64 / size as f64});
+    if bytes > 0
+        && bytes < size
+        && let Some(rate) = count("speed").filter(|n| *n > 0)
+    {
+        update["bytesPerSecond"] = json!(rate);
+        let seconds = count("eta_ms")
+            .filter(|n| *n > 0)
+            .map(|ms| ms.div_ceil(1000))
+            .unwrap_or_else(|| (size - bytes).div_ceil(rate));
+        update["secondsLeft"] = json!(seconds);
+    }
+    Some(update)
+}
+
+#[test]
+fn encryption_progress_uses_cryptsetup_units() {
+    let update = |p: Value| encryption_progress(&p).unwrap();
+    assert_eq!(
+        update(json!({"device_bytes":"250","device_size":"1000","speed":"12","eta_ms":"62041"})),
+        json!({"progress":0.25,"bytesPerSecond":12,"secondsLeft":63})
+    );
+    assert_eq!(
+        update(json!({"device_bytes":50,"device_size":100,"speed":3}))["secondsLeft"],
+        17
+    );
+    for n in [0, 100] {
+        assert!(
+            update(json!({"device_bytes":n,"device_size":100,"speed":20,"eta_ms":300}))
+                .get("secondsLeft")
+                .is_none()
+        );
+    }
+    assert_eq!(
+        update(json!({"device_bytes":"1","device_size":"2","speed":"0"})),
+        json!({"progress":0.5})
+    );
+    assert!(encryption_progress(&json!({"device_bytes":"1","device_size":"0"})).is_none());
+    assert!(encryption_progress(&json!({"device_bytes":"8","device_size":"5"})).is_none());
+}
+
 fn keyed(tool: &str, args: &[&str], key: &[u8]) -> Result<()> {
     let mut child = command(tool)
         .args(args)
@@ -54,13 +104,10 @@ fn keyed(tool: &str, args: &[&str], key: &[u8]) -> Result<()> {
         .lines()
         .map_while(|l| l.ok())
     {
-        if let Ok(v) = serde_json::from_str::<Value>(&line) {
-            let count = |k: &str| v[k].as_str().and_then(|s| s.parse::<u64>().ok());
-            if let (Some(n), Some(total)) = (count("device_bytes"), count("device_size"))
-                && total > 0
-            {
-                emit(json!({"progress":(n as f64/total as f64).min(1.)}));
-            }
+        if let Ok(v) = serde_json::from_str::<Value>(&line)
+            && let Some(update) = encryption_progress(&v)
+        {
+            emit(update);
         }
     }
     let ok = child.wait()?.success();

@@ -1621,6 +1621,10 @@ Item {
                     verify(child("volumeMenu").tools.some(tool => tool.op === op && tool.enabled), fs+" "+op)
                     choosePartitionTool(op)
                     compare(dialog.op,op)
+                    if (op === "encrypt") {
+                        const warning = child("confirmWarning")
+                        verify(warning.visible && warning.text.includes("will take a long time and cannot be cancelled."))
+                    }
                     compare(child("apply").enabled,op === "check")
                 }
                 dialog.close()
@@ -2504,6 +2508,31 @@ Item {
             verify(!child("driveView").applying)
             app.finish({ok:true})
             child("statusBanner").visible = false
+        }
+        function test_encryption_progress() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            verify(app.submit({op:"encrypt",disk:app.disk.id}, "Encrypt Partition"))
+            verify(child("jobTrack").visible && !child("jobPercent").visible)
+            verify(!child("cancelJob").visible)
+            app.finish({progress:0.25,bytesPerSecond:5*1024**2,secondsLeft:2270})
+            compare(child("jobProgress").value,0.25)
+            compare(child("jobPercent").text,app.ltr("25%"))
+            compare(child("jobRate").text,app.ltr(app.size(5*1024**2)+"/s"))
+            compare(child("jobTimeLeft").text,app.ltr("37")+" min "+app.ltr("50")+" s left")
+            for (const name of ["jobPercent","jobRate","jobTimeLeft"]) {
+                const label=child(name)
+                tryVerify(()=>label.visible && !label.truncated && label.width>0)
+            }
+            tryCompare(child("jobWait"),"visible",true,5500)
+            verify(!child("jobTimeLeft").visible)
+            app.finish({progress:0.35,bytesPerSecond:4000000,secondsLeft:2410})
+            verify(!child("jobWait").visible && child("jobTimeLeft").visible)
+            app.finish({progress:1})
+            compare(child("jobLabel").text,"Finishing encryption...")
+            verify(!child("jobRate").visible && !child("jobTimeLeft").visible && !child("cancelJob").visible)
+            app.finish({ok:true})
+            child("statusBanner").visible=false
         }
         function test_apply_progress() {
             scene.width = app.implicitWidth
