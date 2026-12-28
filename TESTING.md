@@ -55,6 +55,13 @@ The Rust tests check all 16 capability combinations, optical and non-rotating me
 
 The KDE tests cover the 15 nonempty combinations, all 254 selectable timer codes, preservation of existing manufacturer-defined timers, keyboard and mouse interaction, cancelling edits, Apply during a scan, external changes and removal. The settings tests passed with en_US and he_IL at 100%, 125%, 150% and 200% scale. These are synthetic checks. Actual drive firmware behavior after applying settings requires a hardware test.
 
+## HDD wake checks
+
+Run these tests individually with UDisks authorization on an idle, unmounted test HDD in standby. Set `DRIVES_WAKE_SERIAL` to its exact serial number. Both tests wake the selected drive. Let it return to standby between tests.
+
+- `cargo test --release storage::power::tests::wake_selected_hdd -- --ignored --exact` exercises the regular Wake Up action.
+- `cargo test --release storage::power::tests::wake_selected_hdd_fallback -- --ignored --exact` skips the initial wake command to simulate a drive that stayed asleep. It checks the read-only 4 KiB fallback and verifies the final power state.
+
 ## Drives authorization
 
 Use a disposable VM with an interactive Polkit agent. Check the installed package as a normal user. Running the development binary directly will use the distribution's usual authorization policy.

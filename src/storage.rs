@@ -17,6 +17,7 @@ mod health;
 mod image_preview;
 mod inventory;
 pub(crate) mod optical;
+mod power;
 mod release;
 pub(crate) mod self_tests;
 mod session;
@@ -373,6 +374,9 @@ fn execute(
                 },
                 opts
             );
+            if op == "wake" {
+                power::verify_wake(c, disk, q)?;
+            }
         }
         "detach" => {
             call!(id, "Loop", "Delete", opts);

@@ -695,6 +695,31 @@ Item {
                 fake.snapshot = null
             }
         }
+        function test_second_drive_wake_failure() {
+            const drives = fixture(2,1).map(d => Object.assign(d, {
+                mediaType:"hdd", rotational:true, ata:true, pmSupported:true, sleeping:true
+            }))
+            app.drives = drives
+            child("statusBanner").visible = false
+            for (const drive of drives) {
+                app.selectDrive(drive)
+                app.ask("wake","Wake Up",true)
+                compare(fake.last.disk,drive.id)
+                compare(app.pending,"wake")
+                if (drive === drives[0]) {
+                    fake.snapshot = [Object.assign({},drive,{sleeping:false}),drives[1]]
+                    app.finish({ok:true})
+                } else {
+                    app.finish({error:"Unable to wake the drive."})
+                }
+                tryCompare(app,"pending","")
+            }
+            verify(!app.drives[0].sleeping && app.drives[1].sleeping)
+            tryCompare(child("statusBanner"),"visible",true)
+            verify(child("statusBanner").text.includes("Unable to wake"))
+            child("statusBanner").visible = false
+            fake.snapshot = null
+        }
         function test_power_during_scan() {
             for (const op of ["standby","wake"]) {
                 const drive = Object.assign(settingsDrive({standby:12}),{sleeping:op === "wake"})
