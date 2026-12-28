@@ -14,6 +14,7 @@ fn main() {
         "DriveComboBox",
         "PaneScroll",
         "DriveView",
+        "DriveSettings",
         "DiskIcon",
         "PadlockIcon",
         "PasswordEntry",

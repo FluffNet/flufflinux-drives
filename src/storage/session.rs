@@ -85,8 +85,8 @@ fn identity(c: &Connection, id: &str) -> zbus::Result<String> {
                     .as_array()
                     .is_some_and(|rows| rows.iter().any(|v| v["id"] == id))
         })
-        .map(|d| s(d, "token").to_owned())
-        .filter(|x| !x.is_empty())
+        .filter(|d| !s(d, "token").is_empty())
+        .map(|d| format!("{}:{}", s(d, "token"), d["settings"]))
         .ok_or_else(|| zbus::Error::Failure(StaleTarget.to_string()))
 }
 

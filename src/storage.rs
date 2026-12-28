@@ -20,6 +20,7 @@ pub(crate) mod optical;
 mod release;
 pub(crate) mod self_tests;
 mod session;
+mod settings;
 pub(crate) mod transfer;
 mod transport;
 use inventory::{config, get, properties, scan};
@@ -532,28 +533,12 @@ fn execute(
             call!(drive, health, "SmartSelftestAbort", opts);
         }
         "settings" => {
-            let mut settings: Props = get(properties(data, drive, "Drive"), "Configuration");
-            let key = match kind {
-                "Standby" => "ata-pm-standby",
-                "APM" => "ata-apm-level",
-                "AAM" => "ata-aam-level",
-                "Write cache" => "ata-write-cache-enabled",
-                _ => return Err("Unknown drive setting.".into()),
-            };
-            if label.is_empty() {
-                settings.remove(key);
-            } else {
-                let level = label.parse::<u8>()?;
-                settings.insert(
-                    key.to_owned(),
-                    if kind == "Write cache" {
-                        OwnedValue::from(level != 0)
-                    } else {
-                        OwnedValue::from(level as i32)
-                    },
-                );
-            }
-            call!(drive, "Drive", "SetConfiguration", (settings, opts));
+            let config = settings::update(
+                get(properties(data, drive, "Drive"), "Configuration"),
+                &disk["settings"],
+                q,
+            )?;
+            call!(drive, "Drive", "SetConfiguration", (config, opts));
         }
         "fstab" | "crypttab" => {
             let mut entries = config(properties(data, id, "Block"))

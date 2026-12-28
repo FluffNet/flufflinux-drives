@@ -266,6 +266,7 @@ Rectangle {
             submitDriveAction({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
         } else if (op === "smart") results.open()
         else if (op === "benchmark") benchmark.begin()
+        else if (op === "settings") driveSettings.begin()
         else editor.begin(op,title,whole)
     }
     function finish(msg) {
@@ -310,6 +311,7 @@ Rectangle {
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
             if (editor.visible && !["attach", "newImage"].includes(editor.op) && !stillCurrent(editor.d))
                 editor.close()
+            if (driveSettings.visible && !stillCurrent(driveSettings.drive)) driveSettings.close()
             if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()
             if (msg.formats) formats = msg.formats
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
@@ -419,8 +421,8 @@ Rectangle {
         }
     }
     Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
-    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !benchmark.visible && !results.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
-    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !benchmark.visible && !results.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
+    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !driveSettings.visible && !benchmark.visible && !results.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
+    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !driveSettings.visible && !benchmark.visible && !results.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
 
     RowLayout {
         anchors.fill: parent
@@ -950,6 +952,7 @@ Rectangle {
             }
         }
     }
+    DriveSettings { id: driveSettings; objectName: "driveSettings"; app: root }
     OperationDialog { id: editor; objectName: "operation"; app: root }
     BenchmarkDialog { id: benchmark; objectName: "benchmark"; app: root }
     ReportDialog { id: results; objectName: "results"; app: root; view: body }

@@ -92,6 +92,7 @@ Item {
             child("results").close()
             child("operation").close()
             child("benchmark").close()
+            child("driveSettings").close()
             wait(300)
         }
         function contrast(a, b) {
@@ -482,6 +483,140 @@ Item {
             compare(app.disk.token, "replacement")
             compare(app.volumes.length, 2)
             verify(!child("statusBanner").visible)
+        }
+        function settingsDrive(fields) {
+            return Object.assign(fixture(1,1)[0], {ata:true, rotational:true, pmSupported:true,
+                cacheEnabled:true, model:"TOSHIBA DT01ACA200", mediaType:"hdd",rotation:7200,settings:fields})
+        }
+        function test_drive_settings_tabs_and_timers() {
+            const dialog = child("driveSettings"), menu = child("driveMenu")
+            const fields = ["standby","apm","aam","cache"]
+            for (const drive of [settingsDrive({}), Object.assign(settingsDrive({standby:null}),{optical:true}),
+                                 Object.assign(settingsDrive({cache:true}),{ata:false})]) {
+                app.drives = [drive]
+                verify(!menu.items.some(item => item[0] === "settings"))
+                app.ask("settings","Drive Settings",true)
+                verify(!dialog.visible)
+            }
+            for (let mask=1; mask<=15; mask++) {
+                const saved = {}
+                fields.forEach((key,i) => { if (mask & (1<<i)) saved[key] = null })
+                app.drives = [settingsDrive(saved)]
+                verify(menu.items.some(item => item[0] === "settings"))
+                verify(!child("volumeMenu").items.some(item => item[0] === "settings"))
+                app.ask("settings","Drive Settings",true)
+                tryCompare(dialog,"opened",true)
+                const tabs = findChild(dialog,"settingsTabs")
+                compare(tabs.count,Object.keys(saved).length)
+                compare(tabs.visible,tabs.count > 1)
+                for (let i=0; i<tabs.count; ++i) {
+                    tabs.currentIndex=i
+                    compare(dialog.field,Object.keys(saved)[i])
+                    verify(!dialog.overridden)
+                    verify(!dialog.changed)
+                }
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            for (let i=0;i<=254;i++) {
+                const code=dialog.standbyCode(i)
+                verify(code!==254)
+                compare(dialog.standbyPosition(code),i)
+            }
+            for (const [code,description] of [[0,"Never"],[12,"1 minute"],[60,"5 minutes"],
+                [240,"20 minutes"],[252,"21 minutes"],[255,"21 minutes 15 seconds"],
+                [241,"30 minutes"],[246,"3 hours"],[251,"5 hours 30 minutes"],[253,"8 to 12 hours"]])
+                compare(dialog.duration(code),description)
+        }
+        function test_drive_settings_apply_cancel_and_refresh() {
+            const dialog=child("driveSettings")
+            const drive=settingsDrive({standby:12,apm:null,cache:false})
+            app.drives=[drive]
+            const before=fake.operations
+            app.ask("settings","Drive Settings",true)
+            tryCompare(dialog,"opened",true)
+            const tabs=findChild(dialog,"settingsTabs"),slider=findChild(dialog,"settingsSlider")
+            const toggle=findChild(dialog,"settingsOverride"), apply=findChild(dialog,"settingsApply")
+            const cache=findChild(dialog,"settingsCache")
+            compare(dialog.summary,"1 minute")
+            compare(slider.value,12)
+            verify(!apply.enabled)
+            mouseClick(slider,slider.width/2,slider.height/2)
+            verify(dialog.level>100 && dialog.level<150)
+            slider.forceActiveFocus()
+            keyClick(Qt.Key_End)
+            tryCompare(dialog,"level",253)
+            keyClick(Qt.Key_Home)
+            tryCompare(dialog,"summary","Never")
+            verify(apply.enabled)
+            mouseClick(tabs.itemAt(1))
+            compare(dialog.field,"apm")
+            verify(!slider.enabled)
+            mouseClick(toggle)
+            compare(dialog.summary,"127 (spin-down allowed)")
+            dialog.setValue(128)
+            compare(dialog.summary,"128 (spin-down prevented)")
+            mouseClick(tabs.itemAt(2))
+            compare(cache.currentIndex,0)
+            verify(toggle.checked)
+            cache.forceActiveFocus()
+            keyClick(Qt.Key_Down)
+            compare(cache.currentIndex,1)
+            tabs.currentIndex=0
+            compare(slider.value,0)
+            compare(dialog.changes,{standby:0,apm:128,cache:true})
+            mouseClick(findChild(dialog,"settingsCancel"))
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,before)
+            app.ask("settings","Drive Settings",true)
+            tryCompare(dialog,"opened",true)
+            verify(!dialog.changed)
+            compare(dialog.summary,"1 minute")
+            mouseClick(toggle)
+            compare(dialog.changes,{standby:null})
+            tabs.currentIndex=2
+            compare(cache.currentIndex,0)
+            fake.hold=true
+            fake.snapshot=[drive]
+            app.refresh()
+            tryCompare(app,"pending","scan")
+            mouseClick(apply)
+            verify(dialog.queued)
+            fake.hold=false
+            tryCompare(app,"pending","settings")
+            compare(fake.operations,before+1)
+            compare(fake.last.changes,{standby:null})
+            compare(fake.last.original,drive.settings)
+            verify(fake.last.whole)
+            app.finish({ok:true})
+            tryCompare(app,"pending","")
+        }
+        function test_drive_settings_stale_and_sizes() {
+            const dialog=child("driveSettings")
+            const drive=settingsDrive({standby:240,apm:255,aam:0,cache:true})
+            drive.model="דיסק TOSHIBA DT01ACA200 " + "long model ".repeat(5)
+            app.drives=[drive]
+            app.ask("settings","Drive Settings",true)
+            tryCompare(dialog,"opened",true)
+            const tabs=findChild(dialog,"settingsTabs"), scroll=findChild(dialog,"settingsScroll")
+            for (const [w,h] of [[1000,724],[840,500],[540,354],[1440,900]]) {
+                scene.width=w; scene.height=h
+                for(let i=0;i<4;i++) {
+                    tabs.currentIndex=i
+                    wait(35)
+                    verify(dialog.width<=w && dialog.height<=h)
+                    verify(scroll.width>0 && scroll.height>0)
+                    if(h>=500) verify(scroll.contentHeight<=scroll.height+1,"unnecessary scrolling "+w+" "+i)
+                }
+            }
+            tabs.currentIndex=0
+            dialog.setValue(12)
+            app.drives=[Object.assign({},drive,{settings:{standby:12,apm:255,aam:0,cache:true}})]
+            verify(dialog.stale)
+            verify(!findChild(dialog,"settingsApply").enabled)
+            fake.snapshot=[]
+            app.refresh()
+            tryCompare(dialog,"visible",false)
         }
         function test_drive_power_menu() {
             const drive = Object.assign({}, app.disk, {
@@ -2927,12 +3062,6 @@ Item {
                 compare(picker.currentValue,"exfat")
                 dialog.close()
                 tryCompare(dialog,"visible",false)
-                app.ask("settings","Drive Settings",true)
-                tryCompare(dialog,"opened",true)
-                compare(picker.currentValue,"Standby")
-                compare(picker.model.get(0).category,"")
-                mouseClick(picker)
-                verifyFormatHeadings(picker,[])
             } finally {
                 picker.popup.close()
                 app.formats = original
@@ -3185,7 +3314,7 @@ Item {
         function test_sizes_and_actions(){
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
             wait(60)
-            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","settings","type","flags","label","ownership","delete","initialize","crypttab","name"]){
+            for (let op of ["format","create","attach","resize","fstab","passphrase","restore","newImage","type","flags","label","ownership","delete","initialize","crypttab","name"]){
                 app.ask(op,op)
                 let dialog=child("operation")
                 wait(20)

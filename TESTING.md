@@ -49,6 +49,12 @@ Run `make stress-map` with the English and Hebrew locales installed. The test us
 
 The checks cover label and icon bounds, paths, shared edges, selection, focus after resizing, expansion and collapse. A separate long-label case checks expansion when all tiles fit. Each locale and scale also runs 40 keyboard selections during resizing and checks that switching drives clears the expanded tile. The ordinary UI suite exercises synthetic wheel and touch events. Neither test measures physical input feel.
 
+## Drive Settings
+
+The Rust tests check all 16 capability combinations, optical and non-rotating media, value boundaries, changes to the saved configuration and preservation of other keys. Run the separate simulated UDisks test with `dbus-run-session -- cargo test --release --locked private_bus_settings_round_trip -- --ignored`. It uses a private session bus and checks 512 configuration updates without issuing ATA commands.
+
+The KDE tests cover the 15 nonempty combinations, all 255 selectable timer codes, keyboard and mouse interaction, cancelling edits, Apply during a scan, external changes and removal. The settings tests passed with en_US and he_IL at 100%, 125%, 150% and 200% scale. These are synthetic checks. Actual drive firmware behavior after applying settings requires a hardware test.
+
 ## Drives authorization
 
 Use a disposable VM with an interactive Polkit agent. Check the installed package as a normal user. Running the development binary directly will use the distribution's usual authorization policy.

@@ -115,7 +115,6 @@ Dialog {
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
         flags: qsTr("Enter the partition flags as a decimal bitmask. Changing boot flags can prevent startup."),
         type: qsTr("Enter a partition type GUID for GPT or a hexadecimal type code for MBR. This does not convert the filesystem."),
-        settings: qsTr("Use the ATA value from 0 to 255, or 0 or 1 for write cache. Leave empty to restore the default."),
         ownership: qsTr("Change the filesystem owner to your account."),
         repair: qsTr("Repair may modify or remove damaged files. Back up important files first."),
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
@@ -133,15 +132,8 @@ Dialog {
     }
     function setupFormats() {
         // Keep this selection stable when a background scan updates app.formats.
-        const settings = op === "settings"
-        if (!settings && !formatting) return
+        if (!formatting) return
         formatChoices.clear()
-        if (settings) {
-            for (const code of ["Standby","APM","AAM","Write cache"])
-                formatChoices.append({code:code, name:code, category:"", heading:false})
-            kind.currentIndex = 0
-            return
-        }
         const aboveFatLimit = partitionBytes > d.fat32Max
         const groups = [
             [qsTr("Linux filesystems"), ["btrfs","ext4","xfs","ext3","ext2"]],
@@ -478,7 +470,7 @@ Dialog {
                 columns: form.formatting ? 2 : 1
                 columnSpacing: 14
                 rowSpacing: 8
-                visible: form.formatting || ["name","type","flags","label","settings","fstab","crypttab"].includes(form.op)
+                visible: form.formatting || ["name","type","flags","label","fstab","crypttab"].includes(form.op)
                 Label { visible: form.creating; text: qsTr("Size:") }
                 RowLayout {
                     visible: form.creating
@@ -599,8 +591,8 @@ Dialog {
                     id: kind
                     objectName: "filesystem"
                     Layout.fillWidth: true
-                    visible: form.formatting || form.op === "settings"
-                    Accessible.name: form.formatting ? qsTr("Filesystem") : qsTr("Setting")
+                    visible: form.formatting
+                    Accessible.name: qsTr("Filesystem")
                     textRole: "name"
                     valueRole: "code"
                     model: ListModel { id: formatChoices }
@@ -699,7 +691,7 @@ Dialog {
                     objectName: "volumeLabel"
                     visible: !form.formatting || kind.currentValue !== "empty"
                     enabled: !remove.checked
-                    placeholderText: form.formatting ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : form.op === "settings" ? qsTr("ATA value") : qsTr("Name")
+                    placeholderText: form.formatting ? qsTr("Optional") : form.op === "fstab" ? qsTr("Mount directory") : form.op === "crypttab" ? qsTr("Mapping name") : qsTr("Name")
                     Accessible.name: form.formatting ? qsTr("Name") : placeholderText
                     onTextChanged: form.resetAnswer()
                 }

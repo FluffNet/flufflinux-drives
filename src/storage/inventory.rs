@@ -481,6 +481,9 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         let (media, rotational) = physical_media(d, s(&disk, "dev"));
         let optical = get::<bool>(d, "Optical") || s(&disk, "dev").starts_with("/dev/sr");
         let mut extra = json!({
+            "settings":settings::snapshot(d,ata,optical,rotational),
+            "cacheEnabled":get::<bool>(ata,"WriteCacheEnabled"),
+            "aamRecommended":get::<i32>(ata,"AamVendorRecommendedValue"),
             "token":identity.finish().to_string(),"layoutToken":layout_token,"drive":drive,"table":table,"file":backing,"autoclear":get::<bool>(properties(data,id,"Loop"),"Autoclear"),
             "mediaType":media,"rotational":rotational,
             "model":get::<String>(d,"Model"),"vendor":get::<String>(d,"Vendor"),
