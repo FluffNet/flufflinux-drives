@@ -641,7 +641,7 @@ Item {
             function check(op, enabled) {
                 compare(actions(menu), [op])
                 const item = menu.itemAt(menu.items.findIndex(row => row[0] === op))
-                compare(item.text, op === "wake" ? "Wake Up..." : "Standby...")
+                compare(item.text, op === "wake" ? "Wake Up" : "Standby")
                 compare(item.enabled, enabled)
                 compare(actions(child("volumeMenu")), [])
             }
@@ -670,6 +670,58 @@ Item {
             check("standby", true)
             menu.close()
             tryCompare(menu, "visible", false)
+        }
+        function test_power_menu_one_click() {
+            const menu = child("driveMenu")
+            const drive = Object.assign(settingsDrive({standby:12}), {sleeping:false})
+            app.drives = [drive]
+            app.selectDrive(drive)
+            child("statusBanner").visible = false
+            for (const op of ["standby","wake"]) {
+                const before = fake.operations
+                menu.open()
+                tryCompare(menu,"opened",true)
+                const item = menu.itemAt(menu.items.findIndex(row => row[0] === op))
+                mouseClick(item)
+                tryCompare(menu,"visible",false)
+                verify(!child("operation").visible)
+                compare(fake.operations,before+1)
+                compare(fake.last,{op,disk:drive.id,token:drive.token,whole:true})
+                fake.snapshot = [Object.assign({},drive,{sleeping:op === "standby"})]
+                app.finish({ok:true})
+                tryCompare(app,"pending","")
+                compare(app.disk.sleeping,op === "standby")
+                verify(!child("statusBanner").visible)
+                fake.snapshot = null
+            }
+        }
+        function test_power_during_scan() {
+            for (const op of ["standby","wake"]) {
+                const drive = Object.assign(settingsDrive({standby:12}),{sleeping:op === "wake"})
+                const invalid = [{sleeping:!drive.sleeping},{sleeping:null},{token:"replacement"},
+                                 {pmSupported:false}, {optical:true}, null]
+                if (op === "standby") invalid.push({busy:true},{system:true})
+                for (const change of [...invalid,{}]) {
+                    const before = fake.operations
+                    app.drives = [drive]
+                    app.selectDrive(drive)
+                    fake.hold = true
+                    fake.snapshot = change ? [Object.assign({},drive,change)] : []
+                    app.refresh()
+                    app.ask(op,op,true)
+                    app.ask(op,op,true)
+                    verify(!child("operation").visible)
+                    compare(fake.operations,before)
+                    fake.snapshot = null
+                    fake.hold = false
+                    tryVerify(() => app.pending !== "scan")
+                    if (change && !Object.keys(change).length) {
+                        compare(fake.operations,before+1)
+                        compare(fake.last.op,op)
+                        app.finish({ok:true})
+                    } else compare(fake.operations,before)
+                }
+            }
         }
         function test_drive_standby() {
             scene.width = app.implicitWidth

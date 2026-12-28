@@ -228,6 +228,17 @@ Rectangle {
     function cancelDeferred(owner) {
         if (queuedAction?.owner === owner) queuedAction = null
     }
+    function supportsPowerControl(d) {
+        return !!d?.ata && !!d.pmSupported && !!d.rotational && !d.optical
+    }
+    function requestPower(op, title, drive) {
+        if (deferUntilScanned(root, () => requestPower(op, title, drive))) return
+        // Sleep state can change without changing the layout token.
+        const d = drives.find(item => item.id === drive.id && item.token === drive.token)
+        if (!supportsPowerControl(d) || d.sleeping !== (op === "wake")) return
+        if (op === "standby" && (d.busy || d.system)) return
+        submit({op, disk:d.id, token:d.token, whole:true}, title)
+    }
     function submitDriveAction(request, title) {
         if (working) return
         const drive = disk, partition = vol
@@ -257,7 +268,9 @@ Rectangle {
     }
     function ask(op, title, whole = false) {
         if (working) return
-        if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {
+        if (op === "standby" || op === "wake") {
+            if (whole) requestPower(op, title, disk)
+        } else if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {
             submitDriveAction({op:op, disk:disk.id, token:disk.token, key:vol.key,
                     mappingId:vol.cleartext.id, mappingToken:vol.cleartext.token}, title)
         } else if (op === "mount") {
@@ -383,7 +396,7 @@ Rectangle {
         } else if (msg.error) notice(msg.error, true)
         else {
             preferred = msg.select || ""
-            if (was !== "eject" && was !== "closeTray")
+            if (!["eject", "closeTray", "standby", "wake"].includes(was))
                 notice(msg.message || qsTr("%1 completed.").arg(jobTitle), false)
         }
         refresh()

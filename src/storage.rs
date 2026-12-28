@@ -359,7 +359,7 @@ fn execute(
             return Ok(optical::completed(disk, false));
         }
         "standby" | "wake" => {
-            // The drive may have changed state while its confirmation was open.
+            // Recheck in case the drive changed state after the menu opened.
             if inventory::standby_state(c, disk) != Some(op == "wake") {
                 return Err(StaleTarget.into());
             }
