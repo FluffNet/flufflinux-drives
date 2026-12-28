@@ -52,6 +52,8 @@ Dialog {
         if (op === "encrypt" && v.size < 320 * 1024 ** 2) return qsTr("Encryption requires at least 320 MiB.")
         if (op === "encrypt" && v.crypttab) return qsTr("This partition already has an encryption configuration.")
         if (op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
+        if ((op === "type" || op === "flags") && v.mount && !v.unlocked)
+            return qsTr("Unmount this partition to make changes.")
         if (v.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
         if (v.active) return qsTr("Turn off swap before using this tool.")
         if (v.mount) return qsTr("Unmount this partition before using this tool.")
@@ -635,7 +637,25 @@ Dialog {
             }
             Prompt {
                 visible: !!text
-                text: form.unavailable || form.descriptions[form.op] || ""
+                text: form.blocked ? "" : form.descriptions[form.op] || ""
+                opacity: 0.84
+            }
+            PartitionMetadata {
+                id: metadata
+                table: form.d.table || ""
+                partition: form.v
+                editingType: form.op === "type"
+                editingFlags: form.op === "flags"
+                readOnly: form.blocked
+                onEdited: form.resetAnswer()
+                onCodeSelected: code => {
+                    label.text = code
+                    form.resetAnswer()
+                }
+            }
+            Prompt {
+                visible: !!text
+                text: form.unavailable
                 opacity: 0.84
             }
             ColumnLayout {
@@ -719,18 +739,6 @@ Dialog {
                     id: autoDetach
                     visible: form.op === "autoclear"
                     text: qsTr("Detach when no longer in use")
-                }
-                PartitionMetadata {
-                    id: metadata
-                    table: form.d.table || ""
-                    partition: form.v
-                    editingType: form.op === "type"
-                    editingFlags: form.op === "flags"
-                    onEdited: form.resetAnswer()
-                    onCodeSelected: code => {
-                        label.text = code
-                        form.resetAnswer()
-                    }
                 }
                 RowLayout {
                     visible: form.op === "newImage"

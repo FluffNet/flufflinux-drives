@@ -1550,10 +1550,45 @@ Item {
             app.refresh()
             tryCompare(dialog,"visible",false)
         }
+        function test_partition_settings_read_only() {
+            const disk = fixture(1,1)[0]
+            const v = disk.volumes[0]
+            Object.assign(v,{busy:true,mount:"/mnt/nvme-pcie-1",
+                partType:"0FC63DAF-8483-4772-8E79-3D69D8477DE4",
+                flags:"9223372036854775808",flagBits:[63]})
+            const before = fake.operations
+            const dialog = openSettingsFor(disk)
+            choosePartitionTool("type")
+            const value = child("currentMetadataValue")
+            verify(value.visible && value.readOnly && value.selectByMouse)
+            compare(value.text,v.partType)
+            verify(child("currentTypeName").visible)
+            compare(child("currentTypeName").text,"Linux filesystem")
+            verify(!child("partitionTypePreset").visible && !child("volumeLabel").visible)
+            verify(!child("apply").visible && !child("confirmYes").visible)
+            dialog.perform()
+            choosePartitionTool("flags")
+            verify(value.visible && value.text.includes(v.flags))
+            verify(!child("rawFlags").visible && !child("apply").visible && !child("confirmYes").visible)
+            verify(child("currentFlagNames").visible)
+            compare(child("currentFlagNames").text,"Do not automount")
+            verify(!child("volumeLabel").visible)
+            dialog.perform()
+            compare(fake.operations,before)
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            Object.assign(v,{busy:false,mount:"",ro:true,partType:"abcd1234-1234-5678-9000-123456789abc"})
+            openSettingsFor(disk)
+            choosePartitionTool("type")
+            verify(value.visible && !child("currentTypeName").visible)
+            compare(value.text,v.partType)
+            verify(!child("volumeLabel").visible && !child("apply").visible)
+            dialog.close()
+        }
         function test_partition_settings_guard() {
             const disk = fixture(1,1)[0]
             disk.table = "dos"
-            Object.assign(disk.volumes[0],{fs:"vfat",partType:"0x0c",busy:true,mount:"/media/USB"})
+            Object.assign(disk.volumes[0],{fs:"vfat",partType:"0x0c",busy:true,mount:"/media/USB",flags:"128",flagBits:[7]})
             const dialog = openSettingsFor(disk)
             compare(dialog.op,"label")
             verify(!dialog.tools.some(t=>["encrypt","name","resize"].includes(t.op)))
@@ -1562,6 +1597,11 @@ Item {
             for (const op of ["check","repair","type","flags"]) {
                 choosePartitionTool(op)
                 verify(dialog.blocked && !child("apply").visible && dialog.unavailable.includes("Unmount"))
+                if (op === "type") {
+                    compare(child("currentTypeName").text,"FAT32 (LBA)")
+                    compare(child("currentMetadataValue").text,"0x0c")
+                }
+                if (op === "flags") compare(child("currentFlagNames").text,"Bootable")
             }
             choosePartitionTool("label")
             child("volumeLabel").text = "New"

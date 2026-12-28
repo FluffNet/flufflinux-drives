@@ -9,6 +9,7 @@ ColumnLayout {
     required property var partition
     required property bool editingType
     required property bool editingFlags
+    required property bool readOnly
     property var changes: ({})
     signal codeSelected(string code)
     signal edited()
@@ -16,6 +17,11 @@ ColumnLayout {
     readonly property bool known: gpt || table === "dos"
     readonly property bool customType: !known || !types.currentValue
     readonly property bool rawFlags: !known || raw.checked
+    readonly property var flagDefinitions: !editingFlags || !known ? [] : gpt ? [
+        {bit:0, name:qsTr("System partition")}, {bit:2, name:qsTr("Legacy BIOS bootable")},
+        {bit:60, name:qsTr("Read only")}, {bit:62, name:qsTr("Hidden")},
+        {bit:63, name:qsTr("Do not automount")}
+    ] : [{bit:7, name:qsTr("Bootable")}]
     visible: editingType || editingFlags
     Layout.fillWidth: true
     spacing: 6
@@ -26,10 +32,17 @@ ColumnLayout {
         const index = types.indexOfValue((partition.partType || "").toLowerCase())
         types.currentIndex = index < 0 ? types.count - 1 : index
     }
+    Label {
+        objectName: "currentTypeName"
+        visible: editor.readOnly && editor.editingType && !editor.customType
+        text: types.currentText
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+    }
     DriveComboBox {
         id: types
         objectName: "partitionTypePreset"
-        visible: editor.editingType && editor.known
+        visible: editor.editingType && editor.known && !editor.readOnly
         Layout.fillWidth: true
         Accessible.name: qsTr("Partition type")
         textRole: "name"
@@ -53,18 +66,28 @@ ColumnLayout {
         ]).concat([{name:qsTr("Custom"), code:""}])
         onActivated: editor.codeSelected(currentValue || editor.partition.partType || "")
     }
+    Label {
+        objectName: "currentFlagNames"
+        visible: editor.readOnly && editor.editingFlags && !!text
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
+        text: {
+            if (!editor.readOnly || !editor.editingFlags) return ""
+            if (editor.partition.flags === "0") return qsTr("No flags set")
+            return (editor.partition.flagBits || []).map(bit =>
+                editor.flagDefinitions.find(flag => flag.bit === bit)?.name ?? qsTr("Bit %1").arg(bit)
+            ).join(", ")
+        }
+    }
     GridLayout {
-        visible: editor.editingFlags && !editor.rawFlags
+        visible: editor.editingFlags && !editor.rawFlags && !editor.readOnly
         columns: 2
         Layout.fillWidth: true
         columnSpacing: 15
         rowSpacing: 1
         Repeater {
-            model: !editor.editingFlags ? [] : editor.gpt ? [
-                {bit:0, name:qsTr("System partition")}, {bit:2, name:qsTr("Legacy BIOS bootable")},
-                {bit:60, name:qsTr("Read only")}, {bit:62, name:qsTr("Hidden")},
-                {bit:63, name:qsTr("Do not automount")}
-            ] : [{bit:7, name:qsTr("Bootable")}]
+            model: editor.readOnly ? [] : editor.flagDefinitions
             CheckBox {
                 required property var modelData
                 Layout.fillWidth: true
@@ -85,11 +108,25 @@ ColumnLayout {
     CheckBox {
         id: raw
         objectName: "rawFlags"
-        visible: editor.editingFlags && editor.known
+        visible: editor.editingFlags && editor.known && !editor.readOnly
         text: qsTr("Enter a custom flag value")
         onToggled: {
             editor.changes = {}
             editor.codeSelected(editor.partition.flags || "0")
         }
+    }
+    TextEdit {
+        objectName: "currentMetadataValue"
+        visible: editor.readOnly
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        readOnly: true
+        selectByMouse: true
+        textFormat: TextEdit.PlainText
+        horizontalAlignment: TextEdit.AlignLeft
+        wrapMode: TextEdit.Wrap
+        color: palette.text
+        text: editor.editingType ? editor.partition.partType || qsTr("Unknown")
+              : qsTr("Flags (decimal): %1").arg(editor.partition.flags ?? qsTr("Unknown"))
     }
 }
