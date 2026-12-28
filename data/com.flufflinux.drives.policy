@@ -3,7 +3,7 @@
   <vendor>FluffNet LLC</vendor>
   <action id="com.flufflinux.drives.session">
     <description>Manage drives until Drives closes</description>
-    <message>Allow Drives to manage drives, including formatting, encryption and writing disk images, until this window closes?</message>
+    <message>Authentication is required to manage storage devices.</message>
     <icon_name>drive-harddisk</icon_name>
     <defaults>
       <allow_any>auth_admin</allow_any>
