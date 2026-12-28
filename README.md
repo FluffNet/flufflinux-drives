@@ -84,7 +84,7 @@ Back up important data before modifying a disk. **Format Drive** lets you choose
 - External drives and SD cards default to FAT32 for partitions up to and including 32 GiB and exFAT for larger partitions. You can still choose FAT32 up to 4,294,967,295 logical sectors per partition. On very small partitions the FAT tool selects a suitable FAT variant. FAT32 limits individual files to less than 4 GiB.
 - You can change the selection. Drives only offers installed formatters and falls back to another available filesystem if necessary.
 
-The partition details show **GPT partition label** only when one is present. This label is read-only and disappears when the partition is deleted. Changing the **Filesystem Label** requires confirmation because it can affect the mount path.
+The partition details show **GPT partition label** only when one is present. This label is read-only and disappears when the partition is deleted. Changing the **Filesystem Label** also updates the saved mount entry. Drives shows the new path before you confirm. Default mount points follow the label, with a number added for conflicts. Custom paths stay in place. If a label becomes empty or ambiguous, a label-based mount uses the filesystem UUID instead. An active mount keeps its current path until the next mount.
 
 **Delete Partition** opens with **No** selected. Check the filesystem label, size, filesystem, device path and parent drive before selecting **Yes** and clicking **Delete**. Drives requests a forced unmount of the selected partition and releases its dependencies first. If that fails or the drive layout changes, deletion stops.
 

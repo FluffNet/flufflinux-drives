@@ -42,12 +42,39 @@ ColumnLayout {
         }
         return labels
     }
-    function available(name) {
+    function pathName(name) {
         const base = name.trim().replace(/[\/\\\x00-\x1f\x7f]/g,"_")
-        if (!base || base === "." || base === "..") return ""
+        return base === "." || base === ".." ? "" : base
+    }
+    function available(name) {
+        const base = pathName(name)
+        if (!base) return ""
         let candidate = base
         for (let i=2; used.has(candidate.toLowerCase()); i++) candidate = base + i
         return "/mnt/" + candidate
+    }
+    readonly property string renamedPoint: {
+        if (form.op !== "label" || !saved) return ""
+        const old = saved.dir || ""
+        if (!volume.filesystem || old === "/mnt/" + volume.uuid) return old
+        // Only follow generated paths, including /mnt/Projects2 and the
+        // manufacturer fallback for an initially unnamed filesystem.
+        const base = "/mnt/" + (pathName(volume.label || "") || pathName(maker) || "drive")
+        if (!old.startsWith(base) || (old !== base && !/^(?:[2-9]|[1-9][0-9]+)$/.test(old.slice(base.length))))
+            return old
+        const next = pathName(newLabel) || pathName(maker) || "drive"
+        if ("/mnt/" + next === base || "/mnt/" + next === old) return old
+        return available(next)
+    }
+    readonly property string renameWarning: {
+        if (form.op !== "label") return ""
+        if (volume.swap) return saved?.source?.startsWith("LABEL=") ? qsTr("The saved swap settings will be updated.") : ""
+        if (!saved) return qsTr("The mount path may change the next time you mount this partition.")
+        if (saved.multiple) return ""
+        if (renamedPoint === saved.dir)
+            return qsTr("The mount path will stay at %1.").arg(form.app.ltr(renamedPoint))
+        return qsTr("The mount path will change from %1 to %2 the next time you mount this partition.")
+            .arg(form.app.ltr(saved.dir)).arg(form.app.ltr(renamedPoint))
     }
     readonly property var points: {
         if (form.op !== "fstab") return []

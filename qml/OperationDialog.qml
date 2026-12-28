@@ -79,7 +79,7 @@ Dialog {
         if (op === "resize" && (!amount.acceptableInput || Number(amount.text) < 2
                 || Number(amount.text) > maxResizeMiB))
             return qsTr("Choose a size between 2 and %1 MiB.").arg(maxResizeMiB)
-        if (op === "fstab") return mount.issue
+        if (op === "fstab" || (op === "label" && v.fstab?.multiple)) return mount.issue
         if (config && v[op]?.keyfile) return qsTr("This entry uses a managed key file and must be edited manually.")
         if (config && !remove.checked) {
             if (!v.uuid) return qsTr("This partition has no UUID.")
@@ -325,7 +325,7 @@ Dialog {
             : (op === "label" || formattingPartition) ? v.label
             : op === "crypttab" ? (v.crypttab?.name || "luks-" + v.uuid) : "") || ""
         options.text = op === "crypttab" ? (v.crypttab?.options ?? "luks,nofail") : ""
-        if (op === "fstab" || creating) mount.reset()
+        if (op === "fstab" || op === "label" || creating) mount.reset()
         if (op === "type" || op === "flags") metadata.reset()
         amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
         scroll.contentY = 0
@@ -373,6 +373,7 @@ Dialog {
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
+        if (op === "label" && v.fstab) payload.mountPoint = mount.renamedPoint
         if (op === "flags" && !metadata.rawFlags) payload.flagChanges = metadata.changes
         if (op === "fstab") Object.assign(payload, {label:mount.active ? mount.directory : v.fstab.dir,
             options:mount.options,mountSource:mount.active ? mount.source : v.fstab.source,mountType:mount.filesystem})
@@ -1051,7 +1052,7 @@ Dialog {
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
                                     : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
-                                : form.op === "label" ? qsTr("Changing the label may change the mount path. If auto mount uses this label, update the mount settings too.")
+                                : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
                                     ? qsTr("Changing boot settings can prevent the system from starting.") : "")
                                 : form.partitionTarget ? form.partitionWarning

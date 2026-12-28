@@ -94,6 +94,11 @@ fn mount_configuration_round_trip() -> Result<()> {
         send(q)
     };
     let point = format!("/mnt/drivesmounttest{}", std::process::id());
+    let new_label = format!("Backup{}", std::process::id());
+    let new_point = format!("/mnt/{new_label}");
+    if std::path::Path::new(&new_point).exists() {
+        return Err("test path already exists".into());
+    }
     fs::create_dir(&point)?;
     let result = (|| -> Result<()> {
         action("initialize", json!({"kind":"gpt"}))?;
@@ -128,6 +133,88 @@ fn mount_configuration_round_trip() -> Result<()> {
                 .into());
             }
             println!("created and mounted {kind} by {source}");
+            let rename = |dir: &str| {
+                let mut args = json!({"label":new_label,"mountPoint":dir});
+                if encrypted {
+                    for key in ["token", "key"] {
+                        args[key] = part[key].clone();
+                    }
+                    args["disk"] = part["id"].clone();
+                    args["confirm"] = part["dev"].clone();
+                }
+                action("label", args)
+            };
+            fs::create_dir(&new_point)?;
+            let collision = rename(&new_point);
+            fs::remove_dir(&new_point)?;
+            if collision.is_ok() {
+                return Err("accepted an occupied destination".into());
+            }
+            if source == "label" {
+                // Claim the path between SetLabel and the configuration write.
+                // This exercises rollback with a real, temporarily unmatched LABEL= entry.
+                let c = Connection::system()?;
+                let data = objects(&c)?;
+                let failed = automount::relabel(
+                    &c,
+                    &data,
+                    &scan(&data),
+                    part,
+                    &json!({"label":new_label,"mountPoint":new_point}),
+                    |name| {
+                        c.call_method(
+                            Some(SERVICE),
+                            s(part, "id"),
+                            Some("org.freedesktop.UDisks2.Filesystem"),
+                            "SetLabel",
+                            &(name, Options::new()),
+                        )?;
+                        if name == new_label {
+                            fs::create_dir(&new_point)?;
+                        }
+                        Ok(())
+                    },
+                );
+                fs::remove_dir(&new_point)?;
+                let restored = snapshot()?;
+                let volume = &restored["volumes"][0];
+                if failed.is_ok()
+                    || volume["label"] != part["label"]
+                    || volume["fstab"] != part["fstab"]
+                {
+                    return Err("failed to roll back a mount path collision".into());
+                }
+                println!("verified rollback after a late mount path collision");
+            }
+            rename(&new_point)?;
+            let after = snapshot()?;
+            let mut changed = &after["volumes"][0];
+            if encrypted {
+                changed = &changed["cleartext"];
+            }
+            let mut expected = part["fstab"].clone();
+            expected["dir"] = json!(new_point);
+            if source == "label" {
+                expected["source"] = json!(format!("LABEL={new_label}"));
+            }
+            if changed["label"] != new_label
+                || changed["mount"] != point
+                || changed["fstab"] != expected
+            {
+                return Err(format!(
+                    "rename did not retain the active mount and update auto mount: {:?}",
+                    changed["fstab"]
+                )
+                .into());
+            }
+            if !encrypted {
+                action("unmount", json!({}))?;
+                action("mount", json!({}))?;
+                if snapshot()?["volumes"][0]["mount"] != new_point {
+                    return Err("new mount path did not take effect".into());
+                }
+            }
+            println!("verified label and path change for {source}");
             verify_gpt_name("")?;
             // Simulate a GPT label from another partition editor.
             let name = "Archive גיבוי";
@@ -140,7 +227,7 @@ fn mount_configuration_round_trip() -> Result<()> {
             )?;
             let named = snapshot()?;
             let volume = &named["volumes"][0];
-            if s(volume, "name") != name || (!encrypted && s(volume, "label") != "DrivesTest") {
+            if s(volume, "name") != name || (!encrypted && s(volume, "label") != new_label) {
                 return Err("GPT and filesystem labels were not read separately".into());
             }
             if action("delete", json!({"confirm":""})).is_ok() {
@@ -153,11 +240,44 @@ fn mount_configuration_round_trip() -> Result<()> {
             if !b(&free["volumes"][0], "free") || !s(&free["volumes"][0], "name").is_empty() {
                 return Err("expected free space without a GPT label".into());
             }
-            if fs::read_to_string("/etc/fstab")?.contains(&point) {
+            if std::path::Path::new(&new_point).exists() {
+                fs::remove_dir(&new_point)?;
+            }
+            let contents = fs::read_to_string("/etc/fstab")?;
+            if contents.contains(&point) || contents.contains(&new_point) {
                 return Err("left a stale mount".into());
             }
             fs::remove_dir(&point)?;
         }
+        // FAT labels are changed offline. Verify both the default path and
+        // a subsequent rename that keeps a custom path.
+        action("create", json!({"kind":"vfat","mib":160,"label":"TEST"}))?;
+        action(
+            "fstab",
+            json!({"label":point,"options":"nosuid,nodev,nofail","mountSource":"LABEL=TEST","mountType":"auto"}),
+        )?;
+        for next in ["BACKUP", "ARCHIVE"] {
+            action("label", json!({"label":next,"mountPoint":new_point}))?;
+            let changed = snapshot()?;
+            let v = &changed["volumes"][0];
+            if v["label"] != next
+                || v["fstab"]["dir"] != new_point
+                || v["fstab"]["source"] != format!("LABEL={next}")
+            {
+                return Err(
+                    format!("FAT32 auto mount did not follow {next}: {:?}", v["fstab"]).into(),
+                );
+            }
+            action("mount", json!({}))?;
+            if snapshot()?["volumes"][0]["mount"] != new_point {
+                return Err("wrong FAT32 mount path".into());
+            }
+            action("unmount", json!({}))?;
+            println!("verified FAT32 remount by LABEL={next}");
+        }
+        action("fstab", json!({"remove":true}))?;
+        action("delete", json!({}))?;
+        fs::remove_dir(&new_point)?;
         action("create", json!({"kind":"ext4","mib":96}))?;
         let d = snapshot()?;
         let v = &d["volumes"][0];
@@ -221,13 +341,16 @@ fn mount_configuration_round_trip() -> Result<()> {
     })();
     let d = snapshot()?;
     let v = &d["volumes"][0];
-    if s(v, "mount") == point {
+    if s(v, "mount") == point || s(v, "mount") == new_point {
         action("unmount", json!({}))?;
     }
-    if s(&v["fstab"], "dir") == point {
+    if s(&v["fstab"], "dir") == point || s(&v["fstab"], "dir") == new_point {
         action("fstab", json!({"remove":true}))?;
     }
     action("detach", json!({}))?;
+    if std::path::Path::new(&new_point).exists() {
+        fs::remove_dir(new_point)?;
+    }
     if std::path::Path::new(&point).exists() {
         fs::remove_dir(point)?;
     }

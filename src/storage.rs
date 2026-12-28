@@ -275,6 +275,16 @@ fn validate_mount(v: &Json, q: &Json) -> Result<()> {
     Ok(())
 }
 
+fn put_field(fields: &mut Props, key: &str, val: &str) -> Result<()> {
+    fields.insert(
+        key.to_owned(),
+        OwnedValue::try_from(Value::from(
+            std::ffi::CString::new(val)?.into_bytes_with_nul(),
+        ))?,
+    );
+    Ok(())
+}
+
 fn execute(
     c: &Connection,
     data: &ManagedObjects,
@@ -437,16 +447,16 @@ fn execute(
             call!(id, "Loop", "SetAutoclear", (b(q, "enabled"), opts));
         }
         "label" => {
-            call!(
-                id,
-                if b(v, "swap") {
+            let set = |name: &str| -> Result<()> {
+                let interface = if b(v, "swap") {
                     "Swapspace"
                 } else {
                     "Filesystem"
-                },
-                "SetLabel",
-                (label, opts)
-            );
+                };
+                call!(id, interface, "SetLabel", (name, empty()));
+                Ok(())
+            };
+            automount::relabel(c, data, drives, v, q, set)?;
         }
         "type" => {
             call!(id, "Partition", "SetType", (label, opts));
@@ -645,20 +655,11 @@ fn execute(
                             .into(),
                     );
                 }
-                let put = |fields: &mut Props, key: &str, val: &str| -> Result<()> {
-                    fields.insert(
-                        key.to_owned(),
-                        OwnedValue::try_from(Value::from(
-                            std::ffi::CString::new(val)?.into_bytes_with_nul(),
-                        ))?,
-                    );
-                    Ok(())
-                };
                 if op == "fstab" {
-                    put(&mut fields, "fsname", s(q, "mountSource"))?;
-                    put(&mut fields, "type", s(q, "mountType"))?;
-                    put(&mut fields, "dir", label)?;
-                    put(&mut fields, "opts", options)?;
+                    put_field(&mut fields, "fsname", s(q, "mountSource"))?;
+                    put_field(&mut fields, "type", s(q, "mountType"))?;
+                    put_field(&mut fields, "dir", label)?;
+                    put_field(&mut fields, "opts", options)?;
                     if old.is_none() {
                         fields.insert("freq".into(), 0i32.into());
                         fields.insert("passno".into(), 0i32.into());
@@ -667,10 +668,10 @@ fn execute(
                     if label.contains('/') {
                         return Err("Mapping names cannot contain a slash.".into());
                     }
-                    put(&mut fields, "name", label)?;
-                    put(&mut fields, "options", options)?;
-                    put(&mut fields, "passphrase-path", "")?;
-                    put(&mut fields, "passphrase-contents", "")?;
+                    put_field(&mut fields, "name", label)?;
+                    put_field(&mut fields, "options", options)?;
+                    put_field(&mut fields, "passphrase-path", "")?;
+                    put_field(&mut fields, "passphrase-contents", "")?;
                 }
                 if let Some(old) = old {
                     call!(

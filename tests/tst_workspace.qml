@@ -3445,6 +3445,48 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
+        function test_label_mount_path() {
+            const disk = fixture(1,2)[0]
+            disk.vendor = "SanDisk"
+            const v = disk.volumes[0]
+            const yes = child("confirmYes")
+            const apply = child("apply")
+            const label = child("volumeLabel")
+            const warning = child("confirmWarning")
+            disk.volumes[1].label = "Archive"
+            app.mountNames = ["test","backup","backup2","sandisk"]
+            for (const [old, point, next, expected] of [
+                ["TEST","/mnt/TEST","BACKUP","/mnt/BACKUP3"],
+                ["TEST","/mnt/TEST2","Archive","/mnt/Archive2"],
+                ["TEST","/mnt/TEST","","/mnt/sandisk2"],
+                ["","/mnt/sandisk2","Work גיבוי","/mnt/Work גיבוי"],
+                ["TEST","/mnt/Keep","New","/mnt/Keep"],
+                ["TEST","/srv/TEST","New","/srv/TEST"]
+            ]) {
+                v.label = old
+                v.fstab = {source:"UUID="+v.uuid,type:"ext4",dir:point,options:"rw,nofail"}
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("label")
+                label.text = next
+                verify(warning.text.includes(app.ltr(point)))
+                verify(warning.text.includes(app.ltr(expected)),warning.text + " expected " + expected)
+                compare(warning.text.includes("will change"),point !== expected)
+                verify(!apply.enabled)
+                yes.click()
+                verify(apply.enabled)
+                apply.click()
+                compare(fake.last.mountPoint,expected)
+                compare(fake.last.label,next)
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
+            app.mountNames = []
+            v.fstab = Object.assign({},v.fstab,{multiple:true})
+            const dialog = openSettingsFor(disk)
+            choosePartitionTool("label")
+            label.text = "Test 2"
+            verify(!!dialog.inputIssue && !apply.enabled)
+        }
         function test_mount_options() {
             const disk = fixture(1,2)[0]
             const v = disk.volumes[0]

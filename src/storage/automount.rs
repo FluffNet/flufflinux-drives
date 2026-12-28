@@ -55,6 +55,151 @@ pub(super) fn check_point(drives: &[Json], v: &Json, path: &str) -> Result<()> {
     Ok(())
 }
 
+// A by-label symlink also stops resolving when the filesystem is renamed.
+// Never redirect a saved mount to another filesystem with the same label.
+fn rename_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
+    let source = s(&v["fstab"], "source");
+    if !source.starts_with("LABEL=") && !source.starts_with("/dev/disk/by-label/") {
+        return Ok(source.to_owned());
+    }
+    if !label.trim().is_empty()
+        && !label.contains(char::is_control)
+        && !conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
+    {
+        Ok(format!("LABEL={label}"))
+    } else if !s(v, "uuid").is_empty() {
+        Ok(format!("UUID={}", s(v, "uuid")))
+    } else {
+        Err("Choose a unique label for this partition before updating auto mount.".into())
+    }
+}
+
+#[test]
+fn label_identifiers_follow_renames() {
+    let others = [json!({"volumes":[{"id":"other","label":"Photos"}]})];
+    for source in [
+        "LABEL=Old",
+        "/dev/disk/by-label/Old",
+        "UUID=abc",
+        "PARTUUID=123",
+        "/dev/mapper/secure",
+    ] {
+        let v = json!({"id":"target","uuid":"abc","fstab":{"source":source}});
+        let by_label = source.contains("label") || source.starts_with("LABEL=");
+        for label in ["", "photos", "Work גיבוי"] {
+            let expected = if !by_label {
+                source
+            } else if label == "Work גיבוי" {
+                "LABEL=Work גיבוי"
+            } else {
+                "UUID=abc"
+            };
+            assert_eq!(rename_source(&others, &v, label).unwrap(), expected);
+        }
+    }
+}
+
+fn renamed_volume<'a>(drives: &'a [Json], v: &Json) -> Result<&'a Json> {
+    drives
+        .iter()
+        .flat_map(|d| d["volumes"].as_array().into_iter().flatten())
+        .find(|p| {
+            [
+                "id", "sequence", "dev", "uuid", "partUuid", "backing", "fs", "size", "offset",
+            ]
+            .iter()
+            .all(|k| p[k] == v[k])
+                && !b(p, "system")
+                && !b(p, "ro")
+        })
+        .ok_or_else(|| StaleTarget.into())
+}
+
+pub(super) fn relabel(
+    c: &Connection,
+    data: &ManagedObjects,
+    drives: &[Json],
+    v: &Json,
+    q: &Json,
+    set: impl Fn(&str) -> Result<()>,
+) -> Result<()> {
+    let label = s(q, "label");
+    let saved = &v["fstab"];
+    if saved.is_null() {
+        return set(label);
+    }
+    if b(saved, "multiple") {
+        return Err("This partition has multiple mount entries. Edit them manually.".into());
+    }
+    let dir = s(q, "mountPoint");
+    let previous = s(saved, "dir");
+    if dir != previous {
+        if !b(v, "filesystem")
+            || !previous
+                .strip_prefix("/mnt/")
+                .is_some_and(|p| !p.is_empty() && !p.contains('/'))
+        {
+            return Err("Keep the existing custom mount point.".into());
+        }
+        check_point(drives, v, dir)?;
+    }
+    let source = rename_source(drives, v, label)?;
+    if dir == previous && source == s(saved, "source") {
+        return set(label);
+    }
+    let id = s(v, "id");
+    // Capture the original item before SetLabel makes LABEL= stop matching.
+    let old = config(properties(data, id, "Block"))
+        .into_iter()
+        .find(|entry| entry.0 == "fstab")
+        .ok_or(StaleTarget)?;
+    set(label)?;
+    let update = (|| -> Result<()> {
+        let fresh = scan(&objects(c)?);
+        let current = renamed_volume(&fresh, v)?;
+        let actual = s(current, "label");
+        if !actual.eq_ignore_ascii_case(label) {
+            return Err("The filesystem did not report the requested label.".into());
+        }
+        if dir != previous {
+            check_point(&fresh, v, dir)?;
+        }
+        let mut fields = old.1.clone();
+        put_field(&mut fields, "fsname", &rename_source(&fresh, v, actual)?)?;
+        put_field(&mut fields, "dir", dir)?;
+        // UDisks matches the complete original entry and replaces it in one
+        // operation. Preserve mount flags, parent tracking, dump and fsck order.
+        c.call_method(
+            Some(SERVICE),
+            id,
+            Some("org.freedesktop.UDisks2.Block"),
+            "UpdateConfigurationItem",
+            &(old, ("fstab", fields), Options::new()),
+        )?;
+        Ok(())
+    })();
+    if let Err(err) = update {
+        // Configuration authorization is separate. On refusal, undo only our
+        // label change, never a subsequent edit or a replacement device.
+        let fresh = scan(&objects(c)?);
+        if let Ok(current) = renamed_volume(&fresh, v)
+            && s(current, "label").eq_ignore_ascii_case(label)
+            && (current["fstab"].is_null() || current["fstab"] == *saved)
+            && set(s(v, "label")).is_ok()
+        {
+            return Err(format!(
+                "Auto mount could not be updated. The original label was restored. {err}"
+            )
+            .into());
+        }
+        return Err(format!(
+            "Check the filesystem label and mount settings. Auto mount could not be updated. {err}"
+        )
+        .into());
+    }
+    Ok(())
+}
+
 pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -> Result<()> {
     if !matches!(s(q, "kind"), "ext4" | "btrfs")
         || b(disk, "removable")
