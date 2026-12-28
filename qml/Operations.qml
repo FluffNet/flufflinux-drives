@@ -20,6 +20,7 @@ Menu {
     readonly property bool fsWritable: writable && !fs.ro && !fs.system
     readonly property bool writable: !d.ro && !!v.size && !v.ro && !v.system && !v.container
     readonly property bool offline: writable && !v.busy
+    readonly property bool imageTarget: !v.container && (whole || (!!v.key && !v.free))
     // Take a snapshot when opening settings. An inventory refresh must never
     // silently redirect an edit to a different partition.
     readonly property var tools: whole || v.free || !v.key ? [] : [
@@ -46,11 +47,7 @@ Menu {
         {op:"passphrase", group:qsTr("Encryption"), label:qsTr("Passphrase"),
             show:v.encrypted, enabled:writable},
         {op:"crypttab", group:qsTr("Encryption"), label:qsTr("Unlock Options"),
-            show:v.encrypted, enabled:writable},
-        {op:"backup", group:qsTr("Images"), label:qsTr("Create Image"),
-            show:!v.container, enabled:!!v.size && !v.busy},
-        {op:"restore", group:qsTr("Images"), label:qsTr("Apply Image"),
-            show:!v.container, enabled:offline}
+            show:v.encrypted, enabled:writable}
     ].filter(tool => tool.show)
     readonly property var items: [
         ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
@@ -59,8 +56,10 @@ Menu {
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata && !d.optical && Object.keys(d.settings || {}).length > 0,true],
         ["standby",qsTr("Standby"),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up"),"media-playback-start",canCheckPower && d.sleeping === true,true],
-        ["backup",qsTr("Create Disk Image..."),"document-save-as",whole && !v.container,!!v.size && !v.busy],
-        ["restore",qsTr("Apply Disk Image..."),"document-open",whole && !v.container,offline && !d.ro],
+        ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),
+            "document-save-as",imageTarget,!!v.size && !v.busy],
+        ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),
+            "document-open",imageTarget,offline],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
         ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,writable],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]

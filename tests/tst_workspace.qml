@@ -1344,7 +1344,7 @@ Item {
             app.selectDrive(d)
             app.selectVolume(d.volumes[0].key)
             const menu = child("volumeMenu")
-            compare(menu.items.map(item => item[0]), ["partitionSettings","format"])
+            compare(menu.items.map(item => item[0]), ["partitionSettings","backup","restore","format"])
             menu.itemAt(0).click()
             const dialog = child("operation")
             tryCompare(dialog,"opened",true)
@@ -1366,7 +1366,8 @@ Item {
             const no = child("confirmNo")
             const control = name => findChild(dialog.contentItem,name)
             const start = fake.operations
-            compare(child("partitionTabs").count,5)
+            compare(child("partitionTabs").count,4)
+            verify(!dialog.tools.some(t=>["backup","restore"].includes(t.op)))
             compare(dialog.op,"type")
             verify(!dialog.tools.some(t => t.op === "name"))
             choosePartitionTool("label")
@@ -1439,11 +1440,7 @@ Item {
             verify(button.enabled && !yes.visible && !no.visible)
             child("mountPoint").currentIndex = 1
             verify(button.enabled && !yes.visible && !no.visible)
-            choosePartitionTool("restore")
-            child("imagePath").text = "/tmp/old.img"
-            const request = dialog.imageRequest
             choosePartitionTool("flags")
-            fake.imageInspected(request,JSON.stringify({bytes:4096,identity:"old"}))
             verify(!dialog.imageInfo && no.checked && !child("rawFlags").checked)
             compare(fake.operations,start)
             mouseClick(control("flag_2"))
@@ -1497,7 +1494,9 @@ Item {
             const dialog = openSettingsFor(disk)
             compare(dialog.op,"label")
             verify(!dialog.tools.some(t=>["encrypt","name","resize"].includes(t.op)))
-            for (const op of ["check","repair","type","flags","backup","restore"]) {
+            const menu = child("volumeMenu")
+            verify(!menu.itemAt(1).enabled && !menu.itemAt(2).enabled)
+            for (const op of ["check","repair","type","flags"]) {
                 choosePartitionTool(op)
                 verify(dialog.blocked && !child("apply").visible && dialog.unavailable.includes("Unmount"))
             }
@@ -1778,6 +1777,51 @@ Item {
             app.finish({passwordRequired:true,disk:disk.id,key:part.key,token:disk.token})
             verify(!child("operation").visible)
         }
+        function test_unmount_dialog() {
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            const disk = fixture(1,2)[0]
+            const v = disk.volumes[0]
+            Object.assign(v,{busy:true,mount:"/mnt/Work גיבוי (2027)/" + "long-folder/".repeat(8)})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(v.key)
+            const dialog = child("operation")
+            const stop = child("primaryVolumeAction")
+            const action = child("apply")
+            const start = fake.operations
+            mouseClick(stop)
+            tryCompare(dialog,"opened",true)
+            compare(dialog.title,"Unmount Partition")
+            compare(child("targetTitle").text,v.label)
+            compare(child("targetDevice").text,app.ltr(v.dev))
+            const path = child("unmountPath")
+            compare(path.text,app.ltr(v.mount))
+            verify(path.visible && path.lineCount > 1 && path.contentWidth <= path.width + 1)
+            verify(!child("confirmYes").visible && !child("confirmation").visible)
+            compare(action.text,"Unmount")
+            compare(action.icon.name,"media-playback-stop")
+            mouseClick(child("cancelOperation"))
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,start)
+            mouseClick(stop)
+            tryCompare(dialog,"opened",true)
+            mouseClick(action)
+            compare(fake.last.op,"unmount")
+            compare(fake.last.key,v.key)
+            verify(!fake.last.whole)
+            app.finish({unmountBusy:true})
+            tryCompare(dialog,"visible",false)
+            verify(child("statusBanner").text.includes("in use"))
+            child("statusBanner").visible = false
+            mouseClick(stop)
+            tryCompare(dialog,"opened",true)
+            fake.snapshot = JSON.parse(JSON.stringify([disk]))
+            fake.snapshot[0].token = "changed"
+            app.refresh()
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,start+1)
+        }
         function test_mount_without_prompt() {
             app.volumeKey = app.volumes[1].key
             const selected = app.vol
@@ -1866,16 +1910,16 @@ Item {
                 for (const writing of [false,true]) {
                     const op = writing ? "restore" : "backup"
                     const verb = writing ? "Apply" : "Create"
-                    if (whole) {
-                        const action = menu.items.find(row => row[0] === op)
-                        compare(action[1],verb + " Disk Image...")
-                        app.ask(op,action[1].slice(0,-3),true)
-                    } else menu.itemAt(0).click()
+                    const title = verb + (whole ? " Disk Image" : " Partition Image")
+                    const item = menu.itemAt(menu.items.findIndex(row => row[0] === op))
+                    compare(item.text,title + "...")
+                    verify(item.enabled)
+                    item.click()
                     tryCompare(dialog,"opened",true)
-                    if (!whole) {
-                        choosePartitionTool(op)
-                        compare(dialog.actionTitle,verb + " Partition Image")
-                    }
+                    compare(dialog.title,title)
+                    compare(dialog.whole,whole)
+                    verify(!dialog.settingsMode && !child("partitionTabs").visible)
+                    compare(child("imageChooser").title,(writing ? "Open" : "Save") + (whole ? " Disk Image" : " Partition Image"))
                     verify(child("operationIcon").visible && child("targetTitle").visible)
                     const target = whole ? app.disk : app.vol
                     compare(child("targetDevice").text,app.ltr(target.dev))
@@ -1926,12 +1970,42 @@ Item {
                     compare(fake.last.file,writing ? field.text : "/home/test/תיקייה (Fluff Linux)/Projects.img.xz")
                     compare(fake.last.confirm,writing ? target.dev : "")
                     if (writing) compare(fake.last.imageIdentity,"fixture")
-                    if (!whole) compare(fake.last.key,target.key)
+                    if (!whole) {
+                        compare(fake.last.key,target.key)
+                        compare(fake.last.disk,app.disk.id)
+                    }
                     app.finish({ok:true})
                     child("statusBanner").visible = false
                     tryCompare(dialog,"visible",false)
                 }
             }
+        }
+        function test_partition_image_target() {
+            const dialog = child("operation")
+            const menu = child("volumeMenu")
+            const disk = fixture(1,2)[0]
+            disk.volumes[0].ro = true
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(disk.volumes[0].key)
+            verify(menu.itemAt(1).enabled && !menu.itemAt(2).enabled)
+            app.selectVolume(disk.volumes[1].key)
+            compare(menu.items.slice(-3).map(item=>item[0]),["backup","restore","format"])
+            menu.itemAt(2).click()
+            tryCompare(dialog,"opened",true)
+            compare(dialog.v.key,disk.volumes[1].key)
+            child("imagePath").text = "/tmp/old.img"
+            const request = dialog.imageRequest
+            fake.snapshot = JSON.parse(JSON.stringify([disk]))
+            fake.snapshot[0].token = "replaced"
+            app.refresh()
+            tryCompare(dialog,"visible",false)
+            app.selectVolume(app.volumes[0].key)
+            menu.itemAt(1).click()
+            tryCompare(dialog,"opened",true)
+            fake.imageInspected(request,JSON.stringify({bytes:4096,identity:"old"}))
+            verify(!dialog.imageInfo && !child("apply").enabled)
+            compare(dialog.v.key,disk.volumes[0].key)
         }
         function test_apply_during_refresh() {
             const form = child("operation")
@@ -2942,8 +3016,7 @@ Item {
             mouseClick(child("tile2"))
             compare(app.vol.key,"d12")
             let m=child("volumeMenu")
-            compare(m.count,2)
-            compare(m.items[0][0],"partitionSettings")
+            compare(m.items.map(item => item[0]),["partitionSettings","backup","restore","format"])
             m.open();wait(80);verify(m.visible);m.close()
             app.drives=[app.drives[2]]
             compare(app.disk.id,"d2")

@@ -309,7 +309,7 @@ Rectangle {
         } else if (op === "smart") results.open()
         else if (op === "benchmark") benchmark.begin()
         else if (op === "settings") driveSettings.begin()
-        else editor.begin(op,title,whole)
+        else editor.begin(op,op === "unmount" ? qsTr("Unmount Partition") : title,whole)
     }
     function finish(msg) {
         if (!pending) return
@@ -358,7 +358,7 @@ Rectangle {
             if (results.visible && !stillCurrent(disk)) results.close()
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
             if (editor.visible && !["attach", "newImage"].includes(editor.op)
-                    && (!stillCurrent(editor.d) || (editor.settingsMode && !editor.matchesSelection(msg.drives))))
+                    && (!stillCurrent(editor.d) || (editor.tracksPartition && !editor.matchesSelection(msg.drives))))
                 editor.close()
             if (driveSettings.visible && !stillCurrent(driveSettings.drive)) driveSettings.close()
             if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()
@@ -393,6 +393,11 @@ Rectangle {
             return
         }
         if (msg.staleTarget) {
+            refresh()
+            return
+        }
+        if (was === "unmount" && msg.unmountBusy) {
+            notice(qsTr("This partition is in use. Close any files or apps using it and try again."), true)
             refresh()
             return
         }

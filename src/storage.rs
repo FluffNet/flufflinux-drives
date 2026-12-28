@@ -222,6 +222,13 @@ pub fn run(
         return Ok(json!({"drives":drives,"formats":formats,"mountNames":automount::reserved()}));
     }
     match execute(&c, &data, &drives, &q, cancel, progress) {
+        Err(error)
+            if s(&q, "op") == "unmount"
+                && matches!(error.downcast_ref::<zbus::Error>(),
+                Some(zbus::Error::MethodError(name, _, _)) if name.as_str() == "org.freedesktop.UDisks2.Error.DeviceBusy") =>
+        {
+            Ok(json!({"unmountBusy":true}))
+        }
         Err(error) if error.is::<transfer::ApplyCancelled>() => {
             Ok(json!({"applyCancelled": true, "whole": b(&q, "whole")}))
         }

@@ -133,6 +133,15 @@ fn mount_configuration_round_trip() -> Result<()> {
                 .into());
             }
             println!("created and mounted {kind} by {source}");
+            if !encrypted {
+                let held = File::open(&point)?;
+                let response = action("unmount", json!({}))?;
+                if !b(&response, "unmountBusy") || snapshot()?["volumes"][0]["mount"] != point {
+                    return Err("expected a busy partition to stay mounted".into());
+                }
+                drop(held);
+                println!("verified busy unmount on {kind}");
+            }
             let rename = |dir: &str| {
                 let mut args = json!({"label":new_label,"mountPoint":dir});
                 if encrypted {

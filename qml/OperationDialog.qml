@@ -42,7 +42,7 @@ Dialog {
         resize:qsTr("Resize Partition"), label:qsTr("Filesystem Label"), check:qsTr("Check Filesystem"),
         repair:qsTr("Repair Filesystem"), ownership:qsTr("Take Ownership"), fstab:qsTr("Mount Options"),
         encrypt:qsTr("Encrypt Partition"), passphrase:qsTr("Change Passphrase"),
-        crypttab:qsTr("Unlock Options"), backup:qsTr("Create Partition Image"), restore:qsTr("Apply Partition Image")
+        crypttab:qsTr("Unlock Options")
     })
     readonly property string actionTitle: settingsMode ? toolTitles[op] || "" : title
     readonly property string unavailable: {
@@ -50,7 +50,7 @@ Dialog {
         if (v.system || needsLiveUsb) return qsTr("This partition is in use by the system. Start from a live USB to make changes.")
         if (op === "encrypt" && v.size < 320 * 1024 ** 2) return qsTr("Encryption requires at least 320 MiB.")
         if (op === "encrypt" && v.crypttab) return qsTr("This partition already has an encryption configuration.")
-        if (op !== "backup" && op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
+        if (op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
         if (v.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
         if (v.active) return qsTr("Turn off swap before using this tool.")
         if (v.mount) return qsTr("Unmount this partition before using this tool.")
@@ -131,6 +131,7 @@ Dialog {
     readonly property bool canOverwrite: formattingPartition || initializing
     readonly property bool deleting: op === "delete"
     readonly property bool unlocking: op === "mount"
+    readonly property bool unmounting: op === "unmount"
     readonly property bool converting: op === "encrypt"
     readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
     readonly property bool applyingImage: op === "restore"
@@ -173,7 +174,8 @@ Dialog {
         }
     }
     readonly property bool imaging: applyingImage || op === "backup"
-    readonly property bool partitionTarget: settingsMode || deleting || formattingPartition || unlocking || converting || (imaging && !whole)
+    readonly property bool tracksPartition: settingsMode || unmounting || (imaging && !whole)
+    readonly property bool partitionTarget: tracksPartition || deleting || formattingPartition || unlocking || converting
     readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
     readonly property bool inlineConfirmation: {
         if (blocked) return false
@@ -216,7 +218,6 @@ Dialog {
     readonly property var descriptions: ({
         label: qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
-        backup: settingsMode ? qsTr("Save a compressed copy of this partition to a new image file.") : "",
         resize: qsTr("Back up your data first. Keep power connected until the filesystem and partition have both been resized."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
@@ -295,7 +296,7 @@ Dialog {
     }
     function begin(operation, caption, onDisk) {
         tools = []
-        partition = ({})
+        partition = onDisk ? ({}) : app.vol
         physicalDrive = app.disk
         title = caption
         prepare(operation, onDisk)
@@ -352,7 +353,7 @@ Dialog {
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
         if (!opened || needsLiveUsb || !apply.enabled || blocked) return
-        if (settingsMode && !matchesSelection(app.drives)) { close(); return }
+        if (tracksPartition && !matchesSelection(app.drives)) { close(); return }
         if (app.deferUntilScanned(form, () => form.perform())) return
         if (unlocking) {
             if (app.submit({op:"mount", disk:d.id, key:v.key, token:d.token, password:password.text}, title)) {
@@ -606,6 +607,17 @@ Dialog {
                 visible: !form.blocked
                 Layout.fillWidth: true
                 spacing: form.settingsMode ? 8 : 10
+                Prompt {
+                    visible: form.unmounting
+                    font.bold: true
+                    text: qsTr("Mounted at:")
+                }
+                Prompt {
+                    objectName: "unmountPath"
+                    visible: form.unmounting
+                    text: !form.unmounting ? "" : (form.v.mounts?.length ? form.v.mounts : [form.v.mount])
+                        .map(path => form.app.ltr(path)).join("\n")
+                }
                 Prompt {
                     id: imageLabel
                     visible: form.imaging
@@ -1054,7 +1066,7 @@ Dialog {
                             text: form.converting ? qsTr("Back up your files first. Keep the computer powered on and the drive connected until encryption finishes.")
                                 : form.applyingImage ? (form.whole
                                     ? qsTr("Applying this image will overwrite all existing data on this drive.")
-                                    : qsTr("The image will overwrite the start of the partition. Data beyond the image will remain unchanged."))
+                                    : qsTr("Applying this image will overwrite existing data on this partition."))
                                 : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
                                     ? qsTr("Changing boot settings can prevent the system from starting.") : "")
@@ -1110,17 +1122,19 @@ Dialog {
             height: cancelButton.height
             icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
                 : form.settingsMode && !form.converting ? "dialog-ok-apply"
+                : form.unmounting ? "media-playback-stop"
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
-            text: form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
+            text: form.unmounting ? qsTr("Unmount") : form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
                 : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Repair")
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
-                : form.settingsMode && !form.imaging ? qsTr("Apply")
+                : form.settingsMode ? qsTr("Apply")
                 : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.working && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.settingsMode || (!form.blocked && !form.inputIssue && !form.unchanged))
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
+                && (!form.unmounting || (!form.whole && !!form.v.mount && !form.v.system))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
                 && (!form.creating || (!mount.issue && !form.whole && !!form.path && !!form.v.free && !form.d.ro && !form.v.ro && !form.formatIssue))
                 && (!form.formattingPartition || (!form.whole && !form.formatIssue && !!form.v.size
