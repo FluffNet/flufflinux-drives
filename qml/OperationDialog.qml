@@ -655,6 +655,15 @@ Dialog {
                     }
                 }
                 Prompt {
+                    objectName: "liveImageNote"
+                    visible: form.op === "backup" && !!form.v.busy
+                    opacity: 0.84
+                    text: form.v.system
+                        ? qsTr("Save the image on another drive. For a consistent system backup, start from a live USB. Files can change while the system is running.")
+                        : qsTr("Close apps using this %1 before copying. Changes during the copy can make the backup inconsistent.")
+                            .arg(form.whole ? qsTr("drive") : qsTr("partition"))
+                }
+                Prompt {
                     objectName: "imageSize"
                     visible: form.applyingImage && filePath.text.startsWith("/") && !filePath.text.endsWith("/")
                         && !form.imageInfo && !inspectDelay.running
@@ -1141,7 +1150,7 @@ Dialog {
                     && !form.d.ro && !form.v.ro && !form.v.system && !form.v.free && !form.v.container))
                 && (!form.picking || (filePath.text.startsWith("/") && !filePath.text.endsWith("/")))
                 && (!form.applyingImage || form.imageReady)
-                && (form.op !== "backup" || (!!form.v.size && !form.v.busy && !form.v.free && !form.v.container))
+                && (form.op !== "backup" || (!!form.v.size && !form.v.free && !form.v.container))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
                 && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole

@@ -35,7 +35,7 @@ For a mounted filesystem, the **Size** row in the details pane shows a usage bar
 
 Capacity labels use the KDE size-unit preference, with GiB and MiB by default. Creation and resize fields accept whole MiB for alignment and show the equivalent size in your preferred units. The drive list stays beside the details pane. Drives opens at its minimum size of at least 842 × 666 logical pixels, excluding window decorations. The sidebar expands for larger desktop fonts. The root drive appears first, and Advanced Settings manages ZRAM separately.
 
-- **Disk images** - Use the **+** menu in the sidebar to create a blank sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. **Create Disk Image** saves an idle drive as an XZ-compressed backup (`.img.xz`). **Apply Disk Image** accepts raw and XZ-compressed images. For a single partition, choose **Create Partition Image** or **Apply Partition Image** directly above **Format Partition** in the partition menu.
+- **Disk images** - Use the **+** menu in the sidebar to create a blank sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. **Create Disk Image** saves a mounted or unmounted drive, including the running system drive, as an XZ-compressed backup (`.img.xz`). **Apply Disk Image** accepts raw and XZ-compressed images. For a single partition, choose **Create Partition Image** or **Apply Partition Image** directly above **Format Partition** in the partition menu.
 - **Partitions** - Create GPT or MBR partition tables, create and format partitions, edit types and flags, mount or unmount, manage swap, change labels and ownership, and check or repair supported filesystems.
 - **Mount** - Press the play button to mount the selected filesystem directly. KDE handles authentication if required by the system. Automatic benchmark mounts never request interactive authorization.
 - **Auto mount** - Drives selects this by default when creating an internal ext4 or BTRFS partition. It mounts the new filesystem immediately and configures it for startup. Password-encrypted partitions can prompt at startup. Uncheck **Auto mount** to skip both steps.
@@ -93,7 +93,11 @@ After you confirm formatting, Drives requests forced unmounts, deactivates swap 
 
 Before dispatch, the backend checks the selection against a fresh device snapshot, including disk sequence, serial, partition layout and mount state. Other offline operations such as resizing still require an idle target. Device removal or power loss during a multi-step operation can cause damage.
 
-**Create** streams all sectors into an XZ file without storing an uncompressed copy. The amount of space saved depends on the data. Encrypted or already compressed content may take up about as much space as the original.
+**Create** reads the source without unmounting it and streams all sectors into an XZ file. Drives then decodes the saved image to check the XZ checksums and original byte count. Neither step needs an uncompressed temporary file. Encrypted or already compressed content may take up about as much space as the original.
+
+**System backups** - Choose **Create Disk Image** for the whole drive, including its partition table and any EFI partition on that drive. Save the image on another physical drive. If your system spans multiple drives, back up each separately. Keep images private because they can include swap and deleted files.
+
+For a consistent backup, boot a live USB and leave the source partitions unmounted with swap inactive. During a live backup Drives requests a flush of accessible mounted filesystems and checks for writes and discards during capture. A running system can still change mid-copy. Even if the XZ check passes, a live image may contain inconsistent files or fail to boot. If Drives detects changes, repeat the backup offline. **Apply** still requires an idle, writable target outside the running system.
 
 Drives retries failed reads down to the logical sector size. Unreadable sectors become zeros at their original offsets. The final warning reports the affected sector count, bytes and percentage. You can keep or delete the incomplete image. Other errors and cancellation stop the copy and trigger cleanup of the new file. Existing backup files are never overwritten.
 

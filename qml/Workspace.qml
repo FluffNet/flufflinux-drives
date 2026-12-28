@@ -430,12 +430,18 @@ Rectangle {
             refresh()
             return
         }
-        if (was === "restore" && msg.applyCancelled) {
+        if (was === "backup" && msg.backupCancelled) {
+            notice(msg.whole ? qsTr("Create disk image was cancelled") : qsTr("Create partition image was cancelled"), false)
+            banner.type = Kirigami.MessageType.Information
+        } else if (was === "restore" && msg.applyCancelled) {
             notice(msg.whole ? qsTr("Apply disk image was cancelled") : qsTr("Apply partition image was cancelled"), false)
             banner.type = Kirigami.MessageType.Information
         } else if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {
             recovery.report = msg
             recovery.open()
+        } else if (was === "backup" && msg.sourceChanged && !msg.error) {
+            notice(qsTr("Image saved, but the source changed during the copy. For a consistent backup, repeat with the source offline."), true)
+            banner.type = Kirigami.MessageType.Warning
         } else if (msg.mountWarning) notice(msg.mountWarning, true)
         else if (msg.error) notice(msg.error, true)
         else {

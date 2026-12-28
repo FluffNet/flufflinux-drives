@@ -1495,7 +1495,7 @@ Item {
             compare(dialog.op,"label")
             verify(!dialog.tools.some(t=>["encrypt","name","resize"].includes(t.op)))
             const menu = child("volumeMenu")
-            verify(!menu.itemAt(1).enabled && !menu.itemAt(2).enabled)
+            verify(menu.itemAt(1).enabled && !menu.itemAt(2).enabled)
             for (const op of ["check","repair","type","flags"]) {
                 choosePartitionTool(op)
                 verify(dialog.blocked && !child("apply").visible && dialog.unavailable.includes("Unmount"))
@@ -1890,6 +1890,38 @@ Item {
             keyClick(Qt.Key_O, Qt.ControlModifier)
             tryCompare(form, "visible", true)
             compare(form.op, "attach")
+        }
+        function test_live_system_images() {
+            const disk = fixture(1,3)[0]
+            Object.assign(disk, {system:true,busy:true,model:"System SSD"})
+            Object.assign(disk.volumes[0],{fs:"vfat",mount:"/boot",busy:true,system:true})
+            Object.assign(disk.volumes[1],{fs:"btrfs",mount:"/",busy:true,system:true})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            for (const whole of [true,false]) {
+                app.selectVolume(disk.volumes[1].key)
+                const menu = child(whole ? "driveMenu" : "volumeMenu")
+                const entry = op => menu.itemAt(menu.items.findIndex(row => row[0] === op))
+                verify(entry("backup").enabled && !entry("restore").enabled)
+                entry("backup").click()
+                const dialog = child("operation")
+                tryCompare(dialog,"opened",true)
+                verify(child("liveImageNote").visible && child("liveImageNote").text.includes("live USB"))
+                child("imagePath").text = "/media/other/Backup"
+                const button = child("apply")
+                verify(button.enabled)
+                button.click()
+                compare(fake.last.op,"backup")
+                compare(fake.last.whole,whole)
+                compare(fake.last.file,"/media/other/Backup.img.xz")
+                if (!whole) compare(fake.last.key,disk.volumes[1].key)
+                app.finish({progress:0.5,checkingImage:true})
+                verify(app.checkingImage)
+                app.finish({ok:true,sourceChanged:true})
+                verify(child("statusBanner").text.includes("source changed"))
+                child("statusBanner").visible = false
+                tryCompare(dialog,"visible",false)
+            }
         }
         function test_image_dialogs() {
             scene.width = app.implicitWidth

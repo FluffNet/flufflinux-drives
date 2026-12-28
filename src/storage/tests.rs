@@ -133,6 +133,23 @@ fn mount_configuration_round_trip() -> Result<()> {
                 .into());
             }
             println!("created and mounted {kind} by {source}");
+            // Neither a mount path nor a symlink to a cleartext mapping may
+            // become the destination of an image of its own backing device.
+            let link = dir.join("mounted-link");
+            std::os::unix::fs::symlink(&point, &link)?;
+            for whole in [false, true] {
+                let invalid = link.join("recursive.img.xz");
+                let error = send(
+                    json!({"op":"backup","disk":id,"key":outer["key"],"token":d["token"],
+                    "whole":whole,"file":invalid}),
+                )
+                .err()
+                .ok_or("accepted target on source")?;
+                if !error.to_string().contains("outside") || invalid.exists() {
+                    return Err(format!("wrong self-copy rejection: {error}").into());
+                }
+            }
+            fs::remove_file(link)?;
             if !encrypted {
                 let held = File::open(&point)?;
                 let response = action("unmount", json!({}))?;
@@ -456,6 +473,17 @@ fn refuse_stale_or_unsafe_targets() {
         {"key":"a","dev":"/dev/a","ro":true},{"key":"b","dev":"/dev/b","system":true},{"key":"c","dev":"/dev/c"}]}),
     ];
     let mut q = json!({"op":"format","disk":"d","key":"c","token":"1","confirm":"/dev/c"});
+    for whole in [true, false] {
+        let source = [
+            json!({"id":"d","token":"1","busy":true,"system":true,"dev":"/dev/test",
+            "volumes":[{"key":"root","mount":"/","system":true,"busy":true,"dev":"/dev/test1"}]}),
+        ];
+        let mut image = json!({"op":"backup","disk":"d","key":"root","whole":whole,"token":"1",
+            "confirm":if whole {"/dev/test"} else {"/dev/test1"}});
+        assert!(target(&source, &image).is_ok());
+        image["op"] = json!("restore");
+        assert!(target(&source, &image).is_err());
+    }
     assert!(target(&drives, &q).is_ok());
     for key in ["a", "b", "missing"] {
         q["key"] = json!(key);
@@ -576,6 +604,121 @@ fn stress_inventory() {
         }
     }
     println!("250 scans in {:?}", start.elapsed());
+}
+
+#[test]
+#[ignore = "VM only: requires a disposable system.img with EFI and ext4 or Btrfs partitions"]
+fn mounted_boot_image_round_trip() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let image = dir.join("system.img");
+    let restored = dir.join("restored.img");
+    let archive = dir.join("system.img.xz");
+    let c = Connection::system()?;
+    let current = |id: &str, path: &std::path::Path| -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(450));
+        scan(&objects(&c)?)
+            .into_iter()
+            .find(|d| {
+                id.starts_with("/org/freedesktop/UDisks2/block_devices/loop")
+                    && s(d, "id") == id
+                    && Some(s(d, "file")) == path.to_str()
+            })
+            .ok_or_else(|| "missing test loop".into())
+    };
+    let src = send(json!({"op":"attach","file":image}))?;
+    let id = s(&src, "select");
+    let capture = (|| -> Result<()> {
+        for i in 0..2 {
+            let d = current(id, &image)?;
+            let v = &d["volumes"][i];
+            if !matches!((i, s(v, "fs")), (0, "vfat") | (1, "ext4" | "btrfs")) {
+                return Err("unexpected boot disk layout".into());
+            }
+            send(json!({"op":"mount","disk":id,"token":d["token"],"key":v["key"]}))?;
+        }
+        let d = current(id, &image)?;
+        let part = &d["volumes"][1];
+        let root = s(part, "mount");
+        if root.is_empty() || s(&d["volumes"][0], "mount").is_empty() {
+            return Err("expected both partitions mounted".into());
+        }
+        let proof = std::path::Path::new(root).join("proof");
+        if fs::read_to_string(&proof)?.trim() != "BOOT_PROOF" {
+            return Err("unexpected fixture".into());
+        }
+        // Exercise a concurrent writer separately from the clean boot test.
+        let writer = proof.clone();
+        let changed = run(
+            &json!({"op":"backup","file":dir.join("changing.img.xz"),
+            "whole":true,"disk":id,"token":d["token"]})
+            .to_string(),
+            &AtomicBool::new(false),
+            move |event| {
+                if event["progress"] == 0.0 && !b(&event, "checkingImage") {
+                    let _ = fs::write(&writer, "CONCURRENT_CHANGE")
+                        .and_then(|_| File::open(&writer)?.sync_all());
+                }
+            },
+        )?;
+        if !b(&changed, "sourceChanged") || fs::read_to_string(&proof)? != "CONCURRENT_CHANGE" {
+            return Err("expected a warning about changes during capture".into());
+        }
+        fs::write(proof, "MOUNTED_BACKUP")?;
+        for whole in [false, true] {
+            let file = if whole {
+                archive.clone()
+            } else {
+                dir.join("partition.img.xz")
+            };
+            let report = send(json!({"op":"backup","file":file,"whole":whole,
+                "disk":id,"token":d["token"],"key":part["key"]}))?;
+            println!("mounted backup {whole}: {report}");
+            if n(&report, "imageBytes") != n(if whole { &d } else { part }, "size")
+                || n(&report, "unreadableSectors") != 0
+                || current(id, &image)?["volumes"][1]["mount"] != root
+            {
+                return Err("incomplete capture or unexpected unmount".into());
+            }
+        }
+        Ok(())
+    })();
+    let d = current(id, &image)?;
+    let offset = n(&d["volumes"][1], "offset");
+    let root_size = n(&d["volumes"][1], "size");
+    release::prepare(&c, std::slice::from_ref(&d), &d, &d, release::Mode::Eject)?;
+    send(json!({"op":"detach","disk":id,"whole":true,"token":current(id,&image)?["token"]}))?;
+    capture?;
+    let dest =
+        send(json!({"op":"newImage","file":restored,"mib":fs::metadata(&image)?.len()/MIB}))?;
+    let id = s(&dest, "select");
+    let d = current(id, &restored)?;
+    let result = send(
+        json!({"op":"restore","whole":true,"disk":id,"token":d["token"],
+        "confirm":d["dev"],"file":archive}),
+    );
+    send(json!({"op":"detach","disk":id,"whole":true,"token":current(id,&restored)?["token"]}))?;
+    result?;
+    // A fresh whole-disk read must not reuse sectors cached before the
+    // partition write. Check the restored root against the partition backup.
+    use std::process::{Command, Stdio};
+    let mut xz = Command::new("/usr/bin/xz")
+        .arg("-dc")
+        .arg(dir.join("partition.img.xz"))
+        .stdout(Stdio::piped())
+        .spawn()?;
+    let status = Command::new("/usr/bin/cmp")
+        .arg("-n")
+        .arg(root_size.to_string())
+        .arg("-i")
+        .arg(format!("0:{offset}"))
+        .arg("-")
+        .arg(restored)
+        .stdin(xz.stdout.take().unwrap())
+        .status()?;
+    if !xz.wait()?.success() || !status.success() {
+        return Err("restored root differs from mounted partition backup".into());
+    }
+    Ok(())
 }
 
 #[test]

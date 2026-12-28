@@ -229,7 +229,10 @@ pub fn run(
         {
             Ok(json!({"unmountBusy":true}))
         }
-        Err(error) if error.is::<transfer::ApplyCancelled>() => {
+        Err(error) if s(&q, "op") == "backup" && error.is::<transfer::ImageCancelled>() => {
+            Ok(json!({"backupCancelled": true, "whole": b(&q, "whole")}))
+        }
+        Err(error) if error.is::<transfer::ImageCancelled>() => {
             Ok(json!({"applyCancelled": true, "whole": b(&q, "whole")}))
         }
         result => result,
@@ -750,11 +753,15 @@ fn execute(
             } else {
                 None
             };
+            // Whole disks and their partitions can cache different versions
+            // of the same sectors. After syncfs, bypass the block cache for
+            // backups. Only a live, read-only copy can share a mounted source.
             let flags = libc::O_CLOEXEC
-                | if op == "benchmark" {
-                    libc::O_DIRECT
-                } else {
-                    libc::O_EXCL
+                | match op {
+                    "benchmark" => libc::O_DIRECT,
+                    "backup" if b(v, "busy") => libc::O_DIRECT,
+                    "backup" => libc::O_DIRECT | libc::O_EXCL,
+                    _ => libc::O_EXCL,
                 };
             opts.insert("flags", flags.into());
             let fd: OwnedFd = call!(
@@ -777,6 +784,9 @@ fn execute(
                 );
             }
             device.rewind()?;
+            if op == "backup" {
+                target(&scan(&objects(c)?), q)?;
+            }
             if let Some(source) = source {
                 let result = source.apply(device, cancel, &progress);
                 let rescan = session::invoke(c, id, || {
@@ -950,7 +960,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
         && matches!(
             op,
             "restore"
-                | "backup"
                 | "resize"
                 | "check"
                 | "repair"

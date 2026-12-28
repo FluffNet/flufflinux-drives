@@ -57,7 +57,7 @@ Menu {
         ["standby",qsTr("Standby"),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up"),"media-playback-start",canCheckPower && d.sleeping === true,true],
         ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),
-            "document-save-as",imageTarget,!!v.size && !v.busy],
+            "document-save-as",imageTarget,!!v.size],
         ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),
             "document-open",imageTarget,offline],
         ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],

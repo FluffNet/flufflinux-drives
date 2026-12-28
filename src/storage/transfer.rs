@@ -1,3 +1,4 @@
+mod live;
 use super::*;
 use std::{
     io::{self, Read, Seek, Write},
@@ -12,15 +13,15 @@ const CHUNK: usize = 4 * MIB as usize;
 const XZ_MAGIC: &[u8] = b"\xfd7zXZ\0";
 
 #[derive(Debug)]
-pub(super) struct ApplyCancelled;
+pub(super) struct ImageCancelled;
 
-impl std::fmt::Display for ApplyCancelled {
+impl std::fmt::Display for ImageCancelled {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Apply disk image was cancelled")
+        f.write_str("Image transfer was cancelled")
     }
 }
 
-impl std::error::Error for ApplyCancelled {}
+impl std::error::Error for ImageCancelled {}
 
 // Each phase has its own byte counter. Smooth recent throughput over a few
 // seconds so one unusually fast block doesn't dominate the time estimate.
@@ -168,21 +169,7 @@ impl Image {
         }
         let modified = meta.modified()?;
         let size = if compressed {
-            progress(json!({"progress":0.0,"checkingImage":true}));
-            let mut position = file.try_clone()?;
-            let mut meter = Meter::new();
-            let size = decode(&file, |input| {
-                stream(input, None, capacity, cancel, |_| {
-                    if let Ok(bytes) = position.stream_position()
-                        && let Some(mut event) = meter.sample(bytes, meta.len(), Instant::now())
-                    {
-                        event["checkingImage"] = json!(true);
-                        progress(event);
-                    }
-                })
-            })?;
-            file.rewind()?;
-            size
+            verify_xz(&mut file, capacity, cancel, progress)?
         } else {
             meta.len()
         };
@@ -193,7 +180,7 @@ impl Image {
             );
         }
         if cancel.load(Ordering::Acquire) {
-            return Err(ApplyCancelled.into());
+            return Err(ImageCancelled.into());
         }
         Ok(Self {
             file,
@@ -233,6 +220,31 @@ impl Image {
         target.sync_all()?;
         Ok(())
     }
+}
+
+fn verify_xz(
+    file: &mut File,
+    capacity: u64,
+    cancel: &AtomicBool,
+    progress: &impl Fn(Json),
+) -> Result<u64> {
+    file.rewind()?;
+    let len = file.metadata()?.len();
+    progress(json!({"progress":0.0,"checkingImage":true}));
+    let mut position = file.try_clone()?;
+    let mut meter = Meter::new();
+    let size = decode(file, |input| {
+        stream(input, None, capacity, cancel, |_| {
+            if let Ok(bytes) = position.stream_position()
+                && let Some(mut event) = meter.sample(bytes, len, Instant::now())
+            {
+                event["checkingImage"] = json!(true);
+                progress(event);
+            }
+        })
+    })?;
+    file.rewind()?;
+    Ok(size)
 }
 
 fn decode(file: &File, consume: impl FnOnce(&mut dyn Read) -> Result<u64>) -> Result<u64> {
@@ -275,7 +287,7 @@ fn stream(
         let mut used = 0;
         while used < buf.len() {
             if cancel.load(Ordering::Acquire) && (target.is_none() || total < limit) {
-                return Err(ApplyCancelled.into());
+                return Err(ImageCancelled.into());
             }
             match input.read(&mut buf[used..]) {
                 Ok(0) => break,
@@ -292,7 +304,7 @@ fn stream(
         }
         if let Some(device) = target.as_deref_mut() {
             if cancel.load(Ordering::Acquire) {
-                return Err(ApplyCancelled.into());
+                return Err(ImageCancelled.into());
             }
             device.write_all(&buf[..used])?;
             // Buffered writes can queue gigabytes in RAM on slow USB media.
@@ -354,17 +366,23 @@ pub(super) fn create(
     if !path.to_ascii_lowercase().ends_with(".xz") {
         return Err("Save the compressed image with an .xz extension.".into());
     }
-    let output = OpenOptions::new()
+    let destination = live::Destination::prepare(&source, path)?;
+    let mut output = OpenOptions::new()
         .create_new(true)
+        .read(true)
         .write(true)
         .mode(0o600)
-        .open(path)?;
+        .open(&destination.path)?;
     progress(json!({"progress":0.0}));
     let result = encode(&output, cancel, |writer| {
         capture(source, writer, size, sector, cancel, progress)
     })
-    .and_then(|report| {
+    .and_then(|mut report| {
+        report["sourceChanged"] = json!(destination.changed());
         output.sync_all()?;
+        if verify_xz(&mut output, size, cancel, progress)? != size {
+            return Err("The saved image is incomplete.".into());
+        }
         Ok(report)
     });
     let tag = identity(&output.metadata()?);
@@ -377,7 +395,10 @@ pub(super) fn create(
             Ok(report)
         }
         Err(e) => {
-            if let Err(cleanup) = discard(path, &tag) {
+            if let Err(cleanup) = discard(
+                destination.path.to_str().ok_or("Invalid output path.")?,
+                &tag,
+            ) {
                 return Err(format!("{e} Could not remove the incomplete image. {cleanup}").into());
             }
             Err(e)
@@ -420,7 +441,7 @@ fn encode(
     }
     let status = child.wait_with_output()?;
     if cancel.load(Ordering::Acquire) {
-        return Err("Image creation canceled.".into());
+        return Err(ImageCancelled.into());
     }
     if !status.status.success() && !status.stderr.is_empty() {
         return Err(format!(
@@ -682,7 +703,7 @@ mod tests {
                 cancel.store(true, Ordering::Release);
             },
         );
-        assert!(result.unwrap_err().is::<ApplyCancelled>());
+        assert!(result.unwrap_err().is::<ImageCancelled>());
         assert_eq!(target.metadata()?.len(), CHUNK as u64);
         Ok(())
     }
@@ -756,7 +777,7 @@ mod tests {
         assert!(Image::open(p, "", 65535, 512, &cancel, &drop).is_err());
         assert!(
             matches!(Image::open(p, "", 65536, 512, &AtomicBool::new(true), &drop),
-            Err(error) if error.is::<ApplyCancelled>())
+            Err(error) if error.is::<ImageCancelled>())
         );
         let img = Image::open(p, "", 65536, 512, &cancel, &drop)?;
         fs::write(p, compressed(&[0; 512], &dir))?;
@@ -858,6 +879,44 @@ mod tests {
         assert!(dest.exists());
         let mut full = OpenOptions::new().write(true).open("/dev/full")?;
         assert!(capture(File::open(&src)?, &mut full, 512, 512, &cancel, &drop).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn backup_verification_rejects_corruption_and_handles_cancellation() -> Result<()> {
+        let dir = Scratch::new("verify-created");
+        let source = dir.0.join("source");
+        fs::write(&source, vec![0x55; 1024 * 1024])?;
+        let output = dir.0.join("backup.img.xz");
+        for stop in [false, true] {
+            let cancel = AtomicBool::new(false);
+            let checked = Cell::new(false);
+            let error = create(
+                File::open(&source)?,
+                output.to_str().unwrap(),
+                MIB,
+                512,
+                &cancel,
+                &|event| {
+                    if b(&event, "checkingImage") && !checked.replace(true) {
+                        if stop {
+                            cancel.store(true, Ordering::Release);
+                        } else {
+                            OpenOptions::new()
+                                .write(true)
+                                .open(&output)
+                                .unwrap()
+                                .write_all_at(b"bad", 0)
+                                .unwrap();
+                        }
+                    }
+                },
+            )
+            .unwrap_err();
+            assert!(checked.get());
+            assert_eq!(error.is::<ImageCancelled>(), stop);
+            assert!(!output.exists());
+        }
         Ok(())
     }
 

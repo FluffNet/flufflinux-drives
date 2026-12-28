@@ -25,6 +25,10 @@ Test platform - Arch-based Fluff Linux x86_64 VM, Qt 6.12.1, Kirigami 6.33, UDis
 
 ## XZ images and unreadable sectors
 
+- The ignored `mounted_boot_image_round_trip` test expects a disposable GPT `system.img` in `DRIVES_TEST_DIR`, with FAT32 EFI first and ext4 or BTRFS second. The root filesystem must contain `/proof` with the text `BOOT_PROOF`. The test modifies this fixture. It checks for a warning during a concurrent write, writes a new marker, captures both a partition and the whole disk while mounted, then applies the disk archive to a new loop image. Boot only `restored.img` in a separate UEFI VM and check for `MOUNTED_BACKUP` in `/proof`.
+- The 384 MiB ext4 and BTRFS Linux fixtures both booted through UEFI after restoration. Both archives matched their restored ranges byte for byte. The clean captures used quiet mounted filesystems. A running system can still change mid-copy.
+- The mount configuration test rejects a destination symlink into the source filesystem for both disk and partition backups on ext4, BTRFS and LUKS-backed ext4.
+
 - Tested transfer estimates with a simulated initial burst and a sustained slowdown. A 128 MiB copy to a disposable VM loop device with a 12 MB/s bandwidth limit finished writing in about 6.1 seconds and passed a byte comparison. Canceling a separate copy after 920 ms stopped the worker at 943 ms, with the remaining bytes unchanged. The loop device can burst above its limit. These timings do not predict hardware cancellation latency.
 - Offscreen tests in English and Hebrew covered progress at multiple window sizes, delayed estimates, the waiting state, recovery from a stall, repeated progress after cancellation and finalization.
 - New disk and partition backups always use XZ. The tests cover suffix handling in typed paths and the KDE picker, raw and XZ input, disabled confirmations while checking a file, oversized or invalid input and the GitHub button in About. Focused checks passed in English and Hebrew.
