@@ -1251,7 +1251,8 @@ Dialog {
                 : form.settingsMode && !form.converting ? "dialog-ok-apply"
                 : form.resizing ? "transform-scale"
                 : form.unmounting ? "media-playback-stop"
-                : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? "user-trash" : form.inlineConfirmation ? "drive-harddisk" : ""
+                : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? form.app.deleteIcon : form.inlineConfirmation ? "drive-harddisk" : ""
+            icon.color: form.deleting ? form.app.deleteIconColor : "transparent"
             text: form.decrypting ? qsTr("Decrypt") : form.unmounting ? qsTr("Unmount") : form.unlocking ? qsTr("Mount") : form.converting ? qsTr("Encrypt") : form.deleting ? qsTr("Delete")
                 : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Check and Repair")
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")

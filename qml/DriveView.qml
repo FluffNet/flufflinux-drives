@@ -93,7 +93,7 @@ ColumnLayout {
         : fs.swap ? (fs.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
         : v.free ? ["create","list-add",qsTr("Create Partition")] : []
     readonly property color accent: app.palette.highlight
-    spacing: 16
+    spacing: app.tightDetails ? 9 : 16
     Component {
         id: healthAction
         Button {
@@ -109,6 +109,7 @@ ColumnLayout {
     }
     Facts {
         id: driveFacts
+        spacing: view.app.tightDetails ? 3 : 6
         ink: view.app.ink
         Layout.fillWidth: true
         rows: [
@@ -189,8 +190,8 @@ ColumnLayout {
                     && !!view.d.size && view.d.volumes?.length === 1
                     && (!view.d.backing || view.d.backing === "/")
                 visible: !!view.v.number || wholeFilesystem
-                iconColor: "#d84050" // App Center uninstall icon
-                symbol: "user-trash-symbolic"
+                iconColor: view.app.deleteIconColor
+                symbol: view.app.deleteIcon
                 hint: wholeFilesystem ? qsTr("Format Drive") : qsTr("Delete Partition")
                 enabled: wholeFilesystem || view.app.canDeletePartition(view.d, view.v)
                 onClicked: view.app.ask(wholeFilesystem ? "initialize" : "delete", hint, wholeFilesystem)
@@ -269,6 +270,7 @@ ColumnLayout {
         }
         Facts {
             id: volumeFacts
+            spacing: view.app.tightDetails ? 3 : 6
             ink: view.app.ink
             visible: !!view.v.key && !view.v.free
             objectName: "volumeFacts"

@@ -170,8 +170,8 @@ Item {
             fake.hold = false
             tryCompare(child("driveList"), "count", 1)
             compare(app.disk.id, "d0")
-            compare(app.volumeKey, "")
-            verify(!app.vol.key)
+            compare(app.volumeKey, "d00")
+            verify(child("tile0").selected)
             fake.snapshot = []
             fake.inventoryChanged()
             tryCompare(child("driveList"), "count", 0)
@@ -229,7 +229,8 @@ Item {
                 compare(list.currentIndex, 0)
                 compare(app.disk.model, drive.model)
                 verify(child("details").visible && !child("statusBanner").visible)
-                verify(!app.vol.key && !child("partitionActions").visible && !child("volumeFacts").visible)
+                compare(app.vol.key, drive.volumes[0].key)
+                verify(child("partitionActions").visible && child("volumeFacts").visible)
             }
         }
         function test_drive_controls_during_refresh() {
@@ -452,7 +453,7 @@ Item {
             compare(app.driveSummary(Object.assign({},tray,{mediaAvailable:true, discType:"CD"})), "CD (read\u00a0only)")
             compare(child("driveSummary0").text, child("headerSummary").text)
             compare(child("ejectDrive").hint, "Eject")
-            verify(!app.vol.key)
+            compare(app.vol.key, disc.volumes[0].key)
             app.ask("backup", "Create Disk Image", true)
             tryCompare(child("operation"), "visible", true)
             fake.snapshot = [tray]
@@ -475,8 +476,8 @@ Item {
             fake.inventoryChanged()
             tryCompare(menu, "visible", false)
             compare(app.volumes.length, 1)
-            compare(app.volumeKey, "")
-            verify(!app.vol.key)
+            compare(app.volumeKey, "d00")
+            verify(child("tile0").selected)
             tryCompare(child("tile0"), "width", child("volumeFrame").width - 4)
             verify(!child("statusBanner").visible)
         }
@@ -1014,6 +1015,37 @@ Item {
                 if (w >= 1920) compare(map.contentWidth,map.width)
                 if (h < 540) details.contentY = Math.max(0,details.contentHeight - details.height)
                 if (h >= normal[1]) tryCompare(details,"contentY",0)
+            }
+        }
+        function test_live_partition_height() {
+            compare(app.windowHeight(800), 640)
+            compare(app.windowHeight(1080), app.implicitHeight)
+            verify(app.windowHeight(600) <= 540)
+            scene.width = app.implicitWidth
+            scene.height = app.windowHeight(800)
+            const gib = 1024 ** 3
+            const efi = {key:"efi",number:1,dev:"/dev/sda1",size:1023*1024**2,fs:"vfat",version:"FAT32",label:"EFI",filesystem:true}
+            const fs = {dev:"/dev/dm-0",size:31*gib,filesystem:true,fs:"btrfs",label:"Fluff Linux",
+                mount:"/run/media/fluff/Fluff Linux",fsTotal:31*gib,fsUsed:11.7*gib,available:18.8*gib,
+                uuid:"15667746-6c4e-442d-9b43-b585859576a2"}
+            const part = {key:"data",number:2,dev:"/dev/sda2",size:31*gib,name:"Fluff Linux",
+                encrypted:true,unlocked:true,version:"2",cleartext:fs}
+            const disk = {id:"disk",dev:"/dev/sda",model:"QEMU HARDDISK",serial:"drive-scsi0",
+                revision:"2.5+",size:32*gib,table:"gpt",mediaType:"ssd",bus:"scsi",volumes:[efi,part]}
+            const details = child("details")
+            for (const smart of [false, true]) {
+                const mounted = Object.assign({}, fs, {ro:smart})
+                app.drives = [Object.assign({}, disk, {smart,smartEnabled:smart,updated:1,temperature:306,
+                    healthLevel:1,volumes:[efi,Object.assign({},part,{cleartext:mounted})]})]
+                app.selectDrive(app.disk)
+                app.selectVolume(part.key)
+                wait(150)
+                verify(child("partitionUsage").visible)
+                const facts = child("volumeFacts")
+                compare(facts.rows.filter(row => row[1]).length, smart ? 7 : 6)
+                verify(facts.mapToItem(scene,0,facts.height).y <= scene.height)
+                verify(details.contentHeight <= details.height, details.contentHeight + " > " + details.height)
+                compare(details.gutter, 0)
             }
         }
         function test_full_drive_at_minimum_height() {
@@ -3647,6 +3679,38 @@ Item {
                 compare(snapshot.pixel(Math.round((origin.x + 18) * scale), Math.round((origin.y + y) * scale)).toString(),
                         app.palette.highlight.toString())
         }
+        function test_only_partition_selection() {
+            const disk = fixture(1,1)[0]
+            const part = disk.volumes[0]
+            const gap = {key:"gap", free:true, size:1048576}
+            for (const volumes of [[part],[part,gap],[gap,part],[gap],[]]) {
+                app.drives = [Object.assign({},disk,{volumes})]
+                app.selectDrive(app.disk)
+                const single = volumes.length === 1 && volumes[0] === part
+                compare(app.volumeKey, single ? part.key : "")
+                compare(child("volumeFacts").visible,single)
+                if (volumes.length > 1) {
+                    fake.snapshot = app.drives
+                    app.refresh()
+                    tryCompare(app,"pending","")
+                    compare(app.volumeKey,"")
+                    app.selectVolume(gap.key)
+                    app.refresh()
+                    tryCompare(app,"pending","")
+                    compare(app.volumeKey,gap.key)
+                }
+            }
+        }
+        function test_detach_image_button() {
+            const disk = Object.assign(fixture(1,1)[0], {file:"/run/archiso/airootfs.sfs",ro:true})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const detach = child("detachImage")
+            verify(detach.visible && detach.flat)
+            compare(detach.symbol, "media-eject")
+            compare(detach.hint, "Detach Disk Image")
+            verify(!child("ejectDrive").visible)
+        }
         function test_unselected_partition_map() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -3795,6 +3859,8 @@ Item {
             compare(findChild(dialog, "confirmWarning").text, "All files on this partition will be removed.")
             verify(scroll.contentHeight <= scroll.height)
             compare(apply.text, "Delete")
+            compare(apply.icon.name, remove.symbol)
+            compare(apply.icon.color, remove.iconColor)
             dialog.perform()
             verify(dialog.visible && !app.pending)
             mouseClick(yes)

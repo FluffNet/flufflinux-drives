@@ -23,6 +23,15 @@ Rectangle {
     implicitWidth: minimumSidebarWidth + 1 + 565
     // Fit SMART details and a mounted partition with its usage bar.
     implicitHeight: 724
+    function windowHeight(screenHeight) {
+        // The mounted, encrypted live-session layout needs 633 logical pixels.
+        // Leave space for the panel and title bar on even shorter screens.
+        return Math.min(implicitHeight, Math.max(640, Math.floor(screenHeight * 0.8)),
+                        Math.floor(screenHeight * 0.9))
+    }
+    readonly property bool tightDetails: height < 708 && !!(disk.smart || disk.ro || (vol.cleartext || vol).ro)
+    readonly property color deleteIconColor: "#d84050"
+    readonly property string deleteIcon: "user-trash-symbolic"
     required property var backend
     signal openFolder(string url)
     property var drives: []
@@ -201,10 +210,15 @@ Rectangle {
         if (!failure) dismiss.restart()
         else dismiss.stop()
     }
+    function singlePartitionKey(d) {
+        if (applyingDisk && jobDriveId === d.id) return ""
+        const parts = d.volumes
+        return parts?.length === 1 && !parts[0].free ? parts[0].key : ""
+    }
     function selectDrive(d) {
         if (d.id !== disk.id) createdSelection = null
         diskId = d.id
-        volumeKey = ""
+        volumeKey = singlePartitionKey(d)
         details.contentY = 0
     }
     function selectVolume(key) {
@@ -427,7 +441,7 @@ Rectangle {
             mountNames = msg.mountNames || []
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
             if (preferred && drives.some(d => d.id === preferred)) { diskId = preferred; preferred = ""; volumeKey = "" }
-            if (diskId !== disk.id || !vol.key) volumeKey = ""
+            if (diskId !== disk.id || !vol.key) volumeKey = singlePartitionKey(disk)
             diskId = disk.id || ""
             selectCreatedPartition()
             if (!diskId && banner.type === Kirigami.MessageType.Positive) banner.visible = false
@@ -755,7 +769,7 @@ Rectangle {
             RowLayout {
                 visible: !!root.disk.id
                 Layout.fillWidth: true
-                Layout.topMargin: 22
+                Layout.topMargin: root.tightDetails ? 14 : 22
                 Layout.leftMargin: drivePane.inset
                 Layout.rightMargin: drivePane.inset - 14
                 spacing: 12
@@ -806,14 +820,21 @@ Rectangle {
                     // Center on the first model line, even when the name wraps.
                     Layout.topMargin: Math.round(headerText.y + (headerModel.height / Math.max(1, headerModel.lineCount) - implicitHeight) / 2)
                     spacing: 6
-                    ActionButton { visible: !!root.disk.file; symbol: "window-close"; hint: qsTr("Detach Disk Image"); onClicked: root.ask("detach",hint,true) }
+                    ActionButton {
+                        objectName: "detachImage"
+                        visible: !!root.disk.file
+                        flat: true
+                        symbol: "media-eject"
+                        hint: qsTr("Detach Disk Image")
+                        onClicked: root.ask("detach",hint,true)
+                    }
                     ActionButton {
                         objectName: "ejectDrive"
                         readonly property bool emptyTray: !!root.disk.optical && !root.hasMedia(root.disk)
                         readonly property bool closing: emptyTray && !!root.disk.trayOpen
                         flat: true
                         hoverEnabled: true
-                        visible: !!root.disk.eject || !!root.disk.power
+                        visible: !root.disk.file && (!!root.disk.eject || !!root.disk.power)
                         enabled: !root.working && !root.disk.system
                         symbol: "media-eject"
                         iconRotation: closing ? 180 : 0
@@ -850,7 +871,7 @@ Rectangle {
                     width: Math.max(0, details.width - 2 * drivePane.inset)
                     height: hasMedia ? implicitHeight : Math.max(implicitHeight, details.height - 2 * y)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 16
+                    y: root.tightDetails ? 10 : 16
                 }
             }
         }
