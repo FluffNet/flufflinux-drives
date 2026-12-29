@@ -48,6 +48,8 @@ Dialog {
     readonly property string unavailable: {
         if (!blocked) return ""
         if (v.system || needsLiveUsb) return qsTr("This partition is in use by the system. Start from a live USB to make changes.")
+        if (v.mount && op === "repair") return qsTr("Unmount this partition to check and repair filesystem errors.")
+        if (v.mount && op === "check") return qsTr("Unmount this partition to check for filesystem errors.")
         if (op === "encrypt" && v.size < tool.minMiB * 1024 ** 2) return qsTr("Encryption requires at least %1 MiB.").arg(tool.minMiB)
         if (op === "decrypt" && (v.crypttab?.multiple || v.crypttab?.keyfile)) return qsTr("Review this partition’s custom unlock settings before removing encryption.")
         if (op === "encrypt" && v.crypttab) return qsTr("This partition already has an encryption configuration.")
@@ -685,6 +687,7 @@ Dialog {
                 }
             }
             Prompt {
+                objectName: "toolUnavailable"
                 visible: !!text
                 text: form.unavailable
                 opacity: 0.84
@@ -1181,6 +1184,7 @@ Dialog {
                                 : form.resizing && form.v.fs === "xfs" && form.partitionBytes < form.v.size
                                     ? qsTr("Shrinking XFS is experimental. Only unused space in the last allocation group can be removed. Back up your files first.")
                                 : form.resizing ? qsTr("Back up your files before resizing. Keep the drive connected until resizing finishes.")
+                                : form.op === "repair" && form.v.fs === "ntfs" ? qsTr("Repairs can reset the NTFS journal and change damaged files. Back up important files first.")
                                 : form.op === "repair" ? qsTr("Repairs may change or remove damaged files. Back up important files first.")
                                 : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)

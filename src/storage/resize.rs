@@ -324,9 +324,16 @@ pub(super) fn ntfs_pending_check(file: File) -> Result<bool> {
     // The privileged loop test runs with the freshly built helper.
     #[cfg(test)]
     let mut command = Command::new(std::env::current_exe()?.with_file_name("drives-ntfs-check"));
-    match command.stdin(file).status()?.code() {
+    ntfs_check_result(command.stdin(file).status()?.code())
+}
+
+fn ntfs_check_result(code: Option<i32>) -> Result<bool> {
+    match code {
         Some(0) => Ok(false),
-        Some(11) => Ok(true),
+        // The helper distinguishes a scheduled check from an unclean unmount.
+        // Both require a verified repair before resizing.
+        Some(11 | 15) => Ok(true),
+        Some(16) => Err("The NTFS partition is in use. Close any programs using it and try again.".into()),
         Some(14) => Err("Windows is hibernated. Resume Windows and shut it down fully before continuing.".into()),
         Some(10) => Err("NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before continuing.".into()),
         Some(126) => Err("Authorization was cancelled.".into()),
@@ -365,6 +372,25 @@ pub(super) fn ntfs_boot(file: &File, size: u64) -> Result<[u8; 8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ntfs_probe_only_allows_specific_repair_findings() {
+        assert!(!ntfs_check_result(Some(0)).unwrap());
+        for code in [11, 15] {
+            assert!(ntfs_check_result(Some(code)).unwrap());
+        }
+        for code in [
+            None,
+            Some(1),
+            Some(10),
+            Some(13),
+            Some(14),
+            Some(16),
+            Some(126),
+        ] {
+            assert!(ntfs_check_result(code).is_err());
+        }
+    }
 
     #[test]
     fn ntfs_rejects_inconsistent_or_truncated_boot_records() {

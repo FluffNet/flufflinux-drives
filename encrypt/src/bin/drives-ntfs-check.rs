@@ -37,7 +37,9 @@ fn main() -> ExitCode {
     // this specific flag from a failed probe, an I/O error or hibernation.
     match run("/usr/bin/ntfs-3g.probe", "--readwrite").and_then(|o| o.status.code()) {
         Some(0) => (),
-        Some(14) => return ExitCode::from(14),
+        // Preserve hibernation, an unclean unmount and exclusive use.
+        // Never pass through probe code 11 (syntax error) as a dirty flag.
+        Some(code @ 14..=16) => return ExitCode::from(code as u8),
         Some(_) => return ExitCode::from(10),
         None => return ExitCode::FAILURE,
     }

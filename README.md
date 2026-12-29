@@ -117,9 +117,11 @@ For exFAT, Drives validates both boot regions, the allocation bitmap and its clu
 
 Shrinking XFS is experimental. Drives uses the system XFS tools in a private mount, checks that the new size fits inside the last allocation group and verifies the result before reducing the partition. Unsupported kernels or layouts can reject the request. The same restriction applies when making room for encryption.
 
-**Check and Repair** checks an unmounted filesystem first. If it finds errors, it attempts a repair and checks again. Repairs can change or remove damaged files. Read-only partitions offer **Check** only. On eligible exFAT partitions Drives additionally checks the allocation bits for the root directory and bitmap. Back up important data first. Linux repair tools cannot fix every kind of damage.
+Unmount the partition yourself before using **Check and Repair**. Drives leaves mounted filesystems alone. If it finds errors on an unmounted filesystem, it attempts a repair and checks again. Repairs can change or remove damaged files. Read-only partitions offer **Check** only. On eligible exFAT partitions Drives additionally checks the allocation bits for the root directory and bitmap. Back up important data first. Linux repair tools cannot fix every kind of damage.
 
-For NTFS, fully shut down Windows first and unmount the partition. Drives uses ntfs-3g to check for hibernation and pending Windows checks. It verifies the volume serial and both boot sectors, keeps the start offset fixed, and runs UDisks repair after a successful resize. If Windows needs to check the filesystem, run `chkdsk /f` from Windows before retrying. Linux checks cannot guarantee that Windows will boot.
+On NTFS partitions, Drives also checks for the dirty flag and an unclean unmount. After confirmation, Drives can request a repair through UDisks (`ntfsfix -d`), then check that the flag has cleared. Repair can reset the NTFS journal. If Windows is hibernated, resume Windows and shut it down fully before trying again.
+
+Before resizing NTFS, fully shut down Windows and unmount the partition. Drives uses ntfs-3g to check for hibernation and pending Windows checks. It verifies the volume serial and both boot sectors, keeps the start offset fixed, and runs UDisks repair after a successful resize. If Windows needs to check the filesystem, run `chkdsk /f` from Windows before retrying. Linux checks cannot guarantee that Windows will boot.
 
 Drives shrinks the filesystem before reducing its partition and expands the partition before growing the filesystem. A failed second step can leave unused space.
 

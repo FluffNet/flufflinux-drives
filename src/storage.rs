@@ -525,18 +525,19 @@ fn execute(
             return maintenance::run(
                 repair,
                 || {
+                    let mut pending = false;
                     if s(v, "fs") == "ntfs" && n(v, "number") > 0 && !b(v, "ro") && !b(disk, "ro") {
                         let fd: OwnedFd = call!(id, "Block", "OpenDevice", ("r", empty()))
                             .body()
                             .deserialize()?;
-                        let pending =
+                        pending =
                             resize::ntfs_pending_check(File::from(std::os::fd::OwnedFd::from(fd)))?;
                         revalidate()?;
-                        if pending {
-                            return Ok(false);
-                        }
                     }
+                    // A dirty flag can pass ntfsfix -n. Still run the read-only
+                    // check and propagate any tool error before allowing writes.
                     match check() {
+                        Ok(clean) => Ok(clean && !pending),
                         Err(err)
                             if s(v, "fs") == "exfat"
                                 && maintenance::exfat_damage(&err.to_string()) =>
@@ -1121,6 +1122,15 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     }
     if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject" | "closeTray") {
         return Err("System partition in use.".into());
+    }
+    if !s(v, "mount").is_empty() {
+        match op {
+            "repair" => {
+                return Err("Unmount this partition to check and repair filesystem errors.".into());
+            }
+            "check" => return Err("Unmount this partition to check for filesystem errors.".into()),
+            _ => {}
+        }
     }
     if b(v, "busy")
         && matches!(

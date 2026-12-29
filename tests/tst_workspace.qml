@@ -1686,6 +1686,24 @@ Item {
             compare(child("apply").text, "Check")
             dialog.close()
         }
+        function test_mounted_maintenance() {
+            const before = fake.operations
+            for (const ro of [false,true]) {
+                const disk = fixture(1,1)[0]
+                Object.assign(disk.volumes[0],{fs:"ntfs",busy:true,ro:ro,mount:"/mnt/Work דיסק"})
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool(ro ? "check" : "repair")
+                const prompt = child("toolUnavailable")
+                verify(prompt.visible && dialog.blocked)
+                compare(prompt.text,ro ? "Unmount this partition to check for filesystem errors."
+                    : "Unmount this partition to check and repair filesystem errors.")
+                verify(!child("apply").visible && !child("confirmYes").visible)
+                dialog.perform()
+                compare(fake.operations,before)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+        }
         function test_maintenance_request() {
             for (const mapped of [false,true]) {
                 const d = fixture(1,1)[0]

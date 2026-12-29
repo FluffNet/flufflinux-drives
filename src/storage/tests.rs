@@ -69,8 +69,22 @@ fn filesystem_maintenance() -> Result<()> {
         .ok_or("Missing test loop")?;
     let v = &d["volumes"][0];
     assert_eq!(n(v, "number"), 1);
-    assert!(b(v, "filesystem") && !b(v, "busy"));
+    assert!(b(v, "filesystem"));
     let mut q = json!({"op":"repair","disk":d["id"],"key":v["key"],"token":d["token"]});
+    if let Ok(reason) = std::env::var("DRIVES_EXPECT_BLOCKED") {
+        let expected = match reason.as_str() {
+            "mounted" => "Unmount this partition to check and repair filesystem errors.",
+            "hibernated" => "Windows is hibernated.",
+            _ => panic!("Unexpected test condition"),
+        };
+        assert_eq!(b(v, "busy"), reason == "mounted");
+        q["confirm"] = v["dev"].clone();
+        let error = send(q).unwrap_err().to_string();
+        assert!(error.contains(expected), "{error}");
+        println!("{error}");
+        return Ok(());
+    }
+    assert!(!b(v, "busy"));
     assert!(send(q.clone()).is_err());
     q["confirm"] = v["dev"].clone();
     let result = send(q)?;
