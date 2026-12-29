@@ -878,6 +878,28 @@ Rectangle {
             }
         }
     }
+    // Keep notifications out of the layout so showing or dismissing them
+    // never changes the scroll range. Leave active job controls accessible.
+    Rectangle {
+        width: Math.max(0, Math.min(580, drivePane.width - 2 * drivePane.inset))
+        x: drivePane.x + Math.round((drivePane.width - width) / 2)
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 14 + (jobPanel.visible ? jobPanel.height + 8 : 0)
+        height: banner.visible ? banner.height : 0
+        radius: 5
+        color: root.color
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+        }
+        Kirigami.InlineMessage {
+            id: banner
+            objectName: "statusBanner"
+            width: parent.width
+            showCloseButton: true
+            visible: false
+        }
+    }
     ColumnLayout {
         parent: drivePane
         Layout.alignment: Qt.AlignHCenter
@@ -888,14 +910,8 @@ Rectangle {
         Layout.rightMargin: Layout.leftMargin
         Layout.topMargin: implicitHeight > 0 ? 8 : 0
         Layout.bottomMargin: implicitHeight > 0 ? 14 : 0
-        Kirigami.InlineMessage {
-            id: banner
-            objectName: "statusBanner"
-            Layout.fillWidth: true
-            showCloseButton: true
-            visible: false
-        }
         Pane {
+            id: jobPanel
             objectName: "jobPanel"
             visible: root.jobActive && !benchmark.visible && (!root.jobDriveId || root.jobDriveId === root.disk.id)
             Layout.fillWidth: true

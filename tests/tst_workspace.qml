@@ -1047,6 +1047,19 @@ Item {
                 verify(facts.mapToItem(scene,0,facts.height).y <= scene.height)
                 verify(details.contentHeight <= details.height, details.contentHeight + " > " + details.height)
                 compare(details.gutter, 0)
+                const viewHeight = details.height
+                const banner = child("statusBanner")
+                for (const error of [false, true]) {
+                    app.notice(error ? ["Could not mount the partition.", "Try again."] : "Completed.", error)
+                    wait(300)
+                    const pos = banner.mapToItem(details, 0, 0)
+                    verify(banner.visible && banner.height > 0)
+                    verify(pos.x >= 0 && pos.x + banner.width <= details.width)
+                    compare(pos.y + banner.height, viewHeight - 14)
+                    compare(details.height, viewHeight)
+                    compare(details.gutter, 0)
+                    banner.visible = false
+                }
             }
         }
         function test_full_drive_at_minimum_height() {
@@ -2862,7 +2875,9 @@ Item {
             app.finish({message:"Cancelled"})
             wait(150)
             verify(!panel.visible)
-            checkFooter(child("statusBanner"), details)
+            const banner = child("statusBanner")
+            verify(banner.visible && banner.mapToItem(details, 0, 0).y < details.height)
+            compare(details.height, fullHeight)
             child("statusBanner").visible = false
             tryCompare(details, "height", fullHeight)
 
