@@ -79,7 +79,7 @@ Dialog {
         if (op === "flags" && metadata.rawFlags && (!/^(0|[1-9][0-9]{0,19})$/.test(text)
                 || (text.length === 20 && text > "18446744073709551615")))
             return qsTr("Enter a valid unsigned 64-bit number.")
-        if (op === "fstab" || (op === "label" && v.fstab?.multiple)) return mount.issue
+        if (op === "fstab" || (op === "label" && (v.fstab?.multiple || v.ambiguousMount))) return mount.issue
         if (config && v[op]?.keyfile) return qsTr("This entry uses a managed key file and must be edited manually.")
         if (config && !remove.checked) {
             if (!v.uuid) return qsTr("This partition has no UUID.")

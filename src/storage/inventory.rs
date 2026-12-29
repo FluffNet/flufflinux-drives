@@ -41,7 +41,7 @@ pub(super) fn mount_entry(props: &Props) -> Json {
         "passno":get::<i32>(Some(props),"passno")})
 }
 
-fn mount_config(mut entries: Vec<Json>) -> Json {
+pub(super) fn mount_config(mut entries: Vec<Json>) -> Json {
     match entries.len() {
         0 => Json::Null,
         1 => entries.pop().unwrap(),
@@ -605,6 +605,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
         out.push(disk);
     }
     set_mount_defaults(&mut out);
+    automount::collisions::resolve_entries(&mut out);
     out
 }
 

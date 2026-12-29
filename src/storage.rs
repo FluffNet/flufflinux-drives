@@ -28,6 +28,7 @@ mod session;
 mod settings;
 pub(crate) mod transfer;
 mod transport;
+use automount::collisions;
 use inventory::{config, get, properties, scan};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -396,7 +397,13 @@ fn execute(
     let empty = session::options;
     match op {
         "mount" if b(v, "encrypted") => return encryption::mount(c, disk, v, password),
-        "mount" => return mount_partition(c, v),
+        "mount" => {
+            // Two previously separate drives can first meet at mount time.
+            if collisions::duplicate(drives, v, s(v, "label")) {
+                collisions::protect(c, data, drives, disk, None, s(v, "label"))?;
+            }
+            return mount_partition(c, v);
+        }
         "unmount" | "stopSwap" if b(v, "encrypted") => {
             let mapping = encryption::mapping(drives, v).ok_or(StaleTarget)?;
             let inner = &mapping["volumes"][0];
@@ -482,6 +489,7 @@ fn execute(
                 call!(id, interface, "SetLabel", (name, empty()));
                 Ok(())
             };
+            collisions::protect(c, data, drives, disk, Some(v), label)?;
             automount::relabel(c, data, drives, v, q, set)?;
         }
         "type" => {
@@ -629,10 +637,20 @@ fn execute(
             if matches!(kind, "ext4" | "ext3" | "ext2" | "btrfs" | "xfs") {
                 opts.insert("take-ownership", true.into());
             }
+            if op == "create" && b(q, "autoMount") {
+                automount::check_create(drives, disk, v, q)?;
+            }
+            let updated = if !matches!(kind, "gpt" | "dos" | "empty" | "swap") {
+                collisions::protect(c, data, drives, disk, Some(v), label)?
+            } else {
+                None
+            };
+            let drives = updated.as_deref().unwrap_or(drives);
+            let disk = drives
+                .iter()
+                .find(|d| d["id"] == disk["id"])
+                .ok_or(StaleTarget)?;
             if op == "create" {
-                if b(q, "autoMount") {
-                    automount::check_create(drives, disk, v, q)?;
-                }
                 if !s(disk, "emptyGpt").is_empty() {
                     hybrid::prepare(c, disk, q)?;
                 }
@@ -785,6 +803,9 @@ fn execute(
             call!(drive, "Drive", "SetConfiguration", (config, opts));
         }
         "fstab" | "crypttab" => {
+            if op == "fstab" && b(v, "ambiguousMount") {
+                return Err("Drives cannot identify the owner of the saved mount point.".into());
+            }
             let selected;
             let multi = op == "fstab" && b(&v["fstab"], "multiple");
             let v = if multi {
@@ -795,9 +816,11 @@ fn execute(
             };
             let mut entries = config(properties(data, id, "Block"))
                 .into_iter()
-                .filter(|x| x.0 == op && (!multi || inventory::mount_entry(&x.1) == v["fstab"]));
+                .filter(|x| {
+                    x.0 == op && (op != "fstab" || inventory::mount_entry(&x.1) == v["fstab"])
+                });
             let old = entries.next();
-            if multi && old.is_none() {
+            if op == "fstab" && v["fstab"].is_object() && old.is_none() {
                 return Err(StaleTarget.into());
             }
             if entries.next().is_some() || b(&v[op], "keyfile") {
@@ -817,7 +840,6 @@ fn execute(
                 let options = s(q, "options");
                 if op == "fstab" {
                     validate_mount(v, q)?;
-                    automount::check_source(drives, v, s(q, "mountSource"))?;
                     automount::check_point(drives, v, label)?;
                 } else if label.is_empty()
                     || label
@@ -833,10 +855,13 @@ fn execute(
                     );
                 }
                 if op == "fstab" {
-                    put_field(&mut fields, "fsname", s(q, "mountSource"))?;
+                    let source = collisions::source(drives, v, s(q, "mountSource"))?;
+                    let options = collisions::options(options, &source, v);
+                    collisions::protect(c, data, drives, disk, Some(v), s(v, "label"))?;
+                    put_field(&mut fields, "fsname", &source)?;
                     put_field(&mut fields, "type", s(q, "mountType"))?;
                     put_field(&mut fields, "dir", label)?;
-                    put_field(&mut fields, "opts", options)?;
+                    put_field(&mut fields, "opts", &options)?;
                     if old.is_none() {
                         fields.insert("freq".into(), 0i32.into());
                         fields.insert("passno".into(), 0i32.into());

@@ -94,21 +94,22 @@ ColumnLayout {
     readonly property bool savedManufacturer: !!saved?.options?.split(",").includes(manufacturerOption)
     // Pair the folder with its source before adding any numeric suffix.
     // A saved entry may have a custom path or be needed to unlock the device.
+    readonly property bool duplicateLabel: !!label.trim() && otherLabels.includes(label.trim().toLowerCase())
     readonly property var points: {
         if (form.op !== "fstab") return []
         const choices = []
-        if (saved?.dir)
-            choices.push({dir:saved.dir, source:saved.source, manufacturer:savedManufacturer})
         const mapper = saved?.source?.startsWith("/dev/mapper/") ? saved.source : ""
         const uuid = volume.uuid ? "UUID=" + volume.uuid : ""
+        if (saved?.dir)
+            choices.push({dir:saved.dir, source:mapper || (duplicateLabel ? uuid : saved.source), manufacturer:savedManufacturer})
         const hardware = volume.modelSource || ""
         const fallback = hardware || uuid || saved?.source || volume.dev
         function add(name, source, manufacturer = false) {
             const dir = available(name)
             if (dir && !choices.some(p => p.dir === dir))
-                choices.push({dir, source:mapper || source, manufacturer:manufacturer && !mapper && !!hardware})
+                choices.push({dir, source:mapper || (duplicateLabel ? uuid : source), manufacturer:manufacturer && !mapper && !duplicateLabel && !!hardware})
         }
-        const unique = label.trim() && !otherLabels.includes(label.trim().toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
+        const unique = label.trim() && !duplicateLabel && !/[\x00-\x1f\x7f]/.test(label)
         add(label, unique ? "LABEL=" + label : fallback)
         if (separateNames) add(maker, fallback, true)
         add(modelFolder, fallback)
@@ -131,6 +132,10 @@ ColumnLayout {
     readonly property bool unchanged: active === configured && (!active ||
         (directory === saved?.dir && source === saved?.source))
     readonly property string issue: {
+        if (volume.ambiguousMount && (form.op === "fstab" || form.op === "label"))
+            return qsTr("Drives cannot tell which partition owns this mount point. Disconnect the other drives with the same label first.")
+        if (active && duplicateLabel && !creating && !source)
+            return qsTr("This partition needs a unique filesystem UUID for auto mount.")
         if (form.op === "label" && volume.fstab?.multiple) {
             if (!entries.length || entries.some(e => !e.source || e.source.startsWith("LABEL=")
                     || e.source.startsWith("/dev/disk/by-label/")))

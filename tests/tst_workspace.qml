@@ -4168,7 +4168,7 @@ Item {
             for (const [label, model, expected, dir] of [
                 ["Archive",link,"LABEL=Archive","/mnt/Archive"],
                 ["",link,link,"/mnt/sandisk3"],
-                ["Data 1",link,link,"/mnt/Data 12"],
+                ["Data 1",link,uuid,"/mnt/Data 12"],
                 ["","",uuid,"/mnt/sandisk3"]
             ]) {
                 const disk = fixture(1,2)[0]
@@ -4185,6 +4185,41 @@ Item {
                 child("apply").click()
                 compare(fake.last.mountSource,expected)
                 app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
+            app.mountNames = []
+        }
+        function test_duplicate_mount_options() {
+            const label = "Work ארכיון"
+            const disk = fixture(1,2)[0]
+            const v = disk.volumes[0]
+            v.label = label
+            v.modelSource = "/dev/disk/by-id/usb-SanDisk_Drive_54321-part1"
+            disk.volumes[1].label = label
+            disk.volumes[1].uuid = "different"
+            app.mountNames = Array.from({length:50}, (_,i)=>label.toLowerCase()+(i+1))
+            for (const saved of [null,"LABEL="+label,v.modelSource,"UUID="+v.uuid,"/dev/mapper/luks-test"]) {
+                v.fstab = saved ? {source:saved,dir:"/mnt/"+label+"2",type:"ext4",options:"rw,nofail"} : null
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                if (!saved) child("autoMount").click()
+                const point = child("mountPoint")
+                const editor = child("mountEditor")
+                const source = saved?.startsWith("/dev/mapper/") ? saved : "UUID="+v.uuid
+                compare(point.currentText,"/mnt/"+label+(saved ? "2" : "51"))
+                for (let n=0;n<100;n++) {
+                    point.currentIndex=n%point.count
+                    compare(editor.source,source)
+                }
+                point.currentIndex=0
+                const apply = child("apply")
+                compare(apply.enabled,saved !== source)
+                if (apply.enabled) {
+                    apply.click()
+                    compare(fake.last.mountSource,source)
+                    compare(fake.last.label,"/mnt/"+label+(saved ? "2" : "51"))
+                    app.finish({staleTarget:true})
+                } else dialog.close()
                 tryCompare(dialog,"visible",false)
             }
             app.mountNames = []

@@ -1,3 +1,4 @@
+pub(super) mod collisions;
 use super::*;
 use std::collections::BTreeSet;
 
@@ -100,36 +101,11 @@ pub(super) fn check_point(drives: &[Json], v: &Json, path: &str) -> Result<()> {
     Ok(())
 }
 
-// A second drive can appear between opening Mount settings and clicking Apply.
-pub(super) fn check_source(drives: &[Json], v: &Json, source: &str) -> Result<()> {
-    if let Some(label) = source.strip_prefix("LABEL=")
-        && source != s(&v["fstab"], "source")
-        && conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
-    {
-        return Err(
-            "Another partition uses this label. Reopen Mount settings to choose a mount point."
-                .into(),
-        );
-    }
-    Ok(())
-}
-
-#[test]
-fn recheck_label_when_saving_mount_point() {
-    let v = json!({"id":"part1","label":"Work"});
-    let drives = [json!({"volumes":[v,{"id":"part2","label":"WORK"}]})];
-    assert!(check_source(&drives, &v, "LABEL=Work").is_err());
-    check_source(&drives, &v, "UUID=abc").unwrap();
-    check_source(&[json!({"volumes":[v]})], &v, "LABEL=Work").unwrap();
-    let saved = json!({"id":"part1","fstab":{"source":"LABEL=Work"}});
-    check_source(&drives, &saved, "LABEL=Work").unwrap();
-}
-
 fn preferred_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
-    if !label.trim().is_empty()
-        && !label.contains(char::is_control)
-        && !conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
-    {
+    if collisions::duplicate(drives, v, label) {
+        return collisions::uuid_source(drives, v);
+    }
+    if !label.trim().is_empty() && !label.contains(char::is_control) {
         Ok(format!("LABEL={label}"))
     } else if !s(v, "modelSource").is_empty() {
         Ok(s(v, "modelSource").to_owned())
@@ -145,6 +121,9 @@ fn preferred_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
 fn rename_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
     let source = s(&v["fstab"], "source");
     if !source.starts_with("LABEL=") && !source.starts_with("/dev/disk/by-label/") {
+        if collisions::duplicate(drives, v, label) && source.starts_with("/dev/disk/by-id/") {
+            return collisions::uuid_source(drives, v);
+        }
         return Ok(source.to_owned());
     }
     preferred_source(drives, v, label)
@@ -159,7 +138,8 @@ fn prefer_mount_label_then_model_then_uuid() {
         preferred_source(&drives, &fs, "Archive").unwrap(),
         "LABEL=Archive"
     );
-    for label in ["", "work", "  ", "Data\nFiles"] {
+    assert_eq!(preferred_source(&drives, &fs, "work").unwrap(), "UUID=abc");
+    for label in ["", "  ", "Data\nFiles"] {
         assert_eq!(
             preferred_source(&drives, &fs, label).unwrap(),
             fs["modelSource"]
@@ -220,6 +200,9 @@ pub(super) fn relabel(
 ) -> Result<()> {
     let label = s(q, "label");
     let saved = &v["fstab"];
+    if b(v, "ambiguousMount") {
+        return Err("Resolve the duplicate mount entries before renaming this partition.".into());
+    }
     if saved.is_null() {
         return set(label);
     }
@@ -260,7 +243,7 @@ pub(super) fn relabel(
     // Capture the original item before SetLabel makes LABEL= stop matching.
     let old = config(properties(data, id, "Block"))
         .into_iter()
-        .find(|entry| entry.0 == "fstab")
+        .find(|entry| entry.0 == "fstab" && inventory::mount_entry(&entry.1) == *saved)
         .ok_or(StaleTarget)?;
     set(label)?;
     let update = (|| -> Result<()> {
@@ -274,7 +257,13 @@ pub(super) fn relabel(
             check_point(&fresh, v, dir)?;
         }
         let mut fields = old.1.clone();
-        put_field(&mut fields, "fsname", &rename_source(&fresh, v, actual)?)?;
+        let next = rename_source(&fresh, v, actual)?;
+        put_field(&mut fields, "fsname", &next)?;
+        put_field(
+            &mut fields,
+            "opts",
+            &collisions::options(s(saved, "options"), &next, v),
+        )?;
         put_field(&mut fields, "dir", dir)?;
         // UDisks matches the complete original entry and replaces it in one
         // operation. Preserve mount flags, parent tracking, dump and fsck order.
@@ -435,7 +424,11 @@ pub(super) fn finish(
     } else {
         format!("UUID={}", s(fs, "uuid"))
     };
-    let opts = creation_options(fs, &source, b(q, "mountByManufacturer"));
+    let opts = collisions::options(
+        &creation_options(fs, &source, b(q, "mountByManufacturer")),
+        &source,
+        fs,
+    );
     let bytes = |v: &str| Value::from(format!("{v}\0").into_bytes());
     let add = |id: &str, kind: &str, fields: Options| {
         c.call_method(

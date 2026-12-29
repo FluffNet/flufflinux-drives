@@ -1487,3 +1487,234 @@ fn resize_round_trip() -> Result<()> {
     fs::remove_file(image)?;
     result
 }
+
+#[test]
+#[ignore = "disposable VM only: temporary loop filesystems and UDisks mount entries"]
+fn duplicate_mount_round_trip() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let image = dir.join("duplicate-test.img");
+    let label = format!("Dm{}", std::process::id());
+    let paths: Vec<String> = ["", "2", "3", "4", "5"]
+        .iter()
+        .map(|n| format!("/mnt/{label}{n}"))
+        .collect();
+    let separate = format!("/mnt/{label}Old");
+    assert!(!fs::read_to_string("/etc/fstab")?.contains(&label));
+    assert!(
+        paths
+            .iter()
+            .chain([&separate])
+            .all(|path| !std::path::Path::new(path).exists())
+    );
+    fs::write(dir.join("label"), &label)?;
+    let created = send(json!({"op":"newImage","file":image,"mib":1024}))?;
+    let id = s(&created, "select");
+    assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+    let c = Connection::system()?;
+    let snapshot = || -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        scan(&objects(&c)?)
+            .into_iter()
+            .find(|d| s(d, "id") == id && s(d, "file") == image.to_str().unwrap())
+            .ok_or_else(|| "test fixture disappeared".into())
+    };
+    let act = |index: usize, op: &str, extra: Json| -> Result<Json> {
+        let d = snapshot()?;
+        let v = &d["volumes"][index];
+        let whole = matches!(op, "initialize" | "detach");
+        let mut q = json!({"op":op,"whole":whole,"disk":id,"token":d["token"],"key":v["key"],"confirm":if whole||b(v,"free"){&d["dev"]}else{&v["dev"]}});
+        q.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let result = send(q)?;
+        if let Some(warning) = result["mountWarning"].as_str() {
+            return Err(warning.into());
+        }
+        Ok(result)
+    };
+    let run = (|| -> Result<()> {
+        act(0, "initialize", json!({ "kind":"gpt" }))?;
+        for i in 0..5 {
+            let kind = if i == 1 { "btrfs" } else { "ext4" };
+            let (name, path) = if i == 3 {
+                (format!("{label}Old"), &separate)
+            } else {
+                (label.clone(), &paths[i])
+            };
+            println!("creating {i} {kind} {name} {path}");
+            act(
+                i,
+                "create",
+                json!({"kind":kind,"mib":160,"label":name,"autoMount":i!=4,"mountPoint":path,"mountSource":"auto"}),
+            )?;
+            if i == 3 {
+                act(i, "label", json!({"label":label,"mountPoint":paths[i]}))?;
+                act(i, "unmount", json!({}))?;
+                act(i, "mount", json!({}))?;
+            }
+            if i == 4 {
+                let current = snapshot()?;
+                let v = &current["volumes"][i];
+                act(
+                    i,
+                    "fstab",
+                    json!({"mountType":"auto","mountSource":format!("UUID={}",s(v,"uuid")),"label":path,"options":"nosuid,nodev,nofail,x-gvfs-show"}),
+                )?;
+                act(i, "mount", json!({}))?;
+            }
+            let current = snapshot()?;
+            for (j, dir) in paths.iter().enumerate().take(i + 1) {
+                let v = &current["volumes"][j];
+                let expected = if i == 0 {
+                    format!("LABEL={label}")
+                } else {
+                    format!("UUID={}", s(v, "uuid"))
+                };
+                if v["mount"] != *dir
+                    || v["fstab"]["dir"] != *dir
+                    || v["fstab"]["source"] != expected
+                    || v["label"] != label
+                {
+                    return Err(format!(
+                        "unexpected mount {i}/{j}: {:?} {:?}",
+                        v["mount"], v["fstab"]
+                    )
+                    .into());
+                }
+                if j == 1 && !s(&v["fstab"], "options").contains(BTRFS_MOUNT) {
+                    return Err("lost BTRFS options".into());
+                }
+            }
+            fs::write(format!("{}/marker", paths[i]), format!("partition-{i}"))?;
+        }
+        for pass in 0..3 {
+            for i in 0..5 {
+                let j = (i * 3 + pass) % 5;
+                act(j, "unmount", json!({}))?;
+                act(j, "mount", json!({}))?;
+                if fs::read_to_string(format!("{}/marker", paths[j]))? != format!("partition-{j}") {
+                    return Err("wrong partition mounted".into());
+                }
+            }
+            println!("verified all five markers after remount cycle {}", pass + 1);
+        }
+        Ok(())
+    })();
+    for (i, path) in paths.iter().enumerate() {
+        let current = snapshot()?;
+        let v = &current["volumes"][i];
+        if !s(v, "mount").is_empty() {
+            act(i, "unmount", json!({}))?;
+        }
+        if v["fstab"]["dir"] == *path || v["fstab"]["dir"] == separate {
+            act(i, "fstab", json!({"remove":true}))?;
+        }
+    }
+    act(0, "detach", json!({}))?;
+    for path in paths.iter().chain([&separate]) {
+        if std::path::Path::new(path).exists() {
+            fs::remove_dir(path)?;
+        }
+    }
+    if fs::read_to_string("/etc/fstab")?.contains(&label) {
+        return Err("test mount remains".into());
+    }
+    fs::remove_file(image)?;
+    run
+}
+
+#[test]
+#[ignore = "disposable VM only: attach two independent ext4 images with one label"]
+fn duplicate_hotplug() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let label = format!("Dh{}", std::process::id());
+    let paths = [format!("/mnt/{label}"), format!("/mnt/{label}2")];
+    let images = [dir.join("first.img"), dir.join("second.img")];
+    assert!(!fs::read_to_string("/etc/fstab")?.contains(&label));
+    assert!(
+        paths
+            .iter()
+            .all(|path| !std::path::Path::new(path).exists())
+    );
+    fs::write(dir.join("label"), &label)?;
+    let c = Connection::system()?;
+    let disk = |i: usize| -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(350));
+        scan(&objects(&c)?)
+            .into_iter()
+            .find(|d| {
+                s(d, "file") == images[i].to_str().unwrap() && s(d, "dev").starts_with("/dev/loop")
+            })
+            .ok_or_else(|| "missing hotplug image".into())
+    };
+    let action = |i: usize, op: &str, extra: Json| -> Result<Json> {
+        let d = disk(i)?;
+        let v = &d["volumes"][0];
+        let mut q = json!({"op":op,"whole":op=="detach","disk":d["id"],"key":v["key"],"token":d["token"],"confirm":v["dev"]});
+        q.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        send(q)
+    };
+    let run = (|| -> Result<()> {
+        for i in 0..2 {
+            File::create_new(&images[i])?.set_len(64 * MIB)?;
+            if !std::process::Command::new("mkfs.ext4")
+                .args(["-q", "-F", "-L", &label])
+                .arg(&images[i])
+                .status()?
+                .success()
+            {
+                return Err("failed to create test image".into());
+            }
+            send(json!({"op":"attach","file":images[i]}))?;
+            let d = disk(i)?;
+            let v = &d["volumes"][0];
+            if v["label"] != label || !v["fstab"].is_null() {
+                return Err(format!("unexpected settings on image {i}: {:?}", v["fstab"]).into());
+            }
+            if i == 1 {
+                action(0, "mount", json!({}))?;
+                if fs::read_to_string(format!("{}/marker", paths[0]))? != "first" {
+                    return Err("mounted wrong drive after attaching duplicate".into());
+                }
+            }
+            action(
+                i,
+                "fstab",
+                json!({"mountType":"auto","mountSource":format!("LABEL={label}"),"label":paths[i],"options":"nosuid,nodev,nofail"}),
+            )?;
+            action(i, "mount", json!({}))?;
+            if disk(i)?["mount"] != paths[i] {
+                return Err("unexpected mount folder".into());
+            }
+            if i == 0 {
+                fs::write(format!("{}/marker", paths[i]), "first")?;
+                action(i, "unmount", json!({}))?;
+            }
+        }
+        for i in 0..2 {
+            let d = disk(i)?;
+            let saved = &d["volumes"][0]["fstab"];
+            if saved["source"] != format!("UUID={}", s(&d, "uuid")) || saved["dir"] != paths[i] {
+                return Err(format!("unexpected saved mount after hotplug: {saved}").into());
+            }
+        }
+        Ok(())
+    })();
+    for i in (0..2).rev() {
+        let Ok(d) = disk(i) else { continue };
+        if !s(&d, "mount").is_empty() {
+            action(i, "unmount", json!({}))?;
+        }
+        if d["volumes"][0]["fstab"]["dir"] == paths[i] {
+            action(i, "fstab", json!({"remove":true}))?;
+        }
+        action(i, "detach", json!({}))?;
+        fs::remove_file(&images[i])?;
+        if std::path::Path::new(&paths[i]).exists() {
+            fs::remove_dir(&paths[i])?;
+        }
+    }
+    run
+}
