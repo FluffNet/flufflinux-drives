@@ -4036,6 +4036,103 @@ Item {
                 tryCompare(dialog,"visible",false)
             }
         }
+        function test_mount_flag_edits() {
+            const disk = fixture(1,1)[0]
+            const v = disk.volumes[0]
+            const internal = "x-flufflinux-drives,X-flufflinux-drives.uuid="+v.uuid+",x-udisks-parent-uuid=test"
+            const first = {source:"LABEL="+v.label,dir:"/mnt/Work",type:"auto",options:"nodev,noatime,"+internal}
+            const second = {source:"UUID="+v.uuid,dir:"/mnt/Other",type:"ext4",options:"rw,nofail"}
+            v.fstab = {multiple:true,entries:[first,second]}
+            const dialog = openSettingsFor(disk)
+            choosePartitionTool("fstab")
+            const toggle=child("mountFlagsDisclosure")
+            const flags=child("mountFlags")
+            const apply=child("apply")
+            verify(toggle.visible && !toggle.checked && !flags.visible && !apply.enabled)
+            waitForRendering(toggle,500)
+            mouseClick(toggle)
+            tryCompare(flags,"visible",true)
+            compare(flags.text,"nodev,noatime")
+            verify(!apply.enabled)
+            for (const invalid of ["noauto","rw, nodev","rw,,noexec","rw,","rw,\nnoexec","x-flufflinux-drives"]) {
+                flags.text=invalid
+                verify(!!dialog.inputIssue && !apply.enabled,invalid)
+            }
+            flags.text="rw,context=Workארכיון,noexec"
+            flags.forceActiveFocus()
+            flags.cursorPosition=0
+            keyClick(Qt.Key_Right)
+            compare(flags.cursorPosition,1)
+            flags.select(3,flags.text.indexOf(",noexec"))
+            compare(flags.selectedText,"context=Workארכיון")
+            keyClick(Qt.Key_Delete)
+            compare(flags.text,"rw,,noexec")
+            verify(!apply.enabled)
+            flags.text="nodev,noatime"
+            verify(!apply.enabled && !dialog.inputIssue)
+            flags.text="nodev,noexec"
+            for (let i=0;i<20;++i) {
+                toggle.click()
+                compare(flags.visible,toggle.checked)
+                verify(apply.enabled)
+                compare(flags.text,"nodev,noexec")
+            }
+            const entry=child("savedMount")
+            for (const i of [1,0]) {
+                entry.currentIndex=i
+                entry.activated(i)
+                verify(!toggle.checked && !apply.enabled)
+                toggle.click()
+                compare(flags.text,i ? "rw,nofail" : "nodev,noatime")
+            }
+            flags.text="nodev,noexec"
+            toggle.click()
+            apply.click()
+            compare(fake.last.options,"nodev,noexec,"+internal)
+            compare(fake.last.mountEntry,first)
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
+        function test_create_mount_flags() {
+            const disk = fixture(1,1)[0]
+            const common = "nosuid,nodev,nofail,x-gvfs-show"
+            const btrfs = "compress=zstd:3,noatime,nossd,"+common
+            disk.autoMountFlags={standard:common,btrfs:btrfs}
+            disk.btrfsMin=109*1024**2
+            const gap=disk.volumes[0]
+            Object.assign(gap,{free:true,key:"gap",dev:"",fs:"",label:"",filesystem:false})
+            app.drives=[disk]
+            app.selectDrive(disk)
+            app.volumeKey=gap.key
+            app.ask("create","Create Partition")
+            const dialog=child("operation")
+            tryCompare(dialog,"opened",true)
+            const toggle=child("mountFlagsDisclosure")
+            const flags=child("mountFlags")
+            const apply=child("apply")
+            const fs=child("filesystem")
+            verify(toggle.visible && !flags.visible)
+            toggle.click()
+            compare(flags.text,btrfs)
+            flags.text="nodev,"
+            verify(!apply.enabled)
+            child("autoMount").click()
+            verify(!flags.visible && !toggle.visible && apply.enabled)
+            child("autoMount").click()
+            verify(!apply.enabled)
+            for (const kind of ["ext4","btrfs"]) {
+                fs.currentIndex=fs.indexOfValue(kind)
+                fs.activated(fs.currentIndex)
+                compare(flags.text,kind==="btrfs"?btrfs:common)
+                verify(apply.enabled)
+            }
+            flags.text="noatime,noexec,compress=zstd:1"
+            toggle.click()
+            apply.click()
+            compare(fake.last.mountFlags,"noatime,noexec,compress=zstd:1")
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+        }
         function test_mount_options() {
             const disk = fixture(1,2)[0]
             const v = disk.volumes[0]

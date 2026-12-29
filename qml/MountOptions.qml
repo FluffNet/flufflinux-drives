@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import org.kde.kirigami as Kirigami
 
 ColumnLayout {
     id: editor
@@ -116,13 +117,46 @@ ColumnLayout {
         if (uuid) add(volume.uuid, uuid)
         return choices
     }
-    readonly property string options: {
-        let opts = saved ? (saved.options || "defaults").split(",")
-                         : [volume.mountDefaults,"nosuid","nodev","nofail","x-gvfs-show"].filter(Boolean)
-        if (saved && active !== configured) {
-            opts = opts.filter(t => !["auto","noauto","x-systemd.automount"].includes(t))
-            if (!active) opts.push("noauto")
+    function internalFlag(flag) {
+        return flag === "x-flufflinux-drives" || flag.startsWith("X-flufflinux-drives.")
+            || flag.startsWith("x-udisks-")
+    }
+    readonly property var baseOptions: {
+        if (saved) {
+            const opts = (saved.options || "defaults").split(",")
+            return configured ? opts : opts.filter(t => !["auto","noauto","x-systemd.automount"].includes(t))
         }
+        const defaults = form.physicalDrive.autoMountFlags
+        const kind = creating ? form.selectedFilesystem : volume.fs
+        if (defaults) return (kind === "btrfs" ? defaults.btrfs : defaults.standard).split(",")
+        return [volume.mountDefaults,"nosuid","nodev","nofail","x-gvfs-show"].filter(Boolean)
+    }
+    readonly property string initialFlags: baseOptions.filter(o => !internalFlag(o)).join(",") || "defaults"
+    readonly property string editedFlags: flags.text || "defaults"
+    readonly property bool flagsChanged: active && editedFlags !== initialFlags
+    readonly property string flagsIssue: {
+        if (!flagsChanged) return ""
+        const items = editedFlags.split(",")
+        if (items.some(o => !o || /[\s\x00-\x1f\x7f-\x9f]/.test(o)))
+            return qsTr("Separate mount flags with commas and no spaces.")
+        if (items.some(internalFlag))
+            return qsTr("Drives manages internal mount flags automatically.")
+        if (items.includes("noauto") && (creating || !items.includes("x-systemd.automount")))
+            return qsTr("Turn off Auto mount to disable mounting at startup.")
+        return ""
+    }
+    function resetFlags() {
+        flags.deselect()
+        flags.text = initialFlags
+        flags.cursorPosition = 0
+    }
+    onInitialFlagsChanged: resetFlags()
+    readonly property string options: {
+        if (!active && saved) {
+            if (!configured) return saved.options || "defaults"
+            return baseOptions.filter(t => !["auto","noauto","x-systemd.automount"].includes(t)).concat("noauto").join(",")
+        }
+        let opts = flagsChanged ? editedFlags.split(",").concat(baseOptions.filter(internalFlag)) : baseOptions.slice()
         if (active && !!selectedPoint?.manufacturer !== savedManufacturer) {
             if (selectedPoint?.manufacturer) opts.push(manufacturerOption)
             else opts = opts.filter(t => t !== manufacturerOption)
@@ -130,7 +164,7 @@ ColumnLayout {
         return opts.join(",") || "defaults"
     }
     readonly property bool unchanged: active === configured && (!active ||
-        (directory === saved?.dir && source === saved?.source))
+        (directory === saved?.dir && source === saved?.source && !flagsChanged))
     readonly property string issue: {
         if (volume.ambiguousMount && (form.op === "fstab" || form.op === "label"))
             return qsTr("Drives cannot tell which partition owns this mount point. Disconnect the other drives with the same label first.")
@@ -146,7 +180,7 @@ ColumnLayout {
                 (!saved?.dir || entries.filter(e => e.dir === saved.dir).length !== 1))
             return qsTr("More than one entry uses this mount point. Choose a different entry.")
         if (active && !creating && (!directory || !source)) return qsTr("Choose a mount point.")
-        return ""
+        return flagsIssue
     }
     function reset() {
         naming.currentIndex = 0
@@ -162,6 +196,8 @@ ColumnLayout {
         saved = creating ? null : entries[index] || volume.fstab || null
         enable.checked = creating || configured
         point.currentIndex = 0
+        disclosure.checked = false
+        resetFlags()
     }
     GridLayout {
         id: fields
@@ -212,6 +248,52 @@ ColumnLayout {
             model: editor.points.map(p => p.dir)
             displayText: editor.form.app.ltr(currentText)
         }
+    }
+    AbstractButton {
+        id: disclosure
+        objectName: "mountFlagsDisclosure"
+        visible: editor.active
+        text: qsTr("Mount flags")
+        checkable: true
+        hoverEnabled: true
+        Layout.alignment: Qt.AlignLeft
+        implicitHeight: 26
+        contentItem: RowLayout {
+            spacing: 5
+            Kirigami.Icon {
+                Layout.preferredWidth: 16
+                Layout.preferredHeight: 16
+                source: disclosure.checked ? "arrow-down" : editor.form.app.rtl ? "arrow-left" : "arrow-right"
+                isMask: true
+                color: editor.form.palette.windowText
+            }
+            Label {
+                text: disclosure.text
+                font.underline: disclosure.visualFocus || disclosure.hovered
+            }
+        }
+    }
+    TextArea {
+        id: flags
+        objectName: "mountFlags"
+        visible: disclosure.visible && disclosure.checked
+        Accessible.name: disclosure.text
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
+        LayoutMirroring.enabled: false
+        horizontalAlignment: TextEdit.AlignLeft
+        textFormat: TextEdit.PlainText
+        wrapMode: TextEdit.Wrap
+        selectByMouse: true
+        placeholderText: "defaults"
+        onActiveFocusChanged: if (activeFocus) editor.form.revealField(this)
+    }
+    Label {
+        visible: editor.creating && !!text
+        text: editor.flagsIssue
+        color: editor.form.app.ink.negative
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
     }
     Label {
         visible: editor.active && editor.passwordMount

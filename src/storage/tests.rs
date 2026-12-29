@@ -1542,11 +1542,11 @@ fn duplicate_mount_round_trip() -> Result<()> {
                 (label.clone(), &paths[i])
             };
             println!("creating {i} {kind} {name} {path}");
-            act(
-                i,
-                "create",
-                json!({"kind":kind,"mib":160,"label":name,"autoMount":i!=4,"mountPoint":path,"mountSource":"auto"}),
-            )?;
+            let mut request = json!({"kind":kind,"mib":160,"label":name,"autoMount":i!=4,"mountPoint":path,"mountSource":"auto"});
+            if i == 0 {
+                request["mountFlags"] = json!("nodev,nosuid,noexec,nofail");
+            }
+            act(i, "create", request)?;
             if i == 3 {
                 act(i, "label", json!({"label":label,"mountPoint":paths[i]}))?;
                 act(i, "unmount", json!({}))?;
@@ -1581,17 +1581,48 @@ fn duplicate_mount_round_trip() -> Result<()> {
                     )
                     .into());
                 }
+                if j == 0
+                    && !s(&v["fstab"], "options")
+                        .starts_with("nodev,nosuid,noexec,nofail,x-flufflinux-drives")
+                {
+                    return Err("edited mount flags changed during UUID migration".into());
+                }
                 if j == 1 && !s(&v["fstab"], "options").contains(BTRFS_MOUNT) {
                     return Err("lost BTRFS options".into());
                 }
             }
             fs::write(format!("{}/marker", paths[i]), format!("partition-{i}"))?;
         }
+        let volume = &snapshot()?["volumes"][1];
+        let flags = "compress=zstd:1,noatime,noexec,nodev,nofail,x-flufflinux-drives";
+        act(
+            1,
+            "fstab",
+            json!({"mountType":"auto","mountSource":volume["fstab"]["source"],"label":paths[1],"options":flags}),
+        )?;
+        if snapshot()?["volumes"][1]["fstab"]["options"] != flags {
+            return Err("BTRFS mount flag edits were not saved".into());
+        }
         for pass in 0..3 {
             for i in 0..5 {
                 let j = (i * 3 + pass) % 5;
                 act(j, "unmount", json!({}))?;
                 act(j, "mount", json!({}))?;
+                if j < 2 {
+                    let result = std::process::Command::new("findmnt")
+                        .args(["-n", "-o", "OPTIONS", "--mountpoint", &paths[j]])
+                        .output()?;
+                    let opts = String::from_utf8(result.stdout)?;
+                    if !result.status.success()
+                        || !opts.trim().split(',').any(|opt| opt == "noexec")
+                        || (j == 1
+                            && (!opts.contains("compress=zstd:1,") || opts.contains("nosuid")))
+                    {
+                        return Err(
+                            format!("edited flags not applied on {}: {opts}", paths[j]).into()
+                        );
+                    }
+                }
                 if fs::read_to_string(format!("{}/marker", paths[j]))? != format!("partition-{j}") {
                     return Err("wrong partition mounted".into());
                 }

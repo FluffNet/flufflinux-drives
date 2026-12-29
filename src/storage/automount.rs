@@ -298,6 +298,16 @@ pub(super) fn relabel(
     Ok(())
 }
 
+pub(super) fn validate_flags(flags: &str) -> Result<()> {
+    if flags
+        .split(',')
+        .any(|o| o.is_empty() || o.contains(char::is_whitespace) || o.contains(char::is_control))
+    {
+        return Err("Separate mount flags with commas and no spaces.".into());
+    }
+    Ok(())
+}
+
 pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -> Result<()> {
     if !matches!(s(q, "kind"), "ext4" | "btrfs")
         || b(disk, "removable")
@@ -308,6 +318,21 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
         return Err(
             "Auto mount during creation requires an internal ext4 or BTRFS partition.".into(),
         );
+    }
+    if q.get("mountFlags").is_some() {
+        let flags = s(q, "mountFlags");
+        validate_flags(flags)?;
+        if flags.split(',').any(|o| {
+            o == "noauto"
+                || o.starts_with("X-flufflinux-drives.")
+                || o == "x-flufflinux-drives"
+                || o.starts_with("x-udisks-")
+        }) {
+            return Err(
+                "Use Auto mount to control startup mounting and leave internal flags to Drives."
+                    .into(),
+            );
+        }
     }
     match s(q, "mountSource") {
         "mapper" if b(q, "encrypt") && s(q, "encryptionMode") != "tpm" => (),
@@ -325,18 +350,57 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
     check_point(drives, gap, s(q, "mountPoint"))
 }
 
-fn creation_options(fs: &Json, source: &str, by_manufacturer: bool) -> String {
-    let defaults = s(fs, "mountDefaults");
-    let mut opts = "nosuid,nodev,nofail,x-gvfs-show,x-flufflinux-drives".to_owned();
-    if !defaults.is_empty() {
-        opts = format!("{defaults},{opts}")
-    }
+pub(super) fn default_flags(filesystem_flags: &str) -> String {
+    [filesystem_flags, "nosuid", "nodev", "nofail", "x-gvfs-show"]
+        .into_iter()
+        .filter(|o| !o.is_empty())
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn creation_options(fs: &Json, source: &str, by_manufacturer: bool, flags: Option<&str>) -> String {
+    let mut opts = flags
+        .map(str::to_owned)
+        .unwrap_or_else(|| default_flags(s(fs, "mountDefaults")));
+    opts.push_str(",x-flufflinux-drives");
     // Model and manufacturer use the same by-id link. Only remember the
     // display choice when that link is the actual source after formatting.
     if by_manufacturer && !source.is_empty() && source == s(fs, "modelSource") {
         opts.push_str(",X-flufflinux-drives.manufacturer");
     }
     opts
+}
+
+#[test]
+fn editable_creation_flags() {
+    let disk = json!({});
+    let gap = json!({});
+    let fs = json!({"mountDefaults": BTRFS_HDD_MOUNT});
+    let mut request = json!({"kind":"btrfs","mountSource":"auto"});
+    for flags in [
+        "defaults",
+        "compress=zstd:1,noatime,nossd,nofail",
+        "nosuid,nodev,noexec",
+    ] {
+        request["mountFlags"] = json!(flags);
+        check_create(&[], &disk, &gap, &request).unwrap();
+        assert_eq!(
+            creation_options(&fs, "UUID=test", false, Some(flags)),
+            format!("{flags},x-flufflinux-drives")
+        );
+    }
+    for flags in [
+        "",
+        "rw,,noexec",
+        "nosuid, nodev",
+        "noauto",
+        "rw,\nnoexec",
+        "X-flufflinux-drives.uuid=bad",
+        "x-flufflinux-drives",
+    ] {
+        request["mountFlags"] = json!(flags);
+        assert!(check_create(&[], &disk, &gap, &request).is_err());
+    }
 }
 
 #[test]
@@ -351,7 +415,7 @@ fn hardware_naming_only_marks_the_selected_by_id_source() {
         ("UUID=abc", true, false),
         ("/dev/mapper/luks-test", true, false),
     ] {
-        let options = creation_options(&fs, source, by_maker);
+        let options = creation_options(&fs, source, by_maker, None);
         assert!(options.starts_with("compress=zstd:3,noatime,nossd,"));
         assert_eq!(options.split(',').any(|opt| opt == marker), marked);
     }
@@ -425,7 +489,12 @@ pub(super) fn finish(
         format!("UUID={}", s(fs, "uuid"))
     };
     let opts = collisions::options(
-        &creation_options(fs, &source, b(q, "mountByManufacturer")),
+        &creation_options(
+            fs,
+            &source,
+            b(q, "mountByManufacturer"),
+            q["mountFlags"].as_str(),
+        ),
         &source,
         fs,
     );

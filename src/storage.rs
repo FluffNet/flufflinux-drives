@@ -271,12 +271,7 @@ fn validate_mount(v: &Json, q: &Json) -> Result<()> {
     {
         return Err("Choose an absolute mount path other than the root directory.".into());
     }
-    if options
-        .split(',')
-        .any(|o| o.is_empty() || o.contains(char::is_whitespace) || o.contains(char::is_control))
-    {
-        return Err("Separate mount options with commas and no spaces.".into());
-    }
+    automount::validate_flags(options)?;
     let existing = &v["fstab"];
     if source.is_empty()
         || source.contains(char::is_control)

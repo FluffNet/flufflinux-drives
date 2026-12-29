@@ -699,6 +699,12 @@ fn set_mount_defaults(drives: &mut [Json]) {
             None
         }
         .unwrap_or_else(|| b(disk, "rotational"));
+        let btrfs = if rotational {
+            BTRFS_HDD_MOUNT
+        } else {
+            BTRFS_MOUNT
+        };
+        disk["autoMountFlags"] = json!({"btrfs":automount::default_flags(btrfs),"standard":automount::default_flags("")});
         let serial = s(disk, "serial").to_owned();
         for v in disk["volumes"].as_array_mut().into_iter().flatten() {
             if let Some(link) = model_source(v, &serial)
@@ -707,11 +713,7 @@ fn set_mount_defaults(drives: &mut [Json]) {
                 v["modelSource"] = json!(link);
             }
             if s(v, "fs") == "btrfs" {
-                v["mountDefaults"] = json!(if rotational {
-                    BTRFS_HDD_MOUNT
-                } else {
-                    BTRFS_MOUNT
-                });
+                v["mountDefaults"] = json!(btrfs);
             }
         }
     }
