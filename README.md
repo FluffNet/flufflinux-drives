@@ -119,7 +119,7 @@ Shrinking XFS is experimental. Drives uses the system XFS tools in a private mou
 
 Unmount the partition yourself before using **Check and Repair**. Drives leaves mounted filesystems alone. If it finds errors on an unmounted filesystem, it attempts a repair and checks again. Repairs can change or remove damaged files. Read-only partitions offer **Check** only. On eligible exFAT partitions Drives additionally checks the allocation bits for the root directory and bitmap. Back up important data first. Linux repair tools cannot fix every kind of damage.
 
-On NTFS partitions, Drives also checks for the dirty flag and an unclean unmount. After confirmation, Drives can request a repair through UDisks (`ntfsfix -d`), then check that the flag has cleared. Repair can reset the NTFS journal. If Windows is hibernated, resume Windows and shut it down fully before trying again.
+On NTFS partitions, Drives also checks for the dirty flag and an unclean unmount. If needed, **Check and Repair** requests a repair through UDisks (`ntfsfix -d`), then checks that the flag has cleared. Repair can reset the NTFS journal. If Windows is hibernated, resume Windows and shut it down fully before trying again.
 
 Before resizing NTFS, fully shut down Windows and unmount the partition. Drives uses ntfs-3g to check for hibernation and pending Windows checks. It verifies the volume serial and both boot sectors, keeps the start offset fixed, and runs UDisks repair after a successful resize. If Windows needs to check the filesystem, run `chkdsk /f` from Windows before retrying. Linux checks cannot guarantee that Windows will boot.
 

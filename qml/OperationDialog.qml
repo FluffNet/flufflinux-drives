@@ -63,7 +63,6 @@ Dialog {
     }
     readonly property var questions: ({
         type:qsTr("Change the partition type?"), flags:qsTr("Change the partition flags?"),
-        repair:qsTr("Check this filesystem and repair any errors?"),
         ownership:qsTr("Take ownership of this filesystem?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
@@ -107,7 +106,7 @@ Dialog {
     property var v: ({})
     property bool whole: false
     readonly property string path: (v.free ? d.dev : v.dev) || ""
-    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","crypttab","repair","decrypt"].includes(op)
+    readonly property bool destructive: ["delete","format","initialize","restore","resize","type","flags","ownership","crypttab","decrypt"].includes(op)
     readonly property bool creating: op === "create"
     readonly property string selectedFilesystem: kind.currentValue || ""
     readonly property bool formatting: formattingPartition || creating
@@ -266,7 +265,7 @@ Dialog {
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
         type: qsTr("This changes how the partition is identified. The filesystem stays the same."),
         ownership: qsTr("Set your account as the owner of the filesystem’s top-level folder."),
-        repair: qsTr("Drives checks for errors first. If repairs are needed, it checks the filesystem again afterward."),
+        repair: qsTr("Drives will check this partition for errors and try to fix any it finds."),
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
@@ -432,7 +431,7 @@ Dialog {
             return
         }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
-            confirm:inlineConfirmation || creating || op === "fstab" || op === "label" ? path : confirmation.text,
+            confirm:inlineConfirmation || creating || ["fstab","label","repair"].includes(op) ? path : confirmation.text,
             file:backupPath(filePath.text),kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
             label:label.visible || op === "type" ? label.text : "",mib:sizing ? createSize.mib : Number(amount.text),
             readOnly:readonlyBox.checked,
@@ -1184,8 +1183,6 @@ Dialog {
                                 : form.resizing && form.v.fs === "xfs" && form.partitionBytes < form.v.size
                                     ? qsTr("Shrinking XFS is experimental. Only unused space in the last allocation group can be removed. Back up your files first.")
                                 : form.resizing ? qsTr("Back up your files before resizing. Keep the drive connected until resizing finishes.")
-                                : form.op === "repair" && form.v.fs === "ntfs" ? qsTr("Repairs can reset the NTFS journal and change damaged files. Back up important files first.")
-                                : form.op === "repair" ? qsTr("Repairs may change or remove damaged files. Back up important files first.")
                                 : form.op === "label" ? mount.renameWarning
                                 : form.settingsMode ? (["flags","type"].includes(form.op)
                                     ? qsTr("Changing boot settings can prevent the system from starting.") : "")
@@ -1253,6 +1250,7 @@ Dialog {
             enabled: !form.app.working && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.settingsMode || (!form.blocked && !form.inputIssue && !form.unchanged))
                 && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
+                && (form.op !== "repair" || !!form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
                 && (!form.unmounting || (!form.whole && !!form.v.mount && !form.v.system))

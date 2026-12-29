@@ -1490,8 +1490,7 @@ Item {
             verify(!dialog.tools.some(t => t.op === "check"))
             choosePartitionTool("repair")
             compare(button.text,"Check and Repair")
-            verify(no.checked && !button.enabled)
-            mouseClick(yes)
+            verify(button.enabled && !yes.visible && !no.visible)
             choosePartitionTool("ownership")
             verify(no.checked && !button.enabled)
             mouseClick(yes)
@@ -1712,11 +1711,11 @@ Item {
                 if (mapped) Object.assign(v,{encrypted:true,unlocked:true,busy:true,
                     filesystem:false,fs:"crypto_LUKS",cleartext:inner})
                 const dialog = openSettingsFor(d)
-                choosePartitionTool("repair")
                 const before = fake.operations
-                dialog.perform()
+                choosePartitionTool("repair")
+                verify(!dialog.inlineConfirmation && !dialog.typedConfirmation)
+                verify(child("apply").enabled)
                 compare(fake.operations,before)
-                mouseClick(child("confirmYes"))
                 mouseClick(child("apply"))
                 compare(fake.operations,before+1)
                 compare(fake.last.op,"repair")
@@ -1741,12 +1740,11 @@ Item {
                     if (op === "encrypt") {
                         const warning = child("confirmWarning")
                         verify(warning.visible && warning.text.includes("will take a long time and cannot be cancelled."))
-                    }
-                    verify(!child("apply").enabled)
-                    if (op === "repair") {
-                        verify(child("confirmNo").checked && child("confirmWarning").visible)
-                        mouseClick(child("confirmYes"))
-                        verify(child("apply").enabled)
+                        verify(!child("apply").enabled)
+                    } else {
+                        verify(!child("confirmYes").visible && !child("confirmNo").visible)
+                        verify(!child("confirmWarning").visible && !child("confirmQuestion").visible)
+                        verify(child("toolDescription").visible && child("apply").enabled)
                     }
                 }
                 dialog.close()
