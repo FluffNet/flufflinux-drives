@@ -22,6 +22,14 @@ Rectangle {
         Math.ceil(driveSummaryMetrics.advanceWidth) + 42 + 12 + 38 + list.scrollInset)
     implicitWidth: minimumSidebarWidth + 1 + 565
     FontMetrics { id: detailFont }
+    // Qt supplies logical dimensions after desktop scaling. Grow only when
+    // both axes have spare room, and stop after three extra logical pixels.
+    readonly property int textGrowth: width >= 1380 && height >= 880 ? 3
+                                    : width >= 1200 && height >= 800 ? 2
+                                    : width >= 1020 && height >= 720 ? 1 : 0
+    readonly property int basePixels: detailFont.font.pixelSize
+    readonly property int bodyPixels: basePixels + textGrowth
+    function scaled(pixels) { return Math.round(pixels * bodyPixels / basePixels) }
     // Allow taller fonts across seven drive rows, two usage lines and seven
     // partition rows. Keep the same starting size on larger desktops.
     implicitHeight: 640 + 16 * Math.max(0, Math.ceil(detailFont.height) - 16)
@@ -571,7 +579,7 @@ Rectangle {
         anchors.fill: parent
         spacing: 0
         Rectangle {
-            Layout.preferredWidth: Math.max(root.minimumSidebarWidth, Math.min(334, root.width * 0.29 + 24))
+            Layout.preferredWidth: Math.max(root.minimumSidebarWidth, Math.min(root.scaled(334), root.width * 0.29 + 24))
             Layout.fillHeight: true
             color: root.surface
             ColumnLayout {
@@ -583,7 +591,7 @@ Rectangle {
                     Layout.leftMargin: 19
                     Layout.rightMargin: 10
                     spacing: 8
-                    Label { text: qsTr("Drives"); font.pixelSize: 19; font.bold: true }
+                    Label { text: qsTr("Drives"); font.pixelSize: 19 + root.textGrowth; font.bold: true }
                     ActionButton {
                         objectName: "aboutButton"
                         flat: true
@@ -669,6 +677,7 @@ Rectangle {
                                 spacing: 2
                                 Label {
                                     id: modelLabel
+                                    font.pixelSize: root.bodyPixels
                                     objectName: "driveModel" + entry.index
                                     text: root.title(entry.modelData)
                                     textFormat: Text.PlainText; font.bold: true
@@ -677,6 +686,7 @@ Rectangle {
                                 }
                                 Label {
                                     id: summaryLabel
+                                    font.pixelSize: root.bodyPixels
                                     objectName: "driveSummary" + entry.index
                                     text: root.subtitle(entry.modelData)
                                     visible: text.length > 0
@@ -686,6 +696,7 @@ Rectangle {
                                 }
                                 Label {
                                     id: pathLabel
+                                    font.pixelSize: root.bodyPixels
                                     objectName: "drivePath" + entry.index
                                     text: entry.device
                                     textFormat: Text.PlainText; opacity: 0.72
@@ -794,10 +805,10 @@ Rectangle {
                             text: headerModel.text
                             font.family: headerModel.font.family
                             font.bold: true
-                            font.pixelSize: 24
+                            font.pixelSize: 24 + root.textGrowth
                         }
-                        font.pixelSize: Math.min(24, Math.max(20,
-                            Math.floor(width * 24 / Math.max(1, modelMetrics.advanceWidth))))
+                        font.pixelSize: Math.min(modelMetrics.font.pixelSize, Math.max(20,
+                            Math.floor(width * modelMetrics.font.pixelSize / Math.max(1, modelMetrics.advanceWidth))))
                         font.bold: true
                         maximumLineCount: 3
                         elide: Text.ElideRight
@@ -805,6 +816,7 @@ Rectangle {
                     }
                     Label {
                         objectName: "headerSummary"
+                        font.pixelSize: root.bodyPixels
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.subtitle(root.disk)
@@ -1028,7 +1040,8 @@ Rectangle {
         objectName: "imageRecovery"
         property var report: ({})
         anchors.centerIn: parent
-        width: Math.min(520, root.width - 28)
+        font.pixelSize: root.bodyPixels
+        width: Math.min(root.scaled(520), root.width - 28)
         title: qsTr("Image Created with Read Errors")
         modal: true
         focus: true
@@ -1102,7 +1115,8 @@ Rectangle {
         modal: true
         focus: true
         title: qsTr("About Drives")
-        width: Math.min(420, root.width - 28)
+        font.pixelSize: root.bodyPixels
+        width: Math.min(root.scaled(420), root.width - 28)
         footer: DialogButtonBox {
             alignment: Qt.AlignRight
             Button {
@@ -1136,7 +1150,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Drives")
                 font.bold: true
-                font.pixelSize: 24
+                font.pixelSize: 24 + root.textGrowth
                 wrapMode: Text.Wrap
             }
             Label {

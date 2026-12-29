@@ -36,9 +36,10 @@ Dialog {
     modal: true
     focus: true
     anchors.centerIn: parent
-    width: Math.min(544, app.width - 24)
+    font.pixelSize: app.bodyPixels
+    width: Math.min(app.scaled(544), app.width - 24)
     height: Math.min(app.height - 24, implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
-                     + Math.max(282, scroll.contentHeight) + 2 * spacing)
+                     + Math.max(app.scaled(282), scroll.contentHeight) + 2 * spacing)
     padding: 18
     topPadding: 12
     bottomPadding: 10
@@ -149,7 +150,7 @@ Dialog {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
                     spacing: 1
-                    Note { text: form.app.title(form.drive); font.pixelSize: 17; font.bold: true; opacity: 1 }
+                    Note { text: form.app.title(form.drive); font.pixelSize: 17 + form.app.textGrowth; font.bold: true; opacity: 1 }
                     Note { text: form.app.subtitle(form.drive) }
                     Note { text: form.app.ltr(form.drive.dev || "") }
                 }
@@ -178,7 +179,7 @@ Dialog {
             Kirigami.Separator { visible: tabs.count === 1; Layout.fillWidth: true }
             RowLayout {
                 Layout.fillWidth: true
-                Note { text: form.page.heading || ""; font.bold: true; font.pixelSize: 15; opacity: 1 }
+                Note { text: form.page.heading || ""; font.bold: true; font.pixelSize: 15 + form.app.textGrowth; opacity: 1 }
                 Switch {
                     id: custom
                     objectName: "settingsOverride"

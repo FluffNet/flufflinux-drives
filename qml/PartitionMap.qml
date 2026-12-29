@@ -32,8 +32,9 @@ Flickable {
     opacity: map.applying ? 0.84 : 1
     Layout.fillWidth: true
     Layout.preferredHeight: frame.height + Math.max(11, partitionScroll.gutter)
-    FontMetrics { id: detailMetrics; font.pixelSize: 12 }
-    FontMetrics { id: titleMetrics; font.bold: true }
+    readonly property int textGrowth: preview ? 0 : app.textGrowth
+    FontMetrics { id: detailMetrics; font.pixelSize: 12 + map.textGrowth }
+    FontMetrics { id: titleMetrics; font.bold: true; font.pixelSize: map.app.basePixels + map.textGrowth }
     readonly property int minimumSegment: 102
     readonly property int cornerRadius: 6
     readonly property int frameWidth: 2
@@ -131,7 +132,7 @@ Flickable {
         id: frame
         objectName: "volumeFrame"
         width: map.contentWidth
-        height: 108
+        height: 108 + 6 * map.textGrowth
         radius: map.cornerRadius + map.frameWidth
         color: Qt.tint(map.app.palette.window, Qt.alpha(map.app.palette.text, 0.36))
     }
@@ -212,6 +213,7 @@ Flickable {
                         objectName: "partitionTitle" + tile.index
                         Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6
                         text: tile.name; color: tile.ink; font.bold: true; textFormat: Text.PlainText; elide: Text.ElideRight
+                        font.pixelSize: titleMetrics.font.pixelSize
                         wrapMode: Text.WordWrap
                         maximumLineCount: partitionSize.visible && (tile.hasStatus || lockIndicator.visible) ? 2 : 3
                         fontSizeMode: Text.Fit

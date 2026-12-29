@@ -273,9 +273,10 @@ Dialog {
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
     anchors.centerIn: parent
-    width: Math.min(resizing ? 612 : settingsMode ? 564 : targetHeader ? 520 : 490, app.width - 28)
+    font.pixelSize: app.bodyPixels
+    width: Math.min(app.scaled(resizing ? 612 : settingsMode ? 564 : targetHeader ? 520 : 490), app.width - 28)
     readonly property real heightLimit: app.height - 32
-    height: Math.min(heightLimit, settingsMode ? Math.max(530, implicitHeight) : implicitHeight)
+    height: Math.min(heightLimit, settingsMode ? Math.max(app.scaled(530), implicitHeight) : implicitHeight)
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape
@@ -457,6 +458,8 @@ Dialog {
     EncryptionDialog {
         id: encryption
         parent: Overlay.overlay
+        font.pixelSize: form.app.bodyPixels
+        sizeFactor: form.app.bodyPixels / form.app.basePixels
         encryptionBackend: form.app.backend
         onAccepted: {
             form.resetAnswer()
@@ -563,7 +566,7 @@ Dialog {
                         objectName: "targetTitle"
                         text: form.partitionTarget ? form.app.partitionTitle(form.v) : form.app.title(form.d)
                         font.bold: true
-                        font.pixelSize: 17
+                        font.pixelSize: 17 + form.app.textGrowth
                     }
                     Prompt {
                         objectName: "targetSummary"
@@ -670,7 +673,7 @@ Dialog {
                 visible: form.settingsMode
                 text: form.actionTitle
                 font.bold: true
-                font.pixelSize: 15
+                font.pixelSize: 15 + form.app.textGrowth
             }
             Prompt {
                 objectName: "toolDescription"

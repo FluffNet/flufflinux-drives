@@ -4,11 +4,12 @@ import QtQuick.Layouts
 
 Column {
     id: facts
+    required property int bodyPixels
     required property ReadableColors ink
     readonly property color linkColor: ink.readable(palette.link, ink.background)
     required property var rows
     signal linkActivated(string url)
-    property real labelWidth: Math.min(140, width * 0.31)
+    property real labelWidth: Math.min(Math.max(140, bodyPixels * 10), width * 0.31)
     spacing: 3
     TextEdit { id: clipboard; visible: false; textFormat: TextEdit.PlainText }
     function copyText(text) {
@@ -39,6 +40,7 @@ Column {
             visible: !!modelData[1]
             spacing: 14
             Label {
+                font.pixelSize: facts.bodyPixels
                 Layout.preferredWidth: facts.labelWidth
                 Layout.alignment: shortcut.visible ? Qt.AlignVCenter : Qt.AlignTop
                 text: modelData[0]
@@ -49,6 +51,7 @@ Column {
             }
             TextEdit {
                 id: value
+                font.pixelSize: facts.bodyPixels
                 objectName: link ? "factLink" : ""
                 readonly property string path: link ? modelData[1].path : ""
                 readonly property int severity: modelData[2] || 0

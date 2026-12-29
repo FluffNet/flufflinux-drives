@@ -13,8 +13,9 @@ Dialog {
     readonly property bool narrow: width < 700
     title: qsTr("Drive Health Status")
     anchors.centerIn: parent
-    width: Math.min(850, app.width - 24)
-    height: Math.min(730, app.height - 28)
+    font.pixelSize: app.bodyPixels
+    width: Math.min(app.scaled(850), app.width - 24)
+    height: Math.min(app.scaled(730), app.height - 28)
     modal: true
     standardButtons: Dialog.Close
     onAboutToHide: app.cancelDeferred(result)
@@ -177,7 +178,7 @@ Dialog {
             width: parent.width - parent.leftPadding - parent.rightPadding
             text: reading
             font.bold: true
-            font.pixelSize: 19
+            font.pixelSize: 19 + result.app.textGrowth
             color: level > 0 ? result.tone(level) : palette.text
             wrapMode: Text.Wrap
         }
@@ -253,7 +254,7 @@ Dialog {
                         textFormat: Text.PlainText
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        font.pixelSize: 19
+                        font.pixelSize: 19 + result.app.textGrowth
                         font.bold: true
                     }
                     Label { text: result.app.ltr(result.app.subtitle(result.d)); opacity: 0.75 }
@@ -336,7 +337,7 @@ Dialog {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: qsTr("SMART self-test:"); font.bold: true; font.pixelSize: 16 }
+                    Label { text: qsTr("SMART self-test:"); font.bold: true; font.pixelSize: 16 + result.app.textGrowth }
                     Label {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -363,7 +364,7 @@ Dialog {
                     onClicked: result.requestTest()
                 }
             }
-            Label { text: qsTr("SMART attributes:"); font.bold: true; font.pixelSize: 16 }
+            Label { text: qsTr("SMART attributes:"); font.bold: true; font.pixelSize: 16 + result.app.textGrowth }
             Label {
                 visible: !result.rows.length
                 Layout.fillWidth: true

@@ -19,7 +19,8 @@ Dialog {
 
     title: qsTr("Encryption")
     anchors.centerIn: parent
-    width: Math.min(enabledBox.checked ? 680 : 560, parent ? parent.width - 24 : 680)
+    property real sizeFactor: 1
+    width: Math.min(Math.round((enabledBox.checked ? 680 : 560) * sizeFactor), parent ? parent.width - 24 : 680)
     height: parent ? Math.min(implicitHeight, parent.height - 24) : implicitHeight
     padding: 20
     modal: true
@@ -158,7 +159,7 @@ Dialog {
                         readOnly: true
                         selectByMouse: true
                         font.family: "monospace"
-                        font.pixelSize: 16
+                        font.pixelSize: Math.round(16 * dialog.sizeFactor)
                         horizontalAlignment: TextInput.AlignHCenter
                         placeholderText: qsTr("Could not generate a recovery key")
                         leftPadding: 38

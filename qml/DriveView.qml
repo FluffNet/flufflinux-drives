@@ -109,6 +109,7 @@ ColumnLayout {
     }
     Facts {
         id: driveFacts
+        bodyPixels: view.app.bodyPixels
         ink: view.app.ink
         Layout.fillWidth: true
         rows: [
@@ -129,7 +130,7 @@ ColumnLayout {
         visible: view.hasPartitions
         text: qsTr("Drive overview:")
         font.bold: true
-        font.pixelSize: 17
+        font.pixelSize: 17 + view.app.textGrowth
     }
     Item {
         visible: !view.hasMedia
@@ -221,6 +222,7 @@ ColumnLayout {
             spacing: 14
             Label {
                 Layout.preferredWidth: volumeFacts.labelWidth
+                font.pixelSize: view.app.bodyPixels
                 Layout.alignment: Qt.AlignTop
                 text: qsTr("Size:")
                 horizontalAlignment: Text.AlignRight
@@ -249,12 +251,14 @@ ColumnLayout {
                     }
                     Label {
                         id: usedPercent
+                        font.pixelSize: view.app.bodyPixels
                         objectName: "usedPercent"
                         text: view.app.ltr(qsTr("%1%").arg(Math.round(usageBar.position * 100).toLocaleString(Qt.locale(), "f", 0)))
                     }
                 }
                 Label {
                     id: usageCaption
+                    font.pixelSize: view.app.bodyPixels
                     objectName: "usageCaption"
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
@@ -269,6 +273,7 @@ ColumnLayout {
         }
         Facts {
             id: volumeFacts
+            bodyPixels: view.app.bodyPixels
             ink: view.app.ink
             visible: !!view.v.key && !view.v.free
             objectName: "volumeFacts"

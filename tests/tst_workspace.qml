@@ -1062,7 +1062,7 @@ Item {
                     compare(details.gutter, 0)
                     banner.visible = false
                 }
-                // Resizing must not change the gaps, even on drives without SMART.
+                // Extra height alone should never change the layout.
                 const bottom = facts.mapToItem(scene, 0, facts.height).y
                 for (const h of [724, 1080, 2160, app.windowHeight(800)]) {
                     scene.height = h
@@ -1072,6 +1072,46 @@ Item {
                     compare(details.gutter, 0)
                 }
             }
+        }
+        function test_window_text_and_dialog_sizes() {
+            const drive = Object.assign(settingsDrive({standby:120,apm:127,cache:true}),
+                                        {smart:true,smartEnabled:true,updated:1})
+            app.drives = [drive]
+            app.selectDrive(drive)
+            app.selectVolume(drive.volumes[0].key)
+            const normal = [app.implicitWidth, app.implicitHeight]
+            const before = fake.operations
+            const encryption = child("operation").encryptionDialog
+            for (const [name,show] of [
+                ["aboutDialog", () => child("aboutDialog").open()],
+                ["imageRecovery", () => child("imageRecovery").open()],
+                ["driveSettings", () => app.ask("settings","Drive Settings",true)],
+                ["results", () => app.ask("smart","",true)],
+                ["benchmark", () => app.ask("benchmark","Benchmark Drive",true)],
+                ["encryption", () => { encryption.configure(false,true); encryption.open() }],
+                ["operation", () => openSettingsFor(drive)]
+            ]) {
+                scene.width=normal[0]; scene.height=normal[1]
+                show()
+                const dialog = name === "encryption" ? encryption : child(name)
+                tryCompare(dialog, "opened", true)
+                wait(80)
+                const smallWidth = dialog.width
+                for (const [w,h] of [[1920,1080],[2560,1440],[1280,800],[1024,768],[960,540],normal]) {
+                    scene.width=w; scene.height=h
+                    wait(100)
+                    verify(dialog.width <= w && dialog.height <= h, name)
+                    compare(dialog.font.pixelSize, child("headerSummary").font.pixelSize)
+                    compare(dialog.font.pixelSize, app.basePixels + (w >= 1920 ? 3 : w >= 1280 ? 2 : w >= 1024 ? 1 : 0))
+                    if (w >= 1920) {
+                        verify(dialog.width > smallWidth, name)
+                    }
+                }
+                compare(dialog.width,smallWidth)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            compare(fake.operations,before)
         }
         function test_full_drive_at_minimum_height() {
             scene.width = app.implicitWidth

@@ -74,17 +74,18 @@ Dialog {
     readonly property int columnWidth: Math.max(longLabel ? (compact ? 56 : 68) : (compact ? 44 : 54),
                                                 Math.ceil(testHeading.implicitWidth))
     readonly property int columnGap: compact ? 9 : 12
-    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : 66
+    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : app.scaled(66)
 
     title: qsTr("Benchmark Drive")
     modal: true
     focus: true
     margins: 6
     anchors.centerIn: parent
-    width: Math.min(chart ? 880 : report ? 744 : 544, app.width - (compactWindow ? 12 : 24))
+    font.pixelSize: app.bodyPixels
+    width: Math.min(app.scaled(chart ? 880 : report ? 744 : 544), app.width - (compactWindow ? 12 : 24))
     readonly property bool compactWindow: app.width < 540 || shortView
     height: Math.min(app.height - (compactWindow ? 12 : 24),
-                     chart ? Math.min(810, 450 + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
+                     chart ? Math.min(app.scaled(810), app.scaled(450) + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
                      + scroll.contentHeight + 18)
     topPadding: shortView ? 4 : 16
     bottomPadding: shortView ? 4 : 12
@@ -95,7 +96,7 @@ Dialog {
         padding: bench.shortView ? 8 : 14
         bottomPadding: bench.shortView ? 2 : 8
         text: bench.chart ? qsTr("Performance Graph") : bench.report && !bench.running ? qsTr("Benchmark Results") : bench.title
-        font.pixelSize: 19
+        font.pixelSize: 19 + bench.app.textGrowth
         font.bold: true
     }
     closePolicy: running ? Popup.NoAutoClose : Popup.CloseOnEscape
@@ -264,7 +265,7 @@ Dialog {
             horizontalAlignment: cell.score ? Text.AlignRight : Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             font.bold: true
-            font.pixelSize: bench.compact ? 21 : bench.mixed ? 24 : 29
+            font.pixelSize: bench.app.scaled(bench.compact ? 21 : bench.mixed ? 24 : 29)
             fontSizeMode: Text.Fit
             minimumPixelSize: 9
         }
@@ -311,7 +312,7 @@ Dialog {
                         textFormat: Text.PlainText
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
-                        font.pixelSize: 17
+                        font.pixelSize: 17 + bench.app.textGrowth
                         font.bold: true
                         wrapMode: Text.Wrap
                         maximumLineCount: 2
