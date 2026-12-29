@@ -3312,10 +3312,11 @@ Item {
         }
         function test_localized_layout() {
             const lang = Qt.locale().name.split("_")[0]
-            if (!["ja","de","he"].includes(lang) || qsTranslate("Workspace","Drives") === "Drives")
+            const mounted = qsTranslate("Storage","Mounted at %1")
+            if (mounted === "Mounted at %1")
                 skip("Run with make check-locales")
             const path = "/mnt/Projekt%1 日本語/גיבוי (USB)"
-            compare(app.storageMessage("Mounted at " + path),lang === "he" ? "עוגן ב" + app.ltr(path) : lang === "ja" ? path + " にマウントしました" : "Eingehängt in " + path)
+            compare(app.storageMessage("Mounted at " + path),mounted.arg(app.rtl ? app.ltr(path) : path))
             verify(app.storageMessage("Partition decrypted.") !== "Partition decrypted.")
             compare(app.storageMessage("external diagnostic"),"external diagnostic")
             const disk = Object.assign(settingsDrive({standby:null,apm:null,aam:null,cache:null}), {
@@ -3345,7 +3346,7 @@ Item {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
             check("main")
-            compare(app.rtl, lang === "he")
+            compare(app.rtl, ["he","ar","fa","ur","ps","ug"].includes(lang) || Qt.locale().name === "pa_PK")
             compare(child("usageTrack").mirrored, app.rtl)
             if (app.rtl) {
                 verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
@@ -3361,7 +3362,7 @@ Item {
                 tryCompare(menu,"visible",false)
             }
             const caption = qsTranslate("DriveView","GPT Label:")
-            compare(caption,lang === "he" ? "תווית GPT:" : lang === "ja" ? "GPT ラベル:" : "GPT-Label:")
+            verify(caption.includes("GPT") && caption.endsWith(":"))
             verify(child("volumeFacts").rows.some(r => r[0] === caption && r[1] === "Archive"))
             scene.width = 1440
             scene.height = 900

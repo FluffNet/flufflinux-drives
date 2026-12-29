@@ -71,7 +71,8 @@ Dialog {
     }
     readonly property bool hasResults: Object.keys(scores).length > 0
     readonly property bool longLabel: reportRows.some(row => row.label === "SEQ128K" || row.queue === "Q32T16")
-    readonly property int columnWidth: longLabel ? (compact ? 56 : 68) : (compact ? 44 : 54)
+    readonly property int columnWidth: Math.max(longLabel ? (compact ? 56 : 68) : (compact ? 44 : 54),
+                                                Math.ceil(testHeading.implicitWidth))
     readonly property int columnGap: compact ? 9 : 12
     readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : 66
 
@@ -229,7 +230,7 @@ Dialog {
         opacity: 0.78
         Layout.fillWidth: true
         Layout.minimumWidth: 0
-        elide: Text.ElideRight
+        wrapMode: Text.Wrap
     }
     component Score: Rectangle {
         id: cell
@@ -519,7 +520,12 @@ Dialog {
                     Layout.fillWidth: true
                     Layout.preferredHeight: bench.shortView ? 20 : 28
                     spacing: bench.columnGap
-                    Label { Layout.preferredWidth: bench.columnWidth; text: bench.sharedUnit ? unit.currentText : qsTr("Test"); font.bold: true }
+                    Label {
+                        id: testHeading
+                        Layout.preferredWidth: bench.columnWidth
+                        text: bench.sharedUnit ? unit.currentText : qsTr("Test")
+                        font.bold: true
+                    }
                     Item { Layout.preferredWidth: 36 }
                     Repeater {
                         model: bench.modes

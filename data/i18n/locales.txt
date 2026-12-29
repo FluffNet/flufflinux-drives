@@ -1,0 +1,98 @@
+# Catalog, direction, then supported locales (default first, without .UTF-8).
+# Keep script choices separate even where a language has several catalogs.
+af LTR af_ZA
+sq LTR sq_AL sq_MK
+am LTR am_ET
+ar RTL ar_SA ar_JO ar_AE ar_BH ar_DZ ar_SD ar_IQ ar_KW ar_MA ar_IN ar_YE ar_TN ar_SS ar_SY ar_OM ar_QA ar_LB ar_LY ar_EG
+hy LTR hy_AM
+as LTR as_IN
+az LTR az_AZ
+eu LTR eu_ES
+be LTR be_BY
+bn LTR bn_BD bn_IN
+bs LTR bs_BA
+bg LTR bg_BG
+my LTR my_MM
+ca LTR ca_ES ca_AD ca_FR ca_IT
+zh_Hans LTR zh_CN zh_SG
+zh_Hant LTR zh_TW zh_HK
+hr LTR hr_HR
+cs LTR cs_CZ
+da LTR da_DK
+nl LTR nl_NL nl_AW nl_BE
+en LTR en_US en_AU en_CA en_IE en_NZ en_ZA en_GB
+et LTR et_EE
+fil LTR fil_PH
+fi LTR fi_FI
+fr LTR fr_FR fr_BE fr_CA fr_LU fr_CH
+gl LTR gl_ES
+ka LTR ka_GE
+de LTR de_DE de_BE de_IT de_LI de_LU de_AT de_CH
+el LTR el_GR el_CY
+gu LTR gu_IN
+ha LTR ha_NG
+he RTL he_IL
+hi LTR hi_IN
+hu LTR hu_HU
+is LTR is_IS
+ig LTR ig_NG
+id LTR id_ID
+ga LTR ga_IE
+it LTR it_IT it_CH
+ja LTR ja_JP
+kn LTR kn_IN
+kk LTR kk_KZ
+km LTR km_KH
+kok LTR kok_IN
+ko LTR ko_KR
+ku LTR ku_TR
+lo LTR lo_LA
+lv LTR lv_LV
+lt LTR lt_LT
+lb LTR lb_LU
+mk LTR mk_MK
+ms LTR ms_MY
+ml LTR ml_IN
+mt LTR mt_MT
+mi LTR mi_NZ
+mr LTR mr_IN
+mn LTR mn_MN
+ne LTR ne_NP
+nb LTR nb_NO
+nn LTR nn_NO
+or LTR or_IN
+om LTR om_ET om_KE
+ps RTL ps_AF
+fa RTL fa_IR
+pl LTR pl_PL
+pt LTR pt_PT pt_BR
+pa_Arab RTL pa_PK
+pa LTR pa_IN
+quz LTR quz_PE
+ro LTR ro_RO
+ru LTR ru_RU ru_UA
+gd LTR gd_GB
+sr LTR sr_RS sr_ME
+sr_Latn LTR sr_RS@latin
+si LTR si_LK
+sk LTR sk_SK
+sl LTR sl_SI
+so LTR so_SO so_ET so_DJ so_KE
+es LTR es_ES es_AR es_BO es_CL es_CO es_CR es_CU es_EC es_SV es_US es_GT es_HN es_MX es_NI es_PA es_PY es_PE es_PR es_DO es_UY es_VE
+sw LTR sw_TZ sw_KE
+sv LTR sv_SE sv_FI
+ta LTR ta_IN ta_LK
+tt LTR tt_RU
+te LTR te_IN
+th LTR th_TH
+tr LTR tr_TR
+uk LTR uk_UA
+ur RTL ur_PK ur_IN
+ug RTL ug_CN
+uz LTR uz_UZ
+ca_valencia LTR ca_ES@valencia
+vi LTR vi_VN
+cy LTR cy_GB
+xh LTR xh_ZA
+yo LTR yo_NG
+zu LTR zu_ZA

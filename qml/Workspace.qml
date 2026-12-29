@@ -33,7 +33,7 @@ Rectangle {
     readonly property var disk: drives.find(d => d.id === diskId) || drives[0] || ({})
     readonly property var volumes: disk.volumes || []
     readonly property var vol: volumes.find(v => v.key === volumeKey) || ({})
-    readonly property bool rtl: Qt.locale().textDirection === Qt.RightToLeft
+    property bool rtl: Qt.locale().textDirection === Qt.RightToLeft
     readonly property string windowTitle: {
         const name = driveModel(disk) || disk.display || disk.dev
         if (!name) return qsTr("Drives")

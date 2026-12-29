@@ -1,5 +1,6 @@
 #![recursion_limit = "256"]
 mod backend;
+mod locale;
 mod storage;
 use cxx_qt_lib::{QByteArray, QGuiApplication, QQmlApplicationEngine, QQuickStyle, QUrl, QVector};
 use std::os::unix::ffi::OsStrExt;
@@ -13,7 +14,11 @@ mod qt {
         type QGuiApplication = cxx_qt_lib::QGuiApplication;
         type QVector_QByteArray = cxx_qt_lib::QVector<cxx_qt_lib::QByteArray>;
         #[rust_name = "new_widget_application"]
-        fn newWidgetApplication(args: &QVector_QByteArray) -> UniquePtr<QGuiApplication>;
+        fn newWidgetApplication(
+            args: &QVector_QByteArray,
+            catalog: &QString,
+            rtl: bool,
+        ) -> UniquePtr<QGuiApplication>;
 
         include!("cxx-qt-lib/qstring.h");
         include!("src/window_icon.h");
@@ -47,7 +52,8 @@ fn main() {
     for arg in std::env::args_os() {
         args.append(QByteArray::from(arg.as_bytes()));
     }
-    let mut app = qt::new_widget_application(&args);
+    let language = locale::desktop();
+    let mut app = qt::new_widget_application(&args, &language.catalog.into(), language.rtl);
     // An explicit Qt display name would be appended to "Drives - <model>".
     app.pin_mut().set_application_name(&APP_NAME.into());
     app.pin_mut().set_organization_name(&"FluffNet LLC".into());

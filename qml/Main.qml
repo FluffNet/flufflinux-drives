@@ -4,7 +4,7 @@ import com.flufflinux.drives
 
 ApplicationWindow {
     id: window
-    LayoutMirroring.enabled: Qt.locale().textDirection === Qt.RightToLeft
+    LayoutMirroring.enabled: workspace.rtl
     LayoutMirroring.childrenInherit: true
     visible: true
     // Keep the usual opening size. On short or scaled displays KWin can
@@ -20,6 +20,7 @@ ApplicationWindow {
         id: workspace
         anchors.fill: parent
         backend: storage
+        rtl: Qt.application.layoutDirection === Qt.RightToLeft
         onOpenFolder: url => Qt.openUrlExternally(url)
     }
     onClosing: event => {

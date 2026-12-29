@@ -29,6 +29,19 @@ ui-test:
 		Drives::test_create_partition Drives::test_partition_units Drives::test_partition_selection_and_sizes \
 		Drives::test_partition_encryption_tpm Drives::test_partition_format_options Drives::test_filesystem_groups
 
+LANGUAGE_TESTS = $(patsubst data/i18n/drives_%.ts,check-language-%,$(wildcard data/i18n/drives_*.ts))
+.PHONY: check-languages $(LANGUAGE_TESTS)
+check-languages: $(LANGUAGE_TESTS)
+
+$(LANGUAGE_TESTS): check-language-%: target/share/$(BIN)/translations/drives_%.qm
+	@set -e; locale=$$(awk '$$1=="$*"{print $$3}' data/i18n/locales.txt); \
+	locale=$${locale:-$*}; suffix=$${locale#*@}; locale=$${locale%@*}.UTF-8; \
+	case "$*" in sr_Latn|ca_valencia) locale=$$locale@$$suffix;; esac; \
+	LC_ALL=$$locale LANGUAGE=$* QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
+	QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
+	QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE \
+	$(QMLTEST) -input tests/tst_workspace.qml -translation $< Drives::test_localized_layout
+
 check-locales: $(CATALOGS)
 	@set -e; for locale in de_DE ja_JP he_IL; do for scale in 1 1.25 1.5 2; do \
 		lang=$${locale%_*}; echo "Testing $$locale at $$scale"; \
