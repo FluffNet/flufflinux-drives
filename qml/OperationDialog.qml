@@ -445,7 +445,6 @@ Dialog {
             mountSource:mount.active ? mount.source : mount.saved.source,mountType:mount.filesystem})
         if (creating && mount.active) Object.assign(payload, {autoMount:true,mountPoint:mount.directory,
             mountSource:mount.source,mountByManufacturer:mount.useManufacturer})
-        if (creating && mount.flagsChanged) payload.mountFlags = mount.editedFlags
         if (canOverwrite) payload.erase = erase.checked
         if (applyingImage) payload.imageIdentity = imageInfo.identity
         if (app.submit(payload,actionTitle)) close()

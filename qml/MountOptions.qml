@@ -127,13 +127,12 @@ ColumnLayout {
             return configured ? opts : opts.filter(t => !["auto","noauto","x-systemd.automount"].includes(t))
         }
         const defaults = form.physicalDrive.autoMountFlags
-        const kind = creating ? form.selectedFilesystem : volume.fs
-        if (defaults) return (kind === "btrfs" ? defaults.btrfs : defaults.standard).split(",")
+        if (defaults) return (volume.fs === "btrfs" ? defaults.btrfs : defaults.standard).split(",")
         return [volume.mountDefaults,"nosuid","nodev","nofail","x-gvfs-show"].filter(Boolean)
     }
     readonly property string initialFlags: baseOptions.filter(o => !internalFlag(o)).join(",") || "defaults"
     readonly property string editedFlags: flags.text || "defaults"
-    readonly property bool flagsChanged: active && editedFlags !== initialFlags
+    readonly property bool flagsChanged: fields.editing && editedFlags !== initialFlags
     readonly property string flagsIssue: {
         if (!flagsChanged) return ""
         const items = editedFlags.split(",")
@@ -141,7 +140,7 @@ ColumnLayout {
             return qsTr("Separate mount flags with commas and no spaces.")
         if (items.some(internalFlag))
             return qsTr("Drives manages internal mount flags automatically.")
-        if (items.includes("noauto") && (creating || !items.includes("x-systemd.automount")))
+        if (items.includes("noauto") && !items.includes("x-systemd.automount"))
             return qsTr("Turn off Auto mount to disable mounting at startup.")
         return ""
     }
@@ -252,7 +251,7 @@ ColumnLayout {
     AbstractButton {
         id: disclosure
         objectName: "mountFlagsDisclosure"
-        visible: editor.active
+        visible: fields.editing
         text: qsTr("Mount flags")
         checkable: true
         hoverEnabled: true
@@ -287,13 +286,6 @@ ColumnLayout {
         selectByMouse: true
         placeholderText: "defaults"
         onActiveFocusChanged: if (activeFocus) editor.form.revealField(this)
-    }
-    Label {
-        visible: editor.creating && !!text
-        text: editor.flagsIssue
-        color: editor.form.app.ink.negative
-        Layout.fillWidth: true
-        wrapMode: Text.Wrap
     }
     Label {
         visible: editor.active && editor.passwordMount
