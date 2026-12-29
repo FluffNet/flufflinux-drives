@@ -71,7 +71,7 @@ fn owner<'a>(drives: &'a [Json], v: &'a Json, entry: &Json) -> Result<&'a Json> 
     Err("Drives cannot tell which partition owns this saved mount. Connect the original drive and disconnect the other drives with the same label first.".into())
 }
 
-fn entries(v: &Json) -> impl Iterator<Item = &Json> {
+pub(super) fn entries(v: &Json) -> impl Iterator<Item = &Json> {
     let saved = &v["fstab"];
     saved["entries"]
         .as_array()

@@ -3992,6 +3992,52 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
+        function test_gpt_label_fallback() {
+            const disk = fixture(1,1)[0]
+            const v = disk.volumes[0]
+            Object.assign(v,{label:"",name:"nvme-pcie-1",dev:"/dev/nvme0n1p1"})
+            v.fstab = {source:"/dev/disk/by-partlabel/"+v.name,dir:"/mnt/"+v.name,
+                       options:"rw,nofail",type:"ext4"}
+            const dialog = openSettingsFor(disk)
+            choosePartitionTool("label")
+            const label = child("volumeLabel")
+            const apply = child("apply")
+            compare(label.text,"")
+            compare(label.placeholderText,v.name)
+            verify(!apply.enabled)
+            label.text = "x".repeat(37)
+            verify(!!dialog.inputIssue && !apply.enabled)
+            label.text = "Projects"
+            verify(child("confirmWarning").text.includes(app.ltr("/mnt/Projects")))
+            child("confirmYes").click()
+            verify(apply.enabled)
+            apply.click()
+            compare(fake.last.mountPoint,"/mnt/Projects")
+            compare(fake.last.label,"Projects")
+            app.finish({staleTarget:true})
+            tryCompare(dialog,"visible",false)
+            delete v.fstab
+            v.name = "Work גיבוי (2027)"
+            for (const [table, old, expected] of [
+                ["gpt","",v.name],["gpt","Data","Filesystem Label"],["dos","","Filesystem Label"]
+            ]) {
+                disk.table = table
+                v.label = old
+                openSettingsFor(disk)
+                choosePartitionTool("label")
+                compare(label.text,old)
+                compare(label.placeholderText,expected)
+                verify(!apply.enabled)
+                label.text = "USB גיבוי"
+                verify(apply.enabled)
+                label.selectAll()
+                compare(label.selectedText,label.text)
+                label.text = old
+                verify(!apply.enabled)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+        }
         function test_label_mount_path() {
             const disk = fixture(1,2)[0]
             disk.vendor = "SanDisk"

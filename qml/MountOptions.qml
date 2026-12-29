@@ -69,15 +69,22 @@ ColumnLayout {
         for (let i=2; used.has(candidate.toLowerCase()); i++) candidate = base + i
         return "/mnt/" + candidate
     }
+    function usesGptLabel(source) {
+        return !!form.gptLabel && (source.startsWith("PARTLABEL=") || source.startsWith("/dev/disk/by-partlabel/"))
+    }
+    function usesLabel(source) {
+        return source.startsWith("LABEL=") || source.startsWith("/dev/disk/by-label/") || usesGptLabel(source)
+    }
     readonly property bool labelAutoMount: configured && !saved.multiple && !!volume.filesystem
-        && !!saved.source && (saved.source.startsWith("LABEL=") || saved.source.startsWith("/dev/disk/by-label/"))
+        && !!saved.source && usesLabel(saved.source)
     readonly property string renamedPoint: {
         if (form.op !== "label" || !saved) return ""
         const old = saved.dir || ""
         if (!labelAutoMount || old === "/mnt/" + volume.uuid) return old
         // Only follow generated paths, including /mnt/Projects2 and the
         // manufacturer fallback for an initially unnamed filesystem.
-        const base = "/mnt/" + (pathName(volume.label || "") || pathName(maker) || "drive")
+        const oldLabel = usesGptLabel(saved.source) ? form.gptLabel : volume.label
+        const base = "/mnt/" + (pathName(oldLabel || "") || pathName(maker) || "drive")
         if (!old.startsWith(base) || (old !== base && !/^(?:[2-9]|[1-9][0-9]+)$/.test(old.slice(base.length))))
             return old
         const next = pathName(newLabel) || pathName(maker) || "drive"
@@ -170,8 +177,7 @@ ColumnLayout {
         if (active && duplicateLabel && !creating && !source)
             return qsTr("This partition needs a unique filesystem UUID for auto mount.")
         if (form.op === "label" && volume.fstab?.multiple) {
-            if (!entries.length || entries.some(e => !e.source || e.source.startsWith("LABEL=")
-                    || e.source.startsWith("/dev/disk/by-label/")))
+            if (!entries.length || entries.some(e => !e.source || usesLabel(e.source)))
                 return qsTr("Change label-based mount entries to use the UUID before renaming this filesystem.")
             return ""
         }

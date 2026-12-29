@@ -66,9 +66,13 @@ Dialog {
         ownership:qsTr("Take ownership of this filesystem?"),
         crypttab:remove.checked ? qsTr("Remove these unlock settings?") : qsTr("Save these unlock settings?")
     })
+    readonly property string gptLabel: op === "label" && physicalDrive.table === "gpt" && partition.number
+        ? (partition.name || "").trim() : ""
     readonly property string inputIssue: {
         if (!settingsMode || blocked) return ""
         const text = label.text
+        if (gptLabel && text.length > 36)
+            return qsTr("The GPT partition label is too long. Use a shorter name.")
         if (op === "label" && ["vfat","exfat"].includes(v.fs) && text.length > 11)
             return qsTr("Use up to 11 characters for the label.")
         if (op === "type" && !text) return qsTr("Enter a partition type.")
@@ -258,7 +262,9 @@ Dialog {
         encrypt: portableData
             ? qsTr("Windows and macOS need additional software to unlock this LUKS2 partition.")
             : v.fs === "xfs" ? qsTr("Encryption may need to shrink XFS. Shrinking is experimental and requires free space in the last allocation group.") : "",
-        label: qsTr("This is the name shown in the file manager when you mount the partition."),
+        label: gptLabel ? (v.label ? qsTr("Changing the filesystem label also updates the GPT partition label.")
+            : qsTr("The name in gray is the GPT partition label. Enter a name to update both labels."))
+            : qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
@@ -439,6 +445,7 @@ Dialog {
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
         if (op === "label" && v.fstab) payload.mountPoint = mount.renamedPoint
+        if (op === "label" && partition.cleartext) payload.backingToken = physicalDrive.token
         if (op === "flags" && !metadata.rawFlags) payload.flagChanges = metadata.changes
         if (op === "fstab") Object.assign(payload, {label:mount.active ? mount.directory : mount.saved.dir,
             mountEntry:mount.saved, options:mount.options,
@@ -1035,8 +1042,10 @@ Dialog {
                         visible: !form.resizing && (!form.formatting || kind.currentValue !== "empty")
                         enabled: !remove.checked
                         placeholderText: form.formatting ? qsTr("Optional")
-                            : form.op === "crypttab" ? qsTr("Mapping name") : form.actionTitle
-                        Accessible.name: form.formatting ? qsTr("Name") : placeholderText
+                            : form.op === "crypttab" ? qsTr("Mapping name")
+                            : form.gptLabel && !form.v.label ? form.gptLabel : form.actionTitle
+                        Accessible.name: form.op === "label" ? form.actionTitle : form.formatting ? qsTr("Name") : placeholderText
+                        Accessible.description: form.gptLabel ? qsTr("GPT partition label: %1").arg(form.gptLabel) : ""
                         onTextChanged: form.resetAnswer()
                     }
                 }

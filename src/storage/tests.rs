@@ -266,6 +266,7 @@ fn mount_configuration_round_trip() -> Result<()> {
                     for key in ["token", "key"] {
                         args[key] = part[key].clone();
                     }
+                    args["backingToken"] = d["token"].clone();
                     args["disk"] = part["id"].clone();
                     args["confirm"] = part["dev"].clone();
                 }
@@ -286,6 +287,7 @@ fn mount_configuration_round_trip() -> Result<()> {
                     &c,
                     &data,
                     &scan(&data),
+                    &d,
                     part,
                     &json!({"label":new_label,"mountPoint":new_point}),
                     |name| {
@@ -361,6 +363,29 @@ fn mount_configuration_round_trip() -> Result<()> {
                 return Err("deleted without confirmation".into());
             }
             verify_gpt_name(name)?;
+            let both = format!("Work{}", std::process::id());
+            let mut edit = json!({"label":both,"mountPoint":new_point});
+            if encrypted {
+                let inner = &volume["cleartext"];
+                edit["backingToken"] = named["token"].clone();
+                edit["disk"] = inner["id"].clone();
+                edit["token"] = inner["token"].clone();
+                edit["key"] = inner["key"].clone();
+                edit["confirm"] = inner["dev"].clone();
+            }
+            action("label", edit)?;
+            verify_gpt_name(&both)?;
+            let synced = snapshot()?;
+            let current = &synced["volumes"][0];
+            let fs = if encrypted {
+                &current["cleartext"]
+            } else {
+                current
+            };
+            if current["name"] != both || fs["label"] != both || fs["fstab"]["dir"] != new_point {
+                return Err(format!("label sync failed on {source}").into());
+            }
+            println!("verified GPT sync for {source}");
             action("delete", json!({}))?;
             verify_gpt_name("")?;
             let free = snapshot()?;
@@ -411,6 +436,84 @@ fn mount_configuration_round_trip() -> Result<()> {
         if !v["fstab"].is_null() || s(v, "uuid").is_empty() {
             return Err("expected a fresh filesystem".into());
         }
+        // Reproduce an ext4 partition named only in GPT, mounted by its udev link.
+        let c = Connection::system()?;
+        let gpt = format!("pcie{}", std::process::id());
+        c.call_method(
+            Some(SERVICE),
+            s(v, "id"),
+            Some("org.freedesktop.UDisks2.Partition"),
+            "SetName",
+            &(gpt.as_str(), Options::new()),
+        )?;
+        let link = format!("/dev/disk/by-partlabel/{gpt}");
+        action(
+            "fstab",
+            json!({"label":point,"options":"nosuid,nodev,nofail","mountSource":link,"mountType":"auto"}),
+        )?;
+        action("mount", json!({}))?;
+        let before = snapshot()?;
+        let original = &before["volumes"][0];
+        if original["fstab"]["source"] != link || !s(original, "label").is_empty() {
+            return Err("missing GPT-only fixture".into());
+        }
+        let data = objects(&c)?;
+        let failed = automount::relabel(
+            &c,
+            &data,
+            &scan(&data),
+            &before,
+            original,
+            &json!({"label":new_label,"mountPoint":new_point}),
+            |label| {
+                c.call_method(
+                    Some(SERVICE),
+                    s(original, "id"),
+                    Some("org.freedesktop.UDisks2.Filesystem"),
+                    "SetLabel",
+                    &(label, Options::new()),
+                )?;
+                if label == new_label {
+                    fs::create_dir(&new_point)?;
+                }
+                Ok(())
+            },
+        );
+        fs::remove_dir(&new_point)?;
+        let restored = snapshot()?;
+        verify_gpt_name(&gpt)?;
+        if failed.is_ok()
+            || restored["volumes"][0]["fstab"] != original["fstab"]
+            || restored["volumes"][0]["label"] != original["label"]
+        {
+            return Err("GPT-only label rollback failed".into());
+        }
+        action("label", json!({"label":new_label,"mountPoint":new_point}))?;
+        verify_gpt_name(&new_label)?;
+        let changed = snapshot()?;
+        let part = &changed["volumes"][0];
+        if part["label"] != new_label
+            || part["fstab"]["source"] != format!("LABEL={new_label}")
+            || part["mount"] != point
+        {
+            return Err(format!(
+                "GPT-based auto mount did not follow rename: {:?}",
+                part["fstab"]
+            )
+            .into());
+        }
+        action("unmount", json!({}))?;
+        action("mount", json!({}))?;
+        if snapshot()?["volumes"][0]["mount"] != new_point {
+            return Err("unexpected GPT remount path".into());
+        }
+        action("unmount", json!({}))?;
+        action("fstab", json!({"remove":true}))?;
+        fs::remove_dir(&new_point)?;
+        fs::remove_dir(&point)?;
+        action("label", json!({"label":""}))?;
+        verify_gpt_name("")?;
+        println!("verified GPT-only rename, rollback, remount and clearing");
         let source = format!("UUID={}", s(v, "uuid"));
         for i in 0..6 {
             let opts = [

@@ -484,8 +484,7 @@ fn execute(
                 call!(id, interface, "SetLabel", (name, empty()));
                 Ok(())
             };
-            collisions::protect(c, data, drives, disk, Some(v), label)?;
-            automount::relabel(c, data, drives, v, q, set)?;
+            automount::relabel(c, data, drives, disk, v, q, set)?;
         }
         "type" => {
             call!(id, "Partition", "SetType", (label, opts));

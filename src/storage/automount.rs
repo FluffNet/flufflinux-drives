@@ -116,11 +116,20 @@ fn preferred_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
     }
 }
 
-// A by-label symlink also stops resolving when the filesystem is renamed.
+fn gpt_source(source: &str) -> bool {
+    source.starts_with("PARTLABEL=") || source.starts_with("/dev/disk/by-partlabel/")
+}
+
+fn label_source(source: &str) -> bool {
+    source.starts_with("LABEL=") || source.starts_with("/dev/disk/by-label/") || gpt_source(source)
+}
+
+// Both label symlinks can disappear during a rename. Use the same filesystem
+// identifier as a newly configured mount once the two names are in sync.
 // Never redirect a saved mount to another filesystem with the same label.
 fn rename_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
     let source = s(&v["fstab"], "source");
-    if !source.starts_with("LABEL=") && !source.starts_with("/dev/disk/by-label/") {
+    if !label_source(source) {
         if collisions::duplicate(drives, v, label) && source.starts_with("/dev/disk/by-id/") {
             return collisions::uuid_source(drives, v);
         }
@@ -155,12 +164,14 @@ fn label_identifiers_follow_renames() {
     for source in [
         "LABEL=Old",
         "/dev/disk/by-label/Old",
+        "/dev/disk/by-partlabel/Old",
+        "PARTLABEL=Old",
         "UUID=abc",
         "PARTUUID=123",
         "/dev/mapper/secure",
     ] {
         let v = json!({"id":"target","uuid":"abc","fstab":{"source":source}});
-        let by_label = source.contains("label") || source.starts_with("LABEL=");
+        let by_label = source.contains("label") || source.ends_with("=Old");
         for label in ["", "photos", "Work גיבוי"] {
             let expected = if !by_label {
                 source
@@ -190,10 +201,96 @@ fn renamed_volume<'a>(drives: &'a [Json], v: &Json) -> Result<&'a Json> {
         .ok_or_else(|| StaleTarget.into())
 }
 
+// A cleartext filesystem has its own UDisks object. Only follow the
+// verified two-way LUKS mapping back to the partition shown in the dialog.
+fn named_partition<'a>(drives: &'a [Json], v: &Json, q: &Json) -> Result<Option<&'a Json>> {
+    for disk in drives.iter().filter(|d| s(d, "table") == "gpt") {
+        for part in disk["volumes"].as_array().into_iter().flatten() {
+            if n(part, "number") == 0 {
+                continue;
+            }
+            if part["id"] != v["id"] {
+                if part["id"] != v["backing"]
+                    || part["cleartextId"] != v["id"]
+                    || !b(part, "encrypted")
+                {
+                    continue;
+                }
+                if q["backingToken"] != disk["token"] {
+                    return Err(StaleTarget.into());
+                }
+            }
+            if s(part, "name").trim().is_empty() {
+                return Ok(None);
+            }
+            if b(part, "system") || b(part, "ro") || b(disk, "ro") {
+                return Err(StaleTarget.into());
+            }
+            if s(q, "label").encode_utf16().count() > 36 {
+                return Err("The GPT partition label is too long. Use a shorter name.".into());
+            }
+            // A duplicate GPT name could redirect another partition's
+            // by-partlabel link even when its filesystem has no label.
+            let next = s(q, "label");
+            if !next.is_empty()
+                && next != s(part, "name")
+                && drives
+                    .iter()
+                    .filter(|d| s(d, "table") == "gpt")
+                    .flat_map(|d| d["volumes"].as_array().into_iter().flatten())
+                    .any(|other| {
+                        other["id"] != part["id"]
+                            && s(other, "name").eq_ignore_ascii_case(next)
+                            && collisions::entries(other).any(|e| gpt_source(s(e, "source")))
+                    })
+            {
+                return Err(
+                    "Another partition uses this GPT label for mounting. Choose a different name."
+                        .into(),
+                );
+            }
+            return Ok(Some(part));
+        }
+    }
+    Ok(None)
+}
+
+#[test]
+fn gpt_rename_protects_existing_mount_sources() {
+    let v = json!({"id":"v","number":1,"name":"Work"});
+    let mut drives = [json!({"table":"gpt","volumes":[v,{"id":"w","number":2,"name":"Data"}]})];
+    let q = json!({"label":"Data"});
+    for (source, allowed) in [
+        ("/dev/disk/by-partlabel/Data", false),
+        ("PARTLABEL=Data", false),
+        ("UUID=123", true),
+    ] {
+        drives[0]["volumes"][1]["fstab"] = json!({"entries":[{"source":source}]});
+        assert_eq!(named_partition(&drives, &v, &q).is_ok(), allowed);
+    }
+    drives[0]["volumes"][0]["name"] = json!("");
+    assert!(named_partition(&drives, &v, &q).unwrap().is_none());
+}
+
+fn set_name(c: &Connection, part: &Json, name: &str) -> Result<()> {
+    let id = s(part, "id");
+    session::invoke(c, id, || {
+        c.call_method(
+            Some(SERVICE),
+            id,
+            Some("org.freedesktop.UDisks2.Partition"),
+            "SetName",
+            &(name, session::options()),
+        )
+    })?;
+    Ok(())
+}
+
 pub(super) fn relabel(
     c: &Connection,
     data: &ManagedObjects,
     drives: &[Json],
+    disk: &Json,
     v: &Json,
     q: &Json,
     set: impl Fn(&str) -> Result<()>,
@@ -203,21 +300,16 @@ pub(super) fn relabel(
     if b(v, "ambiguousMount") {
         return Err("Resolve the duplicate mount entries before renaming this partition.".into());
     }
-    if saved.is_null() {
-        return set(label);
-    }
-    if b(saved, "multiple") {
-        if saved["entries"].as_array().is_some_and(|entries| {
+    let part = named_partition(drives, v, q)?;
+    if b(saved, "multiple")
+        && !saved["entries"].as_array().is_some_and(|entries| {
             !entries.is_empty()
                 && entries.iter().all(|entry| {
                     let source = s(entry, "source");
-                    !source.is_empty()
-                        && !source.starts_with("LABEL=")
-                        && !source.starts_with("/dev/disk/by-label/")
+                    !source.is_empty() && !label_source(source)
                 })
-        }) {
-            return set(label);
-        }
+        })
+    {
         return Err(
             "Change label-based mount entries to use the UUID before renaming this filesystem."
                 .into(),
@@ -225,7 +317,7 @@ pub(super) fn relabel(
     }
     let dir = s(q, "mountPoint");
     let previous = s(saved, "dir");
-    if dir != previous {
+    if !saved.is_null() && !b(saved, "multiple") && dir != previous {
         if !b(v, "filesystem")
             || !previous
                 .strip_prefix("/mnt/")
@@ -235,17 +327,27 @@ pub(super) fn relabel(
         }
         check_point(drives, v, dir)?;
     }
-    let source = rename_source(drives, v, label)?;
-    if dir == previous && source == s(saved, "source") {
-        return set(label);
-    }
     let id = s(v, "id");
-    // Capture the original item before SetLabel makes LABEL= stop matching.
-    let old = config(properties(data, id, "Block"))
-        .into_iter()
-        .find(|entry| entry.0 == "fstab" && inventory::mount_entry(&entry.1) == *saved)
-        .ok_or(StaleTarget)?;
+    // Capture the full configuration before changing either lookup name.
+    let old = if !saved.is_null()
+        && !b(saved, "multiple")
+        && (dir != previous || rename_source(drives, v, label)? != s(saved, "source"))
+    {
+        Some(
+            config(properties(data, id, "Block"))
+                .into_iter()
+                .find(|entry| entry.0 == "fstab" && inventory::mount_entry(&entry.1) == *saved)
+                .ok_or(StaleTarget)?,
+        )
+    } else {
+        None
+    };
+    collisions::protect(c, data, drives, disk, Some(v), label)?;
     set(label)?;
+    if part.is_none() && old.is_none() {
+        return Ok(());
+    }
+    let mut changed_name = None;
     let update = (|| -> Result<()> {
         let fresh = scan(&objects(c)?);
         let current = renamed_volume(&fresh, v)?;
@@ -253,6 +355,25 @@ pub(super) fn relabel(
         if !actual.eq_ignore_ascii_case(label) {
             return Err("The filesystem did not report the requested label.".into());
         }
+        if let Some(part) = part {
+            let live = renamed_volume(&fresh, part)?;
+            if live["name"] != part["name"] || live["cleartextId"] != part["cleartextId"] {
+                return Err(StaleTarget.into());
+            }
+            if s(part, "name") != actual {
+                set_name(c, part, actual)?;
+                changed_name = Some(actual.to_owned());
+                let after = scan(&objects(c)?);
+                if s(renamed_volume(&after, part)?, "name") != actual
+                    || s(renamed_volume(&after, v)?, "label") != actual
+                {
+                    return Err("The partition did not report the requested labels.".into());
+                }
+            }
+        }
+        let Some(old) = old else {
+            return Ok(());
+        };
         if dir != previous {
             check_point(&fresh, v, dir)?;
         }
@@ -277,21 +398,30 @@ pub(super) fn relabel(
         Ok(())
     })();
     if let Err(err) = update {
-        // Configuration authorization is separate. On refusal, undo only our
-        // label change, never a subsequent edit or a replacement device.
+        // Restore the two independent original values, but never overwrite
+        // a later edit or a replacement device if authorization was delayed.
         let fresh = scan(&objects(c)?);
         if let Ok(current) = renamed_volume(&fresh, v)
             && s(current, "label").eq_ignore_ascii_case(label)
             && (current["fstab"].is_null() || current["fstab"] == *saved)
-            && set(s(v, "label")).is_ok()
         {
-            return Err(format!(
-                "Auto mount could not be updated. The original label was restored. {err}"
-            )
-            .into());
+            let restored = match (part, changed_name) {
+                (Some(p), Some(expected)) => renamed_volume(&fresh, p).is_ok_and(|live| {
+                    s(live, "name") == expected
+                        && live["cleartextId"] == p["cleartextId"]
+                        && set_name(c, p, s(p, "name")).is_ok()
+                }),
+                _ => true,
+            };
+            if restored && set(s(v, "label")).is_ok() {
+                return Err(format!(
+                    "Could not complete the rename. The original labels were restored. {err}"
+                )
+                .into());
+            }
         }
         return Err(format!(
-            "Check the filesystem label and mount settings. Auto mount could not be updated. {err}"
+            "Check the partition labels and mount settings. The rename was incomplete. {err}"
         )
         .into());
     }
