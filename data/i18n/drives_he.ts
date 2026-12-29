@@ -2231,7 +2231,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>%1 (%2RPM)</source>
-        <translation>%1 (%2 סל״ד)</translation>
+        <translation>%1 (⁧%2 סל״ד⁩)</translation>
     </message>
     <message>
         <source>%1 (Encrypted Partition)</source>
