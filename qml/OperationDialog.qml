@@ -276,7 +276,7 @@ Dialog {
     font.pixelSize: app.bodyPixels
     width: Math.min(app.scaled(resizing ? 612 : settingsMode ? 564 : targetHeader ? 520 : 490), app.width - 28)
     readonly property real heightLimit: app.height - 32
-    height: Math.min(heightLimit, settingsMode ? Math.max(app.scaled(530), implicitHeight) : implicitHeight)
+    height: Math.min(heightLimit, implicitHeight)
     modal: true
     focus: true
     closePolicy: Popup.CloseOnEscape

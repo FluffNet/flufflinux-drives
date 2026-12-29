@@ -2010,13 +2010,15 @@ Item {
             const dialog = openSettingsFor(disk)
             const before = fake.operations
             const scroll = child("dialogScroll")
-            for (const [w,h] of [[app.implicitWidth,app.implicitHeight],[1200,900],[550,420]]) {
+            for (const [w,h] of [[app.implicitWidth,app.implicitHeight],[1200,900],[1536,960],[1920,1080],[550,420]]) {
                 scene.width = w
                 scene.height = h
                 for (let pass=0; pass<3; ++pass) {
                     for (const item of dialog.tools) {
                         choosePartitionTool(item.op)
                         verify(dialog.width < w && dialog.height < h)
+                        // Leave no unused viewport below a short tab when the dialog grows wider.
+                        verify(scroll.height <= scroll.contentHeight + 1, item.op + " at " + w + "x" + h)
                         verify(dialog.visible && child("toolTitle").visible && !child("toolTitle").truncated)
                         verify(!child("confirmation").visible)
                         if (dialog.inlineConfirmation) verify(child("confirmNo").checked)
