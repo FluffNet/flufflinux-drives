@@ -1103,13 +1103,18 @@ Item {
             if (app.palette.window.hslLightness >= 0.5)
                 verify(contrast(first.color, app.palette.window) >= 4.5)
             verify(first.lineCount >= 4 && first.contentWidth <= first.width + 1)
-            const position = name => first.positionToRectangle(first.text.indexOf(name))
+            function position(name) {
+                const index = first.text.indexOf(name)
+                verify(index >= 0, name)
+                return first.positionToRectangle(index)
+            }
             const docs = position("מסמכים")
             const backups = position("גיבויים")
             const year = position("2026")
             verify(docs.x < backups.x && backups.x < year.x)
             folderSpy.clear()
-            const startX = position("/run").x
+            // A direction isolate separates the slash from the first folder name.
+            const startX = position("/").x
             mouseDrag(first,startX,9,7,0)
             verify(first.selectedText.includes("/"))
             compare(folderSpy.count,0)
