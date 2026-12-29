@@ -817,6 +817,7 @@ fn execute(
                 let options = s(q, "options");
                 if op == "fstab" {
                     validate_mount(v, q)?;
+                    automount::check_source(drives, v, s(q, "mountSource"))?;
                     automount::check_point(drives, v, label)?;
                 } else if label.is_empty()
                     || label

@@ -100,6 +100,31 @@ pub(super) fn check_point(drives: &[Json], v: &Json, path: &str) -> Result<()> {
     Ok(())
 }
 
+// A second drive can appear between opening Mount settings and clicking Apply.
+pub(super) fn check_source(drives: &[Json], v: &Json, source: &str) -> Result<()> {
+    if let Some(label) = source.strip_prefix("LABEL=")
+        && source != s(&v["fstab"], "source")
+        && conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
+    {
+        return Err(
+            "Another partition uses this label. Reopen Mount settings to choose a mount point."
+                .into(),
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn recheck_label_when_saving_mount_point() {
+    let v = json!({"id":"part1","label":"Work"});
+    let drives = [json!({"volumes":[v,{"id":"part2","label":"WORK"}]})];
+    assert!(check_source(&drives, &v, "LABEL=Work").is_err());
+    check_source(&drives, &v, "UUID=abc").unwrap();
+    check_source(&[json!({"volumes":[v]})], &v, "LABEL=Work").unwrap();
+    let saved = json!({"id":"part1","fstab":{"source":"LABEL=Work"}});
+    check_source(&drives, &saved, "LABEL=Work").unwrap();
+}
+
 fn preferred_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
     if !label.trim().is_empty()
         && !label.contains(char::is_control)

@@ -24,9 +24,9 @@ ColumnLayout {
     readonly property bool chooseHardwareName: creating && active && !pathName(label) && separateNames
     readonly property bool useManufacturer: separateNames && (!chooseHardwareName || naming.currentIndex !== 1)
     readonly property string directory: creating
-        ? (available(label) || available(useManufacturer ? maker : modelFolder)) : point.currentText
-    readonly property var selectedId: identifiers[identity.currentIndex]
-    readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : selectedId?.source || ""
+        ? (available(label) || available(useManufacturer ? maker : modelFolder)) : (selectedPoint?.dir || "")
+    readonly property var selectedPoint: points[point.currentIndex]
+    readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : (selectedPoint?.source || "")
     readonly property string filesystem: saved?.type || "auto"
     readonly property string label: creating ? newLabel : (volume.label || "")
     function compactModel(name) {
@@ -90,31 +90,30 @@ ColumnLayout {
         return qsTr("The mount path will change from %1 to %2 the next time you mount this partition.")
             .arg(form.app.ltr(saved.dir)).arg(form.app.ltr(renamedPoint))
     }
-    readonly property var points: {
-        if (form.op !== "fstab") return []
-        const names = [saved?.dir, available(label), available(maker), available(modelFolder)]
-        if (volume.uuid) names.push(available(volume.uuid))
-        return names.filter((p,i) => p && names.indexOf(p) === i)
-    }
-    // Both hardware names refer to the same unique by-id link. Remember
-    // which one was chosen without using a vendor name as a device path.
     readonly property string manufacturerOption: "X-flufflinux-drives.manufacturer"
     readonly property bool savedManufacturer: !!saved?.options?.split(",").includes(manufacturerOption)
-    readonly property var identifiers: {
+    // Pair the folder with its source before adding any numeric suffix.
+    // A saved entry may have a custom path or be needed to unlock the device.
+    readonly property var points: {
         if (form.op !== "fstab") return []
-        const unique = label.trim() && !otherLabels.includes(label.trim().toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
-        const ids = []
-        if (unique) ids.push({source:"LABEL=" + label})
-        const hardware = volume.modelSource
-        if (hardware) {
-            if (separateNames)
-                ids.push({source:hardware, manufacturer:true, text:manufacturerText})
-            ids.push({source:hardware, text:modelText})
+        const choices = []
+        if (saved?.dir)
+            choices.push({dir:saved.dir, source:saved.source, manufacturer:savedManufacturer})
+        const mapper = saved?.source?.startsWith("/dev/mapper/") ? saved.source : ""
+        const uuid = volume.uuid ? "UUID=" + volume.uuid : ""
+        const hardware = volume.modelSource || ""
+        const fallback = hardware || uuid || saved?.source || volume.dev
+        function add(name, source, manufacturer = false) {
+            const dir = available(name)
+            if (dir && !choices.some(p => p.dir === dir))
+                choices.push({dir, source:mapper || source, manufacturer:manufacturer && !mapper && !!hardware})
         }
-        if (volume.uuid) ids.push({source:"UUID=" + volume.uuid})
-        if (saved?.source && !ids.some(id => id.source === saved.source)) ids.unshift({source:saved.source})
-        if (!ids.length && volume.dev) ids.push({source:volume.dev})
-        return ids
+        const unique = label.trim() && !otherLabels.includes(label.trim().toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
+        add(label, unique ? "LABEL=" + label : fallback)
+        if (separateNames) add(maker, fallback, true)
+        add(modelFolder, fallback)
+        if (uuid) add(volume.uuid, uuid)
+        return choices
     }
     readonly property string options: {
         let opts = saved ? (saved.options || "defaults").split(",")
@@ -123,14 +122,14 @@ ColumnLayout {
             opts = opts.filter(t => !["auto","noauto","x-systemd.automount"].includes(t))
             if (!active) opts.push("noauto")
         }
-        if (active && !!selectedId?.manufacturer !== savedManufacturer) {
-            if (selectedId?.manufacturer) opts.push(manufacturerOption)
+        if (active && !!selectedPoint?.manufacturer !== savedManufacturer) {
+            if (selectedPoint?.manufacturer) opts.push(manufacturerOption)
             else opts = opts.filter(t => t !== manufacturerOption)
         }
         return opts.join(",") || "defaults"
     }
     readonly property bool unchanged: active === configured && (!active ||
-        (directory === saved?.dir && identity.currentIndex === savedIndex))
+        (directory === saved?.dir && source === saved?.source))
     readonly property string issue: {
         if (form.op === "label" && volume.fstab?.multiple) {
             if (!entries.length || entries.some(e => !e.source || e.source.startsWith("LABEL=")
@@ -141,7 +140,7 @@ ColumnLayout {
         if (form.op === "fstab" && volume.fstab?.multiple &&
                 (!saved?.dir || entries.filter(e => e.dir === saved.dir).length !== 1))
             return qsTr("More than one entry uses this mount point. Choose a different entry.")
-        if (active && !creating && (!directory || !source)) return qsTr("Choose a mount point and device identifier.")
+        if (active && !creating && (!directory || !source)) return qsTr("Choose a mount point.")
         return ""
     }
     function reset() {
@@ -154,16 +153,10 @@ ColumnLayout {
         entry.currentIndex = current
         selectEntry(current)
     }
-    readonly property int savedIndex: {
-        if (!saved) return 0
-        const index = identifiers.findIndex(id => id.source === saved.source && !!id.manufacturer === savedManufacturer)
-        return index >= 0 ? index : Math.max(0, identifiers.findIndex(id => id.source === saved.source))
-    }
     function selectEntry(index) {
         saved = creating ? null : entries[index] || volume.fstab || null
         enable.checked = creating || configured
         point.currentIndex = 0
-        identity.currentIndex = savedIndex
     }
     GridLayout {
         id: fields
@@ -183,6 +176,7 @@ ColumnLayout {
             Layout.minimumWidth: 0
             LayoutMirroring.enabled: false
             model: editor.entries.map(e => e.dir)
+            displayText: editor.form.app.ltr(currentText)
             onActivated: index => editor.selectEntry(index)
         }
         CheckBox {
@@ -210,18 +204,8 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             LayoutMirroring.enabled: false
-            model: editor.points
-        }
-        Label { visible: fields.editing; text: qsTr("Identify As:") }
-        DriveComboBox {
-            id: identity
-            visible: fields.editing
-            objectName: "mountSource"
-            Accessible.name: qsTr("Identify As")
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            LayoutMirroring.enabled: false
-            model: editor.identifiers.map(id => id.text || id.source)
+            model: editor.points.map(p => p.dir)
+            displayText: editor.form.app.ltr(currentText)
         }
     }
     Label {

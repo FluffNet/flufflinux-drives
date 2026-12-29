@@ -4049,17 +4049,15 @@ Item {
             const dialog = openSettingsFor(disk)
             choosePartitionTool("fstab")
             const automatic = child("autoMount")
-            const source = child("mountSource")
+            const editor = child("mountEditor")
             const point = child("mountPoint")
             const apply = child("apply")
             const yes = child("confirmYes")
             verify(!automatic.checked && !point.visible && !apply.enabled)
             mouseClick(automatic)
             waitForRendering(point,500)
-            verify(point.visible && source.visible)
-            compare(source.currentText,"LABEL=EFI")
-            compare(source.model, ["LABEL=EFI", "Manufacturer ("+app.ltr("SanDisk")+")",
-                "Model ("+app.ltr("CruzerBlade")+")", "UUID="+v.uuid])
+            verify(point.visible && !findChild(dialog,"mountSource"))
+            compare(editor.source,"LABEL=EFI")
             compare(point.model, ["/mnt/EFI","/mnt/sandisk2","/mnt/cruzerblade","/mnt/"+v.uuid])
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
@@ -4069,16 +4067,15 @@ Item {
             for (let i=0;i<40;i++) {
                 automatic.click()
                 automatic.click()
-                source.currentIndex = i % source.count
                 point.currentIndex = i % point.count
+                compare(editor.source, ["LABEL=EFI",v.modelSource,v.modelSource,"UUID="+v.uuid][point.currentIndex])
                 verify(apply.enabled && !yes.visible)
             }
             point.currentIndex = 0
-            source.currentIndex = source.model.indexOf("UUID="+v.uuid)
             apply.click()
             compare(fake.last.confirm,v.dev)
             compare(fake.last.op,"fstab")
-            compare(fake.last.mountSource,"UUID="+v.uuid)
+            compare(fake.last.mountSource,"LABEL=EFI")
             compare(fake.last.mountType,"auto")
             compare(fake.last.options,"nosuid,nodev,nofail,x-gvfs-show")
             compare(fake.last.label,"/mnt/EFI")
@@ -4089,7 +4086,7 @@ Item {
             choosePartitionTool("fstab")
             verify(automatic.checked && !apply.enabled)
             compare(point.currentText,"/mnt/Keep")
-            compare(source.currentText,v.fstab.source)
+            compare(editor.source,v.fstab.source)
             mouseClick(automatic)
             verify(!point.visible && !yes.visible && apply.enabled)
             apply.click()
@@ -4113,7 +4110,7 @@ Item {
                 const dialog = openSettingsFor(disk)
                 choosePartitionTool("fstab")
                 child("autoMount").click()
-                verify(child("mountSource").model.includes("Model ("+app.ltr(expected)+")"))
+                verify(child("mountPoint").model.includes("/mnt/"+expected.toLowerCase()))
                 compare(child("mountEditor").source,link)
                 compare(disk.model,model)
                 dialog.close()
@@ -4121,8 +4118,6 @@ Item {
             }
         }
         function test_mount_manufacturer_and_model() {
-            const manufacturer = "Manufacturer ("+app.ltr("SanDisk")+")"
-            const model = "Model ("+app.ltr("CruzerBlade")+")"
             const marker = "X-flufflinux-drives.manufacturer"
             app.mountNames = []
             for (const serial of ["12345","67890"]) {
@@ -4134,16 +4129,18 @@ Item {
                 const dialog = openSettingsFor(disk)
                 choosePartitionTool("fstab")
                 child("autoMount").click()
-                const source = child("mountSource")
+                const editor = child("mountEditor")
                 const point = child("mountPoint")
                 const folder = serial === "12345" ? "cruzerblade" : "cruzerblade2"
+                compare(point.currentText,"/mnt/sandisk")
+                verify(editor.options.split(",").includes(marker))
                 point.currentIndex = point.model.indexOf("/mnt/"+folder)
-                compare(source.currentText,manufacturer)
+                compare(editor.source,link)
                 compare(point.currentText,"/mnt/"+folder)
                 child("apply").click()
                 compare(fake.last.mountSource,link)
                 compare(fake.last.label,"/mnt/"+folder)
-                verify(fake.last.options.split(",").includes(marker))
+                verify(!fake.last.options.split(",").includes(marker))
                 v.fstab = {source:link,dir:fake.last.label,type:"auto",options:fake.last.options}
                 app.mountNames = app.mountNames.concat([folder])
                 app.finish({staleTarget:true})
@@ -4151,14 +4148,14 @@ Item {
                 openSettingsFor(disk)
                 choosePartitionTool("fstab")
                 compare(point.currentText,v.fstab.dir)
-                compare(source.currentText,manufacturer)
+                compare(editor.source,link)
                 verify(!child("apply").enabled)
-                source.currentIndex = source.model.indexOf(model)
+                point.currentIndex = point.model.indexOf("/mnt/sandisk")
                 verify(child("apply").enabled)
                 child("apply").click()
                 compare(fake.last.mountSource,link)
-                compare(fake.last.label,v.fstab.dir)
-                verify(!fake.last.options.split(",").includes(marker))
+                compare(fake.last.label,"/mnt/sandisk")
+                verify(fake.last.options.split(",").includes(marker))
                 app.finish({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
@@ -4181,8 +4178,8 @@ Item {
                 const dialog = openSettingsFor(disk)
                 choosePartitionTool("fstab")
                 child("autoMount").click()
-                const ids = child("mountSource").model
-                compare(ids[ids.length-1],uuid)
+                const paths = child("mountPoint").model
+                compare(paths[paths.length-1],"/mnt/"+disk.volumes[0].uuid)
                 compare(child("mountEditor").source,expected)
                 compare(child("mountPoint").currentText,dir)
                 child("apply").click()
@@ -4205,7 +4202,7 @@ Item {
             const entry = child("savedMount")
             const automatic = child("autoMount")
             const point = child("mountPoint")
-            const source = child("mountSource")
+            const editor = child("mountEditor")
             const apply = child("apply")
             function select(i) {
                 entry.currentIndex = i
@@ -4217,14 +4214,12 @@ Item {
                 verify(!automatic.checked && !point.visible && !apply.enabled)
                 automatic.click()
                 compare(point.currentText,second.dir)
-                compare(source.currentText,second.source)
-                compare(source.model,[second.source,"UUID="+v.uuid])
+                compare(editor.source,second.source)
                 verify(apply.enabled)
                 select(0)
                 verify(automatic.checked && !apply.enabled)
                 compare(point.currentText, first.dir)
-                compare(source.currentText, first.source)
-                compare(source.model,[first.source,"UUID="+v.uuid])
+                compare(editor.source, first.source)
                 if (i<29) select(1)
             }
             automatic.click()
@@ -4239,8 +4234,7 @@ Item {
             choosePartitionTool("fstab")
             compare(entry.currentText,second.dir)
             automatic.click()
-            source.currentIndex = source.model.indexOf("UUID="+v.uuid)
-            point.currentIndex = 1
+            point.currentIndex = point.model.indexOf("/mnt/"+v.uuid)
             const next = point.currentText
             verify(next !== first.dir && next !== second.dir && apply.enabled)
             apply.click()
@@ -4268,7 +4262,7 @@ Item {
                 const naming = child("autoMountNaming")
                 const mount = child("mountEditor")
                 const name = child("volumeLabel")
-                verify(naming.visible && !child("mountPoint").visible && !child("mountSource").visible)
+                verify(naming.visible && !child("mountPoint").visible)
                 compare(naming.currentIndex,0)
                 compare(mount.directory,"/mnt/samsung2")
                 verify(mount.useManufacturer)
@@ -4320,13 +4314,12 @@ Item {
             tryCompare(dialog,"opened",true)
             const check = child("autoMount")
             const point = child("mountPoint")
-            const source = child("mountSource")
             const name = child("volumeLabel")
             const fs = child("filesystem")
             compare(fs.currentValue,"btrfs")
             verify(check.visible && check.checked)
             const mount = child("mountEditor")
-            verify(!point.visible && !source.visible)
+            verify(!point.visible)
             compare(mount.directory,"/mnt/samsung3")
             name.text = "efi"
             compare(mount.directory,"/mnt/efi2")
@@ -4336,14 +4329,14 @@ Item {
                 fs.currentIndex = fs.indexOfValue(kind)
                 fs.activated(fs.currentIndex)
                 compare(check.visible,kind!=="vfat")
-                verify(!point.visible && !source.visible)
+                verify(!point.visible)
             }
             mouseClick(check)
             verify(!point.visible)
             mouseClick(check)
             name.text = "Projects"
             wait(100)
-            verify(!point.visible && !source.visible)
+            verify(!point.visible)
             mouseClick(child("apply"))
             verify(fake.last.autoMount)
             compare(fake.last.mountPoint,"/mnt/Projects")
@@ -4351,6 +4344,43 @@ Item {
             compare(fake.last.label,"Projects")
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
+            app.mountNames = []
+        }
+        function test_mount_point_pairs() {
+            const disk = fixture(1,1)[0]
+            Object.assign(disk,{vendor:"SanDisk",model:"Cruzer Blade"})
+            const v = disk.volumes[0]
+            Object.assign(v,{label:"Work ארכיון",modelSource:"/dev/disk/by-id/usb-SanDisk_12345-part1"})
+            app.mountNames = ["work ארכיון","sandisk",v.uuid.toLowerCase()]
+            const mapper = "/dev/mapper/luks-test"
+            for (const [dir,expected] of [
+                ["/mnt/Work ארכיון2","LABEL="+v.label],
+                ["/mnt/sandisk2",v.modelSource],
+                ["/mnt/cruzerblade",v.modelSource],
+                ["/mnt/"+v.uuid+"2","UUID="+v.uuid],
+                ["/mnt/Work ארכיון2",mapper]
+            ]) {
+                if (expected === mapper)
+                    v.fstab = {dir:"/mnt/Private",source:mapper,type:"ext4",options:"nofail"}
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                if (!v.fstab) child("autoMount").click()
+                const point = child("mountPoint")
+                const index = point.model.indexOf(dir)
+                verify(index >= 0)
+                waitForRendering(point,500)
+                mouseClick(point)
+                tryCompare(point.popup,"opened",true)
+                mouseClick(point.popup.contentItem.itemAtIndex(index))
+                tryCompare(point.popup,"visible",false)
+                compare(point.currentText,dir)
+                compare(point.displayText,app.ltr(dir))
+                child("apply").click()
+                compare(fake.last.label,dir)
+                compare(fake.last.mountSource,expected)
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
             app.mountNames = []
         }
         function test_btrfs_mount_defaults() {
