@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Templates as T
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -233,12 +234,10 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5 + spacing + Math.ceil(usedPercent.implicitWidth)
                     Layout.alignment: Qt.AlignLeft
-                    LayoutMirroring.enabled: false
                     spacing: 8
-                    ProgressBar {
+                    T.ProgressBar {
                         id: usageBar
                         objectName: "usageTrack"
-                        LayoutMirroring.enabled: false
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5
@@ -249,7 +248,6 @@ ColumnLayout {
                         // Breeze's native groove blends the fill with the track.
                         // Keep its rounded shape but paint the actual accent at full opacity.
                         padding: 0
-                        background: null
                         contentItem: Item {
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -259,6 +257,8 @@ ColumnLayout {
                                 color: Qt.alpha(usageBar.palette.windowText, 0.12)
                                 border.color: Qt.alpha(usageBar.palette.windowText, 0.09)
                                 Rectangle {
+                                    objectName: "usageFill"
+                                    x: usageBar.mirrored ? parent.width - width : 0
                                     width: parent.width * usageBar.position
                                     height: parent.height
                                     radius: parent.radius

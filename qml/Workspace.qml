@@ -355,7 +355,8 @@ Rectangle {
                 const end = i === parts.length - 1 ? message.length - parts[i].length
                           : message.indexOf(parts[i], pos)
                 if (end < pos) break
-                values.push(message.slice(pos, end))
+                const value = message.slice(pos, end)
+                values.push(rtl ? ltr(value) : value)
                 pos = end + parts[i].length
             }
             if (values.length === parts.length - 1)
@@ -771,7 +772,16 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: root.title(root.disk)
-                        font.pixelSize: 24
+                        // Accommodate wider font fallbacks before wrapping a long model.
+                        TextMetrics {
+                            id: modelMetrics
+                            text: headerModel.text
+                            font.family: headerModel.font.family
+                            font.bold: true
+                            font.pixelSize: 24
+                        }
+                        font.pixelSize: Math.min(24, Math.max(20,
+                            Math.floor(width * 24 / Math.max(1, modelMetrics.advanceWidth))))
                         font.bold: true
                         maximumLineCount: 3
                         elide: Text.ElideRight
@@ -927,7 +937,7 @@ Rectangle {
                             Rectangle {
                                 objectName: "jobSegment"
                                 width: Math.round(parent.width * 0.22)
-                                x: (parent.width - width) * parent.phase
+                                x: (parent.width - width) * (root.rtl ? 1 - parent.phase : parent.phase)
                                 height: parent.height
                                 radius: parent.radius
                                 color: Kirigami.Theme.focusColor

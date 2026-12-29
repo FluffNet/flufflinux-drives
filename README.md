@@ -15,9 +15,9 @@ Run as your desktop user. UDisks2 handles privileged operations through the syst
 
 ## Translations
 
-Drives follows the desktop language. The German and Japanese catalogs live in `data/i18n`. Update the interface catalogs with `/usr/lib/qt6/bin/lupdate qml -locations none -ts data/i18n/drives_{de,ja}.ts`. Keep messages from the storage worker and SMART names in `storage_*.ts`. The build combines both catalogs. External utility diagnostics and manufacturer-specific identifiers can retain their original language.
+Drives follows the desktop language. The German, Hebrew and Japanese catalogs live in `data/i18n`. Update the interface catalogs with `/usr/lib/qt6/bin/lupdate qml -locations none -ts data/i18n/drives_{de,he,ja}.ts`. Keep messages from the storage worker and SMART names in `storage_*.ts`. The build combines both catalogs. External utility diagnostics and manufacturer-specific identifiers can retain their original language.
 
-Run `make check-locales` with German and Japanese UTF-8 locales and Japanese fonts installed. This exercises simulated drives at four scale factors without changing any partitions.
+Run `make check-locales` with German, Hebrew and Japanese UTF-8 locales and Hebrew and Japanese fonts installed. This exercises simulated drives at four scale factors without changing any partitions.
 
 ## Administrator approval
 

@@ -4,9 +4,11 @@
   <action id="com.flufflinux.drives">
     <description>Manage drives until Drives closes</description>
     <description xml:lang="de">Laufwerke bis zum Schließen des Programms verwalten</description>
+    <description xml:lang="he">ניהול כוננים עד לסגירת היישום</description>
     <description xml:lang="ja">アプリを閉じるまでドライブを管理</description>
     <message>Authentication is required to manage storage devices.</message>
     <message xml:lang="de">Zum Verwalten von Speichergeräten ist eine Authentifizierung erforderlich.</message>
+    <message xml:lang="he">נדרש אימות כדי לנהל התקני אחסון.</message>
     <message xml:lang="ja">ストレージデバイスの管理には認証が必要です。</message>
     <icon_name>drive-harddisk</icon_name>
     <defaults>
@@ -20,9 +22,11 @@
   <action id="com.flufflinux.drives.encryption">
     <description>Manage partition encryption and filesystems</description>
     <description xml:lang="de">Partitionsverschlüsselung und Dateisysteme verwalten</description>
+    <description xml:lang="he">ניהול הצפנת מחיצות ומערכות קבצים</description>
     <description xml:lang="ja">パーティションの暗号化とファイルシステムを管理</description>
     <message>Authentication is required to manage storage devices.</message>
     <message xml:lang="de">Zum Verwalten von Speichergeräten ist eine Authentifizierung erforderlich.</message>
+    <message xml:lang="he">נדרש אימות כדי לנהל התקני אחסון.</message>
     <message xml:lang="ja">ストレージデバイスの管理には認証が必要です。</message>
     <icon_name>drive-harddisk</icon_name>
     <defaults>
@@ -35,9 +39,11 @@
   <action id="com.flufflinux.drives.ntfs-check">
     <description>Check NTFS resize readiness</description>
     <description xml:lang="de">Prüfen, ob die NTFS-Größe geändert werden kann</description>
+    <description xml:lang="he">בדיקת האפשרות לשנות את גודל מערכת הקבצים NTFS</description>
     <description xml:lang="ja">NTFS のサイズ変更が可能か確認</description>
     <message>Authentication is required to manage storage devices.</message>
     <message xml:lang="de">Zum Verwalten von Speichergeräten ist eine Authentifizierung erforderlich.</message>
+    <message xml:lang="he">נדרש אימות כדי לנהל התקני אחסון.</message>
     <message xml:lang="ja">ストレージデバイスの管理には認証が必要です。</message>
     <icon_name>drive-harddisk</icon_name>
     <defaults>

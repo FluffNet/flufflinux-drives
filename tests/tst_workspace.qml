@@ -1109,11 +1109,12 @@ Item {
             const year = position("2026")
             verify(docs.x < backups.x && backups.x < year.x)
             folderSpy.clear()
-            mouseDrag(first,first.leftPadding,9,7,0)
+            const startX = position("/run").x
+            mouseDrag(first,startX,9,7,0)
             verify(first.selectedText.includes("/"))
             compare(folderSpy.count,0)
             first.deselect()
-            mouseDrag(first,4,8,55,0)
+            mouseDrag(first,startX-3,8,55,0)
             verify(first.selectedText.length > 0)
             compare(folderSpy.count,0)
             const menu = findChild(child("volumeFacts"),"mountPathMenu")
@@ -2751,9 +2752,11 @@ Item {
             compare(segment.width, Math.round(track.width * 0.22))
             compare(segment.color, scene.kdeAccent)
             tryVerify(() => track.phase > 0.9, 2500)
+            verify(app.rtl ? segment.x < track.width * 0.1 : segment.x > track.width * 0.6)
             tryVerify(() => track.phase < 0.1, 2500)
             app.finish({progress:0.25})
             verify(!track.visible && child("jobProgress").visible)
+            compare(child("jobProgress").mirrored, app.rtl)
             compare(child("jobProgress").value,0.25)
             app.finish({ok:true})
             child("statusBanner").visible = false
@@ -3298,10 +3301,10 @@ Item {
         }
         function test_localized_layout() {
             const lang = Qt.locale().name.split("_")[0]
-            if (!["ja","de"].includes(lang) || qsTranslate("Workspace","Drives") === "Drives")
+            if (!["ja","de","he"].includes(lang) || qsTranslate("Workspace","Drives") === "Drives")
                 skip("Run with make check-locales")
-            const path = "/mnt/Projekt%1 日本語"
-            compare(app.storageMessage("Mounted at " + path),lang === "ja" ? path + " にマウントしました" : "Eingehängt in " + path)
+            const path = "/mnt/Projekt%1 日本語/גיבוי (USB)"
+            compare(app.storageMessage("Mounted at " + path),lang === "he" ? "עוגן ב" + app.ltr(path) : lang === "ja" ? path + " にマウントしました" : "Eingehängt in " + path)
             verify(app.storageMessage("Partition decrypted.") !== "Partition decrypted.")
             compare(app.storageMessage("external diagnostic"),"external diagnostic")
             const disk = Object.assign(settingsDrive({standby:null,apm:null,aam:null,cache:null}), {
@@ -3331,6 +3334,14 @@ Item {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
             check("main")
+            compare(app.rtl, lang === "he")
+            compare(child("usageTrack").mirrored, app.rtl)
+            if (app.rtl) {
+                verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
+                verify(app.driveSummary({mediaType:"ssd",size:1024}).endsWith("SSD"))
+                compare(child("usageFill").x + child("usageFill").width, child("usageTrack").width)
+                compare(child("factLink").effectiveHorizontalAlignment, TextEdit.AlignRight)
+            }
             for (const id of ["driveMenu","volumeMenu","imageMenu"]) {
                 const menu = child(id)
                 menu.open()
@@ -3340,7 +3351,7 @@ Item {
                 tryCompare(menu,"visible",false)
             }
             const caption = qsTranslate("DriveView","GPT Label:")
-            compare(caption,lang === "ja" ? "GPT ラベル:" : "GPT-Label:")
+            compare(caption,lang === "he" ? "תווית GPT:" : lang === "ja" ? "GPT ラベル:" : "GPT-Label:")
             verify(child("volumeFacts").rows.some(r => r[0] === caption && r[1] === "Archive"))
             scene.width = 1440
             scene.height = 900
@@ -3412,6 +3423,21 @@ Item {
             app.ask("create",qsTranslate("DriveView","Create Partition"))
             tryCompare(dialog,"opened",true)
             check("create",dialog)
+            if (app.rtl) {
+                const name = child("volumeLabel")
+                name.forceActiveFocus()
+                name.text = "גיבוי (USB 3.0) 2027"
+                name.select(7,14)
+                compare(name.selectedText, "USB 3.0")
+                name.deselect()
+                name.cursorPosition = 8
+                keyClick(Qt.Key_Right, Qt.ShiftModifier)
+                compare(name.selectedText, "U")
+                name.cursorPosition = 2
+                keyClick(Qt.Key_Left, Qt.ShiftModifier)
+                compare(name.selectedText, "ב")
+                compare(name.text, "גיבוי (USB 3.0) 2027")
+            }
             dialog.close()
             tryCompare(dialog,"visible",false)
             verify(!problems.length,problems.join("\n"))
@@ -3520,7 +3546,7 @@ Item {
             // When mounted, the usage bar supplies the Size row above the facts.
             compare(visibleLabels(),["Mounted at:","Device:","Partition type:","UUID:"])
             compare(child("volumeFacts").rows[0][1],"")
-            const fill = track.mapToItem(scene,track.width / 8,track.height / 2)
+            const fill = track.mapToItem(scene,track.width * (app.rtl ? 7/8 : 1/8),track.height / 2)
             const frame = grabImage(scene)
             compare(frame.pixel(Math.floor(fill.x * scale), Math.floor(fill.y * scale)).toString(),
                     app.palette.highlight.toString())
@@ -3533,9 +3559,11 @@ Item {
                 wait(40)
                 verify(usage.visible)
                 compare(track.position, fraction)
-                compare(track.visualPosition, fraction)
+                compare(track.visualPosition, app.rtl ? 1 - fraction : fraction)
+                const fill = child("usageFill")
+                fuzzyCompare(fill.x, app.rtl ? track.width - fill.width : 0, 0.1)
                 compare(percent.text,app.ltr(String(fraction*100)+"%"))
-                verify(percent.x >= track.x + track.width && !percent.truncated)
+                verify((app.rtl ? percent.x + percent.width <= track.x : percent.x >= track.x + track.width) && !percent.truncated)
                 compare(track.width, Math.round(caption.contentWidth) + 5)
                 compare(child("partitionSize"+index).text,app.ltr("ext4") + " " + app.ltr(app.compactSize(parts[index].size)))
                 compare(caption.lineCount,1)
@@ -3644,7 +3672,7 @@ Item {
                     }
                     let edge = 2
                     for (let i = 0; i < count; ++i) {
-                        const tile = child("tile" + (app.rtl ? count - i - 1 : i))
+                        const tile = child("tile" + i)
                         const summary = child("partitionSize" + tile.index)
                         verify(summary.visible && summary.text.includes("ext4"))
                         verify(summary.text.includes(app.compactSize(disk.volumes[tile.index].size)))
@@ -5091,7 +5119,8 @@ Item {
             mouseWheel(list,50,50,0,-120)
             tryVerify(()=>list.contentY>0,1200,"vertical list wheel")
             const startX = map.contentX
-            const direction = app.rtl ? 1 : -1
+            // The partition map always starts at physical offset zero.
+            const direction = -1
             mouseWheel(map,75,45,direction*120,0)
             tryVerify(()=>Math.abs(map.contentX-startX)>0,1200,"horizontal wheel")
             wait(60)

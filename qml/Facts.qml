@@ -63,6 +63,8 @@ Column {
                 bottomPadding: topPadding
                 Layout.leftMargin: -leftPadding
                 Layout.rightMargin: -rightPadding
+                // Align values with their labels even when the value starts with Latin text.
+                horizontalAlignment: TextEdit.AlignLeft
                 text: "\u2066" + (link ? modelData[1].text : modelData[1] || "") + "\u2069"
                 // Only the locally formatted health status contains markup.
                 textFormat: modelData[5] ? TextEdit.RichText : TextEdit.PlainText

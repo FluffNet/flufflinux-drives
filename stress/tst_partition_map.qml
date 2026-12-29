@@ -74,7 +74,7 @@ Item {
                     verify(map.contentX >= -1 && map.contentX <= map.contentWidth-map.width+1,context+" scroll bounds")
                     let edge = map.frameWidth
                     for (let j=0; j<count; ++j) {
-                        const i = app.rtl ? count-j-1 : j
+                        const i = j
                         const {tile,title,size,path,icon,lock} = items[i]
                         const tag = context+" #"+(i+1)
                         compare(tile.mapToItem(frame,0,0).x,edge,tag)

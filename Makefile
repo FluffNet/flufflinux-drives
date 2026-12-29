@@ -30,7 +30,7 @@ ui-test:
 		Drives::test_partition_encryption_tpm Drives::test_partition_format_options Drives::test_filesystem_groups
 
 check-locales: $(CATALOGS)
-	@set -e; for locale in de_DE ja_JP; do for scale in 1 1.25 1.5 2; do \
+	@set -e; for locale in de_DE ja_JP he_IL; do for scale in 1 1.25 1.5 2; do \
 		lang=$${locale%_*}; echo "Testing $$locale at $$scale"; \
 		LC_ALL=$$locale.UTF-8 LANGUAGE=$$lang QT_SCALE_FACTOR=$$scale \
 		QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \

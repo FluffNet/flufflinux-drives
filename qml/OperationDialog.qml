@@ -50,7 +50,7 @@ Dialog {
         if (v.system || needsRecoverySession) return qsTr("Your system is using this partition. To make changes, restart in a recovery environment or a Fluff Linux Live session.")
         if (v.mount && op === "repair") return qsTr("Unmount this partition to check and repair filesystem errors.")
         if (v.mount && op === "check") return qsTr("Unmount this partition to check for filesystem errors.")
-        if (op === "encrypt" && v.size < tool.minMiB * 1024 ** 2) return qsTr("Encryption requires at least %1 MiB.").arg(tool.minMiB)
+        if (op === "encrypt" && v.size < tool?.minMiB * 1024 ** 2) return qsTr("Encryption requires at least %1 MiB.").arg(tool.minMiB)
         if (op === "decrypt" && (v.crypttab?.multiple || v.crypttab?.keyfile)) return qsTr("Review this partition’s custom unlock settings before removing encryption.")
         if (op === "encrypt" && v.crypttab) return qsTr("This partition already has an encryption configuration.")
         if (op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
@@ -744,7 +744,7 @@ Dialog {
                     Button {
                         objectName: "browseImage"
                         icon.name: "folder-open"
-                        text: form.app.rtl ? form.app.ltr(qsTr("Browse...")) : qsTr("Browse...")
+                        text: qsTr("Browse...")
                         onClicked: {
                             if (form.op === "backup") chooser.selectedFile = form.backupUrl(filePath.text)
                             chooser.open()
@@ -1037,6 +1037,8 @@ Dialog {
                     Field {
                         id: label
                         objectName: "volumeLabel"
+                        // Names follow the interface. Paths and numeric fields keep their LTR alignment.
+                        LayoutMirroring.enabled: form.app.rtl && (form.formatting || form.op === "label")
                         visible: !form.resizing && (!form.formatting || kind.currentValue !== "empty")
                         enabled: !remove.checked
                         placeholderText: form.formatting ? qsTr("Optional")

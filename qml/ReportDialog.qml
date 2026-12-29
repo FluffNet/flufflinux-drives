@@ -215,7 +215,7 @@ Dialog {
                     required property string modelData
                     visible: !result.narrow || index < 2 || index === row.cells.length-1
                     Layout.fillWidth: index === 1
-                    Layout.preferredWidth: index === 0 ? 28 : index === 1 ? 1 : index === row.cells.length-1 ? (result.narrow ? 94 : 146) : 86
+                    Layout.preferredWidth: index === 0 ? 42 : index === 1 ? 1 : index === row.cells.length-1 ? (result.narrow ? 94 : 146) : 86
                     Layout.minimumWidth: 0
                     text: index === 1 || row.heading ? modelData : result.app.ltr(modelData)
                     textFormat: Text.PlainText

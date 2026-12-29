@@ -5,6 +5,9 @@ import org.kde.kirigami as Kirigami
 
 Flickable {
     id: map
+    // Physical offsets always increase from left to right, including in previews.
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
     required property var app
     required property var outerWheel
     required property var shownParts
@@ -80,7 +83,7 @@ Flickable {
             if (tile.selected) selected = tile
         }
         if (selected) reveal(selected)
-        else contentX = map.app.rtl ? contentWidth - width : 0
+        else contentX = 0
     }
     // Round shared boundaries so reserved disk sectors and rounding never leave gaps.
     readonly property var segmentWidths: {
@@ -170,8 +173,8 @@ Flickable {
                 background: Rectangle {
                     Kirigami.Theme.inherit: false
                     Kirigami.Theme.colorSet: Kirigami.Theme.View
-                    topLeftRadius: (map.app.rtl ? tile.last : tile.first) ? map.cornerRadius : 0
-                    topRightRadius: (map.app.rtl ? tile.first : tile.last) ? map.cornerRadius : 0
+                    topLeftRadius: tile.first ? map.cornerRadius : 0
+                    topRightRadius: tile.last ? map.cornerRadius : 0
                     bottomLeftRadius: topLeftRadius
                     bottomRightRadius: topRightRadius
                     color: tile.selected ? map.accent : Kirigami.Theme.backgroundColor
