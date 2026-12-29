@@ -262,9 +262,7 @@ Dialog {
         encrypt: portableData
             ? qsTr("Windows and macOS need additional software to unlock this LUKS2 partition.")
             : v.fs === "xfs" ? qsTr("Encryption may need to shrink XFS. Shrinking is experimental and requires free space in the last allocation group.") : "",
-        label: gptLabel ? (v.label ? qsTr("Changing the filesystem label also updates the GPT partition label.")
-            : qsTr("The name in gray is the GPT partition label. Enter a name to update both labels."))
-            : qsTr("This is the name shown in the file manager when you mount the partition."),
+        label: qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
         newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
         attach: qsTr("Attach a raw disk image as a loop device."),
