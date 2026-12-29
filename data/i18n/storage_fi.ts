@@ -309,7 +309,7 @@
     </message>
     <message>
         <source>Creating a temporary partition requires e2fsprogs.</source>
-        <translation>Väliaikaisen jakelun luominen vaatii e2fsprog-ohjelmia.</translation>
+        <translation>Väliaikaisen osion luomiseen tarvitaan e2fsprogs.</translation>
     </message>
     <message>
         <source>Custom boot settings prevent automatic setup. Use a recovery environment or a Fluff Linux Live session without a custom boot crypttab.</source>

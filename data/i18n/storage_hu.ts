@@ -221,7 +221,7 @@
     </message>
     <message>
         <source>Could not decode the XZ image. It may be damaged or require more than 512 MiB of decoder memory.</source>
-        <translation>Nem sikerült dekódolni az XZ kép. A kódot a következőképpen kell használni:</translation>
+        <translation>Az XZ-lemezkép nem dekódolható. Lehet, hogy sérült, vagy a dekódoláshoz több mint 512 MiB memória szükséges.</translation>
     </message>
     <message>
         <source>Could not finish compressing the image.</source>
@@ -397,7 +397,7 @@
     </message>
     <message>
         <source>Install ntfs-3g before encrypting NTFS.</source>
-        <translation>NTFS-3g beépítése előtt.</translation>
+        <translation>Az NTFS titkosítása előtt telepítse az ntfs-3g csomagot.</translation>
     </message>
     <message>
         <source>Install the Drives encryption helper before encrypting existing partitions.</source>

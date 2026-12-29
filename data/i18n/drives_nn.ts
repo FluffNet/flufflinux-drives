@@ -105,7 +105,7 @@
     </message>
     <message>
         <source>Performance Graph</source>
-        <translation>Performance Graph</translation>
+        <translation>Ytingsgraf</translation>
     </message>
     <message>
         <source>Preparing temporary file…</source>
@@ -2527,7 +2527,7 @@ Denne prosessen kan ta lang tid.</translation>
     </message>
     <message>
         <source>Unlocked partition</source>
-        <translation>Unlocked partition</translation>
+        <translation>Opplåst partisjon</translation>
     </message>
     <message>
         <source>Unmount Partition</source>

@@ -1956,7 +1956,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Firmware:</source>
-        <translation>Перапрацоўчыя праграмныя забеспячэнні:</translation>
+        <translation>Прашыўка:</translation>
     </message>
     <message>
         <source>Health:</source>

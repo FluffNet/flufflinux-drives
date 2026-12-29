@@ -1173,7 +1173,7 @@
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>नाव जास्तीत जास्त ११ वर्ण वापरा (11)</translation>
+        <translation>नाव जास्तीत जास्त ११ वर्ण वापरा</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

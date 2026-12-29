@@ -272,7 +272,7 @@
     </message>
     <message>
         <source>Samples every 200 ms</source>
-        <translation>Sababa kanaan, sa'aatii 200 keessatti sa'aatiin sa'aatichaa %s kan dabalatu ta'uu qaba</translation>
+        <translation>200 ms hundaatti saamuda fudhata</translation>
     </message>
 </context>
 <context>
@@ -541,7 +541,7 @@
     </message>
     <message>
         <source>Deactivate Swap</source>
-        <translation>Bakka wal-qunnamtii wal-qunnattichaa akka hin hojjenne</translation>
+        <translation>Swap dhaabi</translation>
     </message>
     <message>
         <source>Delete Partition</source>
@@ -1188,7 +1188,7 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
     </message>
     <message>
         <source>Filesystem Label</source>
-        <translation>Filesystem Label</translation>
+        <translation>Maqaa sirna faayilii</translation>
     </message>
     <message>
         <source>Filesystem</source>
@@ -2499,7 +2499,7 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     </message>
     <message>
         <source>Stop requested.</source>
-        <translation>Dhaabbanni dhaabbatanii akka dhaabatan gaafatama.</translation>
+        <translation>Akka dhaabbatu gaafatame.</translation>
     </message>
     <message>
         <source>Stopping the operation...</source>

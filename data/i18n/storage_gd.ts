@@ -593,7 +593,7 @@
     </message>
     <message>
         <source>NTFS verification failed.</source>
-        <translation>Tha an NTFS a 'dèanamh cinnteach gu bheil e air a bhith air a bhith a' dèanamh cinnteach gu bheil an NTFS air a bhith ann an deuchainn.</translation>
+        <translation>Dh’fhàillig dearbhadh NTFS.</translation>
     </message>
     <message>
         <source>No I/O completed.</source>

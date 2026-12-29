@@ -1173,7 +1173,7 @@
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>নামের জন্য সর্বোচ্চ ১১টি অক্ষর ব্যবহার করুন। (11)</translation>
+        <translation>নামের জন্য সর্বোচ্চ ১১টি অক্ষর ব্যবহার করুন।</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

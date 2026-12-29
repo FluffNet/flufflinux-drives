@@ -97,7 +97,7 @@
     </message>
     <message>
         <source>Next test in %1 s</source>
-        <translation>နောက် စမ်းသပ်မှု ၁၃၃ စက္ကန့်အတွင်းမှာ %1</translation>
+        <translation>နောက်စမ်းသပ်မှုအတွက် %1 စက္ကန့် ကျန်သည်</translation>
     </message>
     <message>
         <source>Peak performance</source>
@@ -169,7 +169,7 @@
     </message>
     <message>
         <source>Run %1 of %2</source>
-        <translation>၄၅၆ ထဲက ၁၂၃ ကို ပြေးပါ %1 %2</translation>
+        <translation>စုစုပေါင်း %2 ကြိမ်အနက် အကြိမ် %1</translation>
     </message>
     <message>
         <source>Runs</source>
@@ -268,7 +268,7 @@
     </message>
     <message>
         <source>Run %1, %2 to %3 s</source>
-        <translation>၁၂၃၊ ၄၅၆ မှ ၇၈၉ စက္ကန့်အထိ ပြေးပါ %1 %2 %3</translation>
+        <translation>အကြိမ် %1၊ %2 မှ %3 စက္ကန့်အထိ</translation>
     </message>
     <message>
         <source>Samples every 200 ms</source>
@@ -302,15 +302,15 @@
     </message>
     <message>
         <source>%1 hours</source>
-        <translation>၁၂၃ နာရီ %1</translation>
+        <translation>%1 နာရီ</translation>
     </message>
     <message>
         <source>%1 minutes</source>
-        <translation>၁၂၃ မိနစ် %1</translation>
+        <translation>%1 မိနစ်</translation>
     </message>
     <message>
         <source>%1 seconds</source>
-        <translation>၁၂၃ စက္ကန့် %1</translation>
+        <translation>%1 စက္ကန့်</translation>
     </message>
     <message>
         <source>1 hour</source>
@@ -589,7 +589,7 @@
     </message>
     <message>
         <source>High at %1 °C, critical at %2 °C</source>
-        <translation>၁၂၃ °C မှာမြင့်မားပြီး ၄၅၆ °C မှာအရေးကြီးတယ် %1 %2</translation>
+        <translation>%1 °C မှာမြင့်မားပြီး %2 °C မှာအရေးကြီးတယ်</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -792,7 +792,7 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
     </message>
     <message>
         <source>Use up to 512 characters.</source>
-        <translation>စာလုံး ၅၁၂ လုံးအထိ သုံးပါ။ (512)</translation>
+        <translation>စာလုံး ၅၁၂ လုံးအထိ သုံးပါ။</translation>
     </message>
 </context>
 <context>
@@ -877,11 +877,11 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
     </message>
     <message>
         <source>The mount path will change from %1 to %2 the next time you mount this partition.</source>
-        <translation>ဒီပိတ်ချောက်ကို နောက်တစ်ခါ တပ်လိုက်ရင် မော်တော်ယာဉ်လမ်းကြောင်းက ၁၂၃ ကနေ ၄၅၆ အထိ ပြောင်းသွားမှာပါ။ %1 %2</translation>
+        <translation>ဒီပိတ်ချောက်ကို နောက်တစ်ခါ တပ်လိုက်ရင် မော်တော်ယာဉ်လမ်းကြောင်းက %1 ကနေ %2 အထိ ပြောင်းသွားမှာပါ။</translation>
     </message>
     <message>
         <source>The mount path will stay at %1.</source>
-        <translation>တောင်လမ်းက ၁၂၃ မှာပဲ ကျန်နေမှာပါ။ %1</translation>
+        <translation>တောင်လမ်းက %1 မှာပဲ ကျန်နေမှာပါ။</translation>
     </message>
     <message>
         <source>This partition needs a unique filesystem UUID for auto mount.</source>
@@ -1502,11 +1502,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This image is %1 too large for this drive.</source>
-        <translation>ဒီပုံက ဒီဒစ်ကီအတွက် ၁၂၃ လုံးကြီးလွန်းတယ်။ %1</translation>
+        <translation>ဒီပုံက ဒီဒစ်ကီအတွက် %1 လုံးကြီးလွန်းတယ်။</translation>
     </message>
     <message>
         <source>This image is %1 too large for this partition.</source>
-        <translation>ဒီပုံက ဒီပိုင်းခြားဖို့ ၁၂၃ ကြီးလွန်းတယ်။ %1</translation>
+        <translation>ဒီပုံက ဒီပိုင်းခြားဖို့ %1 ကြီးလွန်းတယ်။</translation>
     </message>
     <message>
         <source>This is the name shown in the file manager when you mount the partition.</source>
@@ -1594,11 +1594,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>တံဆိပ်အတွက် စာလုံး ၁၁ လုံးအထိ သုံးပါ။ (11)</translation>
+        <translation>တံဆိပ်အတွက် စာလုံး ၁၁ လုံးအထိ သုံးပါ။</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>အမည်အတွက် အနည်းဆုံး စာလုံး ၁၁ လုံးကို သုံးပါ။ (11)</translation>
+        <translation>အမည်အတွက် စာလုံး ၁၁ လုံးအထိ သုံးပါ။</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>
@@ -1786,7 +1786,7 @@ This process can take a long time.</source>
     <name>PartitionMetadata</name>
     <message>
         <source>Bit %1</source>
-        <translation>အပိုင်း ၁၂၃ %1</translation>
+        <translation>အပိုင်း %1</translation>
     </message>
     <message>
         <source>Bootable</source>
@@ -1988,7 +1988,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>In progress, %1% complete</source>
-        <translation>အဆင့်မြင့်ပြီးစီးမှု ၁၂၃% %1%</translation>
+        <translation>လုပ်ဆောင်နေသည်၊ %1% ပြီးစီးပါပြီ</translation>
     </message>
     <message>
         <source>Interface:</source>
@@ -2128,7 +2128,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The SSD has used %1% of its rated endurance.</source>
-        <translation>SSD ဟာ ၎င်းရဲ့ သတ်မှတ်ခံနိုင်စွမ်းရဲ့ ၁၂၃% ကို သုံးခဲ့တယ်။ %1%</translation>
+        <translation>SSD ဟာ ၎င်းရဲ့ သတ်မှတ်ခံနိုင်စွမ်းရဲ့ %1% ကို သုံးခဲ့တယ်။</translation>
     </message>
     <message>
         <source>The controller has switched the drive to read-only mode.</source>
@@ -2136,7 +2136,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The controller recorded unrecovered media or data integrity errors (%1).</source>
-        <translation>(၁၂၃) မပြန်လည်ထူထောင်ရသေးတဲ့ မီဒီယာ သို့မဟုတ် ဒေတာတစ်ခုလုံးဆိုင်ရာ အမှားတွေကို ထိန်းချုပ်သူက မှတ်တမ်းတင်ထားတယ်။ %1</translation>
+        <translation>ထိန်းချုပ်ကိရိယာသည် ပြင်မရသော သိုလှောင်မီဒီယာ သို့မဟုတ် ဒေတာအမှားများကို မှတ်တမ်းတင်ထားသည် (%1)။</translation>
     </message>
     <message>
         <source>The controller reports a critical fault.</source>
@@ -2152,7 +2152,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The drive could not read some sectors and will retry or remap them (%1 pending).</source>
-        <translation>ဒစ်ကဒ်က တချို့ဒေသတွေကို ဖတ်လို့မရတော့ သူတို့ကို ပြန်လည်ကြိုးစား (သို့) ပြန်လည်မြေပုံထုတ်ပေးမှာပါ (၁၂၃ စောင့်ဆိုင်းနေဆဲ) %1</translation>
+        <translation>ဒစ်ကဒ်က တချို့ဒေသတွေကို ဖတ်လို့မရတော့ သူတို့ကို ပြန်လည်ကြိုးစား (သို့) ပြန်လည်မြေပုံထုတ်ပေးမှာပါ (%1 စောင့်ဆိုင်းနေဆဲ)</translation>
     </message>
     <message>
         <source>The drive recorded uncorrectable sectors (%1). Data in those sectors may be lost.</source>
@@ -2160,7 +2160,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The drive remapped %1 sectors. Keep a backup and watch for increases.</source>
-        <translation>ဒီဒစ်က ၁၂၃ ခုကို ပြန်လည် မြေပုံထုတ်ခဲ့တယ်။ ထောက်ပံ့မှုရှိပြီး တိုးပွားမှုအတွက် စောင့်ကြည့်ပါ။ %1</translation>
+        <translation>ဒီဒစ်က %1 ခုကို ပြန်လည် မြေပုံထုတ်ခဲ့တယ်။ ထောက်ပံ့မှုရှိပြီး တိုးပွားမှုအတွက် စောင့်ကြည့်ပါ။</translation>
     </message>
     <message>
         <source>The drive's memory backup failed. A power loss can erase pending writes.</source>
@@ -2176,7 +2176,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The temperature has reached the %1 °C limit. Pause heavy use and check cooling.</source>
-        <translation>အပူချိန်က ၁၂၃°C အထိ ရောက်ရှိသွားပါပြီ။ အားပြင်းသုံးတာကို ရပ်လိုက်ပြီး အအေးဆေးမှုကို စစ်ဆေးပါ။ %1</translation>
+        <translation>အပူချိန်သည် ကန့်သတ်ချက် %1 °C သို့ ရောက်ပြီ။ အလုပ်များများ မလုပ်ဘဲ အအေးပေးစနစ်ကို စစ်ဆေးပါ။</translation>
     </message>
     <message>
         <source>Threshold</source>
@@ -2563,7 +2563,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>less than 0.01%</source>
-        <translation>0.01% ထက်မနည်း</translation>
+        <translation>0.01% ထက်နည်းသည်</translation>
     </message>
 </context>
 </TS>

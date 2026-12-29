@@ -1538,7 +1538,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This partition is too small for encrypted FAT32.</source>
-        <translation>FAT32: ეს პარტიცია ძალიან პატარაა ფატ32-ისთვის.</translation>
+        <translation>ეს დანაყოფი დაშიფრული FAT32-ისთვის ძალიან პატარაა.</translation>
     </message>
     <message>
         <source>This removes encryption and keeps your files. Close open files first. Drives will unmount the partition before decryption.</source>

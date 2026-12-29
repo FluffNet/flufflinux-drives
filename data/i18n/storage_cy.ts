@@ -389,7 +389,7 @@
     </message>
     <message>
         <source>Incomplete benchmark I/O.</source>
-        <translation>Mae'r ffaith bod y ffaith yn cael ei roi i'r gymuned yn cael ei ddal i'w gweld yn y cyfeiriad.</translation>
+        <translation>Ni chwblhawyd gweithrediadau mewnbwn/allbwn y prawf perfformiad.</translation>
     </message>
     <message>
         <source>Incorrect passphrase</source>

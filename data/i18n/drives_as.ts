@@ -272,7 +272,7 @@
     </message>
     <message>
         <source>Samples every 200 ms</source>
-        <translation>প্ৰতি ২০০ মিঃ মিঃ মি</translation>
+        <translation>প্ৰতি ২০০ ms ত নমুনা</translation>
     </message>
 </context>
 <context>
@@ -792,7 +792,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Use up to 512 characters.</source>
-        <translation>৫১২ টা অক্ষৰ ব্যৱহাৰ কৰক। (512)</translation>
+        <translation>৫১২ টা অক্ষৰ ব্যৱহাৰ কৰক।</translation>
     </message>
 </context>
 <context>
@@ -1594,11 +1594,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>লেবেলটোলৈ ১১ টা অক্ষৰ ব্যৱহাৰ কৰক। (11)</translation>
+        <translation>লেবেলটোলৈ ১১ টা অক্ষৰ ব্যৱহাৰ কৰক।</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>নামটোৰ বাবে সৰ্বাধিক ১১টা অক্ষৰ ব্যৱহাৰ কৰক। (11)</translation>
+        <translation>নামটোৰ বাবে সৰ্বাধিক ১১টা অক্ষৰ ব্যৱহাৰ কৰক।</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>

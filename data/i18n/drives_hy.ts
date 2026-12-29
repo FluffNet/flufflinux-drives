@@ -2563,7 +2563,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>less than 0.01%</source>
-        <translation>ավելի քան 0,01%</translation>
+        <translation>0,01%-ից պակաս</translation>
     </message>
 </context>
 </TS>

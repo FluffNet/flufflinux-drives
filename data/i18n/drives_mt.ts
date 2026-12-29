@@ -1818,7 +1818,7 @@ Dan il- proċess jistaʼ jieħu ħafna ħin.</translation>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>Jista’ jibda bil-BIOS antik</translation>
     </message>
     <message>
         <source>Linux filesystem</source>

@@ -397,7 +397,7 @@
     </message>
     <message>
         <source>Install ntfs-3g before encrypting NTFS.</source>
-        <translation>एन . टी . एफ . एस . एन्क्रिप्ट करचे पयलीं एन . टी - एफ . एस - 3जी . बसय .</translation>
+        <translation>NTFS एन्क्रिप्ट करचे पयलीं ntfs-3g बसयात.</translation>
     </message>
     <message>
         <source>Install the Drives encryption helper before encrypting existing partitions.</source>
@@ -577,7 +577,7 @@
     </message>
     <message>
         <source>NTFS is unavailable. Fully shut down Windows, check the filesystem and make sure ntfs-3g is installed.</source>
-        <translation>एन . टी . एफ . एस . उपलब्ध ना . विंडोज पुरायपणान बंद करून फाइलसिस्टम तपासात आनी एन . टी . एफ . एस . - 3जी संस्थापित आसा हाची खात्री करात .</translation>
+        <translation>NTFS उपलब्ध ना. Windows पुरायपणान बंद करात, फायलसिस्टम तपासात आनी ntfs-3g बसयलां हाची खात्री करात.</translation>
     </message>
     <message>
         <source>NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before continuing.</source>
@@ -737,7 +737,7 @@
     </message>
     <message>
         <source>TPM 2.0 is unavailable. Choose password encryption.</source>
-        <translation>टी . पी . एम . 2 उपलब्ध ना . पासवर्ड एन्क्रिप्शन निवड .</translation>
+        <translation>TPM 2.0 उपलब्ध ना. पासवर्ड एन्क्रिप्शन निवडात.</translation>
     </message>
     <message>
         <source>TPM enrollment failed.</source>
@@ -1041,7 +1041,7 @@
     </message>
     <message>
         <source>This partition is too small for encrypted FAT32.</source>
-        <translation>FAT32: एन्क्रिप्टेड एफ . ए . टी . 32 खातीर हो विभाग खूब ल्हान आसा .</translation>
+        <translation>एन्क्रिप्टेड FAT32 खातीर हो विभाग खूब ल्हान आसा.</translation>
     </message>
     <message>
         <source>This partition is too small for in-place encryption.</source>
@@ -1081,7 +1081,7 @@
     </message>
     <message>
         <source>Unable to check NTFS. Check that Drives and ntfs-3g are installed.</source>
-        <translation>एन . टी . एफ . एस . तपासपाक शकनाशिल्लें . ऍप्लिकेशन आनी एन . टी . एफ . एस . - 3जी संस्थापित आसात काय ना तें तपासात .</translation>
+        <translation>NTFS तपासपाक शकना. Drives आनी ntfs-3g बसयल्यात हाची खात्री करात.</translation>
     </message>
     <message>
         <source>Unable to close the tray. %1</source>

@@ -1818,7 +1818,7 @@ Maaaring tumagal ng mahabang panahon ang proseso na ito.</translation>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>Maaaring mag-boot gamit ang lumang BIOS</translation>
     </message>
     <message>
         <source>Linux filesystem</source>

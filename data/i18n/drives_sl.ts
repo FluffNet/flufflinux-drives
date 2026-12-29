@@ -197,11 +197,11 @@
     </message>
     <message>
         <source>Test size</source>
-        <translation>Velikost preskusnega preskusnega materiala</translation>
+        <translation>Velikost preizkusa</translation>
     </message>
     <message>
         <source>Test size:</source>
-        <translation>Velikost preskusnega preskusnega materiala:</translation>
+        <translation>Velikost preizkusa:</translation>
     </message>
     <message>
         <source>Test</source>

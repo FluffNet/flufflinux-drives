@@ -565,7 +565,7 @@
     </message>
     <message>
         <source>Firmware revision:</source>
-        <translation>Firmware revision:</translation>
+        <translation>Firmware nisqap musuq kaynin:</translation>
     </message>
     <message>
         <source>Format Drive</source>
@@ -2563,7 +2563,7 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
     </message>
     <message>
         <source>less than 0.01%</source>
-        <translation>0,01% pisqa</translation>
+        <translation>0,01% nisqamanta pisi</translation>
     </message>
 </context>
 </TS>

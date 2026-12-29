@@ -1188,7 +1188,7 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
     </message>
     <message>
         <source>Filesystem Label</source>
-        <translation>Filesystem Label</translation>
+        <translation>Lebo ya mfumo wa faili</translation>
     </message>
     <message>
         <source>Filesystem</source>
@@ -1818,7 +1818,7 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>Inaweza kuwashwa kwa BIOS ya zamani</translation>
     </message>
     <message>
         <source>Linux filesystem</source>

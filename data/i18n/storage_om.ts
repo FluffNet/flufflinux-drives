@@ -1257,7 +1257,7 @@
     </message>
     <message>
         <source>erase fail count total</source>
-        <translation>erase fail count total</translation>
+        <translation>waliigala yaalii haquu hin milkoofne</translation>
     </message>
     <message>
         <source>runtime bad block</source>

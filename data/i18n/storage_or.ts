@@ -21,7 +21,7 @@
     </message>
     <message>
         <source>An earlier recovery header exists at %1. Check it before continuing.</source>
-        <translation>୧୨୩ରେ ଏକ ପୂର୍ବତନ ପୁନରୁଦ୍ଧାର ହେଡର ଅଛି । ଆଗକୁ ବଢ଼ିବା ପୂର୍ବରୁ ଯାଞ୍ଚ କରନ୍ତୁ  %1</translation>
+        <translation>%1ରେ ଏକ ପୂର୍ବତନ ପୁନରୁଦ୍ଧାର ହେଡର ଅଛି । ଆଗକୁ ବଢ଼ିବା ପୂର୍ବରୁ ଯାଞ୍ଚ କରନ୍ତୁ</translation>
     </message>
     <message>
         <source>Another partition uses this GPT label for mounting. Choose a different name.</source>
@@ -69,7 +69,7 @@
     </message>
     <message>
         <source>Cannot run %1. Check that it is installed.</source>
-        <translation>୧୨୩ କୁ ମୁଁ ଆଉ ଦୌଡିବି ନାହିଁ । ଏହା ସ୍ଥାପନ ହୋଇଛି କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ %1</translation>
+        <translation>%1 କୁ ମୁଁ ଆଉ ଦୌଡିବି ନାହିଁ । ଏହା ସ୍ଥାପନ ହୋଇଛି କି ନାହିଁ ଯାଞ୍ଚ କରନ୍ତୁ</translation>
     </message>
     <message>
         <source>Cannot safely resize this exFAT layout. Check the filesystem first.</source>
@@ -233,7 +233,7 @@
     </message>
     <message>
         <source>Could not prepare the temporary partition. Check %1 for %2. %3</source>
-        <translation>ସାମୟିକ ବିଭାଜନ ପ୍ରସ୍ତୁତ କରିପାରିଲି ନାହିଁ । ୧୨୩ କୁ ୪୫୬ କୁ ଯାଞ୍ଚ କରନ୍ତୁ । %3 %1 %2</translation>
+        <translation>ସାମୟିକ ବିଭାଜନ ପ୍ରସ୍ତୁତ କରିପାରିଲି ନାହିଁ । %1 କୁ %2 କୁ ଯାଞ୍ଚ କରନ୍ତୁ । %3</translation>
     </message>
     <message>
         <source>Could not read the XZ image index.</source>
@@ -925,11 +925,11 @@
     </message>
     <message>
         <source>The partition was decrypted. Remove the old recovery header at %1.</source>
-        <translation>ଏହି ବିଭାଜନକୁ ଡିକ୍ରିପ୍ଟ କରାଯାଇଛି । ୧୨୩ରେ ପୁରୁଣା ରିଭ୍ୟୁ ହେଡରକୁ ହଟାଇ ଦିଅନ୍ତୁ  %1</translation>
+        <translation>ଏହି ବିଭାଜନକୁ ଡିକ୍ରିପ୍ଟ କରାଯାଇଛି । %1ରେ ପୁରୁଣା ରିଭ୍ୟୁ ହେଡରକୁ ହଟାଇ ଦିଅନ୍ତୁ</translation>
     </message>
     <message>
         <source>The partition was decrypted. Review the startup mount settings. The recovery header is at %1.</source>
-        <translation>ଏହି ବିଭାଜନକୁ ଡିକ୍ରିପ୍ଟ କରାଯାଇଛି । ଷ୍ଟାର୍ଟଅପ୍ ମାଉଣ୍ଟ ସେଟିଂସମୂହକୁ ଯାଞ୍ଚ କରନ୍ତୁ. ରିସପୋର୍ଟିଂ ହେଡର ୧୨୩ରେ ଅଛି  %1</translation>
+        <translation>ଏହି ବିଭାଜନକୁ ଡିକ୍ରିପ୍ଟ କରାଯାଇଛି । ଷ୍ଟାର୍ଟଅପ୍ ମାଉଣ୍ଟ ସେଟିଂସମୂହକୁ ଯାଞ୍ଚ କରନ୍ତୁ. ରିସପୋର୍ଟିଂ ହେଡର %1ରେ ଅଛି</translation>
     </message>
     <message>
         <source>The partition was encrypted, but TPM setup failed. Use your saved recovery key to unlock it.</source>
@@ -1109,7 +1109,7 @@
     </message>
     <message>
         <source>Unable to verify the temporary partition %1. Check the drive.</source>
-        <translation>ଅସ୍ଥାୟୀ ବିଭାଜନ ୧୨୩ କୁ ଯାଞ୍ଚ କରିପାରିଲାନି । ଡିସ୍କକୁ ଯାଞ୍ଚ କର  %1</translation>
+        <translation>ଅସ୍ଥାୟୀ ବିଭାଜନ %1 କୁ ଯାଞ୍ଚ କରିପାରିଲାନି । ଡିସ୍କକୁ ଯାଞ୍ଚ କର</translation>
     </message>
     <message>
         <source>Unable to wake the drive. %1</source>
@@ -1169,11 +1169,11 @@
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>ଲେବଲ ପାଇଁ ୧୧ଟି ଅକ୍ଷର ପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହାର କରନ୍ତୁ। (11)</translation>
+        <translation>ଲେବଲ ପାଇଁ ୧୧ଟି ଅକ୍ଷର ପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହାର କରନ୍ତୁ।</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>ନାମ ପାଇଁ ସର୍ବାଧିକ ୧୧ଟି ଅକ୍ଷର ବ୍ୟବହାର କରନ୍ତୁ । (11)</translation>
+        <translation>ନାମ ପାଇଁ ସର୍ବାଧିକ ୧୧ଟି ଅକ୍ଷର ବ୍ୟବହାର କରନ୍ତୁ ।</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

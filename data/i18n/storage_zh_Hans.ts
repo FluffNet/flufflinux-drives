@@ -981,7 +981,7 @@
     </message>
     <message>
         <source>This LUKS2 layout is unsupported or a conversion is unfinished. Finish the previous conversion before removing encryption.</source>
-        <translation>由于没有支持，所以我们不能使用它。在删除加密之前完成之前的转换。</translation>
+        <translation>不支持此 LUKS2 布局，或转换尚未完成。请先完成上次转换，再移除加密。</translation>
     </message>
     <message>
         <source>This drive does not support ejecting media.</source>

@@ -792,7 +792,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Use up to 512 characters.</source>
-        <translation>تر ۵۱۲ کرکټرونو پورې وکاروئ (512)</translation>
+        <translation>تر ۵۱۲ کرکټرونو پورې وکاروئ</translation>
     </message>
 </context>
 <context>

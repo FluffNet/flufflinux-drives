@@ -169,7 +169,7 @@
     </message>
     <message>
         <source>Run %1 of %2</source>
-        <translation>୪୫୬ ରନ୍ ମଧ୍ୟରୁ ୧୨୩ ରନ୍ %1 %2</translation>
+        <translation>%2 ରନ୍ ମଧ୍ୟରୁ %1 ରନ୍</translation>
     </message>
     <message>
         <source>Runs</source>
@@ -264,15 +264,15 @@
     </message>
     <message>
         <source>Run %1</source>
-        <translation>୧୨୩ ରନ୍ %1</translation>
+        <translation>%1 ରନ୍</translation>
     </message>
     <message>
         <source>Run %1, %2 to %3 s</source>
-        <translation>୧୨୩, ୪୫୬ରୁ ୭୮୯ ସେକେଣ୍ଡ ପର୍ଯ୍ୟନ୍ତ ଚାଲନ୍ତୁ %1 %2 %3</translation>
+        <translation>%1, %2ରୁ %3 ସେକେଣ୍ଡ ପର୍ଯ୍ୟନ୍ତ ଚାଲନ୍ତୁ</translation>
     </message>
     <message>
         <source>Samples every 200 ms</source>
-        <translation>ପ୍ରତି ୨୦୦ ସେକେଣ୍ଡରେ ନମୁନା</translation>
+        <translation>ପ୍ରତି ୨୦୦ ms ରେ ନମୁନା</translation>
     </message>
 </context>
 <context>
@@ -302,15 +302,15 @@
     </message>
     <message>
         <source>%1 hours</source>
-        <translation>୧୨୩ ଘଣ୍ଟା %1</translation>
+        <translation>%1 ଘଣ୍ଟା</translation>
     </message>
     <message>
         <source>%1 minutes</source>
-        <translation>୧୨୩ ମିନିଟ୍ %1</translation>
+        <translation>%1 ମିନିଟ୍</translation>
     </message>
     <message>
         <source>%1 seconds</source>
-        <translation>୧୨୩ ସେକେଣ୍ଡ %1</translation>
+        <translation>%1 ସେକେଣ୍ଡ</translation>
     </message>
     <message>
         <source>1 hour</source>
@@ -589,7 +589,7 @@
     </message>
     <message>
         <source>High at %1 °C, critical at %2 °C</source>
-        <translation>୧୨୩ °C ରେ ଉଚ୍ଚ, ୪୫୬ °C ରେ ଗୁରୁତର %1 %2</translation>
+        <translation>%1 °C ରେ ଉଚ୍ଚ, %2 °C ରେ ଗୁରୁତର</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -877,11 +877,11 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>The mount path will change from %1 to %2 the next time you mount this partition.</source>
-        <translation>ଏହି ବିଭାଜନକୁ ଆପଣ ଲଗାଇବା ପରେ ମୌଣ୍ଟ ପଥ ୧୨୩ ରୁ ୪୫୬ କୁ ବଦଳିଯିବ  %1 %2</translation>
+        <translation>ଏହି ବିଭାଜନକୁ ଆପଣ ଲଗାଇବା ପରେ ମୌଣ୍ଟ ପଥ %1 ରୁ %2 କୁ ବଦଳିଯିବ</translation>
     </message>
     <message>
         <source>The mount path will stay at %1.</source>
-        <translation>୧୨୩ରେ ରହିବ ପାହାଡ଼ ପଥ  %1</translation>
+        <translation>%1ରେ ରହିବ ପାହାଡ଼ ପଥ</translation>
     </message>
     <message>
         <source>This partition needs a unique filesystem UUID for auto mount.</source>
@@ -908,7 +908,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>%1 selected, %2 remaining</source>
-        <translation>୧୨୩ ମନୋନୀତ, ୪୫୬ ବାକି %1 %2</translation>
+        <translation>%1 ମନୋନୀତ, %2 ବାକି</translation>
     </message>
     <message>
         <source>(Password)</source>
@@ -1032,7 +1032,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Close apps using this %1 before copying. Changes during the copy can make the backup inconsistent.</source>
-        <translation>କପି କରିବା ପୂର୍ବରୁ ଏହି ୧୨୩ ବ୍ୟବହାର କରି ଆପ୍ଲିକେସନ ବନ୍ଦ କରନ୍ତୁ । କପି ସମୟରେ ହୋଇଥିବା ପରିବର୍ତ୍ତନ ଫଳରେ ବ୍ୟାକଅପ୍ ଅସଙ୍ଗତ ହୋଇପାରେ  %1</translation>
+        <translation>କପି କରିବା ପୂର୍ବରୁ ଏହି %1 ବ୍ୟବହାର କରି ଆପ୍ଲିକେସନ ବନ୍ଦ କରନ୍ତୁ । କପି ସମୟରେ ହୋଇଥିବା ପରିବର୍ତ୍ତନ ଫଳରେ ବ୍ୟାକଅପ୍ ଅସଙ୍ଗତ ହୋଇପାରେ</translation>
     </message>
     <message>
         <source>Close</source>
@@ -1164,7 +1164,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Enter a size between %1 and %2.</source>
-        <translation>୧୨୩ ରୁ ୪୫୬ ମଧ୍ୟରେ ଏକ ଆକାର ଦିଅନ୍ତୁ  %1 %2</translation>
+        <translation>%1 ରୁ %2 ମଧ୍ୟରେ ଏକ ଆକାର ଦିଅନ୍ତୁ</translation>
     </message>
     <message>
         <source>Enter a type code such as 0x83.</source>
@@ -1216,7 +1216,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Format this partition as %1 with LUKS2 encryption?</source>
-        <translation>ଏହି ବିଭାଜନକୁ %1 ଭାବରେ ଫର୍ମାଟ କରନ୍ତୁ _?</translation>
+        <translation>LUKS2 ଏନକ୍ରିପସନ୍ ସହିତ ଏହି ବିଭାଜନକୁ %1 ଭାବରେ ଫର୍ମାଟ୍ କରିବେ?</translation>
     </message>
     <message>
         <source>Format this partition as %1?</source>
@@ -1358,7 +1358,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Partition size in %1</source>
-        <translation>ଭାଗର ଆକାର ୧୨୩ %1</translation>
+        <translation>ଭାଗର ଆକାର %1</translation>
     </message>
     <message>
         <source>Partition size in MiB</source>
@@ -1502,11 +1502,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This image is %1 too large for this drive.</source>
-        <translation>ଏହି ଡିସ୍କ ପାଇଁ ଏହି ଚିତ୍ର ୧୨୩ ବହୁତ ବଡ଼  %1</translation>
+        <translation>ଏହି ଡିସ୍କ ପାଇଁ ଏହି ଚିତ୍ର %1 ବହୁତ ବଡ଼</translation>
     </message>
     <message>
         <source>This image is %1 too large for this partition.</source>
-        <translation>ଏହି ଚିତ୍ରଟି ଏହି ବିଭାଜନ ପାଇଁ ୧୨୩ ବହୁତ ବଡ଼  %1</translation>
+        <translation>ଏହି ଚିତ୍ରଟି ଏହି ବିଭାଜନ ପାଇଁ %1 ବହୁତ ବଡ଼</translation>
     </message>
     <message>
         <source>This is the name shown in the file manager when you mount the partition.</source>
@@ -1554,7 +1554,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Type %1 to confirm.</source>
-        <translation>ନିଶ୍ଚିତ କରିବା ପାଇଁ ଟାଇପ ୧୨୩  %1</translation>
+        <translation>ନିଶ୍ଚିତ କରିବା ପାଇଁ ଟାଇପ %1</translation>
     </message>
     <message>
         <source>Type GUID:</source>
@@ -1594,11 +1594,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>ଲେବଲ ପାଇଁ ୧୧ଟି ଅକ୍ଷର ପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହାର କରନ୍ତୁ। (11)</translation>
+        <translation>ଲେବଲ ପାଇଁ ୧୧ଟି ଅକ୍ଷର ପର୍ଯ୍ୟନ୍ତ ବ୍ୟବହାର କରନ୍ତୁ।</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>ନାମ ପାଇଁ ସର୍ବାଧିକ ୧୧ଟି ଅକ୍ଷର ବ୍ୟବହାର କରନ୍ତୁ । (11)</translation>
+        <translation>ନାମ ପାଇଁ ସର୍ବାଧିକ ୧୧ଟି ଅକ୍ଷର ବ୍ୟବହାର କରନ୍ତୁ ।</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>
@@ -1786,7 +1786,7 @@ This process can take a long time.</source>
     <name>PartitionMetadata</name>
     <message>
         <source>Bit %1</source>
-        <translation>ବିଟ୍ ୧୨୩ %1</translation>
+        <translation>ବିଟ୍ %1</translation>
     </message>
     <message>
         <source>Bootable</source>
@@ -2128,7 +2128,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The SSD has used %1% of its rated endurance.</source>
-        <translation>ଏସଏସଡି ଏହାର ନୋଟଡ୍ରଷ୍ଟେନ୍ସର ୧୨୩% ବ୍ୟବହାର କରିଛି %1%</translation>
+        <translation>ଏସଏସଡି ଏହାର ନୋଟଡ୍ରଷ୍ଟେନ୍ସର %1% ବ୍ୟବହାର କରିଛି</translation>
     </message>
     <message>
         <source>The controller has switched the drive to read-only mode.</source>
@@ -2152,7 +2152,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The drive could not read some sectors and will retry or remap them (%1 pending).</source>
-        <translation>ଡିସ୍କ କିଛି ସେକ୍ଟର ପଢ଼ିପାରିଲା ନାହିଁ ଏବଂ ଏହାକୁ ପୁନଃ ଚେଷ୍ଟା କରିବ କିମ୍ବା ପୁନଃ ମ୍ୟାପ୍ କରିବ (୧୨୩ ଅପରେଟିଂ)  %1</translation>
+        <translation>ଡିସ୍କ କିଛି ସେକ୍ଟର ପଢ଼ିପାରିଲା ନାହିଁ ଏବଂ ଏହାକୁ ପୁନଃ ଚେଷ୍ଟା କରିବ କିମ୍ବା ପୁନଃ ମ୍ୟାପ୍ କରିବ (%1 ଅପରେଟିଂ)</translation>
     </message>
     <message>
         <source>The drive recorded uncorrectable sectors (%1). Data in those sectors may be lost.</source>
@@ -2160,7 +2160,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The drive remapped %1 sectors. Keep a backup and watch for increases.</source>
-        <translation>ଡିସ୍କରେ ୧୨୩ଟି ସେକ୍ଟରକୁ ପୁନଃମାପ କରାଯାଇଛି । ବ୍ୟାକଅପ୍ ରଖନ୍ତୁ ଏବଂ ବୃଦ୍ଧି ପାଇଁ ନଜର ରଖନ୍ତୁ  %1</translation>
+        <translation>ଡିସ୍କରେ %1ଟି ସେକ୍ଟରକୁ ପୁନଃମାପ କରାଯାଇଛି । ବ୍ୟାକଅପ୍ ରଖନ୍ତୁ ଏବଂ ବୃଦ୍ଧି ପାଇଁ ନଜର ରଖନ୍ତୁ</translation>
     </message>
     <message>
         <source>The drive's memory backup failed. A power loss can erase pending writes.</source>
@@ -2176,7 +2176,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The temperature has reached the %1 °C limit. Pause heavy use and check cooling.</source>
-        <translation>ତାପମାତ୍ରା ୧୨୩ ଡିଗ୍ରୀ ସେଲସିୟସ ସୀମାକୁ ଛୁଇଁଛି । ଅତ୍ୟଧିକ ବ୍ୟବହାର ବନ୍ଦ କରନ୍ତୁ ଏବଂ ଥଣ୍ଡା ଯାଞ୍ଚ କରନ୍ତୁ %1</translation>
+        <translation>ତାପମାତ୍ରା %1 °C ସୀମାରେ ପହଞ୍ଚିଛି। ଅଧିକ ବ୍ୟବହାର ବନ୍ଦ କରନ୍ତୁ ଏବଂ ଶୀତଳୀକରଣ ଯାଞ୍ଚ କରନ୍ତୁ।</translation>
     </message>
     <message>
         <source>Threshold</source>

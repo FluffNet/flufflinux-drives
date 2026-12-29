@@ -1818,7 +1818,7 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>Ana iya farawa da tsohon BIOS</translation>
     </message>
     <message>
         <source>Linux filesystem</source>

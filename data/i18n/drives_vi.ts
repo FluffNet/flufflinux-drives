@@ -1426,7 +1426,7 @@ Quá trình này có thể mất nhiều thời gian.</translation>
     </message>
     <message>
         <source>Save Partition Image</source>
-        <translation>Save Partition Image</translation>
+        <translation>Lưu ảnh phân vùng</translation>
     </message>
     <message>
         <source>Save image to:</source>

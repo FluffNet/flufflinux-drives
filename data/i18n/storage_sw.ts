@@ -1329,7 +1329,7 @@
     </message>
     <message>
         <source>offline uncorrectable</source>
-        <translation>offline uncorrectable</translation>
+        <translation>hitilafu zisizoweza kurekebishwa nje ya mtandao</translation>
     </message>
     <message>
         <source>uncorrectable sector count</source>

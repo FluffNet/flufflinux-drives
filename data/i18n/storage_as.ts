@@ -1169,11 +1169,11 @@
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>লেবেলটোলৈ ১১ টা অক্ষৰ ব্যৱহাৰ কৰক। (11)</translation>
+        <translation>লেবেলটোলৈ ১১ টা অক্ষৰ ব্যৱহাৰ কৰক।</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>নামটোৰ বাবে সৰ্বাধিক ১১টা অক্ষৰ ব্যৱহাৰ কৰক। (11)</translation>
+        <translation>নামটোৰ বাবে সৰ্বাধিক ১১টা অক্ষৰ ব্যৱহাৰ কৰক।</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

@@ -171,6 +171,16 @@ mod tests {
                     .unwrap();
                 assert!(!value.is_empty(), "{file}: {source}");
                 assert_eq!(arguments(source), arguments(value), "{file}: {source}");
+                // Placeholder examples such as 123 can survive in local digits
+                // even when the correct %1 placeholder is also present.
+                if source.contains("%1") {
+                    for number in value.split(|c: char| !c.is_numeric()) {
+                        assert!(
+                            number.chars().count() < 3 || source.contains(number),
+                            "{file}: unexpected number {number} in {source}"
+                        );
+                    }
+                }
                 if file.ends_with("_sr_Latn.ts") {
                     assert!(
                         !value
@@ -194,7 +204,16 @@ mod tests {
                     _ => "",
                 };
                 assert!(value.contains(required), "{file}: {source}");
+                if source == "less than 0.01%" {
+                    assert!(
+                        ["0.01", "0,01", "୦.୦୧"].iter().any(|n| value.contains(n)),
+                        "{file}: {source}"
+                    );
+                }
                 for literal in [
+                    "e2fsprogs",
+                    "ntfs-3g",
+                    "0x83",
                     "cryptsetup reencrypt --resume-only",
                     "chkdsk /f",
                     "/etc/crypttab",

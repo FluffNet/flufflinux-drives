@@ -413,7 +413,7 @@
     </message>
     <message>
         <source>Invalid TPM request.</source>
-        <translation>تەخمىنەن تەخمىنە ئۆلچەملىك تەخمىنات تەلەپنىڭ تەخمىنسىز تەخمىنىسى</translation>
+        <translation>TPM تەلىپى ئىناۋەتسىز.</translation>
     </message>
     <message>
         <source>Invalid XFS resize request.</source>

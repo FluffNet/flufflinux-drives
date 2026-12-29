@@ -621,7 +621,7 @@
     </message>
     <message>
         <source>No media</source>
-        <translation>Хэвлэл мэдээллийн хэрэгсэл байхгүй</translation>
+        <translation>Диск байхгүй</translation>
     </message>
     <message>
         <source>Partition options</source>

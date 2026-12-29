@@ -1216,7 +1216,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Format this partition as %1 with LUKS2 encryption?</source>
-        <translation>ഈ പാർട്ടീഷൻ %1 ആയി ഫോർമാറ്റ് ചെയ്യണോ?</translation>
+        <translation>LUKS2 എൻക്രിപ്ഷൻ ഉപയോഗിച്ച് ഈ പാർട്ടീഷൻ %1 ആയി ഫോർമാറ്റ് ചെയ്യണോ?</translation>
     </message>
     <message>
         <source>Format this partition as %1?</source>

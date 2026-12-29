@@ -1257,7 +1257,7 @@
     </message>
     <message>
         <source>erase fail count total</source>
-        <translation>загальний загальний загальный загальний загальні загальні загальний загальне загальний загальнозагальний загальний</translation>
+        <translation>загальна кількість помилок стирання</translation>
     </message>
     <message>
         <source>runtime bad block</source>

@@ -1081,7 +1081,7 @@
     </message>
     <message>
         <source>Unable to check NTFS. Check that Drives and ntfs-3g are installed.</source>
-        <translation>NTFSны тикшерә алмадым. Тәрҗемә итүне тикшереп чыксагыз.</translation>
+        <translation>NTFS системасын тикшереп булмый. Drives һәм ntfs-3g урнаштырылганмы икәнен тикшерегез.</translation>
     </message>
     <message>
         <source>Unable to close the tray. %1</source>

@@ -813,7 +813,7 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
     <name>MountOptions</name>
     <message>
         <source>Auto mount</source>
-        <translation>Mae'r fforwm yn cael ei osod ar y safle</translation>
+        <translation>Mowntio’n awtomatig</translation>
     </message>
     <message>
         <source>Change label-based mount entries to use the UUID before renaming this filesystem.</source>

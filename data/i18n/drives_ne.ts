@@ -792,7 +792,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Use up to 512 characters.</source>
-        <translation>५१२ वर्णसम्म प्रयोग गर्नुहोस्। (512)</translation>
+        <translation>५१२ वर्णसम्म प्रयोग गर्नुहोस्।</translation>
     </message>
 </context>
 <context>
@@ -1594,11 +1594,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>लेबलको लागि ११ वर्णसम्म प्रयोग गर्नुहोस्। (11)</translation>
+        <translation>लेबलको लागि ११ वर्णसम्म प्रयोग गर्नुहोस्।</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>नामको लागि अधिकतम ११ अक्षर प्रयोग गर्नुहोस्। (11)</translation>
+        <translation>नामको लागि अधिकतम ११ अक्षर प्रयोग गर्नुहोस्।</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>

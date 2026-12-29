@@ -792,7 +792,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Use up to 512 characters.</source>
-        <translation>५१२ वर्ण वापरून पहा (512)</translation>
+        <translation>५१२ वर्ण वापरून पहा</translation>
     </message>
 </context>
 <context>
@@ -1216,7 +1216,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Format this partition as %1 with LUKS2 encryption?</source>
-        <translation>या विभाजनला %1 म्हणून फॉर्मेट करा?</translation>
+        <translation>LUKS2 एन्क्रिप्शनसह हे विभाजन %1 म्हणून फॉरमॅट करायचे का?</translation>
     </message>
     <message>
         <source>Format this partition as %1?</source>
@@ -1598,7 +1598,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>नाव जास्तीत जास्त ११ वर्ण वापरा (11)</translation>
+        <translation>नाव जास्तीत जास्त ११ वर्ण वापरा</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>

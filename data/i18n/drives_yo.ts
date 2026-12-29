@@ -1594,11 +1594,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>Lo ọ̀rọ̀ tó tó ọ̀kanlá fún àkọlé náà (11)</translation>
+        <translation>Lo lẹ́tà 11 tàbí kéré sí i fún àkọlé náà.</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>Máa lo ọ̀rọ̀ tó tó mọ́kànlá fún orúkọ náà (11)</translation>
+        <translation>Lo lẹ́tà 11 tàbí kéré sí i fún orúkọ náà.</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>

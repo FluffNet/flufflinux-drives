@@ -21,7 +21,7 @@
     </message>
     <message>
         <source>An earlier recovery header exists at %1. Check it before continuing.</source>
-        <translation>အရင်က ပြန်လည်ထူထောင်ရေး ခေါင်းစဉ်တစ်ခုက ၁၂၃ မှာရှိတာပါ။ ဆက်မသွားခင် စစ်ကြည့်ပါ။ %1</translation>
+        <translation>အရင်က ပြန်လည်ထူထောင်ရေး ခေါင်းစဉ်တစ်ခုက %1 မှာရှိတာပါ။ ဆက်မသွားခင် စစ်ကြည့်ပါ။</translation>
     </message>
     <message>
         <source>Another partition uses this GPT label for mounting. Choose a different name.</source>
@@ -69,7 +69,7 @@
     </message>
     <message>
         <source>Cannot run %1. Check that it is installed.</source>
-        <translation>၁၂၃ မပြေးနိုင်ဘူး။ တပ်ဆင်ထားတာကို စစ်ဆေးပါ။ %1</translation>
+        <translation>%1 မပြေးနိုင်ဘူး။ တပ်ဆင်ထားတာကို စစ်ဆေးပါ။</translation>
     </message>
     <message>
         <source>Cannot safely resize this exFAT layout. Check the filesystem first.</source>
@@ -233,7 +233,7 @@
     </message>
     <message>
         <source>Could not prepare the temporary partition. Check %1 for %2. %3</source>
-        <translation>ယာယီ ခွဲစိတ်မှုကို ပြင်ဆင်လို့မရခဲ့ဘူး။ ၁၃၃ ကို ၄၅၆ ကို စစ်ပါ။ %3 %1 %2</translation>
+        <translation>ယာယီပါဝင်ပိုင်းကို ပြင်ဆင်၍ မရပါ။ %2 အတွက် %1 ကို စစ်ဆေးပါ။ %3</translation>
     </message>
     <message>
         <source>Could not read the XZ image index.</source>
@@ -929,7 +929,7 @@
     </message>
     <message>
         <source>The partition was decrypted. Review the startup mount settings. The recovery header is at %1.</source>
-        <translation>ခွဲခြားမှုကို ကုဒ်ချိုးခဲ့တယ်။ စတင်ချိန်ညှိမှု setting ကို ကြည့်ပါ။ ပြန်လည်ထူထောင်ရေး ခေါင်းစဉ်က ၁၂၃ မှာပါ။ %1</translation>
+        <translation>ခွဲခြားမှုကို ကုဒ်ချိုးခဲ့တယ်။ စတင်ချိန်ညှိမှု setting ကို ကြည့်ပါ။ ပြန်လည်ထူထောင်ရေး ခေါင်းစဉ်က %1 မှာပါ။</translation>
     </message>
     <message>
         <source>The partition was encrypted, but TPM setup failed. Use your saved recovery key to unlock it.</source>
@@ -1109,7 +1109,7 @@
     </message>
     <message>
         <source>Unable to verify the temporary partition %1. Check the drive.</source>
-        <translation>ယာယီပိုင်းခြားမှု ၁၂၃ ကို စစ်ဆေးလို့မရပါ။ ဒီစကေးကို စစ်ကြည့်ပါ။ %1</translation>
+        <translation>ယာယီပိုင်းခြားမှု %1 ကို စစ်ဆေးလို့မရပါ။ ဒီစကေးကို စစ်ကြည့်ပါ။</translation>
     </message>
     <message>
         <source>Unable to wake the drive. %1</source>
@@ -1169,11 +1169,11 @@
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>တံဆိပ်အတွက် စာလုံး ၁၁ လုံးအထိ သုံးပါ။ (11)</translation>
+        <translation>တံဆိပ်အတွက် စာလုံး ၁၁ လုံးအထိ သုံးပါ။</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>အမည်အတွက် အနည်းဆုံး စာလုံး ၁၁ လုံးကို သုံးပါ။ (11)</translation>
+        <translation>အမည်အတွက် စာလုံး ၁၁ လုံးအထိ သုံးပါ။</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

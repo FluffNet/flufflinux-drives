@@ -3310,6 +3310,35 @@ Item {
             mouseClick(child("tile3"))
             compare(app.vol.key, parts[3].key)
         }
+        function test_media_name_order() {
+            const usb = qsTranslate("Workspace", "USB Drive")
+            const sd = qsTranslate("Workspace", "SD card")
+            const disk = Object.assign(fixture(1,1)[0], {
+                model:"SanDisk Cruzer Blade", mediaType:"usb", size:15669919744, dev:"/dev/sda"
+            })
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            app.drives = [disk]
+            app.selectDrive(disk)
+            tryCompare(child("driveSummary0"), "text", app.driveSummary(disk))
+            compare(child("headerSummary").text, app.driveSummary(disk))
+            for (const [mediaType, name, acronym] of [["usb",usb,"USB"], ["usb_hdd",usb,"USB"], ["sd",sd,"SD"]]) {
+                const summary = app.driveSummary(Object.assign({}, disk, {mediaType}))
+                verify(summary.includes(name))
+                if (!app.rtl) {
+                    compare(summary, app.size(disk.size) + " " + name)
+                    continue
+                }
+                // Check actual glyph positions, including the LTR container in the health dialog.
+                if (!name.endsWith(" " + acronym)) continue
+                for (const text of [summary, app.ltr(summary)]) {
+                    copiedPath.text = text
+                    const x = word => copiedPath.positionToRectangle(text.indexOf(word) + 1).x
+                    verify(x(name) > x(acronym), text)
+                }
+            }
+            copiedPath.clear()
+        }
         function test_localized_layout() {
             const lang = Qt.locale().name.split("_")[0]
             const mounted = qsTranslate("Storage","Mounted at %1")

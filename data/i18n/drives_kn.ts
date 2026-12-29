@@ -1538,7 +1538,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This partition is too small for encrypted FAT32.</source>
-        <translation>FAT32: ಈ ವಿಭಾಗವು ಎಫ್ಟಿ 32 ಗೂಢಲಿಪೀಕೃತ ಮಾಡಲು ತುಂಬಾ ಚಿಕ್ಕದಾಗಿದೆ.</translation>
+        <translation>ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ FAT32 ಗಾಗಿ ಈ ವಿಭಾಗ ತುಂಬಾ ಚಿಕ್ಕದಾಗಿದೆ.</translation>
     </message>
     <message>
         <source>This removes encryption and keeps your files. Close open files first. Drives will unmount the partition before decryption.</source>

@@ -1806,7 +1806,7 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     </message>
     <message>
         <source>Enter a custom flag value</source>
-        <translation>&amp;amp; amp; O &amp;amp; apos; zlashtirilgan bayroq qiymatini kiriting</translation>
+        <translation>Bayroq uchun maxsus qiymat kiriting</translation>
     </message>
     <message>
         <source>Flags (decimal): %1</source>

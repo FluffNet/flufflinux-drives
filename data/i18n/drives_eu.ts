@@ -2563,7 +2563,7 @@ Prozesu honek denbora luzea behar du.</translation>
     </message>
     <message>
         <source>less than 0.01%</source>
-        <translation> baino gutxiago</translation>
+        <translation>0,01% baino gutxiago</translation>
     </message>
 </context>
 </TS>

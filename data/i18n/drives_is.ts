@@ -1908,11 +1908,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Bad sectors (total)</source>
-        <translation>Ömurlegir sviðir (heildar)</translation>
+        <translation>Skemmdir geirar (samtals)</translation>
     </message>
     <message>
         <source>Bad sectors:</source>
-        <translation>Ömurlegir sviðir:</translation>
+        <translation>Skemmdir geirar:</translation>
     </message>
     <message>
         <source>Check your backup and plan a replacement.</source>

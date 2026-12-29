@@ -1598,7 +1598,7 @@ Nke a pụrụ iwe ogologo oge.</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>Jiri ihe kariri mkpụrụedemede iri na otu maka aha ahụ (11)</translation>
+        <translation>Jiri mkpụrụedemede 11 ma ọ bụ nke na-erughị ya maka aha ahụ.</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>
@@ -1818,7 +1818,7 @@ Nke a pụrụ iwe ogologo oge.</translation>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>Enwere ike iji BIOS ochie malite</translation>
     </message>
     <message>
         <source>Linux filesystem</source>

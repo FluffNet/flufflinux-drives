@@ -160,16 +160,20 @@ Rectangle {
     }
     function driveSummary(d) {
         if (!hasMedia(d)) return qsTr("No media")
+        // Keep the translated noun and its acronym together after an LTR capacity.
+        function mediaName(name) {
+            return rtl ? "\u2067" + name + "\u2069" : name
+        }
         function hardDrive(name) {
             return d.rotation > 0 ? qsTr("%1 (%2RPM)").arg(name).arg(d.rotation) : name
         }
         const type = d.optical ? (d.discType || qsTr("Optical disc"))
                  : d.file ? qsTr("Disk image")
                  : d.backing && d.backing !== "/" ? qsTr("Unlocked partition")
-                 : d.mediaType === "sd" ? qsTr("SD card")
+                 : d.mediaType === "sd" ? mediaName(qsTr("SD card"))
                  : d.mediaType === "mmc" ? qsTr("MMC")
                  : d.mediaType === "removable" ? qsTr("Removable drive")
-                 : d.mediaType === "usb" || d.mediaType === "usb_hdd" ? qsTr("USB Drive")
+                 : d.mediaType === "usb" || d.mediaType === "usb_hdd" ? mediaName(qsTr("USB Drive"))
                  : d.nvme || d.bus === "nvme" || d.dev?.startsWith("/dev/nvme") ? qsTr("NVMe SSD")
                  : d.mediaType === "ssd" ? qsTr("SSD")
                  : d.mediaType === "hdd" || d.rotation > 0 ? hardDrive(qsTr("HDD")) : qsTr("Disk")

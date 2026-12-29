@@ -1109,7 +1109,7 @@
     </message>
     <message>
         <source>Unable to verify the temporary partition %1. Check the drive.</source>
-        <translation>មិនអាចបញ្ជាក់បានថា បែងចែកអន្តរកាលទី១២៣ ត្រួតពិនិត្យដែក។ %1</translation>
+        <translation>មិនអាចផ្ទៀងផ្ទាត់ភាគថាសបណ្ដោះអាសន្ន %1 បានទេ។ សូមពិនិត្យដ្រាយ។</translation>
     </message>
     <message>
         <source>Unable to wake the drive. %1</source>
@@ -1173,7 +1173,7 @@
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>ប្រើ អក្សរ យ៉ាង ច្រើន បំផុត ១១ សម្រាប់ ឈ្មោះ។ (11)</translation>
+        <translation>ប្រើ អក្សរ យ៉ាង ច្រើន បំផុត ១១ សម្រាប់ ឈ្មោះ។</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

@@ -577,7 +577,7 @@
     </message>
     <message>
         <source>NTFS is unavailable. Fully shut down Windows, check the filesystem and make sure ntfs-3g is installed.</source>
-        <translation>NTFS उपलब्ध छैन। विन्डोज पूर्ण रूपमा बन्द गर्नुहोस्, फाइल प्रणाली जाँच गर्नुहोस् र NTFS-3g स्थापना गरिएको छ भन्ने कुरा निश्चित गर्नुहोस्।</translation>
+        <translation>NTFS उपलब्ध छैन। विन्डोज पूर्ण रूपमा बन्द गर्नुहोस्, फाइल प्रणाली जाँच गर्नुहोस् र ntfs-3g स्थापना गरिएको छ भन्ने कुरा निश्चित गर्नुहोस्।</translation>
     </message>
     <message>
         <source>NTFS needs a check. Run chkdsk /f in Windows and shut down Windows fully before continuing.</source>
@@ -1169,11 +1169,11 @@
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>
-        <translation>लेबलको लागि ११ वर्णसम्म प्रयोग गर्नुहोस्। (11)</translation>
+        <translation>लेबलको लागि ११ वर्णसम्म प्रयोग गर्नुहोस्।</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>नामको लागि अधिकतम ११ अक्षर प्रयोग गर्नुहोस्। (11)</translation>
+        <translation>नामको लागि अधिकतम ११ अक्षर प्रयोग गर्नुहोस्।</translation>
     </message>
     <message>
         <source>Windows is hibernated. Resume Windows and shut it down fully before continuing.</source>

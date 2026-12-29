@@ -1818,7 +1818,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>ສາມາດບູດດ້ວຍ BIOS ແບບເກົ່າ</translation>
     </message>
     <message>
         <source>Linux filesystem</source>

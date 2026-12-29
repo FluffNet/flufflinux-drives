@@ -774,7 +774,7 @@ This password unlocks your partition.</source>
     </message>
     <message>
         <source>TPM 2.0 is unavailable or disabled on this computer</source>
-        <translation>TPM 2.0: ह्या संगणकाचेर टी . पी . एम . 2 अनुपलब्ध वा अक्षम आसा</translation>
+        <translation>ह्या संगणकाचेर TPM 2.0 उपलब्ध ना वा बंद आसा</translation>
     </message>
     <message>
         <source>The TPM chip on this computer will unlock this drive automatically during startup.
@@ -784,7 +784,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Unlock automatically with TPM 2.0</source>
-        <translation>टी . पी . एम . 2 वापरून आपशींच कुलूप उघडो (TPM 2.0)</translation>
+        <translation>TPM 2.0 वापरून आपशींच कुलूप उघडात</translation>
     </message>
     <message>
         <source>Use A-Z, a-z, numbers, spaces or standard keyboard symbols.</source>
@@ -1090,7 +1090,7 @@ Back up your files first. Keep the computer on and the drive connected until dec
     </message>
     <message>
         <source>Delete this partition from %1?</source>
-        <translation>हें विभागण %1.4 पासून काडून उडय ?</translation>
+        <translation>हें विभागण %1 पासून काडून उडय ?</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -1212,7 +1212,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Format this drive using %1?</source>
-        <translation>ही डिस्क %1.4 वापरून फॉरमॅट कर?</translation>
+        <translation>ही डिस्क %1 वापरून फॉरमॅट कर?</translation>
     </message>
     <message>
         <source>Format this partition as %1 with LUKS2 encryption?</source>
@@ -1220,7 +1220,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Format this partition as %1?</source>
-        <translation>हे विभाजनाक %1.4 अशें फॉरमॅट करात?</translation>
+        <translation>हे विभाजनाक %1 अशें फॉरमॅट करात?</translation>
     </message>
     <message>
         <source>Format this partition?</source>
@@ -1538,7 +1538,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This partition is too small for encrypted FAT32.</source>
-        <translation>FAT32: एन्क्रिप्टेड एफ . ए . टी . 32 खातीर हो विभाग खूब ल्हान आसा .</translation>
+        <translation>एन्क्रिप्टेड FAT32 खातीर हो विभाग खूब ल्हान आसा.</translation>
     </message>
     <message>
         <source>This removes encryption and keeps your files. Close open files first. Drives will unmount the partition before decryption.</source>
@@ -2563,7 +2563,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>less than 0.01%</source>
-        <translation>0 . 1% परस उणें</translation>
+        <translation>0.01% परस उणें</translation>
     </message>
 </context>
 </TS>

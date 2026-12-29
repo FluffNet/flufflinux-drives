@@ -40,7 +40,7 @@ $(LANGUAGE_TESTS): check-language-%: target/share/$(BIN)/translations/drives_%.q
 	LC_ALL=$$locale LANGUAGE=$* QT_QUICK_CONTROLS_STYLE=org.kde.desktop \
 	QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
 	QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE \
-	$(QMLTEST) -input tests/tst_workspace.qml -translation $< Drives::test_localized_layout
+	$(QMLTEST) -input tests/tst_workspace.qml -translation $< Drives::test_localized_layout Drives::test_media_name_order
 
 check-locales: $(CATALOGS)
 	@set -e; for locale in de_DE ja_JP he_IL; do for scale in 1 1.25 1.5 2; do \
@@ -49,7 +49,7 @@ check-locales: $(CATALOGS)
 		QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
 		QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORMTHEME=kde XDG_CURRENT_DESKTOP=KDE \
 		$(QMLTEST) -input tests/tst_workspace.qml -translation target/share/$(BIN)/translations/drives_$$lang.qm \
-		Drives::test_localized_layout; \
+		Drives::test_localized_layout Drives::test_media_name_order; \
 	done; done
 
 stress-map:

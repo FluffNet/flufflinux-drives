@@ -397,7 +397,7 @@
     </message>
     <message>
         <source>Install ntfs-3g before encrypting NTFS.</source>
-        <translation>NTFS-ის ჩიფრირების წინ NTFS-3g-ის დაინსტალირება.</translation>
+        <translation>NTFS-ის დაშიფვრამდე დააყენეთ ntfs-3g.</translation>
     </message>
     <message>
         <source>Install the Drives encryption helper before encrypting existing partitions.</source>
@@ -1041,7 +1041,7 @@
     </message>
     <message>
         <source>This partition is too small for encrypted FAT32.</source>
-        <translation>FAT32: ეს პარტიცია ძალიან პატარაა ფატ32-ისთვის.</translation>
+        <translation>ეს დანაყოფი დაშიფრული FAT32-ისთვის ძალიან პატარაა.</translation>
     </message>
     <message>
         <source>This partition is too small for in-place encryption.</source>

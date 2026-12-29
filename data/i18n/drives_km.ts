@@ -302,15 +302,15 @@
     </message>
     <message>
         <source>%1 hours</source>
-        <translation>ម៉ោង ១២៣ %1</translation>
+        <translation>%1 ម៉ោង</translation>
     </message>
     <message>
         <source>%1 minutes</source>
-        <translation>១២៣ នាទី %1</translation>
+        <translation>%1 នាទី</translation>
     </message>
     <message>
         <source>%1 seconds</source>
-        <translation>១៣២ វិនាទី %1</translation>
+        <translation>%1 វិនាទី</translation>
     </message>
     <message>
         <source>1 hour</source>
@@ -877,7 +877,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>The mount path will change from %1 to %2 the next time you mount this partition.</source>
-        <translation>ផ្លូវ កំសាន្ត នឹង ផ្លាស់ ពី ១២៣ ទៅ ៤៥៦ នៅ ពេល ដែល អ្នក កំសាន្ដ កំសានិត នេះ។ %1 %2</translation>
+        <translation>នៅពេលភ្ជាប់ភាគថាសនេះម្ដងទៀត ផ្លូវភ្ជាប់នឹងផ្លាស់ពី %1 ទៅ %2។</translation>
     </message>
     <message>
         <source>The mount path will stay at %1.</source>
@@ -1220,7 +1220,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Format this partition as %1?</source>
-        <translation>ធ្វើ ឲ្យ ចែកចាយ នេះ មាន ១២៣? %1</translation>
+        <translation>ធ្វើ ឲ្យ ចែកចាយ នេះ មាន %1?</translation>
     </message>
     <message>
         <source>Format this partition?</source>
@@ -1502,11 +1502,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This image is %1 too large for this drive.</source>
-        <translation>រូបភាព នេះ មាន ទំហំ ១២៣ ច្រើន ពេក សម្រាប់ ទំហំ ឌី សិក នេះ។ %1</translation>
+        <translation>រូបភាពនេះធំពេកសម្រាប់ដ្រាយនេះចំនួន %1។</translation>
     </message>
     <message>
         <source>This image is %1 too large for this partition.</source>
-        <translation>រូបភាព នេះ មាន ចំនួន ១២៣ ដែល ធំ ពេក សម្រាប់ ការ ចែក ចាយ នេះ។ %1</translation>
+        <translation>រូបភាពនេះធំពេកសម្រាប់ភាគថាសនេះចំនួន %1។</translation>
     </message>
     <message>
         <source>This is the name shown in the file manager when you mount the partition.</source>
@@ -1598,7 +1598,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>ប្រើ អក្សរ យ៉ាង ច្រើន បំផុត ១១ សម្រាប់ ឈ្មោះ។ (11)</translation>
+        <translation>ប្រើ អក្សរ យ៉ាង ច្រើន បំផុត ១១ សម្រាប់ ឈ្មោះ។</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>
@@ -1818,7 +1818,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Legacy BIOS bootable</source>
-        <translation>Legacy BIOS bootable</translation>
+        <translation>អាចចាប់ផ្ដើមដោយប្រើ BIOS ចាស់</translation>
     </message>
     <message>
         <source>Linux filesystem</source>
@@ -2152,7 +2152,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The drive could not read some sectors and will retry or remap them (%1 pending).</source>
-        <translation>ការ diski មិន អាច អាន វិស័យ មួយ ចំនួន ហើយ នឹង ព្យាយាម ឡើង វិញ ឬ ធ្វើ តំណាង ថ្មី របស់ ពួកគេ (១២៣ កំពុង រង់ចាំ) ។ %1</translation>
+        <translation>ដ្រាយមិនអាចអានផ្នែកខ្លះបានទេ ហើយនឹងព្យាយាមម្ដងទៀត ឬកំណត់ទីតាំងឡើងវិញ (%1 កំពុងរង់ចាំ)។</translation>
     </message>
     <message>
         <source>The drive recorded uncorrectable sectors (%1). Data in those sectors may be lost.</source>
@@ -2160,7 +2160,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The drive remapped %1 sectors. Keep a backup and watch for increases.</source>
-        <translation>ការដកដង្ហើមបានធ្វើតួនាទីថ្មីលើវិស័យចំនួន ១២៣។ រក្សាទុក backup និងមើលការកើនឡើង។ %1</translation>
+        <translation>ដ្រាយបានកំណត់ទីតាំងផ្នែកចំនួន %1 ឡើងវិញ។ រក្សាច្បាប់ចម្លងបម្រុង និងតាមដានការកើនឡើង។</translation>
     </message>
     <message>
         <source>The drive's memory backup failed. A power loss can erase pending writes.</source>

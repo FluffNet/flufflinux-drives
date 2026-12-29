@@ -272,7 +272,7 @@
     </message>
     <message>
         <source>Samples every 200 ms</source>
-        <translation>Wyniki badań</translation>
+        <translation>Próbki co 200 ms</translation>
     </message>
 </context>
 <context>
@@ -2136,7 +2136,7 @@ Ten proces może potrwać długo.</translation>
     </message>
     <message>
         <source>The controller recorded unrecovered media or data integrity errors (%1).</source>
-        <translation>W przypadku gdy dane nie są dostępne, należy podać, że dane nie są w stanie być wykorzystywane w celu zapewnienia zgodności z wymogami określonymi w art. 6 ust. 1 lit. a) i (b) niniejszego rozporządzenia %1</translation>
+        <translation>Kontroler zarejestrował nienaprawione błędy nośnika lub integralności danych (%1).</translation>
     </message>
     <message>
         <source>The controller reports a critical fault.</source>
@@ -2148,7 +2148,7 @@ Ten proces może potrwać długo.</translation>
     </message>
     <message>
         <source>The controller reports reduced reliability due to media or internal errors.</source>
-        <translation>W przypadku gdy systemy kontrolne są niezależne od danych, w przypadku danych, które są niezależyne od danych i których niezależność jest niezależna od danych, należy uwzględnić, że systemy kontrolny są niezależały od danych i że systemy kontroli są niezależące od danych.</translation>
+        <translation>Kontroler zgłasza obniżoną niezawodność z powodu błędów nośnika lub błędów wewnętrznych.</translation>
     </message>
     <message>
         <source>The drive could not read some sectors and will retry or remap them (%1 pending).</source>

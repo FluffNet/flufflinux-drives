@@ -381,7 +381,7 @@
     </message>
     <message>
         <source>I/O error</source>
-        <translation>b) błędy wprowadzania/wyprowadzenia</translation>
+        <translation>Błąd wejścia/wyjścia</translation>
     </message>
     <message>
         <source>Image transfer was cancelled</source>

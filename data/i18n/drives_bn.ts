@@ -272,7 +272,7 @@
     </message>
     <message>
         <source>Samples every 200 ms</source>
-        <translation>প্রতি ২০০ মিমিতে নমুনা</translation>
+        <translation>প্রতি ২০০ ms এ নমুনা</translation>
     </message>
 </context>
 <context>
@@ -792,7 +792,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Use up to 512 characters.</source>
-        <translation>৫১২ টি পর্যন্ত অক্ষর ব্যবহার করুন। (512)</translation>
+        <translation>৫১২ টি পর্যন্ত অক্ষর ব্যবহার করুন।</translation>
     </message>
 </context>
 <context>
@@ -1598,7 +1598,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Use up to 11 characters for the name.</source>
-        <translation>নামের জন্য সর্বোচ্চ ১১টি অক্ষর ব্যবহার করুন। (11)</translation>
+        <translation>নামের জন্য সর্বোচ্চ ১১টি অক্ষর ব্যবহার করুন।</translation>
     </message>
     <message>
         <source>Windows Filesystem</source>

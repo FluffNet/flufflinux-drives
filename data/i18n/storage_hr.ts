@@ -221,7 +221,7 @@
     </message>
     <message>
         <source>Could not decode the XZ image. It may be damaged or require more than 512 MiB of decoder memory.</source>
-        <translation>Nisam mogao decodirati XZ sliku. U slučaju da je u pitanju razina podataka, u skladu s člankom 4. stavkom 1.</translation>
+        <translation>Nije moguće dekodirati XZ sliku. Možda je oštećena ili je za dekodiranje potrebno više od 512 MiB memorije.</translation>
     </message>
     <message>
         <source>Could not finish compressing the image.</source>
@@ -945,7 +945,7 @@
     </message>
     <message>
         <source>The requested XFS size could not be verified.</source>
-        <translation>U skladu s člankom 4. stavkom 1. stavkom 1.</translation>
+        <translation>Nije moguće provjeriti traženu veličinu XFS-a.</translation>
     </message>
     <message>
         <source>The saved image is incomplete.</source>

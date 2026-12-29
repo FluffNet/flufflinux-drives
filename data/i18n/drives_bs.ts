@@ -2136,7 +2136,7 @@ Ovaj proces može potrajati dugo.</translation>
     </message>
     <message>
         <source>The controller recorded unrecovered media or data integrity errors (%1).</source>
-        <translation>U skladu sa člankom 6.2.2.2.3 ovog članka, u skladu sa članom 6.2.2.3 %1</translation>
+        <translation>Kontroler je zabilježio neispravljene greške medija ili integriteta podataka (%1).</translation>
     </message>
     <message>
         <source>The controller reports a critical fault.</source>
@@ -2148,7 +2148,7 @@ Ovaj proces može potrajati dugo.</translation>
     </message>
     <message>
         <source>The controller reports reduced reliability due to media or internal errors.</source>
-        <translation>U skladu sa člankom 3.7.1. (a) i (b) ovog članka, kontrolor mora da se obavezuje da je u skladu sa članom 6.7.1.</translation>
+        <translation>Kontroler prijavljuje smanjenu pouzdanost zbog grešaka medija ili internih grešaka.</translation>
     </message>
     <message>
         <source>The drive could not read some sectors and will retry or remap them (%1 pending).</source>

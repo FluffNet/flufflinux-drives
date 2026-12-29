@@ -1209,7 +1209,7 @@
     </message>
     <message>
         <source>start stop count</source>
-        <translation>start stop count</translation>
+        <translation>tal på startar og stopp</translation>
     </message>
     <message>
         <source>reallocated sector count</source>

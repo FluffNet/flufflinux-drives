@@ -397,7 +397,7 @@
     </message>
     <message>
         <source>Install ntfs-3g before encrypting NTFS.</source>
-        <translation>NTFS 3g instalatu NTFS enkriptatu aurretik.</translation>
+        <translation>Instalatu ntfs-3g NTFS zifratu aurretik.</translation>
     </message>
     <message>
         <source>Install the Drives encryption helper before encrypting existing partitions.</source>

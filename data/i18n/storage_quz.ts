@@ -45,7 +45,7 @@
     </message>
     <message>
         <source>Auto mount during creation requires an internal ext4 or BTRFS partition.</source>
-        <translation>Imaynanchus ruwasqa kasqanmanta, chaymanjina, maypichuschus ruwasqa kashan chaymanjina.</translation>
+        <translation>Paqarichispa kikillanmanta chimpanapaq ukhu ext4 utaq BTRFS rakisqa kanan.</translation>
     </message>
     <message>
         <source>Benchmark worker stopped.</source>
@@ -105,7 +105,7 @@
     </message>
     <message>
         <source>Check the partition labels and mount settings. The rename was incomplete. %1</source>
-        <translation>Kay pʼunchaypi, maypichus chay pʼunchaykunapichus chay pꞌunchaypi chay pʼenqeta chaymanta, chay pʼeqa pʼenqa chay pʼenkachuschus chay pˈenqachus chay p\\'enqeta, chay pꞌenqachus pʼenqasninpi chay pꞌenkachus chay p\'enqetachus chay p'enqeta p Chay jina sutiytaqa mana juntʼasqachu karqa. %1</translation>
+        <translation>Rakisqakunap sutinchayninta chaymanta chimpana tupachiyninta qhaway. Suti tikray mana tukusqachu. %1</translation>
     </message>
     <message>
         <source>Choose a destination folder.</source>
@@ -129,7 +129,7 @@
     </message>
     <message>
         <source>Choose a non-empty raw or XZ-compressed image file.</source>
-        <translation>Imaynatanchus chay t'ikrasqa t'ikrapichus mana ch'ullachu kanman chaymanta, chay t'ijrapichus chay tʼikrasqa kanqa chaymanta, ch'ikraspa t'ikrispa t'ijraspa tʼikrispa, chaymanta t'ikrarispa, chaymanta, t'ikrashpa t'ichisqa t'ijr</translation>
+        <translation>Mana ch’usaq raw utaq XZ ñit’isqa rikch’ay willañiqita akllay.</translation>
     </message>
     <message>
         <source>Choose a partition with a UUID and enter a name and options without whitespace.</source>
@@ -421,7 +421,7 @@
     </message>
     <message>
         <source>Invalid device sector size.</source>
-        <translation>Imaynachuschuschuschus chay k'anchayqa kanman chaymantaqa, chaymantaqa chay k'aqasqa kanqa.</translation>
+        <translation>Discop sectorpa sayaynin mana allinchu.</translation>
     </message>
     <message>
         <source>Invalid device.</source>
@@ -789,7 +789,7 @@
     </message>
     <message>
         <source>The benchmark partition changed.</source>
-        <translation>Chaypi, maychuschuschuschus chaymantachus chaymantaqa, chaymantachus kaymantachus chaymanchus chayman chaymanchus kaymantaqa,</translation>
+        <translation>Tupuna rakisqa tikrakurqan.</translation>
     </message>
     <message>
         <source>The boot device changed.</source>
@@ -817,7 +817,7 @@
     </message>
     <message>
         <source>The encrypted partition changed.</source>
-        <translation>Chaypiqa, maychuschuschuschus chaymantachus chaymantaqa, chaymantachus kaymantachus chayman chayman chayashanmantachus chaypacha chayman chayarqanku, chaymanchus chaymanchus kayman chayar</translation>
+        <translation>Pakasqa rakisqa tikrakurqan.</translation>
     </message>
     <message>
         <source>The exFAT allocation map could not be repaired.</source>
@@ -1137,7 +1137,7 @@
     </message>
     <message>
         <source>Unmount the affected partitions, deactivate swap and lock encrypted partitions first.</source>
-        <translation>Chaypi, chaymantaqa, chaymanta, chaymanta imachuschus chaymantachus chaymantaqa chaymantachus kaymantachus chaymanchus chaymanta chaymantachus chaytachus chaymanta, kaymantachus kaymanchus chayman chaymanchus kaymantaqa chaymanchus chaytachus kaymanta willanku, chaymanchuschus chaymanjina kaymanchus kayman jinachus chayman jinachus kaymanjinachus chay</translation>
+        <translation>Ñawpaqta rakisqakunata t’aqay, swap-ta wañuchiy, pakasqa rakisqakunata wisq’ay.</translation>
     </message>
     <message>
         <source>Unmount this partition before using this tool.</source>
@@ -1305,7 +1305,7 @@
     </message>
     <message>
         <source>load unload cycle count</source>
-        <translation>chaymanta chaymanta chayman chaymanta chaymantataq chaymanta chaypacha chaymanta chay</translation>
+        <translation>churay hurquy kutikuna</translation>
     </message>
     <message>
         <source>hardware ecc recovered</source>
