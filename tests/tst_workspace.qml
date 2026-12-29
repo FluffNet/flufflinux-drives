@@ -1412,8 +1412,10 @@ Item {
             wait(25)
         }
         function openSettingsFor(d) {
-            app.drives = [d]
-            app.selectDrive(d)
+            // A scan publishes a fresh snapshot even when the selected key
+            // stays the same and a test has edited the fixture in place.
+            app.drives = [JSON.parse(JSON.stringify(d))]
+            app.selectDrive(app.disk)
             app.selectVolume(d.volumes[0].key)
             const menu = child("volumeMenu")
             compare(menu.items.map(item => item[0]), ["partitionSettings","backup","restore","format"])
