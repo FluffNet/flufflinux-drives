@@ -9,7 +9,7 @@ Column {
     required property var rows
     signal linkActivated(string url)
     property real labelWidth: Math.min(140, width * 0.31)
-    spacing: 6
+    spacing: 3
     TextEdit { id: clipboard; visible: false; textFormat: TextEdit.PlainText }
     function copyText(text) {
         clipboard.text = text

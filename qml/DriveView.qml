@@ -93,7 +93,7 @@ ColumnLayout {
         : fs.swap ? (fs.active ? ["stopSwap","media-playback-stop",qsTr("Deactivate Swap")] : ["startSwap","media-playback-start",qsTr("Activate Swap")])
         : v.free ? ["create","list-add",qsTr("Create Partition")] : []
     readonly property color accent: app.palette.highlight
-    spacing: app.tightDetails ? 9 : 16
+    spacing: 9
     Component {
         id: healthAction
         Button {
@@ -109,7 +109,6 @@ ColumnLayout {
     }
     Facts {
         id: driveFacts
-        spacing: view.app.tightDetails ? 3 : 6
         ink: view.app.ink
         Layout.fillWidth: true
         rows: [
@@ -270,7 +269,6 @@ ColumnLayout {
         }
         Facts {
             id: volumeFacts
-            spacing: view.app.tightDetails ? 3 : 6
             ink: view.app.ink
             visible: !!view.v.key && !view.v.free
             objectName: "volumeFacts"

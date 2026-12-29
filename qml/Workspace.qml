@@ -21,17 +21,13 @@ Rectangle {
     readonly property int minimumSidebarWidth: Math.max(276,
         Math.ceil(driveSummaryMetrics.advanceWidth) + 42 + 12 + 38 + list.scrollInset)
     implicitWidth: minimumSidebarWidth + 1 + 565
-    // Fit SMART details and a mounted partition with its usage bar.
-    implicitHeight: 724
     FontMetrics { id: detailFont }
+    // Allow taller fonts across seven drive rows, two usage lines and seven
+    // partition rows. Keep the same starting size on larger desktops.
+    implicitHeight: 640 + 16 * Math.max(0, Math.ceil(detailFont.height) - 16)
     function windowHeight(screenHeight) {
-        // The live layout fits in 633 px with 16 px lines. Allow taller fonts
-        // across seven drive rows, two usage lines and seven partition rows.
-        const fullHeight = 640 + 16 * Math.max(0, Math.ceil(detailFont.height) - 16)
-        return Math.min(implicitHeight, Math.max(fullHeight, Math.floor(screenHeight * 0.8)),
-                        Math.floor(screenHeight * 0.9))
+        return Math.min(implicitHeight, Math.floor(screenHeight * 0.9))
     }
-    readonly property bool tightDetails: height < implicitHeight && !!(disk.smart || disk.ro || (vol.cleartext || vol).ro)
     readonly property color deleteIconColor: "#d84050"
     readonly property string deleteIcon: "user-trash-symbolic"
     required property var backend
@@ -771,7 +767,7 @@ Rectangle {
             RowLayout {
                 visible: !!root.disk.id
                 Layout.fillWidth: true
-                Layout.topMargin: root.tightDetails ? 14 : 22
+                Layout.topMargin: 14
                 Layout.leftMargin: drivePane.inset
                 Layout.rightMargin: drivePane.inset - 14
                 spacing: 12
@@ -873,7 +869,7 @@ Rectangle {
                     width: Math.max(0, details.width - 2 * drivePane.inset)
                     height: hasMedia ? implicitHeight : Math.max(implicitHeight, details.height - 2 * y)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: root.tightDetails ? 10 : 16
+                    y: 10
                 }
             }
         }

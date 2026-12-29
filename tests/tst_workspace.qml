@@ -1018,9 +1018,11 @@ Item {
             }
         }
         function test_live_partition_height() {
-            verify(app.windowHeight(800) >= 640 && app.windowHeight(800) < app.implicitHeight)
+            verify(app.implicitHeight >= 640)
+            compare(app.windowHeight(800), Math.min(app.implicitHeight,720))
             if (child("headerSummary").implicitHeight === 16) compare(app.windowHeight(800), 640)
             compare(app.windowHeight(1080), app.implicitHeight)
+            compare(app.windowHeight(2160), app.implicitHeight)
             verify(app.windowHeight(600) <= 540)
             scene.width = app.implicitWidth
             scene.height = app.windowHeight(800)
@@ -1059,6 +1061,15 @@ Item {
                     compare(details.height, viewHeight)
                     compare(details.gutter, 0)
                     banner.visible = false
+                }
+                // Resizing must not change the gaps, even on drives without SMART.
+                const bottom = facts.mapToItem(scene, 0, facts.height).y
+                for (const h of [724, 1080, 2160, app.windowHeight(800)]) {
+                    scene.height = h
+                    wait(50)
+                    compare(facts.spacing, 3)
+                    compare(facts.mapToItem(scene, 0, facts.height).y, bottom)
+                    compare(details.gutter, 0)
                 }
             }
         }
