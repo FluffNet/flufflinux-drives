@@ -20,7 +20,11 @@ ColumnLayout {
         || saved.options?.split(",").includes("x-systemd.automount"))
     readonly property bool passwordMount: creating && form.encrypting && form.encryptionDialog.mode === "password"
     readonly property bool active: enable.checked && (eligible || form.op === "fstab")
-    readonly property string directory: creating ? (available(label) || available(maker) || available(modelFolder)) : point.currentText
+    readonly property bool separateNames: !!maker && maker !== modelFolder
+    readonly property bool chooseHardwareName: creating && active && !pathName(label) && separateNames
+    readonly property bool useManufacturer: separateNames && (!chooseHardwareName || naming.currentIndex !== 1)
+    readonly property string directory: creating
+        ? (available(label) || available(useManufacturer ? maker : modelFolder)) : point.currentText
     readonly property var selectedId: identifiers[identity.currentIndex]
     readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : selectedId?.source || ""
     readonly property string filesystem: saved?.type || "auto"
@@ -38,6 +42,8 @@ ColumnLayout {
         return compactModel(name.split(/\s+/)[0])
     }
     readonly property string maker: manufacturer.toLowerCase()
+    readonly property string manufacturerText: qsTr("Manufacturer (%1)").arg(form.app.ltr(manufacturer))
+    readonly property string modelText: modelName ? qsTr("Model (%1)").arg(form.app.ltr(modelName)) : qsTr("Model")
     property var otherLabels: []
     property var used: new Set()
     function labelsInUse() {
@@ -101,9 +107,9 @@ ColumnLayout {
         if (unique) ids.push({source:"LABEL=" + label})
         const hardware = volume.modelSource
         if (hardware) {
-            ids.push({source:hardware, text:modelName ? qsTr("Model (%1)").arg(form.app.ltr(modelName)) : qsTr("Model")})
-            if (manufacturer && maker !== modelFolder)
-                ids.push({source:hardware, manufacturer:true, text:qsTr("Manufacturer (%1)").arg(form.app.ltr(manufacturer))})
+            if (separateNames)
+                ids.push({source:hardware, manufacturer:true, text:manufacturerText})
+            ids.push({source:hardware, text:modelText})
         }
         if (volume.uuid) ids.push({source:"UUID=" + volume.uuid})
         if (saved?.source && !ids.some(id => id.source === saved.source)) ids.unshift({source:saved.source})
@@ -139,6 +145,7 @@ ColumnLayout {
         return ""
     }
     function reset() {
+        naming.currentIndex = 0
         entries = creating ? [] : volume.fstab?.entries || []
         otherLabels = labelsInUse()
         used = new Set(form.app.mountNames.concat(otherLabels, entries.filter(e => e.dir.startsWith("/mnt/"))
@@ -180,9 +187,19 @@ ColumnLayout {
         }
         CheckBox {
             id: enable
-            Layout.columnSpan: 2
+            Layout.columnSpan: editor.chooseHardwareName ? 1 : 2
+            Layout.minimumHeight: editor.creating && editor.separateNames ? naming.implicitHeight : implicitHeight
             objectName: "autoMount"
             text: qsTr("Auto mount")
+        }
+        DriveComboBox {
+            id: naming
+            objectName: "autoMountNaming"
+            visible: editor.chooseHardwareName
+            Accessible.name: qsTr("Name the mount point and identify the partition by")
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            model: [editor.manufacturerText, editor.modelText]
         }
         Label { visible: fields.editing; text: qsTr("Mount Point:") }
         DriveComboBox {

@@ -311,6 +311,38 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
     check_point(drives, gap, s(q, "mountPoint"))
 }
 
+fn creation_options(fs: &Json, source: &str, by_manufacturer: bool) -> String {
+    let defaults = s(fs, "mountDefaults");
+    let mut opts = "nosuid,nodev,nofail,x-gvfs-show,x-flufflinux-drives".to_owned();
+    if !defaults.is_empty() {
+        opts = format!("{defaults},{opts}")
+    }
+    // Model and manufacturer use the same by-id link. Only remember the
+    // display choice when that link is the actual source after formatting.
+    if by_manufacturer && !source.is_empty() && source == s(fs, "modelSource") {
+        opts.push_str(",X-flufflinux-drives.manufacturer");
+    }
+    opts
+}
+
+#[test]
+fn hardware_naming_only_marks_the_selected_by_id_source() {
+    let link = "/dev/disk/by-id/ata-Example_123-part1";
+    let fs = json!({"modelSource":link,"mountDefaults":"compress=zstd:3,noatime,nossd"});
+    let marker = "X-flufflinux-drives.manufacturer";
+    for (source, by_maker, marked) in [
+        (link, true, true),
+        (link, false, false),
+        ("LABEL=Work", true, false),
+        ("UUID=abc", true, false),
+        ("/dev/mapper/luks-test", true, false),
+    ] {
+        let options = creation_options(&fs, source, by_maker);
+        assert!(options.starts_with("compress=zstd:3,noatime,nossd,"));
+        assert_eq!(options.split(',').any(|opt| opt == marker), marked);
+    }
+}
+
 // Configure the newly created filesystem independently of the format request.
 // Declining the system configuration prompt must never retry partition creation.
 pub(super) fn finish(
@@ -378,11 +410,7 @@ pub(super) fn finish(
     } else {
         format!("UUID={}", s(fs, "uuid"))
     };
-    let defaults = s(fs, "mountDefaults");
-    let mut opts = "nosuid,nodev,nofail,x-gvfs-show,x-flufflinux-drives".to_owned();
-    if !defaults.is_empty() {
-        opts = format!("{defaults},{opts}")
-    }
+    let opts = creation_options(fs, &source, b(q, "mountByManufacturer"));
     let bytes = |v: &str| Value::from(format!("{v}\0").into_bytes());
     let add = |id: &str, kind: &str, fields: Options| {
         c.call_method(

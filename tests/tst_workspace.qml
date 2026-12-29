@@ -4058,8 +4058,8 @@ Item {
             waitForRendering(point,500)
             verify(point.visible && source.visible)
             compare(source.currentText,"LABEL=EFI")
-            compare(source.model, ["LABEL=EFI", "Model ("+app.ltr("CruzerBlade")+")",
-                "Manufacturer ("+app.ltr("SanDisk")+")", "UUID="+v.uuid])
+            compare(source.model, ["LABEL=EFI", "Manufacturer ("+app.ltr("SanDisk")+")",
+                "Model ("+app.ltr("CruzerBlade")+")", "UUID="+v.uuid])
             compare(point.model, ["/mnt/EFI","/mnt/sandisk2","/mnt/cruzerblade","/mnt/"+v.uuid])
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
@@ -4113,7 +4113,7 @@ Item {
                 const dialog = openSettingsFor(disk)
                 choosePartitionTool("fstab")
                 child("autoMount").click()
-                compare(child("mountSource").currentText,"Model ("+app.ltr(expected)+")")
+                verify(child("mountSource").model.includes("Model ("+app.ltr(expected)+")"))
                 compare(child("mountEditor").source,link)
                 compare(disk.model,model)
                 dialog.close()
@@ -4138,7 +4138,6 @@ Item {
                 const point = child("mountPoint")
                 const folder = serial === "12345" ? "cruzerblade" : "cruzerblade2"
                 point.currentIndex = point.model.indexOf("/mnt/"+folder)
-                source.currentIndex = source.model.indexOf(manufacturer)
                 compare(source.currentText,manufacturer)
                 compare(point.currentText,"/mnt/"+folder)
                 child("apply").click()
@@ -4252,6 +4251,56 @@ Item {
             compare(fake.last.label,next)
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
+        }
+        function test_auto_mount_create_naming() {
+            const disk = fixture(1,1)[0]
+            Object.assign(disk,{vendor:"Samsung",model:"SSD 990 PRO",btrfsMin:109*1024**2})
+            const gap = disk.volumes[0]
+            Object.assign(gap,{free:true,key:"gap",dev:"",fs:"",label:"",filesystem:false})
+            app.mountNames = ["samsung","ssd990pro","ssd990pro2"]
+            for (const byModel of [true,false]) {
+                app.drives = [disk]
+                app.selectDrive(disk)
+                app.volumeKey = gap.key
+                app.ask("create","Create Partition")
+                const dialog = child("operation")
+                tryCompare(dialog,"opened",true)
+                const naming = child("autoMountNaming")
+                const mount = child("mountEditor")
+                const name = child("volumeLabel")
+                verify(naming.visible && !child("mountPoint").visible && !child("mountSource").visible)
+                compare(naming.currentIndex,0)
+                compare(mount.directory,"/mnt/samsung2")
+                verify(mount.useManufacturer)
+                if (byModel) {
+                    mouseClick(naming)
+                    tryCompare(naming.popup,"opened",true)
+                    keyClick(Qt.Key_Down)
+                    keyClick(Qt.Key_Return)
+                    tryCompare(naming,"currentIndex",1)
+                    compare(mount.directory,"/mnt/ssd990pro3")
+                    verify(!mount.useManufacturer)
+                }
+                const initialHeight = dialog.height
+                name.text = "Work ארכיון"
+                verify(!naming.visible)
+                wait(60)
+                compare(dialog.height,initialHeight)
+                compare(mount.directory,"/mnt/Work ארכיון")
+                name.text = ""
+                child("autoMount").click()
+                verify(!naming.visible)
+                child("autoMount").click()
+                verify(naming.visible)
+                child("apply").click()
+                verify(fake.last.autoMount)
+                compare(fake.last.mountPoint,byModel ? "/mnt/ssd990pro3" : "/mnt/samsung2")
+                compare(fake.last.mountByManufacturer,!byModel)
+                compare(fake.last.mountSource,"auto")
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
+            app.mountNames = []
         }
         function test_auto_mount_create() {
             scene.width = app.implicitWidth
