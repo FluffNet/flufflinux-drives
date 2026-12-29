@@ -597,7 +597,7 @@ Dialog {
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
         }
-        ProgressBar {
+        DriveProgressBar {
             Layout.fillWidth: true
             Layout.leftMargin: 14; Layout.rightMargin: 14
             visible: bench.running

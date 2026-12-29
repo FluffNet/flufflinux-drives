@@ -2758,6 +2758,17 @@ Item {
             verify(!track.visible && child("jobProgress").visible)
             compare(child("jobProgress").mirrored, app.rtl)
             compare(child("jobProgress").value,0.25)
+            wait(80)
+            const bar = child("jobProgress")
+            verify(bar.height >= 9 && bar.width > 0)
+            const frame = grabImage(scene)
+            const scale = scene.Screen.devicePixelRatio
+            function sample(fraction) {
+                const p = bar.mapToItem(scene, bar.width * fraction, bar.height / 2)
+                return frame.pixel(Math.floor(p.x * scale), Math.floor(p.y * scale)).toString()
+            }
+            compare(sample(app.rtl ? 0.875 : 0.125), bar.palette.highlight.toString())
+            verify(sample(app.rtl ? 0.125 : 0.875) !== bar.palette.highlight.toString())
             app.finish({ok:true})
             child("statusBanner").visible = false
         }
@@ -3339,7 +3350,6 @@ Item {
             if (app.rtl) {
                 verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
                 verify(app.driveSummary({mediaType:"ssd",size:1024}).endsWith("SSD"))
-                compare(child("usageFill").x + child("usageFill").width, child("usageTrack").width)
                 compare(child("factLink").effectiveHorizontalAlignment, TextEdit.AlignRight)
             }
             for (const id of ["driveMenu","volumeMenu","imageMenu"]) {
@@ -3560,8 +3570,6 @@ Item {
                 verify(usage.visible)
                 compare(track.position, fraction)
                 compare(track.visualPosition, app.rtl ? 1 - fraction : fraction)
-                const fill = child("usageFill")
-                fuzzyCompare(fill.x, app.rtl ? track.width - fill.width : 0, 0.1)
                 compare(percent.text,app.ltr(String(fraction*100)+"%"))
                 verify((app.rtl ? percent.x + percent.width <= track.x : percent.x >= track.x + track.width) && !percent.truncated)
                 compare(track.width, Math.round(caption.contentWidth) + 5)

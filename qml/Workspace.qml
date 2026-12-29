@@ -908,7 +908,7 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         implicitHeight: jobProgress.implicitHeight
-                        ProgressBar {
+                        DriveProgressBar {
                             id: jobProgress
                             objectName: "jobProgress"
                             anchors.fill: parent

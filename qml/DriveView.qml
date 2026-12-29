@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Templates as T
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
@@ -235,7 +234,7 @@ ColumnLayout {
                     Layout.maximumWidth: Math.round(usageCaption.contentWidth) + 5 + spacing + Math.ceil(usedPercent.implicitWidth)
                     Layout.alignment: Qt.AlignLeft
                     spacing: 8
-                    T.ProgressBar {
+                    DriveProgressBar {
                         id: usageBar
                         objectName: "usageTrack"
                         Layout.fillWidth: true
@@ -245,27 +244,6 @@ ColumnLayout {
                         Layout.preferredHeight: usageCaption.implicitHeight
                         palette.highlight: view.accent
                         value: usage.visible ? view.fs.fsUsed / view.fs.fsTotal : 0
-                        // Breeze's native groove blends the fill with the track.
-                        // Keep its rounded shape but paint the actual accent at full opacity.
-                        padding: 0
-                        contentItem: Item {
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: parent.width
-                                height: 9
-                                radius: height / 2
-                                color: Qt.alpha(usageBar.palette.windowText, 0.12)
-                                border.color: Qt.alpha(usageBar.palette.windowText, 0.09)
-                                Rectangle {
-                                    objectName: "usageFill"
-                                    x: usageBar.mirrored ? parent.width - width : 0
-                                    width: parent.width * usageBar.position
-                                    height: parent.height
-                                    radius: parent.radius
-                                    color: usageBar.palette.highlight
-                                }
-                            }
-                        }
                         Accessible.name: qsTr("Used space")
                         Accessible.description: usageCaption.text
                     }
