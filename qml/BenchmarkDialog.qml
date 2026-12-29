@@ -199,14 +199,17 @@ Dialog {
         chart = null
         scroll.contentY = 0
     }
+    function decimal(number, places) {
+        return number.toLocaleString(Qt.locale(),"f",places)
+    }
     function copyResults() {
-        let lines = ["Drives " + Qt.application.version, [app.title(drive),app.subtitle(drive)].filter(Boolean).join("  "), summary]
+        let lines = [qsTr("Drives") + " " + Qt.application.version, [app.title(drive),app.subtitle(drive)].filter(Boolean).join("  "), summary]
         for (const side of modes) {
             for (const row of rows) {
                 const c = scores[row.key]?.[side]
                 if (!c) continue
-                lines.push([heading(side),row.label,row.queue,(c.bytesPerSecond/1e6).toFixed(3)+" MB/s",
-                    c.iops.toFixed(1)+" IOPS",c.micros.toFixed(2)+" µs"].join("\t"))
+                lines.push([heading(side),row.label,row.queue,decimal(c.bytesPerSecond/1e6,3)+" MB/s",
+                    decimal(c.iops,1)+" IOPS",decimal(c.micros,2)+" µs"].join("\t"))
             }
         }
         clipboard.text = lines.join("\n")
@@ -274,7 +277,7 @@ Dialog {
             color: bench.accent
         }
         ToolTip.visible: hover.hovered && !!cell.score
-        ToolTip.text: cell.score ? (cell.score.bytesPerSecond/1e6).toFixed(3)+" MB/s\n"+cell.score.iops.toFixed(1)+" IOPS\n"+cell.score.micros.toFixed(2)+" µs" : ""
+        ToolTip.text: cell.score ? bench.decimal(cell.score.bytesPerSecond/1e6,3)+" MB/s\n"+bench.decimal(cell.score.iops,1)+" IOPS\n"+bench.decimal(cell.score.micros,2)+" µs" : ""
         HoverHandler { id: hover }
     }
     contentItem: PaneScroll {

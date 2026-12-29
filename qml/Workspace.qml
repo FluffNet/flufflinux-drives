@@ -16,7 +16,7 @@ Rectangle {
     id: root
     // At 100% scale the sidebar fits "999.5 GiB HDD (7200RPM)" and the
     // details pane fits a single-line NVMe title and six mounted EFI rows.
-    TextMetrics { id: driveSummaryMetrics; text: "999.5 GiB HDD (7200RPM)" }
+    TextMetrics { id: driveSummaryMetrics; text: qsTr("%1 (%2RPM)").arg("999.5 GiB HDD").arg(7200) }
     // Allow for the icon, row spacing and padding, even with larger desktop fonts.
     readonly property int minimumSidebarWidth: Math.max(276,
         Math.ceil(driveSummaryMetrics.advanceWidth) + 42 + 12 + 38 + list.scrollInset)
@@ -317,6 +317,52 @@ Rectangle {
         else if (op === "settings") driveSettings.begin()
         else editor.begin(op,op === "unmount" ? qsTr("Unmount Partition") : title,whole)
     }
+    // Translate only presentation text, keeping storage identifiers and the
+    // worker protocol unchanged. External tool diagnostics pass through.
+    function storageMessage(message) {
+        const result = qsTranslate("Storage", message)
+        if (result !== message) return result
+        for (const template of [
+            "An earlier recovery header exists at %1. Check it before continuing.",
+            "Cannot run %1. Check that it is installed.",
+            "Check the partition labels and mount settings. The rename was incomplete. %1",
+            "Could not complete the rename. The original labels were restored. %1",
+            "Could not flush pending writes. %1",
+            "Could not prepare the temporary partition. Check %1 for %2. %3",
+            "Could not release %1 because the partition layout changed or a partition is still in use.",
+            "Could not remove temporary partition %1 on %2. %3",
+            "Could not save the compressed image. %1",
+            "Could not start XZ compression. %1",
+            "Could not start the XZ decoder. %1",
+            "Could not verify decryption. Keep the recovery header at %1 and your password or recovery key. Do not format this partition.",
+            "Ejected the drive, but could not verify it for power-off. %1",
+            "Encryption completed but NTFS verification failed. Keep your key and check the filesystem before use. %1",
+            "Mounted at %1",
+            "Partition created, but auto mount did not finish. %1",
+            "The media was ejected, but the drive could not be powered off. %1",
+            "The partition grew but the filesystem could not be expanded. %1",
+            "The partition was decrypted. Remove the old recovery header at %1.",
+            "The partition was decrypted. Review the startup mount settings. The recovery header is at %1.",
+            "Unable to close the tray. %1",
+            "Unable to verify the temporary partition %1. Check the drive.",
+            "Unable to wake the drive. %1"
+        ]) {
+            const parts = template.split(/%\d/)
+            if (!message.startsWith(parts[0]) || !message.endsWith(parts[parts.length - 1])) continue
+            const values = []
+            let pos = parts[0].length
+            for (let i = 1; i < parts.length; ++i) {
+                const end = i === parts.length - 1 ? message.length - parts[i].length
+                          : message.indexOf(parts[i], pos)
+                if (end < pos) break
+                values.push(message.slice(pos, end))
+                pos = end + parts[i].length
+            }
+            if (values.length === parts.length - 1)
+                return qsTranslate("Storage", template).replace(/%(\d)/g, (_, i) => values[i-1])
+        }
+        return message
+    }
     function finish(msg) {
         if (!pending) return
         if (msg.imagePreview !== undefined) {
@@ -338,6 +384,9 @@ Rectangle {
             if (pending === "benchmark") benchmark.update(msg)
             return
         }
+        if (msg.error) msg.error = storageMessage(msg.error)
+        if (msg.message) msg.message = storageMessage(msg.message)
+        if (msg.mountWarning) msg.mountWarning = storageMessage(msg.mountWarning)
         let was = pending
         if (was === "create" && createdSelection) {
             // UDisks can publish the new partition a scan after returning its object path.
@@ -992,7 +1041,7 @@ Rectangle {
                 onClicked: {
                     const error = root.backend.discardIncompleteImage()
                     recovery.close()
-                    if (error) root.notice(error,true)
+                    if (error) root.notice(root.storageMessage(error),true)
                 }
             }
         }

@@ -138,9 +138,9 @@ ColumnLayout {
                 font.pixelSize: 11
             }
             function tickLabel(value) {
-                if (value >= 1e6) return Number((value/1e6).toPrecision(3)) + "M"
-                if (value >= 1e4) return Number((value/1e3).toPrecision(3)) + "k"
-                return Number(value.toPrecision(4)).toString()
+                if (value >= 1e6) return (value/1e6).toLocaleString(Qt.locale(),"g",3) + "M"
+                if (value >= 1e4) return (value/1e3).toLocaleString(Qt.locale(),"g",3) + "k"
+                return value.toLocaleString(Qt.locale(),"g",4)
             }
             readonly property var labels: Array.from({length:graph.divisions+1},
                 (_,i)=>tickLabel(i*graph.upper/graph.divisions))
@@ -212,7 +212,7 @@ ColumnLayout {
                 const ticks=graph.visibleRuns * (runWidth >= 190 ? 5 : 1)
                 const seconds=graph.visibleRuns * graph.bench.duration
                 for(let i=0;i<=ticks;i++)
-                    ctx.fillText(Number((i*seconds/ticks).toFixed(1))+"s",plotLeft+i*span/ticks,height-7)
+                    ctx.fillText((i*seconds/ticks).toLocaleString(Qt.locale(),"g",3)+"s",plotLeft+i*span/ticks,height-7)
                 if(pointer>=0) {
                     ctx.lineWidth=1
                     ctx.strokeStyle=Qt.alpha(text,0.55)
@@ -251,7 +251,7 @@ ColumnLayout {
             wrapMode: Text.Wrap
             opacity: 0.78
             text: plot.pointer<0 ? qsTr("Samples every 200 ms") :
-                qsTr("Run %1, %2 to %3 s").arg(plot.pointerRun+1).arg((plot.pointer/5).toFixed(1)).arg(((plot.pointer+1)/5).toFixed(1))
+                qsTr("Run %1, %2 to %3 s").arg(plot.pointerRun+1).arg(graph.bench.decimal(plot.pointer/5,1)).arg(graph.bench.decimal((plot.pointer+1)/5,1))
         }
         DriveComboBox {
             id: metric

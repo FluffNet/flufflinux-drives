@@ -63,7 +63,10 @@ Dialog {
     }
     function attributeName(row) {
         const name = row.name.replace(/[-_]+/g, " ")
-        return name ? name[0].toUpperCase() + name.slice(1) : qsTr("Vendor specific")
+        if (!name) return qsTr("Vendor specific")
+        const key = name.toLowerCase()
+        const translated = qsTranslate("Storage", key)
+        return translated === key ? name[0].toUpperCase() + name.slice(1) : translated
     }
     readonly property string lastTest: {
         const test = d.testStatus

@@ -186,7 +186,7 @@ Dialog {
     property var imageInfo: null
     readonly property string imageIssue: {
         if (!applyingImage || !imageInfo) return ""
-        if (imageInfo.error) return imageInfo.error
+        if (imageInfo.error) return app.storageMessage(imageInfo.error)
         if (!imageInfo.bytes) return qsTr("The image is empty.")
         if (imageInfo.bytes > v.size) {
             const message = whole ? qsTr("This image is %1 too large for this drive.")
@@ -1043,7 +1043,7 @@ Dialog {
                             : form.op === "crypttab" ? qsTr("Mapping name")
                             : form.gptLabel && !form.v.label ? form.gptLabel : form.actionTitle
                         Accessible.name: form.op === "label" ? form.actionTitle : form.formatting ? qsTr("Name") : placeholderText
-                        Accessible.description: form.gptLabel ? qsTr("GPT partition label: %1").arg(form.gptLabel) : ""
+                        Accessible.description: form.gptLabel ? qsTr("GPT Label: %1").arg(form.gptLabel) : ""
                         onTextChanged: form.resetAnswer()
                     }
                 }

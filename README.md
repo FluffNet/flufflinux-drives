@@ -4,7 +4,7 @@ A Qt 6 and Kirigami disk utility for Fluff Linux, inspired by [GNOME Disks](http
 
 ## Build and run
 
-On Arch install Rust, base-devel, Qt 6 Base, Qt 6 Declarative, qt6-svg, qt6-wayland, kcoreaddons, kirigami, qqc2-desktop-style, breeze-icons, udisks2 and xz. The Arch package requires cryptsetup, libblockdev-fs and the native tools for all eight filesystem choices. See [packaging/PKGBUILD](packaging/PKGBUILD) for the package names. Run in a desktop session with a polkit agent.
+On Arch install Rust, base-devel, Qt 6 Base, Qt 6 Declarative, qt6-tools, qt6-svg, qt6-wayland, kcoreaddons, kirigami, qqc2-desktop-style, breeze-icons, udisks2 and xz. The Arch package requires cryptsetup, libblockdev-fs and the native tools for all eight filesystem choices. See [packaging/PKGBUILD](packaging/PKGBUILD) for the package names. Run in a desktop session with a polkit agent.
 
 ```sh
 make build
@@ -12,6 +12,12 @@ target/release/flufflinux-drives
 ```
 
 Run as your desktop user. UDisks2 handles privileged operations through the system bus. To build a local Arch package from the checkout, run `cd packaging && makepkg`. To stage an install, use `make install DESTDIR="$PWD/staging"` after building.
+
+## Translations
+
+Drives follows the desktop language. The German and Japanese catalogs live in `data/i18n`. Update the interface catalogs with `/usr/lib/qt6/bin/lupdate qml -locations none -ts data/i18n/drives_{de,ja}.ts`. Keep messages from the storage worker and SMART names in `storage_*.ts`. The build combines both catalogs. External utility diagnostics and manufacturer-specific identifiers can retain their original language.
+
+Run `make check-locales` with German and Japanese UTF-8 locales and Japanese fonts installed. This exercises simulated drives at four scale factors without changing any partitions.
 
 ## Administrator approval
 
@@ -91,7 +97,7 @@ Back up important data before modifying a disk. **Format Drive** lets you choose
 - External drives and SD cards default to FAT32 for partitions up to and including 32 GiB and exFAT for larger partitions. You can still choose FAT32 up to 4,294,967,295 logical sectors per partition. On very small partitions the FAT tool selects a suitable FAT variant. FAT32 limits individual files to less than 4 GiB.
 - You can change the selection. Drives only offers installed formatters and falls back to another available filesystem if necessary.
 
-The partition details show **GPT partition label** only when one is present. When the filesystem has no label, the editor shows the existing GPT name in gray. Editing the filesystem label also updates an existing GPT name, including on an unlocked encrypted partition. Drives leaves unnamed GPT entries unnamed. Mount Options saves changes with **Apply**. Changing the **Filesystem Label** asks for confirmation only when auto mount is enabled and identifies the filesystem by label. In that case, the default mount point follows the label, with a number added for conflicts. Drives previews the path before you confirm. Custom paths and paths for other identifiers stay in place. If a label becomes empty or ambiguous, Drives uses the hardware ID when available and otherwise uses the filesystem UUID. An active mount keeps its current path until the next mount.
+The partition details show **GPT Label** only when one is present. When the filesystem has no label, the editor shows the existing GPT name in gray. Editing the filesystem label also updates an existing GPT name, including on an unlocked encrypted partition. Drives leaves unnamed GPT entries unnamed. Mount Options saves changes with **Apply**. Changing the **Filesystem Label** asks for confirmation only when auto mount is enabled and identifies the filesystem by label. In that case, the default mount point follows the label, with a number added for conflicts. Drives previews the path before you confirm. Custom paths and paths for other identifiers stay in place. If a label becomes empty or ambiguous, Drives uses the hardware ID when available and otherwise uses the filesystem UUID. An active mount keeps its current path until the next mount.
 
 **Delete Partition** opens with **No** selected. Check the filesystem label, size, filesystem, device path and parent drive before selecting **Yes** and clicking **Delete**. Drives requests a forced unmount of the selected partition and releases its dependencies first. If that fails or the drive layout changes, deletion stops.
 

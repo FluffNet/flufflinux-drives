@@ -1,10 +1,18 @@
 [Desktop Entry]
 Type=Application
 Name=Drives
+Name[de]=Laufwerke
+Name[ja]=ドライブ
 GenericName=Disk Management
+GenericName[de]=Laufwerksverwaltung
+GenericName[ja]=ディスク管理
 Comment=Manage drives, partitions and encryption
+Comment[de]=Laufwerke, Partitionen und Verschlüsselung verwalten
+Comment[ja]=ドライブ、パーティション、暗号化を管理
 Icon=drive-harddisk
 Exec=flufflinux-drives
 Terminal=false
 Categories=Qt;KDE;System;Filesystem;
 Keywords=disk;partition;encryption;LUKS;SMART;format;image;
+Keywords[de]=Laufwerk;Festplatte;Partition;Verschlüsselung;LUKS;SMART;formatieren;Abbild;
+Keywords[ja]=ディスク;パーティション;暗号化;LUKS;SMART;フォーマット;イメージ;

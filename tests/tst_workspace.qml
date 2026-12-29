@@ -3296,6 +3296,126 @@ Item {
             mouseClick(child("tile3"))
             compare(app.vol.key, parts[3].key)
         }
+        function test_localized_layout() {
+            const lang = Qt.locale().name.split("_")[0]
+            if (!["ja","de"].includes(lang) || qsTranslate("Workspace","Drives") === "Drives")
+                skip("Run with make check-locales")
+            const path = "/mnt/Projekt%1 日本語"
+            compare(app.storageMessage("Mounted at " + path),lang === "ja" ? path + " にマウントしました" : "Eingehängt in " + path)
+            verify(app.storageMessage("Partition decrypted.") !== "Partition decrypted.")
+            compare(app.storageMessage("external diagnostic"),"external diagnostic")
+            const disk = Object.assign(settingsDrive({standby:null,apm:null,aam:null,cache:null}), {
+                serial:"SAMPLE0429221",revision:"HPS4NFXV",smart:true,smartEnabled:true,updated:1,
+                healthLevel:1,temperature:312,healthIssues:["pending"],badSectors:512,pendingSectors:4,
+                bus:"sata",linkMbps:6000,model:"TOSHIBA DT01ACA200",dev:"/dev/sdb",size:2000398934016})
+            const v = disk.volumes[0]
+            Object.assign(v,{dev:"/dev/sdb1",size:disk.size-2097152,label:"Projects",name:"Archive",
+                partType:"0fc63daf-8483-4772-8e79-3d69d8477de4",mount:"/mnt/Projects",fsUsed:384829044736,
+                fsTotal:disk.size-2097152,available:disk.size-2097152-384829044736})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(v.key)
+            const problems = []
+            function inspect(item, tag) {
+                if (!item.visible || !item.opacity) return
+                if (item instanceof Text && item.text && item.width > 0
+                    && (item.truncated || item.contentWidth > item.width + 2 || item.contentHeight > item.height + 2))
+                    problems.push([tag,item.text,Math.round(item.width),Math.round(item.contentWidth)].join(" "))
+                for (let c of item.children) inspect(c,tag)
+            }
+            function check(tag, popup) {
+                wait(100)
+                inspect(popup ? popup.contentItem : app, tag)
+                if (popup && popup.footer) inspect(popup.footer, tag)
+            }
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            check("main")
+            for (const id of ["driveMenu","volumeMenu","imageMenu"]) {
+                const menu = child(id)
+                menu.open()
+                tryCompare(menu,"opened",true)
+                check(id,menu)
+                menu.close()
+                tryCompare(menu,"visible",false)
+            }
+            const caption = qsTranslate("DriveView","GPT Label:")
+            compare(caption,lang === "ja" ? "GPT ラベル:" : "GPT-Label:")
+            verify(child("volumeFacts").rows.some(r => r[0] === caption && r[1] === "Archive"))
+            scene.width = 1440
+            scene.height = 900
+            check("large")
+            scene.width = app.implicitWidth
+            scene.height = app.implicitHeight
+            for (const [op,panel] of [["smart","results"],["benchmark","benchmark"],["settings","driveSettings"]]) {
+                app.ask(op,"",true)
+                const popup = child(panel)
+                tryCompare(popup,"opened",true)
+                check(op,popup)
+                if (op === "benchmark") {
+                    child("benchmarkAdvanced").click()
+                    check("advanced",popup)
+                    const sample = {bytesPerSecond:234567890,iops:224,micros:450}
+                    const score = Object.assign({},sample,{runs:[1,2,3].map(() =>
+                        Object.assign({},sample,{samples:Array(25).fill(sample)}))})
+                    popup.scores = {seq8:{read:score,write:score}}
+                    popup.report = true
+                    check("results",popup)
+                    popup.showGraph(popup.rows[0])
+                    check("graph",popup)
+                }
+                if (op === "settings") {
+                    const tabs = child("settingsTabs")
+                    for(let index=1;index<tabs.count;index++) {
+                        tabs.currentIndex=index
+                        check("drive-"+index,popup)
+                    }
+                }
+                popup.close()
+                tryCompare(popup,"visible",false)
+            }
+            const dialog = child("operation")
+            app.openPartitionSettings(child("volumeMenu").tools)
+            tryCompare(dialog,"opened",true)
+            for (const group of dialog.pages) {
+                for (const action of group.actions) {
+                    choosePartitionTool(action.op)
+                    check(action.op,dialog)
+                }
+            }
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            for (const op of ["format","initialize","delete","backup","restore"]) {
+                const title = op === "delete" ? qsTranslate("DriveView","Delete Partition")
+                    : op === "initialize" ? qsTranslate("Operations","Format Drive...")
+                    : child("volumeMenu").items.find(item => item[0] === op)?.[1] || op
+                app.ask(op,title.replace(/\.\.\.$/, ""),op === "initialize")
+                tryCompare(dialog,"opened",true)
+                check(op,dialog)
+                if (op === "format") {
+                    const enc = dialog.encryptionDialog
+                    enc.configure(false,true)
+                    enc.open()
+                    tryCompare(enc,"opened",true)
+                    check("password",enc)
+                    enc.close()
+                    tryCompare(enc,"visible",false)
+                }
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            const gap = fixture(1,1)[0]
+            Object.assign(gap.volumes[0],{free:true, key:"gap", dev:"", fs:"", label:"", filesystem:false})
+            app.drives = [gap]
+            app.selectDrive(gap)
+            app.selectVolume("gap")
+            app.ask("create",qsTranslate("DriveView","Create Partition"))
+            tryCompare(dialog,"opened",true)
+            check("create",dialog)
+            dialog.close()
+            tryCompare(dialog,"visible",false)
+            verify(!problems.length,problems.join("\n"))
+        }
         function test_gpt_partition_label() {
             const facts = child("volumeFacts")
             const name = "Archive גיבוי (2027)"
@@ -3310,7 +3430,7 @@ Item {
                 app.drives = [d]
                 app.selectDrive(d)
                 app.selectVolume(part.key)
-                compare(facts.rows.filter(r => r[0] === "GPT partition label:" && r[1]).map(r => r[1]),
+                compare(facts.rows.filter(r => r[0] === "GPT Label:" && r[1]).map(r => r[1]),
                         expected ? [expected] : [])
                 compare(facts.rows[facts.rows.length - 1][0],"UUID:")
                 compare(child("tile0").name,part.label)

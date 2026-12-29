@@ -12,8 +12,8 @@ Dialog {
     property bool portable: false
     property bool tpmAvailable: false
     property string mode: "off"
-    readonly property string statusText: mode === "off" ? "Off"
-        : mode === "tpm" ? "On (TPM)" : "On (Password)"
+    readonly property string statusText: mode === "off" ? qsTr("Off")
+        : mode === "tpm" ? qsTr("On (TPM)") : qsTr("On (Password)")
     property string key: ""
     property bool replacing: false
 
@@ -115,21 +115,21 @@ Dialog {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     visible: enabledBox.checked
-                    text: "LUKS will encrypt the files on this partition."
+                    text: qsTr("LUKS will encrypt the files on this partition.")
                 }
                 RadioButton {
                     id: tpm
                     objectName: "tpm"
                     visible: enabledBox.checked
                     enabled: dialog.tpmAvailable
-                    text: dialog.tpmAvailable ? "Unlock automatically with TPM 2.0"
-                        : "TPM 2.0 is unavailable or disabled on this computer"
+                    text: dialog.tpmAvailable ? qsTr("Unlock automatically with TPM 2.0")
+                        : qsTr("TPM 2.0 is unavailable or disabled on this computer")
                 }
                 RadioButton {
                     id: password
                     objectName: "password"
                     visible: enabledBox.checked
-                    text: "Enter a password to unlock"
+                    text: qsTr("Enter a password to unlock")
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -138,18 +138,18 @@ Dialog {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "The TPM chip on this computer will unlock this drive automatically during startup.\nIf you move the drive to another computer or reset the TPM chip, then you will need your recovery key."
+                        text: qsTr("The TPM chip on this computer will unlock this drive automatically during startup.\nIf you move the drive to another computer or reset the TPM chip, then you will need your recovery key.")
                     }
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Save the key to another drive, write it down or take a picture. Include the dashes and keep it private."
+                        text: qsTr("Save the key to another drive, write it down or take a picture. Include the dashes and keep it private.")
                     }
                     Label {
                         Layout.fillWidth: true
                         visible: dialog.mode === "tpm"
                         wrapMode: Text.WordWrap
-                        text: "Apply replaces your previous recovery key. Cancel keeps it."
+                        text: qsTr("Apply replaces your previous recovery key. Cancel keeps it.")
                     }
                     Entry {
                         id: recovery
@@ -160,7 +160,7 @@ Dialog {
                         font.family: "monospace"
                         font.pixelSize: 16
                         horizontalAlignment: TextInput.AlignHCenter
-                        placeholderText: "Could not generate a recovery key"
+                        placeholderText: qsTr("Could not generate a recovery key")
                         leftPadding: 38
                         rightPadding: 38
 
@@ -179,7 +179,7 @@ Dialog {
                             ToolTip.visible: hovered
                             ToolTip.text: Accessible.name
                             icon.name: "document-save"
-                            Accessible.name: "Save recovery key to a file"
+                            Accessible.name: qsTr("Save recovery key to a file")
                             enabled: recovery.length === 39
                             onClicked: {
                                 saveStatus.text = ""
@@ -191,14 +191,14 @@ Dialog {
                         Dialogs.FileDialog {
                             id: saveDialog
                             objectName: "saveDialog"
-                            title: "Save recovery key"
+                            title: qsTr("Save recovery key")
                             fileMode: Dialogs.FileDialog.SaveFile
                             onAccepted: {
                                 if (!dialog.editingTpm)
                                     return
                                 saveStatus.success = dialog.encryptionBackend.saveRecoveryKey(selectedFile, recovery.text)
-                                saveStatus.text = saveStatus.success ? "Recovery key saved."
-                                    : "Could not save the recovery key. Choose a writable folder on a local drive."
+                                saveStatus.text = saveStatus.success ? qsTr("Recovery key saved.")
+                                    : qsTr("Could not save the recovery key. Choose a writable folder on a local drive.")
                             }
                         }
                     }
@@ -214,7 +214,7 @@ Dialog {
                     CheckBox {
                         id: saved
                         objectName: "saved"
-                        text: "I saved the recovery key"
+                        text: qsTr("I saved the recovery key")
                     }
                 }
                 ColumnLayout {
@@ -223,30 +223,30 @@ Dialog {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "Choose a password you can type during startup.\nThis password unlocks your partition."
+                        text: qsTr("Choose a password you can type during startup.\nThis password unlocks your partition.")
                     }
                     PasswordEntry {
                         id: first
                         readonly property string problem: /[^ -~]/.test(text)
-                            ? "Use A-Z, a-z, numbers, spaces or standard keyboard symbols."
-                            : length > 512 ? "Use up to 512 characters." : ""
+                            ? qsTr("Use A-Z, a-z, numbers, spaces or standard keyboard symbols.")
+                            : length > 512 ? qsTr("Use up to 512 characters.") : ""
                         objectName: "first"
                         Layout.fillWidth: true
-                        placeholderText: dialog.replacing ? "Enter a new password or cancel to keep the current one" : "Password"
+                        placeholderText: dialog.replacing ? qsTr("Enter a new password or cancel to keep the current one") : qsTr("Password")
                         onAccepted: second.forceActiveFocus()
                     }
                     PasswordEntry {
                         id: second
                         objectName: "second"
                         Layout.fillWidth: true
-                        placeholderText: "Confirm password"
+                        placeholderText: qsTr("Confirm password")
                         onAccepted: if (apply.enabled) apply.click()
                     }
                     Label {
                         visible: text.length > 0
                         color: dialog.ink.negative
                         text: first.problem ? first.problem
-                            : second.length && first.text !== second.text ? "Passwords do not match." : ""
+                            : second.length && first.text !== second.text ? qsTr("Passwords do not match.") : ""
                     }
                 }
             }
@@ -256,7 +256,7 @@ Dialog {
             Layout.topMargin: 8
             Item { Layout.fillWidth: true }
             Button {
-                text: "Cancel"
+                text: qsTr("Cancel")
                 icon.name: "dialog-cancel"
                 onClicked: dialog.reject()
             }
@@ -264,7 +264,7 @@ Dialog {
                 id: apply
                 horizontalPadding: 14
                 objectName: "apply"
-                text: "Apply"
+                text: qsTr("Apply")
                 icon.name: "dialog-ok-apply"
                 enabled: !enabledBox.checked ? dialog.mode !== "off" : (tpm.checked
                     ? dialog.tpmAvailable && saved.checked && recovery.length === 39

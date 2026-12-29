@@ -8,10 +8,11 @@ options=(!lto !debug)
 url="https://github.com/FluffNet/flufflinux-drives"
 depends=(gcc-libs glibc qt6-base qt6-declarative qt6-svg qt6-wayland kcoreaddons kirigami qqc2-desktop-style breeze-icons udisks2 polkit util-linux xz
          cryptsetup btrfs-progs e2fsprogs dosfstools exfatprogs ntfs-3g xfsprogs libblockdev-fs)
-makedepends=(rust)
-checkdepends=(qt6-tools)
+makedepends=(rust qt6-tools)
 optdepends=(
     'plasma-integration: native KDE open and save dialogs'
+    'qt6-translations: localized Qt dialog buttons'
+    'noto-fonts-cjk: Japanese text support'
 )
 build() {
     cd "$startdir/.."
