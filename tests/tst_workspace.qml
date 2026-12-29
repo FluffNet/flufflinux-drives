@@ -1633,7 +1633,8 @@ Item {
                 compare(dialog.op,"type")
                 verify(dialog.blocked && child("currentTypeName").visible && !child("apply").visible)
                 choosePartitionTool(op)
-                if (op === "encrypt") verify(dialog.needsLiveUsb)
+                if (op === "encrypt") verify(dialog.needsRecoverySession)
+                else verify(child("toolUnavailable").text.includes("a recovery environment or a Fluff Linux Live session"))
                 dialog.close()
                 tryCompare(dialog,"visible",false)
             }
@@ -1914,7 +1915,7 @@ Item {
             app.ask("encrypt","Encrypt Partition")
             tryCompare(dialog,"opened",true)
             verify(!apply.visible && !option.visible)
-            verify(findChild(dialog,"conversionInfo").text.includes("live USB"))
+            verify(findChild(dialog,"conversionInfo").text.includes("a recovery environment or a Fluff Linux Live session"))
             dialog.close()
             tryCompare(dialog,"visible",false)
             for (const changes of [{fs:"iso9660"},{fs:"btrfs",encrypted:true},{fs:"ext4",encrypted:false,backing:"/luks"}]) {
@@ -2217,7 +2218,7 @@ Item {
                 entry("backup").click()
                 const dialog = child("operation")
                 tryCompare(dialog,"opened",true)
-                verify(child("liveImageNote").visible && child("liveImageNote").text.includes("live USB"))
+                verify(child("liveImageNote").visible && child("liveImageNote").text.includes("a recovery environment or a Fluff Linux Live session"))
                 child("imagePath").text = "/media/other/Backup"
                 const button = child("apply")
                 verify(button.enabled)

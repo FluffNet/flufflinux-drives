@@ -11,7 +11,7 @@ pub(super) fn validate(d: &Json, v: &Json, q: &Json) -> Result<()> {
     }
     encryption::validate(q)?;
     if b(v, "system") || s(v, "mount") == "/" {
-        return Err("Start from a Fluff Linux live USB to encrypt a system partition.".into());
+        return Err("To encrypt a system partition, restart in a recovery environment or a Fluff Linux Live session.".into());
     }
     if !b(v, "filesystem")
         || b(v, "held")

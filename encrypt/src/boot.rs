@@ -562,7 +562,7 @@ fn build_image(dir: &str, esp: &str, work: &str, entry: &str) -> Result<()> {
                 .is_some_and(|o| o.contains("x-initrd.attach"))
         })
     {
-        return Err("Use a Fluff Linux live USB without a custom boot crypttab.".into());
+        return Err("Custom boot settings prevent automatic setup. Use a recovery environment or a Fluff Linux Live session without a custom boot crypttab.".into());
     }
     fs::write(&crypt, entry)?;
     fs::write(
@@ -570,7 +570,7 @@ fn build_image(dir: &str, esp: &str, work: &str, entry: &str) -> Result<()> {
         "HOOKS=(base systemd autodetect modconf keyboard sd-vconsole block sd-encrypt filesystems fsck)\n",
     )?;
     checked("mkinitcpio",&["--nopost","-r",dir,"-c",&conf,"-k",&format!("{esp}/vmlinuz-linux"),"-I",&format!("{crypt}:/etc/crypttab:600"),"-g",&image])
-        .map_err(|_|"Could not build the encrypted boot image. Check the installed kernel modules and live USB tools.")?;
+        .map_err(|_|"Could not build the encrypted boot image. Check the installed kernel modules and the tools in your recovery environment or Fluff Linux Live session.")?;
     let listing = checked("lsinitcpio", &["-l", &image])?;
     if ![
         "etc/crypttab",

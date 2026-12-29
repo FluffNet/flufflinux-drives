@@ -221,7 +221,7 @@ impl<'a> Device<'a> {
         // Linux refuses an exclusive block open for any mounted filesystem,
         // including root, bind mounts and mounts in other namespaces.
         OpenOptions::new().read(true).write(true).custom_flags(libc::O_EXCL|libc::O_NOFOLLOW).open(self.path)
-            .map_err(|_|"The partition is in use. Close applications or start from a Fluff Linux live USB.")?;
+            .map_err(|_|"This partition is in use. Close apps using it or restart in a recovery environment or a Fluff Linux Live session.")?;
         Ok(())
     }
     fn btrfs_size(&self) -> Result<u64> {
@@ -385,7 +385,7 @@ fn convert(req: &Value, work: &str) -> Result<String> {
                 "Encryption could not start. The filesystem may be slightly smaller.".into(),
             );
         }
-        return Err("Encryption was interrupted. Keep your key and use cryptsetup reencrypt --resume-only from a live USB before mounting. Do not format the partition.".into());
+        return Err("Encryption was interrupted. Keep your key and do not format the partition. In a recovery environment or a Fluff Linux Live session, run cryptsetup reencrypt --resume-only on this partition before mounting it.".into());
     }
     keyed("cryptsetup",&["open","--test-passphrase","--key-file=-",d.path],key)
         .map_err(|_|"The partition is encrypted but key verification failed. Keep your key and do not format it.")?;
@@ -418,7 +418,7 @@ fn convert(req: &Value, work: &str) -> Result<String> {
     Ok(if setup.manual {
         "Partition encrypted. Startup settings were left unchanged. Configure LUKS unlocking before booting this system."
     } else if system {
-        "System partition encrypted. Remove the live USB before starting the installed system."
+        "System partition encrypted. Restart your computer and choose your installed system."
     } else {
         "Partition encrypted. Mount it to access your files."
     }

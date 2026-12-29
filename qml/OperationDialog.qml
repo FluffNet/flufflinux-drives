@@ -47,7 +47,7 @@ Dialog {
     readonly property string actionTitle: settingsMode ? toolTitles[op] || "" : title
     readonly property string unavailable: {
         if (!blocked) return ""
-        if (v.system || needsLiveUsb) return qsTr("This partition is in use by the system. Start from a live USB to make changes.")
+        if (v.system || needsRecoverySession) return qsTr("Your system is using this partition. To make changes, restart in a recovery environment or a Fluff Linux Live session.")
         if (v.mount && op === "repair") return qsTr("Unmount this partition to check and repair filesystem errors.")
         if (v.mount && op === "check") return qsTr("Unmount this partition to check for filesystem errors.")
         if (op === "encrypt" && v.size < tool.minMiB * 1024 ** 2) return qsTr("Encryption requires at least %1 MiB.").arg(tool.minMiB)
@@ -148,7 +148,7 @@ Dialog {
     readonly property bool decrypting: op === "decrypt" || op === "decryptKey"
     readonly property bool askKey: op === "decryptKey"
     property bool invalidKey: false
-    readonly property bool needsLiveUsb: converting && (!!v.system || v.mount === "/")
+    readonly property bool needsRecoverySession: converting && (!!v.system || v.mount === "/")
     readonly property bool applyingImage: op === "restore"
     readonly property bool imageReady: !!imageInfo?.identity && !imageIssue && !!path && !!v.size
         && !v.busy && !v.free && !v.container && !v.ro && !d.ro && !v.system
@@ -214,7 +214,7 @@ Dialog {
     readonly property bool inlineConfirmation: {
         if (blocked) return false
         if (op === "label") return mount.labelAutoMount && !unchanged
-        if (converting) return !needsLiveUsb
+        if (converting) return !needsRecoverySession
         return settingsMode ? destructive : resizing || initializing || deleting || formattingPartition || applyingImage
     }
     readonly property bool typedConfirmation: !settingsMode && destructive && !inlineConfirmation
@@ -385,7 +385,7 @@ Dialog {
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
         else if (unlocking || askKey) password.forceActiveFocus()
-        else if (converting && !needsLiveUsb) encryptionOption.forceActiveFocus()
+        else if (converting && !needsRecoverySession) encryptionOption.forceActiveFocus()
         else if (sizing) sizeSlider.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
@@ -400,7 +400,7 @@ Dialog {
     }
     onClosed: { password.clear(); replacement.clear(); repeated.clear(); confirmation.clear() }
     function perform() {
-        if (!opened || needsLiveUsb || !apply.enabled || blocked) return
+        if (!opened || needsRecoverySession || !apply.enabled || blocked) return
         if (tracksPartition && !matchesSelection(app.drives)) { close(); return }
         if (app.deferUntilScanned(form, () => form.perform())) return
         if (op === "decrypt" && !app.backend.tpmAvailable()) {
@@ -750,7 +750,7 @@ Dialog {
                     visible: form.op === "backup" && !!form.v.busy
                     opacity: 0.84
                     text: form.v.system
-                        ? qsTr("Save the image on another drive. For a consistent system backup, start from a live USB. Files can change while the system is running.")
+                        ? qsTr("Save the image on another drive. To keep system files from changing during the backup, restart in a recovery environment or a Fluff Linux Live session first.")
                         : qsTr("Close apps using this %1 before copying. Changes during the copy can make the backup inconsistent.")
                             .arg(form.whole ? qsTr("drive") : qsTr("partition"))
                 }
@@ -1051,18 +1051,18 @@ Dialog {
                 Prompt {
                     objectName: "conversionInfo"
                     visible: form.converting
-                    text: form.needsLiveUsb
-                        ? qsTr("This partition is in use by the running system. Start from a Fluff Linux live USB, open Drives and choose Encrypt Partition again.")
+                    text: form.needsRecoverySession
+                        ? qsTr("Your system is using this partition. Restart in a recovery environment or a Fluff Linux Live session. Then open Drives and choose Encrypt Partition again.")
                         : qsTr("Drives will encrypt your existing files with LUKS2. Close any open files before continuing.")
                 }
                 Prompt {
-                    visible: form.converting && !form.needsLiveUsb && !!form.v.fstab
+                    visible: form.converting && !form.needsRecoverySession && !!form.v.fstab
                     text: qsTr("Drives will keep the existing mount point and configure unlocking at startup or on first access.")
                 }
                 Button {
                     id: encryptionOption
                     objectName: "encrypt"
-                    visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsLiveUsb)
+                    visible: (form.formatting && kind.currentValue !== "empty") || (form.converting && !form.needsRecoverySession)
                     readonly property string caption: qsTr("Encryption:")
                     // KDE paints Button.text in its background, even with a custom contentItem.
                     Accessible.name: caption + " " + encryption.statusText
@@ -1225,7 +1225,7 @@ Dialog {
         Button {
             id: cancelButton
             objectName: "cancelOperation"
-            text: form.needsLiveUsb || form.blocked ? qsTr("Close") : qsTr("Cancel")
+            text: form.needsRecoverySession || form.blocked ? qsTr("Close") : qsTr("Cancel")
             icon.name: "dialog-cancel"
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
             onClicked: form.close()
@@ -1233,7 +1233,7 @@ Dialog {
         Button {
             id: apply
             objectName: "apply"
-            visible: !form.needsLiveUsb && !form.blocked
+            visible: !form.needsRecoverySession && !form.blocked
             width: visible ? implicitWidth : 0
             height: cancelButton.height
             icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
@@ -1249,7 +1249,7 @@ Dialog {
                 : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !form.app.working && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.settingsMode || (!form.blocked && !form.inputIssue && !form.unchanged))
-                && (!form.converting || (form.encrypting && !form.needsLiveUsb && !form.v.ro && !form.d.ro && !form.v.encrypted))
+                && (!form.converting || (form.encrypting && !form.needsRecoverySession && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (form.op !== "repair" || !!form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
