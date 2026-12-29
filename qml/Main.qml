@@ -7,10 +7,12 @@ ApplicationWindow {
     LayoutMirroring.enabled: Qt.locale().textDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
     visible: true
-    width: minimumWidth
-    height: minimumHeight
-    minimumWidth: workspace.implicitWidth
-    minimumHeight: workspace.implicitHeight
+    // Keep the usual opening size. On short or scaled displays KWin can
+    // offer a smaller work area for the title bar and desktop panel.
+    width: workspace.implicitWidth
+    height: workspace.implicitHeight
+    minimumWidth: Math.min(workspace.implicitWidth, Math.floor(screen.width * 0.98))
+    minimumHeight: Math.min(workspace.implicitHeight, Math.floor(screen.height * 0.90))
     title: workspace.windowTitle
     color: palette.window
     Storage { id: storage }

@@ -985,6 +985,37 @@ Item {
             compare(view.assessment, "Healthy")
             compare(view.temperatureText, "")
         }
+        function test_fullscreen_restore() {
+            const disks = fixture(12, 8)
+            const last = disks[0].volumes[7]
+            Object.assign(last, {mount:"/mnt/Projects", fsTotal:last.size,
+                                 fsUsed:last.size/4, available:last.size*3/4})
+            app.drives = disks
+            app.selectDrive(disks[0])
+            app.volumeKey = last.key
+            const details = child("details")
+            const map = child("volumeMap")
+            const menu = child("driveOptionsButton")
+            const normal = [app.implicitWidth,app.implicitHeight]
+            // Logical KWin client areas, including a 1080p screen at 200%.
+            for (const [w,h] of [normal,[1920,1052],[1920,1080],[1920,1052],normal,
+                                 [960,512],[960,540],[960,512],[842,512],normal]) {
+                scene.width = w
+                scene.height = h
+                wait(80)
+                compare(app.volumeKey,last.key)
+                verify(child("partitionUsage").visible && child("driveList").visible)
+                verify(map.width >= details.width - 56)
+                const position = menu.mapToItem(scene,0,0)
+                verify((app.rtl ? position.x : w - position.x - menu.width) <= 20)
+                const tile = child("tile7")
+                const x = tile.mapToItem(map,0,0).x
+                verify(x >= -1 && x + tile.width <= map.width + 1, "Selected partition should stay visible")
+                if (w >= 1920) compare(map.contentWidth,map.width)
+                if (h < 540) details.contentY = Math.max(0,details.contentHeight - details.height)
+                if (h >= normal[1]) tryCompare(details,"contentY",0)
+            }
+        }
         function test_full_drive_at_minimum_height() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

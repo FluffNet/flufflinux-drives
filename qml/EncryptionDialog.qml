@@ -20,6 +20,7 @@ Dialog {
     title: qsTr("Encryption")
     anchors.centerIn: parent
     width: Math.min(enabledBox.checked ? 680 : 560, parent ? parent.width - 24 : 680)
+    height: parent ? Math.min(implicitHeight, parent.height - 24) : implicitHeight
     padding: 20
     modal: true
     focus: true
@@ -45,6 +46,7 @@ Dialog {
         tpm.checked = tpmAvailable && (mode === "tpm" || (mode === "off" && !portable))
         password.checked = !tpm.checked
         replacing = mode === "password"
+        scroll.contentY = 0
         open()
         enabledBox.forceActiveFocus()
     }
@@ -74,148 +76,179 @@ Dialog {
 
     contentItem: ColumnLayout {
         spacing: 10
-        CheckBox {
-            id: enabledBox
-            objectName: "enable"
-            text: qsTr("Enable encryption (LUKS)")
-            font.bold: true
-        }
-        Label {
+        PaneScroll {
+            id: scroll
+            objectName: "encryptionFields"
             Layout.fillWidth: true
-            wrapMode: Text.WordWrap
-            visible: enabledBox.checked
-            text: "LUKS will encrypt the files on this partition."
-        }
-        RadioButton {
-            id: tpm
-            objectName: "tpm"
-            visible: enabledBox.checked
-            enabled: dialog.tpmAvailable
-            text: dialog.tpmAvailable ? "Unlock automatically with TPM 2.0"
-                : "TPM 2.0 is unavailable or disabled on this computer"
-        }
-        RadioButton {
-            id: password
-            objectName: "password"
-            visible: enabledBox.checked
-            text: "Enter a password to unlock"
-        }
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: enabledBox.checked && tpm.checked
-            spacing: 8
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: "The TPM chip on this computer will unlock this drive automatically during startup.\nIf you move the drive to another computer or reset the TPM chip, then you will need your recovery key."
-            }
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: "Save the key to another drive, write it down or take a picture. Include the dashes and keep it private."
-            }
-            Label {
-                Layout.fillWidth: true
-                visible: dialog.mode === "tpm"
-                wrapMode: Text.WordWrap
-                text: "Apply replaces your previous recovery key. Cancel keeps it."
-            }
-            Entry {
-                id: recovery
-                objectName: "recovery"
-                Layout.fillWidth: true
-                readOnly: true
-                selectByMouse: true
-                font.family: "monospace"
-                font.pixelSize: 16
-                horizontalAlignment: TextInput.AlignHCenter
-                placeholderText: "Could not generate a recovery key"
-                leftPadding: 38
-                rightPadding: 38
+            Layout.fillHeight: true
+            implicitHeight: fields.implicitHeight
+            contentHeight: fields.implicitHeight
 
-                Button {
-                    objectName: "saveKey"
-                    LayoutMirroring.enabled: false
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 32
-                    height: 30
-                    padding: 0
-                    display: AbstractButton.IconOnly
-                    icon.width: 20
-                    icon.height: 20
-                    ToolTip.visible: hovered
-                    ToolTip.text: Accessible.name
-                    icon.name: "document-save"
-                    Accessible.name: "Save recovery key to a file"
-                    enabled: recovery.length === 39
-                    onClicked: {
-                        saveStatus.text = ""
-                        saveDialog.selectedFile = StandardPaths.writableLocation(StandardPaths.HomeLocation)
-                            + "/flufflinux-recovery-key"
-                        saveDialog.open()
+            function revealFocus() {
+                const item = scroll.Window.window?.activeFocusItem
+                if (!dialog.visible || !item) return
+                let ancestor = item.parent
+                while (ancestor && ancestor !== fields) ancestor = ancestor.parent
+                if (!ancestor) return
+                const top = item.mapToItem(fields,0,0).y
+                if (top < contentY) contentY = Math.max(0,top)
+                else if (top + item.height > contentY + height)
+                    contentY = Math.max(0,top + item.height - height)
+            }
+            Connections {
+                target: scroll.Window.window
+                function onActiveFocusItemChanged() { Qt.callLater(scroll.revealFocus) }
+            }
+            onHeightChanged: Qt.callLater(revealFocus)
+            ColumnLayout {
+                id: fields
+                width: Math.max(0, scroll.width - scroll.gutter)
+                x: scroll.LayoutMirroring.enabled ? scroll.gutter : 0
+                spacing: 10
+                CheckBox {
+                    id: enabledBox
+                    objectName: "enable"
+                    text: qsTr("Enable encryption (LUKS)")
+                    font.bold: true
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    visible: enabledBox.checked
+                    text: "LUKS will encrypt the files on this partition."
+                }
+                RadioButton {
+                    id: tpm
+                    objectName: "tpm"
+                    visible: enabledBox.checked
+                    enabled: dialog.tpmAvailable
+                    text: dialog.tpmAvailable ? "Unlock automatically with TPM 2.0"
+                        : "TPM 2.0 is unavailable or disabled on this computer"
+                }
+                RadioButton {
+                    id: password
+                    objectName: "password"
+                    visible: enabledBox.checked
+                    text: "Enter a password to unlock"
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: enabledBox.checked && tpm.checked
+                    spacing: 8
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "The TPM chip on this computer will unlock this drive automatically during startup.\nIf you move the drive to another computer or reset the TPM chip, then you will need your recovery key."
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "Save the key to another drive, write it down or take a picture. Include the dashes and keep it private."
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        visible: dialog.mode === "tpm"
+                        wrapMode: Text.WordWrap
+                        text: "Apply replaces your previous recovery key. Cancel keeps it."
+                    }
+                    Entry {
+                        id: recovery
+                        objectName: "recovery"
+                        Layout.fillWidth: true
+                        readOnly: true
+                        selectByMouse: true
+                        font.family: "monospace"
+                        font.pixelSize: 16
+                        horizontalAlignment: TextInput.AlignHCenter
+                        placeholderText: "Could not generate a recovery key"
+                        leftPadding: 38
+                        rightPadding: 38
+
+                        Button {
+                            objectName: "saveKey"
+                            LayoutMirroring.enabled: false
+                            anchors.right: parent.right
+                            anchors.rightMargin: 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 32
+                            height: 30
+                            padding: 0
+                            display: AbstractButton.IconOnly
+                            icon.width: 20
+                            icon.height: 20
+                            ToolTip.visible: hovered
+                            ToolTip.text: Accessible.name
+                            icon.name: "document-save"
+                            Accessible.name: "Save recovery key to a file"
+                            enabled: recovery.length === 39
+                            onClicked: {
+                                saveStatus.text = ""
+                                saveDialog.selectedFile = StandardPaths.writableLocation(StandardPaths.HomeLocation)
+                                    + "/flufflinux-recovery-key"
+                                saveDialog.open()
+                            }
+                        }
+                        Dialogs.FileDialog {
+                            id: saveDialog
+                            objectName: "saveDialog"
+                            title: "Save recovery key"
+                            fileMode: Dialogs.FileDialog.SaveFile
+                            onAccepted: {
+                                if (!dialog.editingTpm)
+                                    return
+                                saveStatus.success = dialog.encryptionBackend.saveRecoveryKey(selectedFile, recovery.text)
+                                saveStatus.text = saveStatus.success ? "Recovery key saved."
+                                    : "Could not save the recovery key. Choose a writable folder on a local drive."
+                            }
+                        }
+                    }
+                    Label {
+                        id: saveStatus
+                        objectName: "saveStatus"
+                        property bool success: false
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        visible: text.length > 0
+                        color: success ? dialog.ink.positive : dialog.ink.negative
+                    }
+                    CheckBox {
+                        id: saved
+                        objectName: "saved"
+                        text: "I saved the recovery key"
                     }
                 }
-                Dialogs.FileDialog {
-                    id: saveDialog
-                    objectName: "saveDialog"
-                    title: "Save recovery key"
-                    fileMode: Dialogs.FileDialog.SaveFile
-                    onAccepted: {
-                        if (!dialog.editingTpm)
-                            return
-                        saveStatus.success = dialog.encryptionBackend.saveRecoveryKey(selectedFile, recovery.text)
-                        saveStatus.text = saveStatus.success ? "Recovery key saved."
-                            : "Could not save the recovery key. Choose a writable folder on a local drive."
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: enabledBox.checked && password.checked
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        text: "Choose a password you can type during startup.\nThis password unlocks your partition."
+                    }
+                    PasswordEntry {
+                        id: first
+                        readonly property string problem: /[^ -~]/.test(text)
+                            ? "Use A-Z, a-z, numbers, spaces or standard keyboard symbols."
+                            : length > 512 ? "Use up to 512 characters." : ""
+                        objectName: "first"
+                        Layout.fillWidth: true
+                        placeholderText: dialog.replacing ? "Enter a new password or cancel to keep the current one" : "Password"
+                        onAccepted: second.forceActiveFocus()
+                    }
+                    PasswordEntry {
+                        id: second
+                        objectName: "second"
+                        Layout.fillWidth: true
+                        placeholderText: "Confirm password"
+                        onAccepted: if (apply.enabled) apply.click()
+                    }
+                    Label {
+                        visible: text.length > 0
+                        color: dialog.ink.negative
+                        text: first.problem ? first.problem
+                            : second.length && first.text !== second.text ? "Passwords do not match." : ""
                     }
                 }
-            }
-            Label {
-                id: saveStatus
-                objectName: "saveStatus"
-                property bool success: false
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                visible: text.length > 0
-                color: success ? dialog.ink.positive : dialog.ink.negative
-            }
-            CheckBox {
-                id: saved
-                objectName: "saved"
-                text: "I saved the recovery key"
-            }
-        }
-        ColumnLayout {
-            Layout.fillWidth: true
-            visible: enabledBox.checked && password.checked
-            Label {
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-                text: "Choose a password you can type during startup.\nThis password unlocks your partition."
-            }
-            PasswordEntry {
-                id: first
-                readonly property string problem: /[^ -~]/.test(text)
-                    ? "Use A-Z, a-z, numbers, spaces or standard keyboard symbols."
-                    : length > 512 ? "Use up to 512 characters." : ""
-                objectName: "first"
-                Layout.fillWidth: true
-                placeholderText: dialog.replacing ? "Enter a new password or cancel to keep the current one" : "Password"
-                onAccepted: second.forceActiveFocus()
-            }
-            PasswordEntry {
-                id: second
-                objectName: "second"
-                Layout.fillWidth: true
-                placeholderText: "Confirm password"
-                onAccepted: if (apply.enabled) apply.click()
-            }
-            Label {
-                visible: text.length > 0
-                color: dialog.ink.negative
-                text: first.problem ? first.problem
-                    : second.length && first.text !== second.text ? "Passwords do not match." : ""
             }
         }
         RowLayout {

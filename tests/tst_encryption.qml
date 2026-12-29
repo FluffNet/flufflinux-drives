@@ -48,6 +48,36 @@ TestCase {
         mock.available = true
     }
 
+    function test_short_screen() {
+        // The offscreen file picker can leave the test window inactive.
+        suite.Window.window.requestActivate()
+        tryCompare(suite.Window.window,"active",true)
+        const originalHeight = suite.height
+        try {
+            dialog.configure(false, true)
+            tryCompare(dialog,"opened",true)
+            for (const h of [512, 356, 600]) {
+                suite.height = h
+                wait(60)
+                verify(dialog.height <= h, dialog.height + " > " + h)
+                const apply = control("apply")
+                const y = apply.mapToItem(suite,0,0).y
+                verify(y >= 0 && y + apply.height <= h)
+                const scroll = control("encryptionFields")
+                if (h === 356) {
+                    verify(scroll.contentHeight > scroll.height)
+                    control("saved").forceActiveFocus()
+                    tryCompare(control("saved"),"activeFocus",true)
+                    tryVerify(() => scroll.contentY > 0)
+                    control("enable").forceActiveFocus()
+                    tryCompare(scroll,"contentY",0)
+                } else compare(scroll.contentY,0)
+            }
+        } finally {
+            suite.height = originalHeight
+        }
+    }
+
     function test_passwordRules() {
         dialog.configure(true)
         tryCompare(dialog, "opened", true)

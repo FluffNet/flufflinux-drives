@@ -645,7 +645,7 @@ Rectangle {
             id: drivePane
             Layout.fillWidth: true; Layout.fillHeight: true
             spacing: 0
-            readonly property real inset: Math.max(26, (width - 820) / 2)
+            readonly property int inset: 26
             Item {
                 objectName: "emptyDrivePane"
                 visible: !root.disk.id
