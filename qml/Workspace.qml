@@ -23,13 +23,15 @@ Rectangle {
     implicitWidth: minimumSidebarWidth + 1 + 565
     // Fit SMART details and a mounted partition with its usage bar.
     implicitHeight: 724
+    FontMetrics { id: detailFont }
     function windowHeight(screenHeight) {
-        // The mounted, encrypted live-session layout needs 633 logical pixels.
-        // Leave space for the panel and title bar on even shorter screens.
-        return Math.min(implicitHeight, Math.max(640, Math.floor(screenHeight * 0.8)),
+        // The live layout fits in 633 px with 16 px lines. Allow taller fonts
+        // across seven drive rows, two usage lines and seven partition rows.
+        const fullHeight = 640 + 16 * Math.max(0, Math.ceil(detailFont.height) - 16)
+        return Math.min(implicitHeight, Math.max(fullHeight, Math.floor(screenHeight * 0.8)),
                         Math.floor(screenHeight * 0.9))
     }
-    readonly property bool tightDetails: height < 708 && !!(disk.smart || disk.ro || (vol.cleartext || vol).ro)
+    readonly property bool tightDetails: height < implicitHeight && !!(disk.smart || disk.ro || (vol.cleartext || vol).ro)
     readonly property color deleteIconColor: "#d84050"
     readonly property string deleteIcon: "user-trash-symbolic"
     required property var backend

@@ -1018,7 +1018,8 @@ Item {
             }
         }
         function test_live_partition_height() {
-            compare(app.windowHeight(800), 640)
+            verify(app.windowHeight(800) >= 640 && app.windowHeight(800) < app.implicitHeight)
+            if (child("headerSummary").implicitHeight === 16) compare(app.windowHeight(800), 640)
             compare(app.windowHeight(1080), app.implicitHeight)
             verify(app.windowHeight(600) <= 540)
             scene.width = app.implicitWidth
