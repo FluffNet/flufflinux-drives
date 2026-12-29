@@ -2961,6 +2961,16 @@ Item {
             tryVerify(fits)
             compare(d.runs,3)
             compare(d.mib,1024)
+            const originalDrive = d.drive
+            d.drive = {table:"gpt",size:4096*1048576,volumes:[{size:512*1048576},{free:true,size:1152*1048576}]}
+            verify(d.temporary)
+            verify(!item("benchmarkNotice").visible)
+            d.mode = "read"
+            verify(!d.temporary)
+            d.mode = "both"
+            d.drive = {table:"dos",volumes:[{free:true,size:600*1048576},{size:512*1048576},{free:true,size:600*1048576}]}
+            verify(!d.temporary)
+            d.drive = originalDrive
             compare(d.rows.map(r=>r.queue).join(","),"Q8T1,Q1T1,Q32T1,Q1T1")
             mouseClick(item("benchmarkStart"))
             compare(fake.last.op,"benchmark")

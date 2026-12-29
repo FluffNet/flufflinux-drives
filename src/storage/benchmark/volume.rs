@@ -59,6 +59,36 @@ pub(super) fn eligible(v: &Json) -> bool {
         && s(v, "mount") != "/efi"
 }
 
+// Let UDisks use a saved data mount, but never activate a system path,
+// a bind mount or an ambiguous set of mount entries for a benchmark.
+fn can_mount(v: &Json) -> bool {
+    if !eligible(v) || !b(v, "filesystem") || b(v, "busy") || b(v, "system") {
+        return false;
+    }
+    let entry = &v["fstab"];
+    if entry.is_null() {
+        return true;
+    }
+    let path = s(entry, "dir");
+    !b(entry, "multiple")
+        && ["/mnt/", "/media/", "/run/media/"].iter().any(|base| {
+            path.strip_prefix(base)
+                .is_some_and(|tail| tail.split('/').all(|part| !matches!(part, "" | "." | "..")))
+        })
+        && !s(entry, "options")
+            .split(',')
+            .any(|opt| matches!(opt.trim(), "ro" | "bind" | "rbind" | "remount" | "move"))
+}
+
+fn mount_id(path: &str, dev: &str) -> Option<u64> {
+    let dir = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_PATH | libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(path)
+        .ok()?;
+    on_device(&dir, dev)
+}
+
 struct Test<'a> {
     c: &'a Connection,
     disk: &'a Json,
@@ -75,7 +105,7 @@ impl Test<'_> {
     fn mounted(&self, part: &Json) -> Result<Option<Json>> {
         let disk = self.fresh()?;
         let v = find(&disk, part)?;
-        if b(v, "busy") || !v["fstab"].is_null() || !eligible(v) {
+        if !can_mount(v) || v["fstab"] != part["fstab"] {
             return Ok(None);
         }
         (self.emit)(json!({"progress":0,"stage":"mount"}));
@@ -91,10 +121,16 @@ impl Test<'_> {
             Err(_) => return Ok(None),
         };
         let path: String = reply.body().deserialize()?;
+        let dev = s(v, "dev");
+        let original = mount_id(&path, dev);
         let check_mount = || -> Result<Json> {
             let disk = self.fresh()?;
             let latest = find(&disk, part)?;
-            if latest["mounts"] != json!([path]) || b(latest, "system") {
+            if latest["mounts"] != json!([path])
+                || b(latest, "system")
+                || original.is_none()
+                || mount_id(&path, dev) != original
+            {
                 return Err(
                     "The benchmark mount changed. Check the partition before unmounting it.".into(),
                 );
@@ -103,6 +139,9 @@ impl Test<'_> {
         };
         let result = (|| {
             let latest = check_mount()?;
+            if self.cancel.load(Ordering::Acquire) {
+                return Ok(Some(json!({"cancelled":true})));
+            }
             let Some((file, dev)) = scratch(&latest, n(self.q, "rangeMiB")) else {
                 return Ok(None);
             };
@@ -116,36 +155,58 @@ impl Test<'_> {
             )
             .map(Some)
         })();
-        // run consumes and closes the file before unmounting. Never force an
-        // unmount, or unmount a filesystem that was already mounted.
+        // The anonymous file is closed even on cancellation or I/O failure.
+        // Force only our own, still-identical mount. No mount FD is held here.
         check_mount()?;
+        let mut opts = session::options();
+        opts.insert("force", true.into());
         session::invoke(self.c, id, || {
             self.c.call_method(
                 Some(SERVICE),
                 id,
                 Some("org.freedesktop.UDisks2.Filesystem"),
                 "Unmount",
-                &session::options(),
+                &opts,
             )
         })?;
         result
     }
 
-    fn temporary(&self, length: u64) -> Result<Option<Json>> {
+    fn temporary(&self, offset: u64, length: u64) -> Result<Option<Json>> {
         let disk = self.fresh()?;
         if disk["token"] != self.disk["token"]
-            || !empty_table(&disk, length)
+            || free_offset(&disk, length) != Some(offset)
             || s(&disk, "sequence").is_empty()
         {
             return Err(StaleTarget.into());
         }
         let sys = PathBuf::from("/sys/class/block")
             .join(s(&disk, "dev").strip_prefix("/dev/").ok_or(StaleTarget)?);
+        // Cross-check every kernel partition against the refreshed layout.
+        // A missing UDisks object must never be mistaken for free space.
+        let mut remaining: Vec<_> = parts(&disk).collect();
         for entry in fs::read_dir(sys)? {
             let entry = entry?;
             if entry.file_type()?.is_dir() && entry.path().join("partition").try_exists()? {
-                return Err(StaleTarget.into());
+                let field = |name| -> Result<u64> {
+                    Ok(fs::read_to_string(entry.path().join(name))?
+                        .trim()
+                        .parse()?)
+                };
+                let number = field("partition")?;
+                let start = field("start")?.checked_mul(512).ok_or(StaleTarget)?;
+                let size = field("size")?.checked_mul(512).ok_or(StaleTarget)?;
+                let index = remaining
+                    .iter()
+                    .position(|v| {
+                        n(v, "number") == number && n(v, "offset") == start && n(v, "size") == size
+                    })
+                    .ok_or(StaleTarget)?;
+                remaining.swap_remove(index);
             }
+        }
+        if !remaining.is_empty() {
+            return Err(StaleTarget.into());
         }
         if !std::path::Path::new("/usr/bin/mkfs.ext4").exists() {
             return Err("Creating a temporary partition requires e2fsprogs.".into());
@@ -162,7 +223,6 @@ impl Test<'_> {
         let mut opts = session::options();
         opts.insert("take-ownership", true.into());
         opts.insert("label", marker.as_str().into());
-        let offset = n(&disk["volumes"][0], "offset");
         if self.cancel.load(Ordering::Acquire) {
             return Ok(Some(json!({"cancelled":true})));
         }
@@ -235,10 +295,10 @@ impl Test<'_> {
     }
 }
 
-fn empty_table(d: &Json, length: u64) -> bool {
-    matches!(s(d, "table"), "gpt" | "dos")
-        && s(d, "fs").is_empty()
-        && [
+fn free_offset(d: &Json, length: u64) -> Option<u64> {
+    if !matches!(s(d, "table"), "gpt" | "dos")
+        || !s(d, "fs").is_empty()
+        || [
             "system",
             "ro",
             "busy",
@@ -250,13 +310,34 @@ fn empty_table(d: &Json, length: u64) -> bool {
             "autoclear",
         ]
         .iter()
-        .all(|k| !b(d, k))
-        && d["volumes"].as_array().is_some_and(|v| {
-            v.len() == 1
-                && b(&v[0], "free")
-                && n(&v[0], "offset") == MIB
-                && n(&v[0], "size") >= length
-        })
+        .any(|k| b(d, k))
+        || (s(d, "table") == "dos" && parts(d).count() >= 4)
+    {
+        return None;
+    }
+    let limit = n(d, "size").checked_sub(if s(d, "table") == "gpt" { MIB } else { 0 })?;
+    let mut end = MIB;
+    let mut chosen = None;
+    for v in d["volumes"].as_array()? {
+        let start = n(v, "offset");
+        let size = n(v, "size");
+        if start < end || size == 0 || b(v, "container") || b(v, "logical") {
+            return None;
+        }
+        end = start.checked_add(size)?;
+        if end > n(d, "size") {
+            return None;
+        }
+        if b(v, "free")
+            && !b(v, "ro")
+            && start.is_multiple_of(MIB)
+            && size >= length
+            && start.checked_add(length)? <= limit
+        {
+            chosen.get_or_insert(start);
+        }
+    }
+    chosen
 }
 
 pub(in crate::storage) fn automatic(
@@ -290,19 +371,8 @@ pub(in crate::storage) fn automatic(
         cancel,
         emit,
     };
-    let length = (mib + 128.max(mib / 8)) * MIB;
-    if b(q, "temporary") && empty_table(disk, length) {
-        return test.temporary(length);
-    }
     let mut candidates: Vec<_> = parts(disk)
-        .filter(|v| {
-            eligible(v)
-                && b(v, "filesystem")
-                && !b(v, "busy")
-                && !b(v, "system")
-                && v["fstab"].is_null()
-                && n(v, "size") >= (mib + 64) * MIB
-        })
+        .filter(|v| can_mount(v) && n(v, "size") >= (mib + 64) * MIB)
         .collect();
     candidates.sort_by_key(|v| std::cmp::Reverse(n(v, "size")));
     for part in candidates {
@@ -313,14 +383,21 @@ pub(in crate::storage) fn automatic(
             return Ok(Some(report));
         }
     }
+    let length = (mib + 128.max(mib / 8)) * MIB;
+    if b(q, "temporary")
+        && let Some(offset) = free_offset(disk, length)
+    {
+        return test.temporary(offset, length);
+    }
     Ok(None)
 }
 
 #[test]
-fn only_empty_partition_tables() {
-    let d = json!({"table":"gpt","volumes":[{"free":true,"offset":MIB,"size":200*MIB}]});
-    assert!(empty_table(&d, 160 * MIB));
-    assert!(!empty_table(&d, 201 * MIB));
+fn temporary_space_is_contiguous_and_unallocated() {
+    let d =
+        json!({"table":"gpt","size":202*MIB,"volumes":[{"free":true,"offset":MIB,"size":200*MIB}]});
+    assert_eq!(free_offset(&d, 160 * MIB), Some(MIB));
+    assert_eq!(free_offset(&d, 201 * MIB), None);
     for key in [
         "ro",
         "system",
@@ -334,12 +411,36 @@ fn only_empty_partition_tables() {
     ] {
         let mut unsafe_disk = d.clone();
         unsafe_disk[key] = json!(true);
-        assert!(!empty_table(&unsafe_disk, 160 * MIB));
+        assert_eq!(free_offset(&unsafe_disk, 160 * MIB), None);
     }
-    let mut occupied = d;
-    occupied["volumes"]
-        .as_array_mut()
-        .unwrap()
-        .push(json!({"id":"existing"}));
-    assert!(!empty_table(&occupied, 160 * MIB));
+    let mut disk = d;
+    disk["volumes"] = json!([
+        {"free":true,"offset":MIB,"size":20*MIB},
+        {"offset":21*MIB,"size":20*MIB},
+        {"free":true,"offset":41*MIB,"size":160*MIB}
+    ]);
+    assert_eq!(free_offset(&disk, 160 * MIB), Some(41 * MIB));
+    assert_eq!(free_offset(&disk, 161 * MIB), None);
+    disk["volumes"][1]["size"] = json!(21 * MIB);
+    assert_eq!(free_offset(&disk, 160 * MIB), None);
+}
+
+#[test]
+fn saved_data_mount_is_eligible() {
+    let mut v = json!({"filesystem":true,"fstab":{"dir":"/mnt/qemu","options":"compress=zstd:3,noatime,nofail,x-flufflinux-drives"}});
+    assert!(can_mount(&v));
+    for key in ["busy", "system", "ro", "held", "swap", "encrypted"] {
+        v[key] = json!(true);
+        assert!(!can_mount(&v));
+        v[key] = json!(false);
+    }
+    for entry in [
+        json!({"multiple":true}),
+        json!({"dir":"/"}),
+        json!({"dir":"/mnt/../boot"}),
+        json!({"dir":"/mnt/data","options":"defaults,ro"}),
+    ] {
+        v["fstab"] = entry;
+        assert!(!can_mount(&v));
+    }
 }

@@ -1207,6 +1207,131 @@ fn hdd_btrfs_profiles() -> Result<()> {
 }
 
 #[test]
+#[ignore = "requires an explicitly selected test filesystem UUID or a disposable locked loop image"]
+fn benchmark_live_mounts() -> Result<()> {
+    use std::sync::{Arc, Mutex, atomic::Ordering};
+    let device = std::env::var("DRIVES_TEST_DEVICE")?;
+    let uuid = std::env::var("DRIVES_TEST_UUID")?;
+    assert!(!uuid.is_empty());
+    let c = Connection::system()?;
+    let current = || -> Result<Json> {
+        scan(&objects(&c)?)
+            .into_iter()
+            .find(|d| {
+                s(d, "dev") == device
+                    && !b(d, "system")
+                    && !b(d, "ro")
+                    && d["volumes"][0]["uuid"] == uuid
+            })
+            .ok_or_else(|| "Missing test device or UUID".into())
+    };
+    let before = current()?;
+    let part = &before["volumes"][0];
+    let locked = b(part, "encrypted");
+    let gap = locked
+        && before["volumes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| b(v, "free") && n(v, "size") >= 144 * MIB);
+    if locked {
+        assert!(device.starts_with("/dev/loop") && !b(part, "unlocked") && !b(&before, "busy"));
+        assert_eq!(
+            before["volumes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|v| !b(v, "free"))
+                .count(),
+            1
+        );
+    } else {
+        assert!(b(part, "filesystem") && !part["fstab"].is_null());
+        assert_eq!(before["volumes"].as_array().unwrap().len(), 1);
+    }
+    let path = s(&part["fstab"], "dir").to_owned();
+    let busy = b(part, "busy");
+    println!("device={device} locked={locked} gap={gap} mounted={busy} path={path}");
+    let bench = |mode: &str, stop: bool, full: bool| -> Result<Json> {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let flag = cancel.clone();
+        let hold = Arc::new(Mutex::new(None));
+        let dir = hold.clone();
+        let root = path.clone();
+        let q = json!({"op":"benchmark","disk":before["id"],"whole":true,"token":before["token"],
+            "test":if full {"all"} else {"seq1"},"mode":mode,
+            "rangeMiB":if full {1024} else {16},"runs":if full {3} else {1},
+            "automatic":true,"temporary":gap,"preset":if full {"default"} else {"flash"}});
+        let result = run(&q.to_string(), &cancel, move |e| {
+            if e["stage"].is_string() {
+                println!("stage {}", e["stage"]);
+            }
+            if let Some(scores) = e["scores"].as_object() {
+                for (case, row) in scores {
+                    println!(
+                        "{case} read={} write={} B/s",
+                        row["read"]["bytesPerSecond"], row["write"]["bytesPerSecond"]
+                    );
+                }
+            }
+            if stop
+                && e["test"].is_string()
+                && !flag.swap(true, Ordering::SeqCst)
+                && !locked
+                && !busy
+            {
+                *dir.lock().unwrap() = File::open(&root).ok();
+            }
+        });
+        if stop && !locked && !busy {
+            assert!(
+                hold.lock().unwrap().is_some(),
+                "did not hold the test mount open"
+            );
+        }
+        drop(hold);
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        let after = current()?;
+        assert_eq!(before["token"], after["token"], "drive or mount changed");
+        result
+    };
+    if locked && !gap {
+        let result = bench("both", false, false)?;
+        assert!(result["scratch"].is_null());
+        assert!(result["scores"]["seq1"]["read"]["iops"].as_f64().unwrap() > 0.);
+        assert!(result["scores"]["seq1"]["write"].is_null());
+        assert!(
+            bench("write", false, false)
+                .unwrap_err()
+                .to_string()
+                .contains("No writable test area")
+        );
+    } else {
+        for _ in 0..3 {
+            assert!(b(&bench("write", true, false)?, "cancelled"));
+        }
+        let full = !locked && !busy;
+        let result = bench(if full { "both" } else { "write" }, false, full)?;
+        if locked {
+            assert_ne!(result["scratch"], part["dev"]);
+        } else {
+            assert_eq!(result["scratch"], part["dev"]);
+        }
+        let scores = result["scores"].as_object().unwrap();
+        assert_eq!(scores.len(), if full { 4 } else { 1 });
+        for row in scores.values() {
+            assert!(row["write"]["iops"].as_f64().unwrap() > 0.);
+            if full {
+                for side in ["read", "write"] {
+                    assert_eq!(row[side]["runs"].as_array().unwrap().len(), 3);
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 #[ignore = "needs UDisks2 privileges and a fresh test directory for a disposable loop image"]
 fn benchmark_temporary_partition() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("benchmark.img");
@@ -1230,22 +1355,40 @@ fn benchmark_temporary_partition() -> Result<()> {
             send(
                 json!({"op":"initialize","disk":id,"token":d["token"],"whole":true,"kind":kind,"confirm":d["dev"]}),
             )?;
-            for stop in [false, true] {
+            for (with_neighbor, stop) in
+                [(false, false), (false, true), (true, false), (true, true)]
+            {
+                if with_neighbor && !stop {
+                    let d = current()?;
+                    send(
+                        json!({"op":"create","disk":id,"token":d["token"],"key":d["volumes"][0]["key"],"kind":"ext4","label":"Neighbor","mib":100,"confirm":d["dev"]}),
+                    )?;
+                }
                 let d = current()?;
                 println!(
-                    "Benchmark {kind} cancel={stop} {} seq={} autoclear={}",
+                    "Benchmark {kind} neighbor={with_neighbor} cancel={stop} {} seq={} autoclear={}",
                     d["dev"], d["sequence"], d["autoclear"]
                 );
                 assert_eq!(s(&d, "table"), kind);
-                assert!(b(&d["volumes"][0], "free"));
-                let q = json!({"op":"benchmark","disk":id,"whole":true,"token":d["token"],"test":"seq1","mode":"write","rangeMiB":16,"runs":1,"automatic":true,"temporary":true,"preset":"flash"});
+                assert!(b(&d["volumes"][usize::from(with_neighbor)], "free"));
+                let q = json!({"op":"benchmark","disk":id,"whole":true,"token":d["token"],"test":"seq1","mode":"write","rangeMiB":64,"runs":1,"automatic":true,"temporary":true,"preset":"flash"});
                 let cancel = std::sync::Arc::new(AtomicBool::new(false));
                 let stop_flag = cancel.clone();
+                let original = d["volumes"][0]["dev"].clone();
+                let created = std::sync::Arc::new(AtomicBool::new(false));
+                let made_temp = created.clone();
                 let report = run(&q.to_string(), &cancel, move |e| {
+                    if e["stage"] == "create" {
+                        made_temp.store(true, std::sync::atomic::Ordering::Release);
+                    }
+                    if with_neighbor && e["scratch"].is_string() {
+                        assert_ne!(original, e["scratch"]);
+                    }
                     if stop && e["test"] == "seq1" {
                         stop_flag.store(true, std::sync::atomic::Ordering::Release)
                     }
                 })?;
+                assert!(created.load(std::sync::atomic::Ordering::Acquire));
                 if stop {
                     assert!(b(&report, "cancelled"))
                 } else {
@@ -1256,6 +1399,10 @@ fn benchmark_temporary_partition() -> Result<()> {
                 assert_eq!(d["table"], after["table"]);
             }
         }
+        let d = current()?;
+        send(
+            json!({"op":"initialize","disk":id,"token":d["token"],"whole":true,"kind":"gpt","confirm":d["dev"]}),
+        )?;
         let d = current()?;
         send(
             json!({"op":"create","disk":id,"token":d["token"],"key":d["volumes"][0]["key"],"kind":"ext4","label":"KeepMe","mib":200,"confirm":d["dev"]}),
@@ -1280,6 +1427,17 @@ fn benchmark_temporary_partition() -> Result<()> {
             assert_eq!(report["scratch"], v["dev"]);
             let after = current()?;
             assert_eq!(after["volumes"], d["volumes"]);
+            send(json!({"op":"mount","disk":id,"token":after["token"],"key":v["key"]}))?;
+            let mounted = current()?;
+            let path = &mounted["volumes"][0]["mount"];
+            assert!(!path.as_str().unwrap().is_empty());
+            let report = send(
+                json!({"op":"benchmark","disk":id,"whole":true,"token":mounted["token"],"test":"seq1","mode":"both","rangeMiB":16,"runs":1,"automatic":true,"temporary":true,"preset":"flash"}),
+            )?;
+            assert_eq!(report["scratch"], v["dev"]);
+            let still_mounted = current()?;
+            assert_eq!(&still_mounted["volumes"][0]["mount"], path);
+            send(json!({"op":"unmount","disk":id,"token":still_mounted["token"],"key":v["key"]}))?;
         }
         Ok(())
     };

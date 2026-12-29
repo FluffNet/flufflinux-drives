@@ -12,7 +12,7 @@ use std::{
 
 // Pin the directory and verify its mounted block device before creating a
 // nameless file. No filename or directory supplied by the UI is ever opened.
-fn on_device(dir: &File, dev: &str) -> Option<()> {
+fn on_device(dir: &File, dev: &str) -> Option<u64> {
     let info = fs::read_to_string(format!("/proc/self/fdinfo/{}", dir.as_raw_fd())).ok()?;
     let id = info.lines().find_map(|l| l.strip_prefix("mnt_id:"))?.trim();
     let mounts = fs::read_to_string("/proc/self/mountinfo").ok()?;
@@ -21,7 +21,7 @@ fn on_device(dir: &File, dev: &str) -> Option<()> {
         .find(|l| l.split_whitespace().next() == Some(id))?;
     let source = line.split_once(" - ")?.1.split_whitespace().nth(1)?;
     let expected = fs::metadata(dev).ok()?.rdev();
-    (expected != 0 && fs::metadata(source).ok()?.rdev() == expected).then_some(())
+    (expected != 0 && fs::metadata(source).ok()?.rdev() == expected).then_some(id.parse().ok()?)
 }
 
 pub(super) fn scratch(v: &Json, mib: u64) -> Option<(File, &str)> {
@@ -31,7 +31,7 @@ pub(super) fn scratch(v: &Json, mib: u64) -> Option<(File, &str)> {
     let mut candidates: Vec<_> = std::iter::once(v)
         .chain(v["volumes"].as_array().into_iter().flatten())
         .filter(|part| volume::eligible(part) && !s(part, "mount").is_empty())
-        .filter_map(|part| Some((part, inventory::available_space(part)?)))
+        .filter_map(|part| Some((part, inventory::writable_space(part)?)))
         .filter(|(_, available)| *available >= (mib + 64) * MIB)
         .collect();
     candidates.sort_by_key(|(_, available)| std::cmp::Reverse(*available));

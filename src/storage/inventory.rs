@@ -102,10 +102,6 @@ pub(super) fn writable_space(part: &Json) -> Option<u64> {
         .map(|space| space.available)
 }
 
-pub(super) fn available_space(part: &Json) -> Option<u64> {
-    mounted_space(part).map(|space| space.available)
-}
-
 fn in_standby(drive: &Json, read_state: impl FnOnce() -> Option<u8>) -> Option<bool> {
     if !b(drive, "rotational") || b(drive, "optical") || !b(drive, "pmSupported") {
         return None;

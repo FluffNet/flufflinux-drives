@@ -48,8 +48,8 @@ Dialog {
     readonly property bool shortView: app.height < 590
     readonly property bool temporary: mode !== "read" && !drive.ro && !drive.busy && !drive.system && !drive.optical && !drive.autoclear
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
-        && ["gpt","dos"].includes(drive.table) && drive.volumes?.length === 1 && !!drive.volumes[0].free
-        && drive.volumes[0].size >= (mib + Math.max(128,mib/8))*1048576
+        && ["gpt","dos"].includes(drive.table)
+        && !!drive.volumes?.some(v => v.free && v.size >= (mib + Math.max(128,mib/8))*1048576)
     readonly property bool canStart: !app.working && !!drive.dev && !!drive.size && !!size.currentText
     readonly property int runs: count.currentIndex + 1
     readonly property int mib: 16 * Math.pow(2, size.currentIndex)
@@ -508,9 +508,8 @@ Dialog {
                     wrapMode: Text.Wrap
                     opacity: 0.8
                     objectName: "benchmarkNotice"
-                    visible: !!bench.drive.ro || bench.temporary
-                    text: bench.drive.ro ? qsTr("This drive is read-only.")
-                        : qsTr("The partition table is empty. Drives will create a temporary partition and remove it after the test.")
+                    visible: !!bench.drive.ro
+                    text: qsTr("This drive is read-only.")
                 }
             }
             ColumnLayout {
