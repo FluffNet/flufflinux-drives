@@ -4058,7 +4058,9 @@ Item {
             waitForRendering(point,500)
             verify(point.visible && source.visible)
             compare(source.currentText,"LABEL=EFI")
-            compare(source.model, ["LABEL=EFI", "Model ("+app.ltr("CruzerBlade")+")", "UUID="+v.uuid])
+            compare(source.model, ["LABEL=EFI", "Model ("+app.ltr("CruzerBlade")+")",
+                "Manufacturer ("+app.ltr("SanDisk")+")", "UUID="+v.uuid])
+            compare(point.model, ["/mnt/EFI","/mnt/sandisk2","/mnt/cruzerblade","/mnt/"+v.uuid])
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
             verify(apply.enabled && !yes.visible && !child("confirmNo").visible)
@@ -4072,7 +4074,7 @@ Item {
                 verify(apply.enabled && !yes.visible)
             }
             point.currentIndex = 0
-            source.currentIndex = 2
+            source.currentIndex = source.model.indexOf("UUID="+v.uuid)
             apply.click()
             compare(fake.last.confirm,v.dev)
             compare(fake.last.op,"fstab")
@@ -4117,6 +4119,51 @@ Item {
                 dialog.close()
                 tryCompare(dialog,"visible",false)
             }
+        }
+        function test_mount_manufacturer_and_model() {
+            const manufacturer = "Manufacturer ("+app.ltr("SanDisk")+")"
+            const model = "Model ("+app.ltr("CruzerBlade")+")"
+            const marker = "X-flufflinux-drives.manufacturer"
+            app.mountNames = []
+            for (const serial of ["12345","67890"]) {
+                const disk = fixture(1,1)[0]
+                Object.assign(disk,{vendor:"SanDisk",model:"Cruzer Blade",serial:serial})
+                const link = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_"+serial+"-0:0-part1"
+                const v = disk.volumes[0]
+                Object.assign(v,{label:"",modelSource:link})
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                child("autoMount").click()
+                const source = child("mountSource")
+                const point = child("mountPoint")
+                const folder = serial === "12345" ? "cruzerblade" : "cruzerblade2"
+                point.currentIndex = point.model.indexOf("/mnt/"+folder)
+                source.currentIndex = source.model.indexOf(manufacturer)
+                compare(source.currentText,manufacturer)
+                compare(point.currentText,"/mnt/"+folder)
+                child("apply").click()
+                compare(fake.last.mountSource,link)
+                compare(fake.last.label,"/mnt/"+folder)
+                verify(fake.last.options.split(",").includes(marker))
+                v.fstab = {source:link,dir:fake.last.label,type:"auto",options:fake.last.options}
+                app.mountNames = app.mountNames.concat([folder])
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+                openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                compare(point.currentText,v.fstab.dir)
+                compare(source.currentText,manufacturer)
+                verify(!child("apply").enabled)
+                source.currentIndex = source.model.indexOf(model)
+                verify(child("apply").enabled)
+                child("apply").click()
+                compare(fake.last.mountSource,link)
+                compare(fake.last.label,v.fstab.dir)
+                verify(!fake.last.options.split(",").includes(marker))
+                app.finish({staleTarget:true})
+                tryCompare(dialog,"visible",false)
+            }
+            app.mountNames = []
         }
         function test_mount_priority() {
             const link = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_12345-0:0-part1"

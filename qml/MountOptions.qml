@@ -20,8 +20,9 @@ ColumnLayout {
         || saved.options?.split(",").includes("x-systemd.automount"))
     readonly property bool passwordMount: creating && form.encrypting && form.encryptionDialog.mode === "password"
     readonly property bool active: enable.checked && (eligible || form.op === "fstab")
-    readonly property string directory: creating ? (available(label) || available(maker)) : point.currentText
-    readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : identifiers[identity.currentIndex] || ""
+    readonly property string directory: creating ? (available(label) || available(maker) || available(modelFolder)) : point.currentText
+    readonly property var selectedId: identifiers[identity.currentIndex]
+    readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : selectedId?.source || ""
     readonly property string filesystem: saved?.type || "auto"
     readonly property string label: creating ? newLabel : (volume.label || "")
     function compactModel(name) {
@@ -29,12 +30,14 @@ ColumnLayout {
         return compact === "." || compact === ".." ? "" : compact
     }
     readonly property string modelName: compactModel(form.physicalDrive.model) || compactModel(form.physicalDrive.vendor)
-    readonly property string maker: {
+    readonly property string modelFolder: modelName.toLowerCase()
+    readonly property string manufacturer: {
         const d = form.physicalDrive
         const vendor = (d.vendor || "").trim()
         const name = vendor && !/^(ata|nvme|generic|usb)$/i.test(vendor) ? vendor : (d.model || "").trim()
-        return compactModel(name.split(/\s+/)[0]).toLowerCase()
+        return compactModel(name.split(/\s+/)[0])
     }
+    readonly property string maker: manufacturer.toLowerCase()
     property var otherLabels: []
     property var used: new Set()
     function labelsInUse() {
@@ -83,27 +86,45 @@ ColumnLayout {
     }
     readonly property var points: {
         if (form.op !== "fstab") return []
-        const names = [saved?.dir, available(label), available(maker)]
+        const names = [saved?.dir, available(label), available(maker), available(modelFolder)]
         if (volume.uuid) names.push(available(volume.uuid))
         return names.filter((p,i) => p && names.indexOf(p) === i)
     }
+    // Both hardware names refer to the same unique by-id link. Remember
+    // which one was chosen without using a vendor name as a device path.
+    readonly property string manufacturerOption: "X-flufflinux-drives.manufacturer"
+    readonly property bool savedManufacturer: !!saved?.options?.split(",").includes(manufacturerOption)
     readonly property var identifiers: {
         if (form.op !== "fstab") return []
         const unique = label.trim() && !otherLabels.includes(label.trim().toLowerCase()) && !/[\x00-\x1f\x7f]/.test(label)
-        const ids = [unique && "LABEL=" + label, volume.modelSource, volume.uuid && "UUID=" + volume.uuid]
-        if (saved?.source && !ids.includes(saved.source)) ids.unshift(saved.source)
-        if (!ids.some(Boolean)) ids.push(volume.dev)
-        return ids.filter((id,i) => id && ids.indexOf(id) === i)
+        const ids = []
+        if (unique) ids.push({source:"LABEL=" + label})
+        const hardware = volume.modelSource
+        if (hardware) {
+            ids.push({source:hardware, text:modelName ? qsTr("Model (%1)").arg(form.app.ltr(modelName)) : qsTr("Model")})
+            if (manufacturer && maker !== modelFolder)
+                ids.push({source:hardware, manufacturer:true, text:qsTr("Manufacturer (%1)").arg(form.app.ltr(manufacturer))})
+        }
+        if (volume.uuid) ids.push({source:"UUID=" + volume.uuid})
+        if (saved?.source && !ids.some(id => id.source === saved.source)) ids.unshift({source:saved.source})
+        if (!ids.length && volume.dev) ids.push({source:volume.dev})
+        return ids
     }
     readonly property string options: {
-        if (!saved) return [volume.mountDefaults,"nosuid","nodev","nofail","x-gvfs-show"].filter(Boolean).join(",")
-        if (active === configured) return saved.options
-        const opts = (saved.options || "defaults").split(",").filter(t => !["auto","noauto","x-systemd.automount"].includes(t))
-        if (!active) opts.push("noauto")
+        let opts = saved ? (saved.options || "defaults").split(",")
+                         : [volume.mountDefaults,"nosuid","nodev","nofail","x-gvfs-show"].filter(Boolean)
+        if (saved && active !== configured) {
+            opts = opts.filter(t => !["auto","noauto","x-systemd.automount"].includes(t))
+            if (!active) opts.push("noauto")
+        }
+        if (active && !!selectedId?.manufacturer !== savedManufacturer) {
+            if (selectedId?.manufacturer) opts.push(manufacturerOption)
+            else opts = opts.filter(t => t !== manufacturerOption)
+        }
         return opts.join(",") || "defaults"
     }
     readonly property bool unchanged: active === configured && (!active ||
-        (directory === saved?.dir && source === (saved?.source || identifiers[0])))
+        (directory === saved?.dir && identity.currentIndex === savedIndex))
     readonly property string issue: {
         if (form.op === "label" && volume.fstab?.multiple) {
             if (!entries.length || entries.some(e => !e.source || e.source.startsWith("LABEL=")
@@ -126,11 +147,16 @@ ColumnLayout {
         entry.currentIndex = current
         selectEntry(current)
     }
+    readonly property int savedIndex: {
+        if (!saved) return 0
+        const index = identifiers.findIndex(id => id.source === saved.source && !!id.manufacturer === savedManufacturer)
+        return index >= 0 ? index : Math.max(0, identifiers.findIndex(id => id.source === saved.source))
+    }
     function selectEntry(index) {
         saved = creating ? null : entries[index] || volume.fstab || null
         enable.checked = creating || configured
         point.currentIndex = 0
-        identity.currentIndex = Math.max(0, identifiers.indexOf(saved?.source))
+        identity.currentIndex = savedIndex
     }
     GridLayout {
         id: fields
@@ -178,9 +204,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.minimumWidth: 0
             LayoutMirroring.enabled: false
-            model: editor.identifiers.map(id => id === editor.volume.modelSource
-                ? (editor.modelName ? qsTr("Model (%1)").arg(form.app.ltr(editor.modelName)) : qsTr("Model"))
-                : id)
+            model: editor.identifiers.map(id => id.text || id.source)
         }
     }
     Label {
