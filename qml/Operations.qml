@@ -17,6 +17,8 @@ Menu {
     readonly property bool canCheckPower: whole && app.supportsPowerControl(d)
     readonly property var v: whole ? d : app.vol
     readonly property var fs: v.cleartext || v
+    readonly property bool rootFilesystem: fs.mount === "/" || !!fs.mounts?.includes("/")
+        || fs.fstab?.dir === "/" || !!fs.fstab?.entries?.some(entry => entry.dir === "/")
     readonly property bool fsWritable: writable && !fs.ro && !fs.system
     readonly property bool writable: !d.ro && !!v.size && !v.ro && !v.system && !v.container
     readonly property bool offline: writable && !v.busy
@@ -39,7 +41,7 @@ Menu {
         {op:"ownership", group:qsTr("Filesystem"), label:qsTr("Ownership"),
             show:fs.filesystem, enabled:fsWritable},
         {op:"fstab", group:qsTr("Mount"), label:qsTr("Mount Options"),
-            show:fs.filesystem, enabled:fsWritable},
+            show:fs.filesystem && !rootFilesystem, enabled:fsWritable},
         {op:"encrypt", group:qsTr("Encryption"), label:qsTr("Encrypt"),
             show:v.filesystem && !v.encrypted && !v.container && (!v.backing || v.backing === "/")
                 && (!d.backing || d.backing === "/") && (["btrfs","ext4","ext3","ext2","xfs"].includes(v.fs)

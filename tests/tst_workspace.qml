@@ -1620,6 +1620,34 @@ Item {
             app.refresh()
             tryCompare(dialog,"visible",false)
         }
+        function test_root_mount_tab() {
+            const before = fake.operations
+            for (const [attrs,visible,mapped] of [
+                [{mount:"/",system:true},false,false],
+                [{mount:"/home",mounts:["/home","/"],system:true},false,true],
+                [{fstab:{dir:"/"}},false,false],
+                [{fstab:{multiple:true,entries:[{dir:"/home"},{dir:"/"}]}},false,false],
+                [{mount:"/boot",system:true},true,false],
+                [{mount:"/home",system:true},true,false],
+                [{mount:"/mnt/data"},true,true]
+            ]) {
+                const disk = fixture(1,1)[0]
+                disk.system = true
+                const v = disk.volumes[0]
+                Object.assign(v,attrs,{busy:!!attrs.mount})
+                if (mapped) {
+                    const inner = Object.assign({},v,{id:"mapped",key:"fs",token:"cleartext",dev:"/dev/dm-1"})
+                    Object.assign(v,{encrypted:true,unlocked:true,busy:true,filesystem:false,
+                        fs:"crypto_LUKS",mount:"",mounts:[],cleartext:inner})
+                }
+                const dialog = openSettingsFor(disk)
+                compare(dialog.pages.some(page => page.title === "Mount"),visible)
+                verify(dialog.tools.some(tool => tool.op === "label"))
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            compare(fake.operations,before)
+        }
         function test_partition_settings_first_tab() {
             const disk = fixture(1,1)[0]
             const v = disk.volumes[0]
