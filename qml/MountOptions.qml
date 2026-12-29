@@ -24,11 +24,16 @@ ColumnLayout {
     readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : identifiers[identity.currentIndex] || ""
     readonly property string filesystem: saved?.type || "auto"
     readonly property string label: creating ? newLabel : (volume.label || "")
+    function compactModel(name) {
+        const compact = (name || "").replace(/[\s\/\\\x00-\x1f\x7f-\x9f]/g, "")
+        return compact === "." || compact === ".." ? "" : compact
+    }
+    readonly property string modelName: compactModel(form.physicalDrive.model) || compactModel(form.physicalDrive.vendor)
     readonly property string maker: {
         const d = form.physicalDrive
         const vendor = (d.vendor || "").trim()
         const name = vendor && !/^(ata|nvme|generic|usb)$/i.test(vendor) ? vendor : (d.model || "").trim()
-        return name.split(/\s+/)[0].toLowerCase()
+        return compactModel(name.split(/\s+/)[0]).toLowerCase()
     }
     property var otherLabels: []
     property var used: new Set()
@@ -174,7 +179,7 @@ ColumnLayout {
             Layout.minimumWidth: 0
             LayoutMirroring.enabled: false
             model: editor.identifiers.map(id => id === editor.volume.modelSource
-                ? qsTr("Model (%1)").arg(form.app.ltr(form.physicalDrive.model || form.physicalDrive.vendor || id))
+                ? (editor.modelName ? qsTr("Model (%1)").arg(form.app.ltr(editor.modelName)) : qsTr("Model"))
                 : id)
         }
     }

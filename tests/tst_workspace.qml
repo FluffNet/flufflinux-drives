@@ -4058,7 +4058,7 @@ Item {
             waitForRendering(point,500)
             verify(point.visible && source.visible)
             compare(source.currentText,"LABEL=EFI")
-            compare(source.model, ["LABEL=EFI", "Model ("+app.ltr(disk.model)+")", "UUID="+v.uuid])
+            compare(source.model, ["LABEL=EFI", "Model ("+app.ltr("CruzerBlade")+")", "UUID="+v.uuid])
             compare(point.currentText,"/mnt/EFI")
             compare(point.model[1],"/mnt/sandisk2")
             verify(apply.enabled && !yes.visible && !child("confirmNo").visible)
@@ -4097,6 +4097,26 @@ Item {
             app.finish({staleTarget:true})
             tryCompare(dialog,"visible",false)
             app.mountNames = []
+        }
+        function test_mount_model_names() {
+            const link = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_12345-0:0-part1"
+            for (const [model,expected] of [
+                [" Cruzer\tBlade / Pro\\\x00 ", "CruzerBladePro"],
+                ["דיסק 2\u00a0SSD-1.0", "דיסק2SSD-1.0"],
+                [" ./. ", "SanDisk"]
+            ]) {
+                const disk = fixture(1,1)[0]
+                Object.assign(disk,{model:model,vendor:"SanDisk"})
+                Object.assign(disk.volumes[0],{label:"",modelSource:link})
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                child("autoMount").click()
+                compare(child("mountSource").currentText,"Model ("+app.ltr(expected)+")")
+                compare(child("mountEditor").source,link)
+                compare(disk.model,model)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
         }
         function test_mount_priority() {
             const link = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_12345-0:0-part1"
