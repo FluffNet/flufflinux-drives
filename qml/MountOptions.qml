@@ -22,10 +22,10 @@ ColumnLayout {
     readonly property bool passwordMount: creating && form.encrypting && form.encryptionDialog.mode === "password"
     readonly property bool active: enable.checked && (eligible || form.op === "fstab")
     readonly property bool separateNames: !!maker && maker !== modelFolder
-    readonly property bool chooseHardwareName: creating && active && !pathName(label) && separateNames
-    readonly property bool useManufacturer: separateNames && (!chooseHardwareName || naming.currentIndex !== 1)
+    readonly property bool useManufacturer: creating && !pathName(label) && separateNames
+    // An empty path lets the backend use the UUID allocated during formatting.
     readonly property string directory: creating
-        ? (available(label) || available(useManufacturer ? maker : modelFolder)) : (selectedPoint?.dir || "")
+        ? (available(label) || available(maker) || available(modelFolder)) : (selectedPoint?.dir || "")
     readonly property var selectedPoint: points[point.currentIndex]
     readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : (selectedPoint?.source || "")
     readonly property string filesystem: saved?.type || "auto"
@@ -43,8 +43,6 @@ ColumnLayout {
         return compactModel(name.split(/\s+/)[0])
     }
     readonly property string maker: manufacturer.toLowerCase()
-    readonly property string manufacturerText: qsTr("Manufacturer (%1)").arg(form.app.ltr(manufacturer))
-    readonly property string modelText: modelName ? qsTr("Model (%1)").arg(form.app.ltr(modelName)) : qsTr("Model")
     property var otherLabels: []
     property var used: new Set()
     function labelsInUse() {
@@ -188,7 +186,6 @@ ColumnLayout {
         return flagsIssue
     }
     function reset() {
-        naming.currentIndex = 0
         entries = creating ? [] : volume.fstab?.entries || []
         otherLabels = labelsInUse()
         used = new Set(form.app.mountNames.concat(otherLabels, entries.filter(e => e.dir.startsWith("/mnt/"))
@@ -227,19 +224,9 @@ ColumnLayout {
         }
         CheckBox {
             id: enable
-            Layout.columnSpan: editor.chooseHardwareName ? 1 : 2
-            Layout.minimumHeight: editor.creating && editor.separateNames ? naming.implicitHeight : implicitHeight
+            Layout.columnSpan: 2
             objectName: "autoMount"
             text: qsTr("Auto mount")
-        }
-        DriveComboBox {
-            id: naming
-            objectName: "autoMountNaming"
-            visible: editor.chooseHardwareName
-            Accessible.name: qsTr("Name the mount point and identify the partition by")
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-            model: [editor.manufacturerText, editor.modelText]
         }
         Label { visible: fields.editing; text: qsTr("Mount Point:") }
         DriveComboBox {

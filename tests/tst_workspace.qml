@@ -4779,49 +4779,47 @@ Item {
             tryCompare(dialog,"visible",false)
         }
         function test_auto_mount_create_naming() {
-            const disk = fixture(1,1)[0]
-            Object.assign(disk,{vendor:"Samsung",model:"SSD 990 PRO",btrfsMin:109*1024**2})
-            const gap = disk.volumes[0]
-            Object.assign(gap,{free:true,key:"gap",dev:"",fs:"",label:"",filesystem:false})
-            app.mountNames = ["samsung","ssd990pro","ssd990pro2"]
-            for (const byModel of [true,false]) {
+            app.mountNames = ["samsung","ssd990pro","ssd990pro2","projects"]
+            for (const [vendor,model,folder,byMaker] of [
+                ["Samsung","SSD 990 PRO","/mnt/samsung2",true],
+                ["","QEMU HARDDISK","/mnt/qemu",true],
+                ["","SSD990PRO","/mnt/ssd990pro3",false],
+                ["","","",false] // UUID assigned after formatting
+            ]) {
+                const disk = fixture(1,1)[0]
+                Object.assign(disk,{vendor,model,btrfsMin:109*1024**2})
+                const gap = disk.volumes[0]
+                Object.assign(gap,{free:true,key:"gap",dev:"",fs:"",label:"",filesystem:false})
                 app.drives = [disk]
                 app.selectDrive(disk)
                 app.volumeKey = gap.key
                 app.ask("create","Create Partition")
                 const dialog = child("operation")
                 tryCompare(dialog,"opened",true)
-                const naming = child("autoMountNaming")
+                const check = child("autoMount")
                 const mount = child("mountEditor")
                 const name = child("volumeLabel")
-                verify(naming.visible && !child("mountPoint").visible)
-                compare(naming.currentIndex,0)
-                compare(mount.directory,"/mnt/samsung2")
-                verify(mount.useManufacturer)
-                if (byModel) {
-                    mouseClick(naming)
-                    tryCompare(naming.popup,"opened",true)
-                    keyClick(Qt.Key_Down)
-                    keyClick(Qt.Key_Return)
-                    tryCompare(naming,"currentIndex",1)
-                    compare(mount.directory,"/mnt/ssd990pro3")
-                    verify(!mount.useManufacturer)
-                }
+                verify(check.visible && check.checked)
+                verify(!findChild(dialog,"autoMountNaming") && !child("mountPoint").visible)
+                compare(mount.directory,folder)
+                compare(mount.useManufacturer,byMaker)
                 const initialHeight = dialog.height
+                name.text = "Projects"
+                compare(mount.directory,"/mnt/Projects2")
+                verify(!mount.useManufacturer)
                 name.text = "Work ארכיון"
-                verify(!naming.visible)
                 wait(60)
                 compare(dialog.height,initialHeight)
                 compare(mount.directory,"/mnt/Work ארכיון")
                 name.text = ""
-                child("autoMount").click()
-                verify(!naming.visible)
-                child("autoMount").click()
-                verify(naming.visible)
+                check.click()
+                verify(!mount.active)
+                check.click()
+                verify(mount.active && !child("mountPoint").visible)
                 child("apply").click()
                 verify(fake.last.autoMount)
-                compare(fake.last.mountPoint,byModel ? "/mnt/ssd990pro3" : "/mnt/samsung2")
-                compare(fake.last.mountByManufacturer,!byModel)
+                compare(fake.last.mountPoint,folder)
+                compare(fake.last.mountByManufacturer,byMaker)
                 compare(fake.last.mountSource,"auto")
                 app.finish({staleTarget:true})
                 tryCompare(dialog,"visible",false)
