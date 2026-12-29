@@ -9,7 +9,7 @@
     </message>
     <message>
         <source>A systemd-based Fluff Linux boot image is required.</source>
-        <translation>נדרשת דמות אתחול של Fluff Linux המבוססת על systemd.</translation>
+        <translation>נדרשת תמונת אתחול של Fluff Linux המבוססת על systemd.</translation>
     </message>
     <message>
         <source>Administrator authorization is required.</source>
@@ -101,7 +101,7 @@
     </message>
     <message>
         <source>Check the existing boot image and its backup before continuing.</source>
-        <translation>יש לבדוק את דמות האתחול הקיימת ואת הגיבוי שלה לפני ההמשך.</translation>
+        <translation>יש לבדוק את תמונת האתחול הקיימת ואת הגיבוי שלה לפני ההמשך.</translation>
     </message>
     <message>
         <source>Check the partition labels and mount settings. The rename was incomplete. %1</source>
@@ -129,7 +129,7 @@
     </message>
     <message>
         <source>Choose a non-empty raw or XZ-compressed image file.</source>
-        <translation>יש לבחור דמות גולמית או דחוסה באמצעות XZ שאינה ריקה.</translation>
+        <translation>יש לבחור קובץ תמונה שאינו ריק, בפורמט גולמי או בדחיסת XZ.</translation>
     </message>
     <message>
         <source>Choose a partition with a UUID and enter a name and options without whitespace.</source>
@@ -141,7 +141,7 @@
     </message>
     <message>
         <source>Choose a regular image file.</source>
-        <translation>יש לבחור קובץ דמות רגיל.</translation>
+        <translation>יש לבחור קובץ תמונה רגיל.</translation>
     </message>
     <message>
         <source>Choose a short or extended self-test.</source>
@@ -189,11 +189,11 @@
     </message>
     <message>
         <source>Choose an image filename.</source>
-        <translation>יש לבחור שם לקובץ הדמות.</translation>
+        <translation>יש לבחור שם לקובץ התמונה.</translation>
     </message>
     <message>
         <source>Choose an image that fits the target and contains a whole number of sectors.</source>
-        <translation>יש לבחור דמות שמתאימה לגודל היעד ומכילה מספר שלם של סקטורים.</translation>
+        <translation>יש לבחור תמונה שמתאימה לגודל היעד ומכילה מספר שלם של סקטורים.</translation>
     </message>
     <message>
         <source>Choose an individual partition.</source>
@@ -209,11 +209,11 @@
     </message>
     <message>
         <source>Copying a disk image</source>
-        <translation>מעתיק דמות כונן</translation>
+        <translation>מעתיק תמונת דיסק</translation>
     </message>
     <message>
         <source>Could not build the encrypted boot image. Check the installed kernel modules and the tools in your recovery environment or Fluff Linux Live session.</source>
-        <translation>לא ניתן ליצור את דמות האתחול המוצפנת. יש לבדוק את מודולי הליבה המותקנים ואת הכלים בסביבת השחזור או בהפעלת Fluff Linux Live.</translation>
+        <translation>לא ניתן ליצור את תמונת האתחול המוצפנת. יש לבדוק את מודולי הליבה המותקנים ואת הכלים בסביבת השחזור או בהפעלת Fluff Linux Live.</translation>
     </message>
     <message>
         <source>Could not complete the rename. The original labels were restored. %1</source>
@@ -221,11 +221,11 @@
     </message>
     <message>
         <source>Could not decode the XZ image. It may be damaged or require more than 512 MiB of decoder memory.</source>
-        <translation>לא ניתן לפענח את דמות XZ. ייתכן שהיא פגומה או שנדרשים יותר מ512 MiB זיכרון לפענוח.</translation>
+        <translation>לא ניתן לפענח את התמונה הדחוסה בפורמט XZ. ייתכן שהיא פגומה או שנדרשים יותר מ512 MiB זיכרון לפענוח.</translation>
     </message>
     <message>
         <source>Could not finish compressing the image.</source>
-        <translation>לא ניתן לסיים את דחיסת הדמות.</translation>
+        <translation>לא ניתן לסיים את דחיסת התמונה.</translation>
     </message>
     <message>
         <source>Could not flush pending writes. %1</source>
@@ -237,7 +237,7 @@
     </message>
     <message>
         <source>Could not read the XZ image index.</source>
-        <translation>לא ניתן לקרוא את מפתח דמות XZ.</translation>
+        <translation>לא ניתן לקרוא את האינדקס של התמונה הדחוסה בפורמט XZ.</translation>
     </message>
     <message>
         <source>Could not reclaim the encryption reserve.</source>
@@ -261,7 +261,7 @@
     </message>
     <message>
         <source>Could not save the compressed image. %1</source>
-        <translation>לא ניתן לשמור את הדמות הדחוסה. %1</translation>
+        <translation>לא ניתן לשמור את התמונה הדחוסה. %1</translation>
     </message>
     <message>
         <source>Could not start XZ compression. %1</source>
@@ -293,7 +293,7 @@
     </message>
     <message>
         <source>Could not verify the encrypted boot image.</source>
-        <translation>לא ניתן לאמת את דמות האתחול המוצפנת.</translation>
+        <translation>לא ניתן לאמת את תמונת האתחול המוצפנת.</translation>
     </message>
     <message>
         <source>Could not verify the exFAT allocation map.</source>
@@ -385,7 +385,7 @@
     </message>
     <message>
         <source>Image transfer was cancelled</source>
-        <translation>העברת הדמות בוטלה</translation>
+        <translation>העברת התמונה בוטלה</translation>
     </message>
     <message>
         <source>Incomplete benchmark I/O.</source>
@@ -473,15 +473,15 @@
     </message>
     <message>
         <source>Invalid partition flag for this partition table.</source>
-        <translation>דגל המחיצה אינו מתאים לטבלת מחיצות זו.</translation>
+        <translation>המאפיין שנבחר אינו מתאים לטבלת מחיצות זו.</translation>
     </message>
     <message>
         <source>Invalid partition flag value.</source>
-        <translation>ערך דגל המחיצה אינו תקין.</translation>
+        <translation>ערך המאפיין של המחיצה אינו תקין.</translation>
     </message>
     <message>
         <source>Invalid partition flags.</source>
-        <translation>דגלי מחיצה לא תקינים.</translation>
+        <translation>מאפייני המחיצה אינם תקינים.</translation>
     </message>
     <message>
         <source>Invalid unlock method.</source>
@@ -689,7 +689,7 @@
     </message>
     <message>
         <source>Save the compressed image with an .xz extension.</source>
-        <translation>יש לשמור את הדמות הדחוסה עם הסיומת ⁦.xz⁩.</translation>
+        <translation>יש לשמור את התמונה הדחוסה עם הסיומת ⁦.xz⁩.</translation>
     </message>
     <message>
         <source>Select a LUKS2 partition.</source>
@@ -717,7 +717,7 @@
     </message>
     <message>
         <source>Separate mount flags with commas and no spaces.</source>
-        <translation>יש להפריד בין דגלי העיגון בפסיקים ללא רווחים.</translation>
+        <translation>יש להפריד בין מאפייני העיגון בפסיקים ללא רווחים.</translation>
     </message>
     <message>
         <source>Storage worker stopped unexpectedly</source>
@@ -797,7 +797,7 @@
     </message>
     <message>
         <source>The boot image changed.</source>
-        <translation>דמות האתחול השתנתה.</translation>
+        <translation>תמונת האתחול השתנתה.</translation>
     </message>
     <message>
         <source>The conversion stopped unexpectedly. Check the partition before retrying.</source>
@@ -853,31 +853,31 @@
     </message>
     <message>
         <source>The image changed while copying. The destination is incomplete.</source>
-        <translation>הדמות השתנתה במהלך ההעתקה. העותק ביעד אינו שלם.</translation>
+        <translation>התמונה השתנתה במהלך ההעתקה. העותק ביעד אינו שלם.</translation>
     </message>
     <message>
         <source>The image changed. Select it again.</source>
-        <translation>הדמות השתנתה. יש לבחור אותה שוב.</translation>
+        <translation>התמונה השתנתה. יש לבחור אותה שוב.</translation>
     </message>
     <message>
         <source>The image does not contain a whole number of sectors.</source>
-        <translation>הדמות אינה מכילה מספר שלם של סקטורים.</translation>
+        <translation>התמונה אינה מכילה מספר שלם של סקטורים.</translation>
     </message>
     <message>
         <source>The image file changed and was not deleted.</source>
-        <translation>קובץ הדמות השתנה ולכן לא נמחק.</translation>
+        <translation>קובץ התמונה השתנה ולכן לא נמחק.</translation>
     </message>
     <message>
         <source>The image is empty.</source>
-        <translation>הדמות ריקה.</translation>
+        <translation>התמונה ריקה.</translation>
     </message>
     <message>
         <source>The image is larger than the destination.</source>
-        <translation>הדמות גדולה מהיעד.</translation>
+        <translation>התמונה גדולה מהיעד.</translation>
     </message>
     <message>
         <source>The incomplete image is no longer available.</source>
-        <translation>הדמות החלקית אינה זמינה עוד.</translation>
+        <translation>התמונה החלקית אינה זמינה עוד.</translation>
     </message>
     <message>
         <source>The media was ejected, but the drive could not be powered off. %1</source>
@@ -949,7 +949,7 @@
     </message>
     <message>
         <source>The saved image is incomplete.</source>
-        <translation>הדמות שנשמרה אינה שלמה.</translation>
+        <translation>התמונה שנשמרה אינה שלמה.</translation>
     </message>
     <message>
         <source>The selected drive or partition is read-only or in use by the system.</source>
@@ -957,11 +957,11 @@
     </message>
     <message>
         <source>The selected file is not a valid XZ image.</source>
-        <translation>הקובץ שנבחר אינו דמות XZ תקינה.</translation>
+        <translation>הקובץ שנבחר אינו תמונה תקינה בפורמט XZ.</translation>
     </message>
     <message>
         <source>The selected image changed. Select it again.</source>
-        <translation>הדמות שנבחרה השתנתה. יש לבחור אותה שוב.</translation>
+        <translation>התמונה שנבחרה השתנתה. יש לבחור אותה שוב.</translation>
     </message>
     <message>
         <source>The selected storage target is no longer current.</source>
@@ -997,7 +997,7 @@
     </message>
     <message>
         <source>This image is empty.</source>
-        <translation>דמות זו ריקה.</translation>
+        <translation>תמונה זו ריקה.</translation>
     </message>
     <message>
         <source>This is not the standard Fluff Linux GRUB boot layout.</source>
@@ -1165,7 +1165,7 @@
     </message>
     <message>
         <source>Use Auto mount to control startup mounting and leave internal flags to Drives.</source>
-        <translation>יש להשתמש בעיגון אוטומטי לניהול העיגון באתחול ולהשאיר את הדגלים הפנימיים לניהול היישום.</translation>
+        <translation>יש להשתמש בעיגון אוטומטי לניהול העיגון באתחול ולהשאיר את המאפיינים הפנימיים לניהול היישום.</translation>
     </message>
     <message>
         <source>Use up to 11 characters for the label.</source>

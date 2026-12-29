@@ -593,7 +593,7 @@
     </message>
     <message>
         <source>Image file:</source>
-        <translation>קובץ דמות:</translation>
+        <translation>קובץ תמונה:</translation>
     </message>
     <message>
         <source>Insert a disc to view its contents.</source>
@@ -641,7 +641,7 @@
     </message>
     <message>
         <source>Reading image layout</source>
-        <translation>קורא את מבנה הדמות</translation>
+        <translation>קורא את מבנה התמונה</translation>
     </message>
     <message>
         <source>SMART is disabled</source>
@@ -829,7 +829,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Drives manages internal mount flags automatically.</source>
-        <translation>דגלי עיגון פנימיים מנוהלים אוטומטית.</translation>
+        <translation>מאפייני עיגון פנימיים מנוהלים אוטומטית.</translation>
     </message>
     <message>
         <source>Manufacturer (%1)</source>
@@ -857,7 +857,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Mount flags</source>
-        <translation>דגלי עיגון</translation>
+        <translation>מאפייני עיגון</translation>
     </message>
     <message>
         <source>Name the mount point and identify the partition by</source>
@@ -873,7 +873,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Separate mount flags with commas and no spaces.</source>
-        <translation>יש להפריד בין דגלי העיגון בפסיקים ללא רווחים.</translation>
+        <translation>יש להפריד בין מאפייני העיגון בפסיקים ללא רווחים.</translation>
     </message>
     <message>
         <source>The mount path will change from %1 to %2 the next time you mount this partition.</source>
@@ -920,7 +920,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Absolute image path</source>
-        <translation>נתיב מלא לקובץ הדמות</translation>
+        <translation>נתיב מלא לקובץ התמונה</translation>
     </message>
     <message>
         <source>All files (*)</source>
@@ -936,11 +936,11 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Apply this image to the entire drive?</source>
-        <translation>לכתוב את הדמות לכונן כולו?</translation>
+        <translation>לכתוב את תמונת הדיסק לכונן כולו?</translation>
     </message>
     <message>
         <source>Apply this image to the selected partition?</source>
-        <translation>לכתוב את הדמות למחיצה שנבחרה?</translation>
+        <translation>לכתוב את תמונת המחיצה למחיצה שנבחרה?</translation>
     </message>
     <message>
         <source>Apply</source>
@@ -948,15 +948,15 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Applying this image will overwrite all existing data on this drive.</source>
-        <translation>כתיבת הדמות תחליף את כל הנתונים בכונן זה.</translation>
+        <translation>כתיבת תמונת הדיסק תחליף את כל הנתונים בכונן זה.</translation>
     </message>
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
-        <translation>כתיבת הדמות תחליף את הנתונים במחיצה זו.</translation>
+        <translation>כתיבת תמונת המחיצה תחליף את הנתונים במחיצה זו.</translation>
     </message>
     <message>
         <source>Attach a raw disk image as a loop device.</source>
-        <translation>חיבור דמות כונן גולמית כהתקן לולאה.</translation>
+        <translation>חיבור תמונת דיסק גולמית כהתקן לולאה.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -984,7 +984,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Change the partition flags?</source>
-        <translation>לשנות את דגלי המחיצה?</translation>
+        <translation>לשנות את מאפייני המחיצה?</translation>
     </message>
     <message>
         <source>Change the partition type?</source>
@@ -1012,7 +1012,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Checking image size...</source>
-        <translation>בודק את גודל הדמות...</translation>
+        <translation>בודק את גודל התמונה...</translation>
     </message>
     <message>
         <source>Choose a filesystem.</source>
@@ -1020,15 +1020,15 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Choose a new image file</source>
-        <translation>בחירת קובץ דמות חדש</translation>
+        <translation>בחירת קובץ תמונה חדש</translation>
     </message>
     <message>
         <source>Choose an image to apply to the drive</source>
-        <translation>בחירת דמות לכתיבה לכונן</translation>
+        <translation>בחירת תמונת דיסק לכתיבה לכונן</translation>
     </message>
     <message>
         <source>Choose an image to apply to the partition</source>
-        <translation>בחירת דמות לכתיבה למחיצה</translation>
+        <translation>בחירת תמונת מחיצה לכתיבה למחיצה</translation>
     </message>
     <message>
         <source>Close apps using this %1 before copying. Changes during the copy can make the backup inconsistent.</source>
@@ -1040,11 +1040,11 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Compressed disk image (*.img.xz)</source>
-        <translation>דמות כונן דחוסה (*.img.xz)</translation>
+        <translation>תמונת דיסק דחוסה (*.img.xz)</translation>
     </message>
     <message>
         <source>Compressed partition image (*.img.xz)</source>
-        <translation>דמות מחיצה דחוסה (*.img.xz)</translation>
+        <translation>תמונת מחיצה דחוסה (*.img.xz)</translation>
     </message>
     <message>
         <source>Confirm passphrase</source>
@@ -1056,7 +1056,7 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     </message>
     <message>
         <source>Create and attach a sparse raw image. Choose a new filename.</source>
-        <translation>יצירה וחיבור של דמות גולמית דלילה. יש לבחור שם קובץ חדש.</translation>
+        <translation>יצירה וחיבור של תמונת דיסק גולמית ודלילה. יש לבחור שם קובץ חדש.</translation>
     </message>
     <message>
         <source>Create</source>
@@ -1102,11 +1102,11 @@ Back up your files first. Keep the computer on and the drive connected until dec
     </message>
     <message>
         <source>Disk image (*.img)</source>
-        <translation>דמות כונן (*.img)</translation>
+        <translation>תמונת דיסק (*.img)</translation>
     </message>
     <message>
         <source>Disk images (*.img *.iso *.raw *.xz *.XZ)</source>
-        <translation>דמויות כוננים (*.img *.iso *.raw *.xz *.XZ)</translation>
+        <translation>תמונות דיסק (*.img *.iso *.raw *.xz *.XZ)</translation>
     </message>
     <message>
         <source>Drive overview:</source>
@@ -1204,7 +1204,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Flags (decimal):</source>
-        <translation>דגלים (עשרוני):</translation>
+        <translation>ערך המאפיינים (עשרוני):</translation>
     </message>
     <message>
         <source>For older computers and devices</source>
@@ -1246,7 +1246,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Image file:</source>
-        <translation>קובץ דמות:</translation>
+        <translation>קובץ תמונה:</translation>
     </message>
     <message>
         <source>Include all files and folders</source>
@@ -1318,11 +1318,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Open Disk Image</source>
-        <translation>פתיחת דמות כונן</translation>
+        <translation>פתיחת תמונת דיסק</translation>
     </message>
     <message>
         <source>Open Partition Image</source>
-        <translation>פתיחת דמות מחיצה</translation>
+        <translation>פתיחת תמונת מחיצה</translation>
     </message>
     <message>
         <source>Optional</source>
@@ -1346,7 +1346,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Partition Flags</source>
-        <translation>דגלי מחיצה</translation>
+        <translation>מאפייני המחיצה</translation>
     </message>
     <message>
         <source>Partition Settings</source>
@@ -1422,19 +1422,19 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Save Disk Image</source>
-        <translation>שמירת דמות כונן</translation>
+        <translation>שמירת תמונת דיסק</translation>
     </message>
     <message>
         <source>Save Partition Image</source>
-        <translation>שמירת דמות מחיצה</translation>
+        <translation>שמירת תמונת מחיצה</translation>
     </message>
     <message>
         <source>Save image to:</source>
-        <translation>שמירת הדמות בנתיב:</translation>
+        <translation>שמירת התמונה בנתיב:</translation>
     </message>
     <message>
         <source>Save the image on another drive. To keep system files from changing during the backup, restart in a recovery environment or a Fluff Linux Live session first.</source>
-        <translation>יש לשמור את הדמות בכונן אחר. כדי למנוע שינויים בקובצי המערכת בזמן הגיבוי יש להפעיל תחילה את המחשב בסביבת שחזור או בהפעלת Fluff Linux Live.</translation>
+        <translation>יש לשמור את התמונה בכונן אחר. כדי למנוע שינויים בקובצי המערכת בזמן הגיבוי יש להפעיל תחילה את המחשב בסביבת שחזור או בהפעלת Fluff Linux Live.</translation>
     </message>
     <message>
         <source>Save these unlock settings?</source>
@@ -1478,11 +1478,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>The image does not contain a whole number of sectors.</source>
-        <translation>הדמות אינה מכילה מספר שלם של סקטורים.</translation>
+        <translation>התמונה אינה מכילה מספר שלם של סקטורים.</translation>
     </message>
     <message>
         <source>The image is empty.</source>
-        <translation>הדמות ריקה.</translation>
+        <translation>התמונה ריקה.</translation>
     </message>
     <message>
         <source>The mapping name cannot contain a slash.</source>
@@ -1502,11 +1502,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>This image is %1 too large for this drive.</source>
-        <translation>גודל הדמות חורג מקיבולת הכונן ב%1.</translation>
+        <translation>גודל התמונה חורג מקיבולת הכונן ב%1.</translation>
     </message>
     <message>
         <source>This image is %1 too large for this partition.</source>
-        <translation>גודל הדמות חורג מקיבולת המחיצה ב%1.</translation>
+        <translation>גודל התמונה חורג מקיבולת המחיצה ב%1.</translation>
     </message>
     <message>
         <source>This is the name shown in the file manager when you mount the partition.</source>
@@ -1633,11 +1633,11 @@ This process can take a long time.</source>
     <name>Operations</name>
     <message>
         <source>Apply Disk Image...</source>
-        <translation>כתיבת דמות כונן...</translation>
+        <translation>כתיבת תמונת דיסק...</translation>
     </message>
     <message>
         <source>Apply Partition Image...</source>
-        <translation>כתיבת דמות מחיצה...</translation>
+        <translation>כתיבת תמונת מחיצה...</translation>
     </message>
     <message>
         <source>Automatic Detach...</source>
@@ -1657,11 +1657,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Create Disk Image...</source>
-        <translation>יצירת דמות כונן...</translation>
+        <translation>יצירת תמונת דיסק...</translation>
     </message>
     <message>
         <source>Create Partition Image...</source>
-        <translation>יצירת דמות מחיצה...</translation>
+        <translation>יצירת תמונת מחיצה...</translation>
     </message>
     <message>
         <source>Decrypt</source>
@@ -1689,7 +1689,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Flags</source>
-        <translation>דגלים</translation>
+        <translation>מאפיינים</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -1806,11 +1806,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Enter a custom flag value</source>
-        <translation>הזנת ערך דגל מותאם אישית</translation>
+        <translation>הזנת ערך מותאם אישית למאפיינים</translation>
     </message>
     <message>
         <source>Flags (decimal): %1</source>
-        <translation>דגלים (עשרוני): %1</translation>
+        <translation>ערך המאפיינים (עשרוני): %1</translation>
     </message>
     <message>
         <source>Hidden</source>
@@ -1834,7 +1834,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>No flags set</source>
-        <translation>לא הוגדרו דגלים</translation>
+        <translation>לא הוגדרו מאפיינים</translation>
     </message>
     <message>
         <source>Partition type</source>
@@ -2279,19 +2279,19 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Apply disk image was cancelled</source>
-        <translation>כתיבת דמות הכונן בוטלה</translation>
+        <translation>כתיבת תמונת הדיסק בוטלה</translation>
     </message>
     <message>
         <source>Apply partition image was cancelled</source>
-        <translation>כתיבת דמות המחיצה בוטלה</translation>
+        <translation>כתיבת תמונת המחיצה בוטלה</translation>
     </message>
     <message>
         <source>Attach Disk Image</source>
-        <translation>חיבור דמות כונן</translation>
+        <translation>חיבור תמונת דיסק</translation>
     </message>
     <message>
         <source>Attach Disk Image...</source>
-        <translation>חיבור דמות כונן...</translation>
+        <translation>חיבור תמונת דיסק...</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2303,7 +2303,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Checking the image...</source>
-        <translation>בודק את הדמות...</translation>
+        <translation>בודק את התמונה...</translation>
     </message>
     <message>
         <source>Close Tray</source>
@@ -2315,27 +2315,27 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Create disk image was cancelled</source>
-        <translation>יצירת דמות הכונן בוטלה</translation>
+        <translation>יצירת תמונת הדיסק בוטלה</translation>
     </message>
     <message>
         <source>Create partition image was cancelled</source>
-        <translation>יצירת דמות המחיצה בוטלה</translation>
+        <translation>יצירת תמונת המחיצה בוטלה</translation>
     </message>
     <message>
         <source>Delete Image</source>
-        <translation>מחיקת דמות</translation>
+        <translation>מחיקת תמונה</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ניתוק דמות כונן</translation>
+        <translation>ניתוק תמונת דיסק</translation>
     </message>
     <message>
         <source>Disk image</source>
-        <translation>דמות כונן</translation>
+        <translation>תמונת דיסק</translation>
     </message>
     <message>
         <source>Disk images</source>
-        <translation>דמויות כוננים</translation>
+        <translation>תמונות דיסק</translation>
     </message>
     <message>
         <source>Disk</source>
@@ -2399,11 +2399,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Image Created with Read Errors</source>
-        <translation>הדמות נוצרה עם שגיאות קריאה</translation>
+        <translation>התמונה נוצרה עם שגיאות קריאה</translation>
     </message>
     <message>
         <source>Image saved, but the source changed during the copy. For a consistent backup, repeat with the source offline.</source>
-        <translation>הדמות נשמרה, אך המקור השתנה במהלך ההעתקה. לגיבוי עקבי יש לחזור על הפעולה כשהמקור אינו בשימוש.</translation>
+        <translation>התמונה נשמרה, אך המקור השתנה במהלך ההעתקה. לגיבוי עקבי יש לחזור על הפעולה כשהמקור אינו בשימוש.</translation>
     </message>
     <message>
         <source>Incorrect password or recovery key.</source>
@@ -2411,7 +2411,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Keep Image</source>
-        <translation>שמירת הדמות</translation>
+        <translation>שמירת התמונה</translation>
     </message>
     <message>
         <source>Looking for drives...</source>
@@ -2435,11 +2435,11 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>New Disk Image</source>
-        <translation>דמות כונן חדשה</translation>
+        <translation>תמונת דיסק חדשה</translation>
     </message>
     <message>
         <source>New Disk Image...</source>
-        <translation>דמות כונן חדשה...</translation>
+        <translation>תמונת דיסק חדשה...</translation>
     </message>
     <message>
         <source>No Drives were found</source>
@@ -2535,7 +2535,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Unreadable sectors: %1 (%2, %3 of the image).</source>
-        <translation>סקטורים בלתי קריאים: %1 (%2, %3 מהדמות).</translation>
+        <translation>סקטורים בלתי קריאים: %1 (%2, %3 מהתמונה).</translation>
     </message>
     <message>
         <source>Unreadable sectors: %1</source>
@@ -2543,7 +2543,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Verifying XZ image...</source>
-        <translation>מאמת דמות XZ...</translation>
+        <translation>מאמת את התמונה הדחוסה בפורמט XZ...</translation>
     </message>
     <message>
         <source>Version %1</source>
