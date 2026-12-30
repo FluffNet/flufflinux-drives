@@ -32,7 +32,7 @@ Rectangle {
     function scaled(pixels) { return Math.round(pixels * bodyPixels / basePixels) }
     // Allow taller fonts across seven drive rows, two usage lines and seven
     // partition rows. Keep the same starting size on larger desktops.
-    implicitHeight: 640 + 16 * Math.max(0, Math.ceil(detailFont.height) - 16)
+    implicitHeight: 649 + 16 * Math.max(0, Math.ceil(detailFont.height) - 16)
     function windowHeight(screenHeight) {
         return Math.min(implicitHeight, Math.floor(screenHeight * 0.9))
     }
@@ -880,7 +880,9 @@ Rectangle {
                 objectName: "details"
                 visible: !!root.disk.id
                 Layout.fillWidth: true; Layout.fillHeight: true
-                contentHeight: body.height + 2 * body.y
+                // Keep bottom padding when scrolling, but never scroll for padding alone.
+                readonly property real bodyBottom: body.y + body.height
+                contentHeight: bodyBottom > height ? bodyBottom + body.y : bodyBottom
                 DriveView {
                     id: body
                     outerWheel: details.wheel

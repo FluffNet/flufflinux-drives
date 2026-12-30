@@ -1018,9 +1018,9 @@ Item {
             }
         }
         function test_live_partition_height() {
-            verify(app.implicitHeight >= 640)
+            verify(app.implicitHeight >= 649)
             compare(app.windowHeight(800), Math.min(app.implicitHeight,720))
-            if (child("headerSummary").implicitHeight === 16) compare(app.windowHeight(800), 640)
+            if (child("headerSummary").implicitHeight === 16) compare(app.windowHeight(800), 649)
             compare(app.windowHeight(1080), app.implicitHeight)
             compare(app.windowHeight(2160), app.implicitHeight)
             verify(app.windowHeight(600) <= 540)
