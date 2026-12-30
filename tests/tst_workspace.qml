@@ -1081,14 +1081,20 @@ Item {
             app.selectVolume(drive.volumes[0].key)
             const normal = [app.implicitWidth, app.implicitHeight]
             const before = fake.operations
-            const encryption = child("operation").encryptionDialog
+            const operation = child("operation")
+            const encryption = operation.encryptionDialog
             for (const [name,show] of [
                 ["aboutDialog", () => child("aboutDialog").open()],
                 ["imageRecovery", () => child("imageRecovery").open()],
                 ["driveSettings", () => app.ask("settings","Drive Settings",true)],
                 ["results", () => app.ask("smart","",true)],
                 ["benchmark", () => app.ask("benchmark","Benchmark Drive",true)],
-                ["encryption", () => { encryption.configure(false,true); encryption.open() }],
+                ["encryption", () => {
+                    // The nested dialog needs its parent attached to the window overlay.
+                    openSettingsFor(drive)
+                    choosePartitionTool("encrypt")
+                    mouseClick(findChild(operation, "encrypt"))
+                }],
                 ["operation", () => openSettingsFor(drive)]
             ]) {
                 scene.width=normal[0]; scene.height=normal[1]
@@ -1110,6 +1116,10 @@ Item {
                 compare(dialog.width,smallWidth)
                 dialog.close()
                 tryCompare(dialog,"visible",false)
+                if (dialog === encryption) {
+                    operation.close()
+                    tryCompare(operation, "visible", false)
+                }
             }
             compare(fake.operations,before)
         }
