@@ -142,9 +142,11 @@ Rectangle {
     function partitionDescription(v) {
         return v.encrypted && !v.cleartext ? qsTr("Encrypted") : ltr(format(v))
     }
+    function unknownVolume(v) {
+        return !!v.size && !v.free && !v.fs && !v.encrypted && !v.swap && !v.container
+    }
     function unknownWholeDrive(v) {
-        return !!disk.id && v.id === disk.id && !disk.table && !disk.optical && !v.number && !v.free
-            && !v.fs && !v.filesystem && !v.encrypted && !v.swap && !v.container
+        return !!disk.id && v.id === disk.id && !disk.table && !disk.optical && !v.number && unknownVolume(v)
     }
     function partitionTitle(v) {
         if (unknownWholeDrive(v)) return qsTr("No partition table")
@@ -331,7 +333,7 @@ Rectangle {
         editor.beginSettings(tools)
     }
     function ask(op, title, whole = false) {
-        if (working) return
+        if (working || (op === "format" && unknownVolume(vol))) return
         if (op === "standby" || op === "wake") {
             if (whole) requestPower(op, title, disk)
         } else if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {

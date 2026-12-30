@@ -4025,8 +4025,16 @@ Item {
             tryVerify(() => trash.visible && trash.enabled)
             compare(trash.hint,"Delete Partition")
             const before = fake.operations
-            mouseClick(trash)
             const dialog = child("operation")
+            function verifyDeleteOnly() {
+                verify(!child("partitionOptionsButton").visible)
+                verify(!child("primaryVolumeAction").visible)
+                compare(child("volumeMenu").items.length,0)
+                app.ask("format","Format Partition")
+                verify(!dialog.visible)
+            }
+            verifyDeleteOnly()
+            mouseClick(trash)
             tryCompare(dialog,"opened",true)
             verify(dialog.deleting && !dialog.whole && child("confirmNo").checked)
             compare(child("targetDevice").text,app.ltr(part.dev))
@@ -4039,6 +4047,7 @@ Item {
             app.selectVolume(raw.key)
             tryVerify(() => trash.visible && trash.enabled)
             compare(trash.hint,"Format Drive")
+            verifyDeleteOnly()
             compare(child("partitionTitle0").text,"No partition table")
             compare(child("partitionSize0").text,app.size(whole.size))
             verify(!child("volumeFacts").rows.some(row => row[0] === "Partition type:" && row[1]))

@@ -199,7 +199,7 @@ ColumnLayout {
                 onClicked: view.app.ask(formatDrive ? "initialize" : "delete", hint, formatDrive)
             }
             ActionButton {
-                visible: !view.v.free
+                visible: !view.v.free && !view.app.unknownVolume(view.v)
                 objectName: "partitionOptionsButton"
                 hint: qsTr("Partition options"); symbol: "configure"
                 onClicked: volumeMenu.popup()
@@ -207,7 +207,7 @@ ColumnLayout {
             }
             ActionButton {
                 objectName: "primaryVolumeAction"
-                visible: !!view.primary.length
+                visible: !!view.primary.length && !view.app.unknownVolume(view.v)
                 symbol: view.primary[1] || "list-add"; hint: view.primary[2] || ""
                 enabled: !(view.fs.system && view.fs.mount) && !(view.v.free && view.d.ro)
                     && !(view.v.encrypted && (view.v.system || view.fs.system))

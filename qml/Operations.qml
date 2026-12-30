@@ -58,7 +58,7 @@ Menu {
         {op:"crypttab", group:qsTr("Encryption"), label:qsTr("Unlock Options"),
             show:v.encrypted, enabled:writable}
     ].filter(tool => tool.show)
-    readonly property var items: [
+    readonly property var items: !whole && app.unknownVolume(v) ? [] : [
         ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
         ["partitionSettings",qsTr("Partition Settings..."),"configure",tools.length > 0,true],
         ["resize",qsTr("Resize..."),"transform-scale",!whole && writable && !!v.resize,true],

@@ -695,7 +695,7 @@ fn partition_formatter_options() {
 fn refuse_stale_or_unsafe_targets() {
     let drives = [
         json!({"id":"d","token":"1","dev":"/dev/test","busy":true,"volumes":[
-        {"key":"a","dev":"/dev/a","ro":true},{"key":"b","dev":"/dev/b","system":true},{"key":"c","dev":"/dev/c"}]}),
+        {"key":"a","dev":"/dev/a","ro":true,"fs":"ext4"},{"key":"b","dev":"/dev/b","system":true,"fs":"ext4"},{"key":"c","dev":"/dev/c","fs":"ext4"}]}),
     ];
     let mut q = json!({"op":"format","disk":"d","key":"c","token":"1","confirm":"/dev/c"});
     for whole in [true, false] {
@@ -732,6 +732,24 @@ fn refuse_stale_or_unsafe_targets() {
     q["confirm"] = json!("/dev/test");
     assert!(target(&drives, &q).is_err());
 }
+#[test]
+fn unknown_volumes_cannot_be_formatted_as_partitions() {
+    let mut disks = [json!({"id":"d","dev":"/dev/test","token":"1","volumes":[
+        {"id":"p","key":"part","number":1,"dev":"/dev/test1","fs":""}
+    ]})];
+    let mut q = json!({"op":"format","disk":"d","key":"part","token":"1","confirm":"/dev/test1"});
+    assert!(target(&disks, &q).is_err());
+    disks[0]["volumes"][0]["fs"] = json!("ext4");
+    assert!(target(&disks, &q).is_ok());
+    disks[0]["volumes"][0] = json!({"id":"d","key":"d","number":0,"dev":"/dev/test","fs":""});
+    q["key"] = json!("d");
+    q["confirm"] = json!("/dev/test");
+    assert!(target(&disks, &q).is_err());
+    q["whole"] = json!(true);
+    q["op"] = json!("initialize");
+    assert!(target(&disks, &q).is_ok());
+}
+
 #[test]
 fn only_confirmed_numbered_partitions_can_be_deleted() {
     let mut disks = [json!({"id":"d","dev":"/dev/test","token":"1","volumes":[

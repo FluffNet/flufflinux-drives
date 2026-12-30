@@ -1086,6 +1086,16 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if (op == "create") != b(v, "free") || b(v, "container") {
         return Err("Select a suitable partition or free space.".into());
     }
+    // A blank loop image can be initialized directly. Unknown partitions
+    // and bare physical disks must go through delete or drive initialization.
+    if op == "format"
+        && s(v, "fs").is_empty()
+        && !b(v, "encrypted")
+        && !b(v, "swap")
+        && (n(v, "number") != 0 || s(disk, "file").is_empty() || v["id"] != disk["id"])
+    {
+        return Err("Select a suitable partition or free space.".into());
+    }
     if op == "delete" && (n(v, "number") == 0 || s(v, "dev").is_empty() || v["id"] == disk["id"]) {
         return Err("Select a partition to delete.".into());
     }
