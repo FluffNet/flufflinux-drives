@@ -2310,8 +2310,8 @@ Ky proces mund të marrë kohë të gjatë.</translation>
         <translation>Mbylni diskën</translation>
     </message>
     <message>
-        <source>Copyright © 2026 %1</source>
-        <translation>Copyright © 2026 %1</translation>
+        <source>Copyright © 2027 %1</source>
+        <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

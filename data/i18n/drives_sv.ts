@@ -2310,8 +2310,8 @@ Denna process kan ta lång tid.</translation>
         <translation>Stäng diskplattan</translation>
     </message>
     <message>
-        <source>Copyright © 2026 %1</source>
-        <translation>Copyright © 2026 %1</translation>
+        <source>Copyright © 2027 %1</source>
+        <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

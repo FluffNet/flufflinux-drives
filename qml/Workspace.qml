@@ -1169,7 +1169,7 @@ Rectangle {
                 objectName: "aboutCopyright"
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: qsTr("Copyright © 2026 %1").arg(root.ltr(Qt.application.organization))
+                text: qsTr("Copyright © 2027 %1").arg(root.ltr(Qt.application.organization))
                 textFormat: Text.PlainText
                 wrapMode: Text.Wrap
             }

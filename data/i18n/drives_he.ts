@@ -2310,8 +2310,8 @@ This process can take a long time.</source>
         <translation>סגירת המגש</translation>
     </message>
     <message>
-        <source>Copyright © 2026 %1</source>
-        <translation>זכויות יוצרים © 2026 %1</translation>
+        <source>Copyright © 2027 %1</source>
+        <translation>זכויות יוצרים © 2027 %1</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

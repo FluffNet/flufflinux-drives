@@ -2721,7 +2721,7 @@ Item {
             compare(findChild(dialog,"aboutAppName").text, "Drives")
             verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))
             const copyright = findChild(dialog,"aboutCopyright")
-            compare(copyright.text, "Copyright © 2026 " + app.ltr("FluffNet LLC"))
+            compare(copyright.text, "Copyright © 2027 " + app.ltr("FluffNet LLC"))
             verify(!copyright.truncated && dialog.height <= scene.height)
             const github = findChild(dialog,"githubPageButton")
             verify(github.visible && github.enabled && github.width >= github.implicitWidth)

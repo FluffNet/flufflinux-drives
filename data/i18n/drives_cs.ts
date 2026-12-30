@@ -2310,8 +2310,8 @@ Tento proces může trvat dlouho.</translation>
         <translation>Zavřete diskový zásuvku</translation>
     </message>
     <message>
-        <source>Copyright © 2026 %1</source>
-        <translation>Copyright © 2026 %1</translation>
+        <source>Copyright © 2027 %1</source>
+        <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>
