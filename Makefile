@@ -4,7 +4,7 @@ APP_ID = com.flufflinux.drives
 BIN = flufflinux-drives
 QMLTEST ?= /usr/lib/qt6/bin/qmltestrunner
 
-.PHONY: build check ui-test stress-map check-locales install
+.PHONY: build check ui-test stress-map check-locales install fakeroot
 .DEFAULT_GOAL := build
 
 LRELEASE ?= /usr/lib/qt6/bin/lrelease
@@ -17,14 +17,45 @@ target/share/$(BIN)/translations/drives_%.qm: data/i18n/drives_%.ts data/i18n/st
 build: $(CATALOGS)
 	cargo build --locked --release
 
+# Stage the Linux payload without installing it on the build machine.
+fakeroot: build .PKGINFO
+	@set -eu; \
+	test "$$(uname -s)" = Linux && grep -Fxq "arch = $$(uname -m)" .PKGINFO || \
+		{ echo 'Run make fakeroot on x86_64 Linux.' >&2; exit 1; }; \
+	builddate=$${SOURCE_DATE_EPOCH:-$$(date +%s)}; \
+	case "$$builddate" in ''|*[!0-9]*) echo 'Invalid SOURCE_DATE_EPOCH' >&2; exit 1 ;; esac; \
+	if test -e fakeroot || test -L fakeroot; then \
+		test ! -L fakeroot && test -f fakeroot/.PKGINFO && \
+			grep -Fxq 'pkgname = $(BIN)' fakeroot/.PKGINFO || \
+			{ echo 'Refusing to replace an unrelated fakeroot.' >&2; exit 1; }; \
+	fi; \
+	tmp=$$(mktemp -d "$(CURDIR)/.drives-package-XXXXXXXX"); \
+	trap 'rm -rf -- "$$tmp"' EXIT; \
+	$(MAKE) install PREFIX=/usr DESTDIR="$$tmp/root"; \
+	strip --strip-unneeded "$$tmp/root/usr/bin/$(BIN)" "$$tmp/root/usr/lib/$(BIN)"/drives-*; \
+	size=$$(find "$$tmp/root/usr" -type f -printf '%s\n' | awk '{n += $$1} END {print n}'); \
+	sed -e "s/^builddate = .*/builddate = $$builddate/" -e "s/^size = .*/size = $$size/" \
+		.PKGINFO > "$$tmp/root/.PKGINFO"; \
+	chmod 644 "$$tmp/root/.PKGINFO"; \
+	if test -d fakeroot; then mv -T fakeroot "$$tmp/previous"; fi; \
+	mv -T "$$tmp/root" fakeroot || { \
+		if test -d "$$tmp/previous"; then mv -T "$$tmp/previous" fakeroot || trap - EXIT; fi; \
+		exit 1; \
+	}; \
+	printf 'Staged fakeroot/ with .PKGINFO (%s bytes)\n' "$$size"
+
 check:
 	cargo test --locked --release
 	$(MAKE) ui-test
 
+# Match Plasma's font metrics and icon theme even when building over SSH.
+ui-test: export QT_QPA_PLATFORMTHEME = kde
+ui-test: export XDG_CURRENT_DESKTOP = KDE
+ui-test: export QT_QUICK_CONTROLS_STYLE = org.kde.desktop
+ui-test: export QT_QUICK_CONTROLS_HOVER_ENABLED = 1
 ui-test:
 	QT_FORCE_STDERR_LOGGING=1 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software $(QMLTEST) -input tests -style org.kde.desktop
-	# -style alone does not select the Qt Quick Controls style used by Drives.
-	QT_QUICK_CONTROLS_STYLE=org.kde.desktop QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
+	QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software \
 		QT_FORCE_STDERR_LOGGING=1 $(QMLTEST) -input tests/tst_workspace.qml \
 		Drives::test_create_partition Drives::test_partition_units Drives::test_partition_selection_and_sizes \
 		Drives::test_partition_encryption_tpm Drives::test_partition_format_options Drives::test_filesystem_groups
