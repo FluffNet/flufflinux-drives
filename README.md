@@ -23,7 +23,7 @@ Run `make check-languages` to test every translated catalog with simulated drive
 
 The packaged application first asks UDisks to perform an operation as the desktop user without prompting. When Drives needs administrator approval, it requests the Polkit action `com.flufflinux.drives`. Approval covers all drives in the window, including newly attached ones. Close Drives to revoke the approval. Minimizing the window keeps it active. Confirmations and encrypted partition keys are still required where applicable.
 
-The installed session helper holds a kernel lock while the original process and its private pipe are alive. It cannot execute commands. The packaged Polkit rule covers specific storage actions, including adding an fstab entry for Auto mount. It does not authorize generic pkexec, sudo, other applications or other Drives instances. Editing or removing existing fstab entries, changing crypttab and reading secrets still use system policy. Development builds outside /usr/bin use normal per-operation authorization.
+The installed session helper holds a kernel lock while the original process and its private pipe are alive. It cannot execute commands. The packaged Polkit rule covers specific storage actions, including adding, changing and removing mount and unlock entries in fstab and crypttab, and cleaning up those settings during formatting. It does not authorize reading configuration secrets, generic pkexec, sudo, other applications or other Drives instances. Unrecognized requests and development builds outside /usr/bin use normal system policy.
 
 ## Using Drives
 

@@ -113,6 +113,45 @@ mod tests {
         assert_eq!((languages.len(), locales.len()), (96, 172));
     }
     #[test]
+    fn launcher_covers_project_locales_and_disk_search() {
+        let mut fields = std::collections::HashMap::new();
+        for (key, value) in include_str!("../data/com.flufflinux.drives.desktop")
+            .lines()
+            .filter_map(|line| line.split_once('='))
+        {
+            assert!(fields.insert(key, value).is_none(), "duplicate {key}");
+        }
+        for category in ["System", "Utility"] {
+            assert!(fields["Categories"].split(';').any(|c| c == category));
+        }
+        for line in INVENTORY.lines().filter(|s| !s.starts_with('#')) {
+            for locale in line.split_whitespace().skip(2) {
+                let base = locale.split('_').next().unwrap();
+                // Preserve script and regional overrides before language fallback.
+                let tag = match locale {
+                    "pa_PK" | "sr_RS@latin" | "ca_ES@valencia" | "de_CH" | "pt_BR" => locale,
+                    _ if base == "zh" => locale,
+                    _ => base,
+                };
+                for field in ["Name", "GenericName", "Comment", "Keywords"] {
+                    let key = if tag == "en" {
+                        field.to_owned()
+                    } else {
+                        format!("{field}[{tag}]")
+                    };
+                    let value = fields[key.as_str()];
+                    assert!(!value.trim().is_empty(), "{key}");
+                    if field == "Keywords" {
+                        for word in ["disk", "disks"] {
+                            assert!(value.split(';').any(|k| k == word), "{key}: {word}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn scripts_and_regions() {
         for (input, output) in [
             ("zh-Hant-HK", "zh_Hant"),

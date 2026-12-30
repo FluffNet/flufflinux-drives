@@ -336,8 +336,7 @@ pub(super) fn finish(c: &Connection, id: &str, q: &Json) -> Result<()> {
         "options",
         b"luks,nofail,headless,tpm2-device=auto\0".to_vec().into(),
     );
-    c.call_method(Some(SERVICE), id, Some("org.freedesktop.UDisks2.Block"),
-        "AddConfigurationItem", &(("crypttab", fields), Options::new()))
+    session::add_configuration(c, id, "crypttab", fields)
         .map_err(|_| "TPM enrollment succeeded, but automatic unlock at startup could not be configured. Keep your recovery key.")?;
     Ok(())
 }

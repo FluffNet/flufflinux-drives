@@ -388,13 +388,7 @@ pub(super) fn relabel(
         put_field(&mut fields, "dir", dir)?;
         // UDisks matches the complete original entry and replaces it in one
         // operation. Preserve mount flags, parent tracking, dump and fsck order.
-        c.call_method(
-            Some(SERVICE),
-            id,
-            Some("org.freedesktop.UDisks2.Block"),
-            "UpdateConfigurationItem",
-            &(old, ("fstab", fields), Options::new()),
-        )?;
+        session::update_mount(c, id, old, fields)?;
         Ok(())
     })();
     if let Err(err) = update {
@@ -629,17 +623,9 @@ pub(super) fn finish(
         fs,
     );
     let bytes = |v: &str| Value::from(format!("{v}\0").into_bytes());
-    let add = |id: &str, kind: &str, fields: Options| {
-        c.call_method(
-            Some(SERVICE),
-            id,
-            Some("org.freedesktop.UDisks2.Block"),
-            "AddConfigurationItem",
-            &((kind, fields), Options::new()),
-        )
-    };
     if password {
-        add(
+        session::add_configuration(
+            c,
             created,
             "crypttab",
             Options::from([
@@ -651,7 +637,8 @@ pub(super) fn finish(
             ]),
         )?;
     }
-    add(
+    session::add_configuration(
+        c,
         s(fs, "id"),
         "fstab",
         Options::from([

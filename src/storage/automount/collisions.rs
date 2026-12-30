@@ -212,13 +212,7 @@ pub(crate) fn protect(
             "opts",
             &options(s(change.entry, "options"), &change.source, change.volume),
         )?;
-        c.call_method(
-            Some(SERVICE),
-            id,
-            Some("org.freedesktop.UDisks2.Block"),
-            "UpdateConfigurationItem",
-            &(old, ("fstab", fields), Options::new()),
-        )?;
+        session::update_mount(c, id, old, fields)?;
     }
     if changes.is_empty() {
         return Ok(None);

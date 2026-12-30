@@ -17,13 +17,22 @@ polkit.addRule(function(action, subject) {
             "ata-smart-selftest", "nvme-smart-selftest",
             "ata-standby", "ata-standby-system", "ata-standby-other-seat"
         ];
-        // UDisks shares this action across fstab and crypttab. Only reuse
-        // approval for adding a mount entry. Match the untranslated UDisks
-        // message exactly so unknown operations fall back to system policy.
+        // UDisks shares one action across mount and unlock configuration.
+        // The last message is used for cleanup during a managed format.
+        // Unknown requests fall back to the system policy.
         var operation = action.id.substring(prefix.length);
         if (operation === "modify-system-configuration") {
+            var configuration = [
+                "Authentication is required to add an entry to the /etc/fstab file",
+                "Authentication is required to modify the /etc/fstab file",
+                "Authentication is required to remove an entry from /etc/fstab file",
+                "Authentication is required to add an entry to the /etc/crypttab file",
+                "Authentication is required to modify the /etc/crypttab file",
+                "Authentication is required to remove an entry from the /etc/crypttab file",
+                "Authentication is required to modify the system configuration"
+            ];
             if (action.lookup("polkit.gettext_domain") !== "udisks2" ||
-                action.lookup("polkit.message") !== "Authentication is required to add an entry to the /etc/fstab file") return;
+                configuration.indexOf(action.lookup("polkit.message")) < 0) return;
         } else if (storage.indexOf(operation) < 0) return;
     } else if (action.id === "com.flufflinux.drives.encryption") {
         if (action.lookup("program") !== "/usr/lib/flufflinux-drives/drives-encrypt") return;

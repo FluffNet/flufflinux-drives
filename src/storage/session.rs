@@ -113,6 +113,46 @@ pub(super) fn invoke(
     retry(&before, || identity(c, id), ensure, call)
 }
 
+// Automatic configuration can follow an operation that has already succeeded.
+// Only retry the individual configuration call, never the preceding operation.
+pub(super) fn add_configuration(
+    c: &Connection,
+    id: &str,
+    kind: &str,
+    fields: Options<'_>,
+) -> zbus::Result<()> {
+    let body = ((kind, fields), options());
+    invoke(c, id, || {
+        c.call_method(
+            Some(SERVICE),
+            id,
+            Some("org.freedesktop.UDisks2.Block"),
+            "AddConfigurationItem",
+            &body,
+        )
+    })?;
+    Ok(())
+}
+
+pub(super) fn update_mount(
+    c: &Connection,
+    id: &str,
+    old: (String, Props),
+    fields: Props,
+) -> zbus::Result<()> {
+    let body = (old, ("fstab", fields), options());
+    invoke(c, id, || {
+        c.call_method(
+            Some(SERVICE),
+            id,
+            Some("org.freedesktop.UDisks2.Block"),
+            "UpdateConfigurationItem",
+            &body,
+        )
+    })?;
+    Ok(())
+}
+
 fn retry<T>(
     before: &str,
     current: impl Fn() -> zbus::Result<String>,

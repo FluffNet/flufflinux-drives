@@ -316,11 +316,10 @@ fn execute(
     progress: impl Fn(Json) + Clone + Send + 'static,
 ) -> Result<Json> {
     let op = s(q, "op");
-    let configuration = matches!(op, "fstab" | "crypttab");
     macro_rules! call {
         ($id:expr,$iface:expr,$method:expr,$body:expr) => {{
             let body = &$body;
-            let request = || {
+            session::invoke(c, $id, || {
                 c.call_method(
                     Some(SERVICE),
                     $id,
@@ -328,20 +327,11 @@ fn execute(
                     $method,
                     body,
                 )
-            };
-            if configuration {
-                request()?
-            } else {
-                session::invoke(c, $id, request)?
-            }
+            })?
         }};
     }
     let file = s(q, "file");
-    let mut opts = if configuration {
-        Options::new()
-    } else {
-        session::options()
-    };
+    let mut opts = session::options();
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
         let ro = op == "attach" && b(q, "readOnly");
@@ -374,8 +364,7 @@ fn execute(
     }
     let (disk, v) = target(drives, q)?;
     if matches!(op, "delete" | "format") && b(v, "managedMount") {
-        // UDisks must be able to ask separately before removing system configuration.
-        opts = Options::from([("tear-down", true.into())]);
+        opts.insert("tear-down", true.into());
     }
     let id = s(v, "id");
     let drive = s(disk, "drive");
