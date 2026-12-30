@@ -1,6 +1,5 @@
 // Narrow exception for a live, separately authenticated Drives process.
-// Leave system configuration, secrets, generic pkexec and unrelated actions
-// to their existing policies. An absent or broken helper grants nothing.
+// An absent or broken helper grants nothing.
 polkit.addRule(function(action, subject) {
     var prefix = "org.freedesktop.udisks2.";
     if (action.id.indexOf(prefix) === 0) {
@@ -18,7 +17,14 @@ polkit.addRule(function(action, subject) {
             "ata-smart-selftest", "nvme-smart-selftest",
             "ata-standby", "ata-standby-system", "ata-standby-other-seat"
         ];
-        if (storage.indexOf(action.id.substring(prefix.length)) < 0) return;
+        // UDisks shares this action across fstab and crypttab. Only reuse
+        // approval for adding a mount entry. Match the untranslated UDisks
+        // message exactly so unknown operations fall back to system policy.
+        var operation = action.id.substring(prefix.length);
+        if (operation === "modify-system-configuration") {
+            if (action.lookup("polkit.gettext_domain") !== "udisks2" ||
+                action.lookup("polkit.message") !== "Authentication is required to add an entry to the /etc/fstab file") return;
+        } else if (storage.indexOf(operation) < 0) return;
     } else if (action.id === "com.flufflinux.drives.encryption") {
         if (action.lookup("program") !== "/usr/lib/flufflinux-drives/drives-encrypt") return;
     } else if (action.id === "com.flufflinux.drives.ntfs-check") {
