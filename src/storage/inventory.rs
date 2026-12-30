@@ -397,6 +397,7 @@ fn volume(data: &ManagedObjects, id: &str) -> Json {
     }
     // An encrypted partition can have a saved filesystem entry even while locked.
     let children = get::<Vec<(String, Props)>>(p("Encrypted"), "ChildConfiguration");
+    v["childMount"] = json!(children.iter().any(|(kind, _)| kind == "fstab"));
     let managed = |opts: &str| opts.split(',').any(|o| o == "x-flufflinux-drives");
     v["managedMount"] = json!(
         mounts_config
@@ -538,6 +539,7 @@ pub(super) fn scan(data: &ManagedObjects) -> Vec<Json> {
                 "fstab",
                 "crypttab",
                 "managedMount",
+                "childMount",
             ] {
                 v[k].to_string().hash(&mut identity);
             }

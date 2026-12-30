@@ -81,7 +81,7 @@ Item {
                         edge += tile.width
                         verify(tile.width >= map.minimumSegment, tag)
                         compare(path.visible,!drive.volumes[i].free,tag)
-                        verify(!tile.selected,tag)
+                        compare(tile.selected, count === 1 && !drive.volumes[i].free, tag+" selection")
                         let bottom = 0
                         for (const line of [title,size,path]) {
                             if (!line.visible) continue

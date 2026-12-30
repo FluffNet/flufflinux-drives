@@ -12,6 +12,7 @@ use zbus::{
 };
 mod automount;
 mod benchmark;
+mod cleanup;
 mod convert;
 pub(crate) mod encryption;
 mod health;
@@ -363,7 +364,12 @@ fn execute(
         return Ok(json!({"select":id.as_str()}));
     }
     let (disk, v) = target(drives, q)?;
-    if matches!(op, "delete" | "format") && b(v, "managedMount") {
+    let cleanup = if matches!(op, "delete" | "format" | "initialize") {
+        cleanup::Cleanup::plan(data, drives, disk, v, b(q, "whole"))
+    } else {
+        cleanup::Cleanup::default()
+    };
+    if cleanup.tear_down {
         opts.insert("tear-down", true.into());
     }
     let id = s(v, "id");
@@ -689,7 +695,7 @@ fn execute(
                         return Err("Repair the filesystem before resizing.".into());
                     }
                 }
-                target(&scan(&objects(c)?), q)?;
+                resize::revalidate(disk, v, q, || Ok(scan(&objects(c)?)))?;
                 call!(id, "Partition", "Resize", (len, empty()));
                 resize::wait_partition(c, disk, v, len)?;
                 if len > size {
@@ -838,13 +844,16 @@ fn execute(
                     );
                 }
                 if op == "fstab" {
-                    let source = collisions::source(drives, v, s(q, "mountSource"))?;
-                    let options = collisions::options(options, &source, v);
+                    let source = collisions::uuid_source(drives, v)?;
+                    let options = automount::mount_options(c, drives, v, options)?;
                     collisions::protect(c, data, drives, disk, Some(v), s(v, "label"))?;
                     put_field(&mut fields, "fsname", &source)?;
                     put_field(&mut fields, "type", s(q, "mountType"))?;
                     put_field(&mut fields, "dir", label)?;
                     put_field(&mut fields, "opts", &options)?;
+                    if old.is_none() || s(v, "backing").len() > 1 {
+                        fields.insert("track-parents".into(), true.into());
+                    }
                     if old.is_none() {
                         fields.insert("freq".into(), 0i32.into());
                         fields.insert("passno".into(), 0i32.into());
@@ -980,6 +989,9 @@ fn execute(
             }
         }
         _ => return Err("Unknown operation.".into()),
+    }
+    if let Err(err) = cleanup.finish(c, disk) {
+        return Ok(json!({"ok":true,"mountWarning":err.to_string()}));
     }
     Ok(done)
 }

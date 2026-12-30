@@ -140,10 +140,13 @@ fn remove_mapping(
         return Err("Ambiguous unlock configuration.".into());
     }
     let mapper = format!("/dev/mapper/{name}");
+    let dependency = format!("x-systemd.requires={mapper}");
+    let parent = format!("x-parent={luks}");
+    let source = format!("UUID={id}");
     let mut new = String::new();
     for line in old.split_inclusive('\n') {
         let c = fields(line);
-        if c.first() == Some(&mapper.as_str()) {
+        if c.first() == Some(&mapper.as_str()) || c.first() == Some(&source.as_str()) {
             if c.len() < 4
                 || !c[1].starts_with('/')
                 || matches!(
@@ -153,7 +156,17 @@ fn remove_mapping(
             {
                 return Err("This system mount needs manual boot configuration.".into());
             }
-            new.push_str(&line.replacen(&mapper, &format!("UUID={id}"), 1));
+            let opts = c[3]
+                .split(',')
+                .filter(|o| *o != dependency && *o != parent)
+                .collect::<Vec<_>>()
+                .join(",");
+            new.push_str(&mount_line(
+                line,
+                &c,
+                id,
+                if opts.is_empty() { "defaults" } else { &opts },
+            ));
         } else {
             new.push_str(line);
         }
@@ -197,6 +210,20 @@ fn decryption_preserves_unrelated_mounts() {
     );
 }
 
+// Replace just the source and options columns. Preserve tabs, comments and
+// identical words in the directory or other columns.
+fn mount_line(line: &str, fields: &[&str], id: &str, options: &str) -> String {
+    let mut next = line.to_owned();
+    for (col, replacement) in [
+        (fields[3], options),
+        (fields[0], format!("UUID={id}").as_str()),
+    ] {
+        let start = col.as_ptr() as usize - line.as_ptr() as usize;
+        next.replace_range(start..start + col.len(), replacement);
+    }
+    next
+}
+
 fn data_config(
     fstab: &str,
     old_crypt: String,
@@ -231,9 +258,13 @@ fn data_config(
         let opts: Vec<_> = cols[3].split(',').collect();
         lazy = opts.contains(&"noauto") || opts.contains(&"x-systemd.automount");
         optional = opts.contains(&"nofail");
-        // Point at the named mapping so systemd can pull in a noauto
-        // cryptsetup unit on the first access to an automount.
-        updated.push_str(&line.replacen(cols[0], &format!("/dev/mapper/{name}"), 1));
+        // Keep the inner filesystem UUID stable. The mapper dependency
+        // pulls in lazy unlocks and x-parent identifies the locked child.
+        let opts = format!(
+            "{},x-systemd.requires=/dev/mapper/{name},x-parent={id}",
+            cols[3]
+        );
+        updated.push_str(&mount_line(line, &cols, fs_id, &opts));
     }
     if expected && !found {
         return Err("Cannot identify the startup mount for this partition.".into());
@@ -251,7 +282,12 @@ fn data_config(
     if tpm {
         options.push_str(",tpm2-device=auto")
     }
-    let new_crypt = format!("{old_crypt}\n{name} UUID={id} none {options}\n");
+    let separator = if old_crypt.is_empty() || old_crypt.ends_with('\n') {
+        ""
+    } else {
+        "\n"
+    };
+    let new_crypt = format!("{old_crypt}{separator}{name} UUID={id} none {options}\n");
     Ok(Some(Config {
         first: "fstab",
         old: fstab.into(),
@@ -604,7 +640,24 @@ mod tests {
         )
         .unwrap()
         .unwrap();
-        assert_eq!(cfg.new, old.replace("UUID=data", "/dev/mapper/luks-new"));
+        assert_eq!(
+            cfg.new,
+            old.replace(
+                "nofail 0",
+                "nofail,x-systemd.requires=/dev/mapper/luks-new,x-parent=new 0"
+            )
+        );
+        let restored = remove_mapping(
+            cfg.new.clone(),
+            cfg.new_crypt.clone(),
+            "/dev/sdb1",
+            "new",
+            "data",
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(restored.new, old);
+        assert_eq!(restored.new_crypt, "# keys\n");
         assert!(
             cfg.new_crypt
                 .ends_with("luks-new UUID=new none luks,noauto,nofail,tpm2-device=auto\n")
@@ -621,6 +674,7 @@ mod tests {
         .unwrap()
         .unwrap();
         assert!(cfg.new_crypt.ends_with("luks-new UUID=new none luks\n"));
+        assert!(cfg.new.starts_with("UUID=data /mnt/data "));
         assert!(
             data_config("", "".into(), "/dev/sdb1", "data", "new", false, false)
                 .unwrap()

@@ -27,7 +27,7 @@ ColumnLayout {
     readonly property string directory: creating
         ? (available(label) || available(maker) || available(modelFolder)) : (selectedPoint?.dir || "")
     readonly property var selectedPoint: points[point.currentIndex]
-    readonly property string source: creating ? (passwordMount ? "mapper" : "auto") : (selectedPoint?.source || "")
+    readonly property string source: creating ? "uuid" : (volume.uuid ? "UUID=" + volume.uuid : "")
     readonly property string filesystem: saved?.type || "auto"
     readonly property string label: creating ? newLabel : (volume.label || "")
     function compactModel(name) {
@@ -78,7 +78,12 @@ ColumnLayout {
         return source.startsWith("LABEL=") || source.startsWith("/dev/disk/by-label/") || usesGptLabel(source)
     }
     readonly property bool labelAutoMount: configured && !saved.multiple && !!volume.filesystem
-        && !!saved.source && usesLabel(saved.source)
+        && !!saved.source && (usesLabel(saved.source) || (saved.source === "UUID=" + volume.uuid
+            && !savedManufacturer && !!volume.label && followsLabel(saved.dir,volume.label)))
+    function followsLabel(dir, name) {
+        const base = "/mnt/" + pathName(name)
+        return dir === base || (dir.startsWith(base) && /^(?:[2-9]|[1-9][0-9]+)$/.test(dir.slice(base.length)))
+    }
     readonly property string renamedPoint: {
         if (form.op !== "label" || !saved) return ""
         const old = saved.dir || ""
@@ -87,7 +92,7 @@ ColumnLayout {
         // manufacturer fallback for an initially unnamed filesystem.
         const oldLabel = usesGptLabel(saved.source) ? form.gptLabel : volume.label
         const base = "/mnt/" + (pathName(oldLabel || "") || pathName(maker) || "drive")
-        if (!old.startsWith(base) || (old !== base && !/^(?:[2-9]|[1-9][0-9]+)$/.test(old.slice(base.length))))
+        if (!followsLabel(old,oldLabel || maker || "drive"))
             return old
         const next = pathName(newLabel) || pathName(maker) || "drive"
         if ("/mnt/" + next === base || "/mnt/" + next === old) return old
@@ -102,33 +107,26 @@ ColumnLayout {
     }
     readonly property string manufacturerOption: "X-flufflinux-drives.manufacturer"
     readonly property bool savedManufacturer: !!saved?.options?.split(",").includes(manufacturerOption)
-    // Pair the folder with its source before adding any numeric suffix.
-    // A saved entry may have a custom path or be needed to unlock the device.
-    readonly property bool duplicateLabel: !!label.trim() && otherLabels.includes(label.trim().toLowerCase())
+    // Folder choices affect only the path. The backend verifies the UUID.
     readonly property var points: {
         if (form.op !== "fstab") return []
         const choices = []
-        const mapper = saved?.source?.startsWith("/dev/mapper/") ? saved.source : ""
-        const uuid = volume.uuid ? "UUID=" + volume.uuid : ""
-        if (saved?.dir)
-            choices.push({dir:saved.dir, source:mapper || (duplicateLabel ? uuid : saved.source), manufacturer:savedManufacturer})
-        const hardware = volume.modelSource || ""
-        const fallback = hardware || uuid || saved?.source || volume.dev
-        function add(name, source, manufacturer = false) {
+        if (saved?.dir) choices.push({dir:saved.dir, manufacturer:savedManufacturer})
+        function add(name, manufacturer = false) {
             const dir = available(name, saved?.dir)
             if (dir && !choices.some(p => p.dir === dir))
-                choices.push({dir, source:mapper || (duplicateLabel ? uuid : source), manufacturer:manufacturer && !mapper && !duplicateLabel && !!hardware})
+                choices.push({dir, manufacturer})
         }
-        const unique = label.trim() && !duplicateLabel && !/[\x00-\x1f\x7f]/.test(label)
-        add(label, unique ? "LABEL=" + label : fallback)
-        if (separateNames) add(maker, fallback, true)
-        add(modelFolder, fallback)
-        if (uuid) add(volume.uuid, uuid)
+        add(label)
+        if (separateNames) add(maker, true)
+        add(modelFolder)
+        if (volume.uuid) add(volume.uuid)
         return choices
     }
     function internalFlag(flag) {
         return flag === "x-flufflinux-drives" || flag.startsWith("X-flufflinux-drives.")
-            || flag.startsWith("x-udisks-")
+            || flag.startsWith("x-udisks-") || flag.startsWith("x-parent=")
+            || flag.startsWith("x-systemd.requires=/dev/mapper/")
     }
     readonly property var baseOptions: {
         if (saved) {
@@ -176,7 +174,7 @@ ColumnLayout {
     readonly property string issue: {
         if (volume.ambiguousMount && (form.op === "fstab" || form.op === "label"))
             return qsTr("Drives cannot tell which partition owns this mount point. Disconnect the other drives with the same label first.")
-        if (active && duplicateLabel && !creating && !source)
+        if (active && !creating && !source)
             return qsTr("This partition needs a unique filesystem UUID for auto mount.")
         if (form.op === "label" && volume.fstab?.multiple) {
             if (!entries.length || entries.some(e => !e.source || usesLabel(e.source)))

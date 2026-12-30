@@ -10,15 +10,23 @@ On disposable Linux loop images, create an 800 MiB GPT partition for each of ext
 
 For XFS, exercise a shrink within the last allocation group, regrowth and refusal to remove the entire group. For exFAT, compare the full image before and after a read-only check that detects a missing allocation bit. Run repair and confirm a subsequent check succeeds and the files still match. Use a separate image to test an occupied tail and a proposed growth too large for the available FAT space.
 
+The exFAT resize test repeats four shrink and grow cycles (16 changes) and checks the filesystem and identifiers after each change. The unit test `exfat_reprobe_requires_original_identity_and_layout` simulates UDisks temporarily dropping the filesystem type and UUID. A changed disk sequence, partition identity or layout must still prevent the partition table write.
+
 ## Resize validation
 
-The opt-in `storage::tests::resize_round_trip` integration test needs a Linux test machine with UDisks privileges. Set `DRIVES_TEST_DIR` to a new, empty directory and `DRIVES_TEST_FS` to `ntfs`, `vfat`, `ext4` or `btrfs`. Build `drives-ntfs-check` and place it beside the Rust test executable for the NTFS case. Run the test with `--ignored --exact storage::tests::resize_round_trip --nocapture`. It creates and detaches its own 1540 MiB loop image. The privileged test calls the checker directly. The installed desktop uses polkit.
+The opt-in `storage::tests::resize_round_trip` integration test needs a Linux test machine with UDisks privileges. Set `DRIVES_TEST_DIR` to a new, empty directory and `DRIVES_TEST_FS` to `ntfs`, `vfat`, `exfat`, `ext2`, `ext3`, `ext4`, `btrfs` or `xfs`. Place the release helpers beside the test executable. For exFAT and XFS the capability check also looks for the installed `drives-encrypt` helper. Run the test with `--ignored --exact storage::tests::resize_round_trip --nocapture`. It creates and detaches its own 1540 MiB loop image. Run loop tests one at a time so concurrent UDisks requests do not contend for the same loop device. The privileged test calls the checker directly. The installed desktop uses polkit.
 
 The NTFS test checks the file contents after every resize, confirms that the next resize is allowed, and compares the volume ID, partition ID, flags, type, position and neighboring partition. It also schedules a check on purpose and tests a simulated hibernation file. A successful result does not certify a Windows boot. Test bootability on a disposable Windows installation with a verified backup, including the EFI and recovery partitions, before relying on a system resize.
 
 The QML resize test clicks free space and the neighboring partition and checks that the live preview never retargets the operation.
 
 ## Passed
+
+- Rebooted two QEMU guests with locked disposable LUKS2 images. A temporary boot unit attached each backing image. Systemd used the Drives-generated configuration to unlock and mount the inner ext4 filesystem. One guest used a virtual TPM without a prompt. The other used a test agent to answer the systemd password request. Verified new boot IDs, filesystem UUIDs, marker files and unrelated Btrfs mounts. Compared the restored configuration files byte for byte after removing the test images.
+
+- Saved an existing QEMU Btrfs mount by filesystem UUID through Partition Settings. Verified six changes to Auto mount and two unmount and remount cycles with one authorization. The folder and flags were unchanged, and the session helper exited with the window.
+- Mounted five filesystems with identical labels through three cycles and verified distinct files at each path. Formatting one partition removed only its entry. Whole-drive formatting removed the remaining test entries.
+- Tested password-based in-place encryption and decryption, and started a locked partition through a generated systemd mount unit with a virtual TPM. Verified file contents and compared both configuration files against their original contents after cleanup. This test runs without a reboot.
 
 - Verified the KDE file picker with the native Qt widget application and Plasma integration. Attach and Restore opened the KDE Open dialog. New Image, Backup and Save Recovery Key opened the KDE Save dialog. Cancelled all five using simulated devices and a dummy key.
 - Confirmed the root Samsung SSD appeared first with SMART data when UDisks left the namespace's drive link empty. A read-only inventory scan omitted ZRAM and left a sleeping HDD in standby with unchanged block I/O counters.
@@ -38,6 +46,16 @@ The QML resize test clicks free space and the neighboring partition and checks t
 - Qt Quick tests for device and partition selection, removal, benchmark and SMART reports, cancellation, 20 operation dialogs at minimum size, exact path and passphrase confirmation, Hebrew and English editing, cursor movement, selection, wheel input on both axes, small wheel deltas, nested scrolling, bounds and synthetic touch dragging. The suite ran with English and Hebrew locales.
 - Visual review of desktop and narrow layouts, partition menu and encrypted format dialog. A virtual KWin Wayland session exercised the live drive view. The isolated compositor used software rendering.
 - Rust formatting and Clippy with warnings denied. Desktop file validation. Built the x86_64 Arch package with makepkg, extracted it and observed its Wayland window with the expected desktop application ID.
+
+## Saved mount cleanup
+
+On an isolated VM, use two disposable disks. Put two ext4 partitions on the first disk and a control partition on the second. Back up fstab and crypttab before testing. Rebuild the test layout for each operation. Check that UDisks reports the test entries before invoking Drives.
+
+- Repeat partition deletion, partition formatting and drive initialization for UUID, LABEL, PARTUUID, PARTLABEL, a plain device path and links under /dev/disk/by-id, by-label, by-uuid, by-partlabel, by-partuuid and by-diskseq. Include several entries for one device, a mounted filesystem and an escaped space in a mount point.
+- Compare fstab against the original test input with only the expected lines removed. Check comments, spacing, offline entries, ownership and permissions. Compare crypttab and the unrelated partition checksum. For single-partition operations, check the neighboring partition checksum too.
+- Repeat with duplicate filesystem labels, filesystem UUIDs, GPT names and partition UUIDs. Include both an ambiguous source and a unique path on the target. Verify each operation succeeds, the ambiguous lines remain unchanged and only the unique target lines disappear.
+- Repeat with two LUKS2 partitions and a separate encrypted control disk. Test locked, unlocked and mounted states. Compare both tables against expected bytes after each operation, including multiple tracked paths, password and TPM configuration, and legacy mapper paths while unlocked. Check that a cloned LUKS UUID preserves ambiguous mount and unlock rows. A confirmed disk operation must never be retried to handle a configuration failure.
+- Restore the original configuration and compare both files byte for byte before removing the disposable disks.
 
 ## XZ images and unreadable sectors
 

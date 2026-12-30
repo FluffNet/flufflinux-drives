@@ -101,88 +101,12 @@ pub(super) fn check_point(drives: &[Json], v: &Json, path: &str) -> Result<()> {
     Ok(())
 }
 
-fn preferred_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
-    if collisions::duplicate(drives, v, label) {
-        return collisions::uuid_source(drives, v);
-    }
-    if !label.trim().is_empty() && !label.contains(char::is_control) {
-        Ok(format!("LABEL={label}"))
-    } else if !s(v, "modelSource").is_empty() {
-        Ok(s(v, "modelSource").to_owned())
-    } else if !s(v, "uuid").is_empty() {
-        Ok(format!("UUID={}", s(v, "uuid")))
-    } else {
-        Err("Choose a unique label for this partition before updating auto mount.".into())
-    }
-}
-
-fn gpt_source(source: &str) -> bool {
+pub(super) fn gpt_source(source: &str) -> bool {
     source.starts_with("PARTLABEL=") || source.starts_with("/dev/disk/by-partlabel/")
 }
 
-fn label_source(source: &str) -> bool {
+pub(super) fn label_source(source: &str) -> bool {
     source.starts_with("LABEL=") || source.starts_with("/dev/disk/by-label/") || gpt_source(source)
-}
-
-// Both label symlinks can disappear during a rename. Use the same filesystem
-// identifier as a newly configured mount once the two names are in sync.
-// Never redirect a saved mount to another filesystem with the same label.
-fn rename_source(drives: &[Json], v: &Json, label: &str) -> Result<String> {
-    let source = s(&v["fstab"], "source");
-    if !label_source(source) {
-        if collisions::duplicate(drives, v, label) && source.starts_with("/dev/disk/by-id/") {
-            return collisions::uuid_source(drives, v);
-        }
-        return Ok(source.to_owned());
-    }
-    preferred_source(drives, v, label)
-}
-
-#[test]
-fn prefer_mount_label_then_model_then_uuid() {
-    let drives = [json!({"volumes":[{"id":"other","label":"Work"}]})];
-    let mut fs =
-        json!({"id":"v","uuid":"abc","modelSource":"/dev/disk/by-id/ata-Example_123-part1"});
-    assert_eq!(
-        preferred_source(&drives, &fs, "Archive").unwrap(),
-        "LABEL=Archive"
-    );
-    assert_eq!(preferred_source(&drives, &fs, "work").unwrap(), "UUID=abc");
-    for label in ["", "  ", "Data\nFiles"] {
-        assert_eq!(
-            preferred_source(&drives, &fs, label).unwrap(),
-            fs["modelSource"]
-        );
-    }
-    fs["modelSource"] = Json::Null;
-    assert_eq!(preferred_source(&drives, &fs, "").unwrap(), "UUID=abc");
-}
-
-#[test]
-fn label_identifiers_follow_renames() {
-    let others = [json!({"volumes":[{"id":"other","label":"Photos"}]})];
-    for source in [
-        "LABEL=Old",
-        "/dev/disk/by-label/Old",
-        "/dev/disk/by-partlabel/Old",
-        "PARTLABEL=Old",
-        "UUID=abc",
-        "PARTUUID=123",
-        "/dev/mapper/secure",
-    ] {
-        let v = json!({"id":"target","uuid":"abc","fstab":{"source":source}});
-        let by_label = source.contains("label") || source.ends_with("=Old");
-        for label in ["", "photos", "Work גיבוי"] {
-            let expected = if !by_label {
-                source
-            } else if label == "Work גיבוי" {
-                "LABEL=Work גיבוי"
-            } else {
-                "UUID=abc"
-            };
-            assert_eq!(rename_source(&others, &v, label).unwrap(), expected);
-        }
-    }
 }
 
 fn renamed_volume<'a>(drives: &'a [Json], v: &Json) -> Result<&'a Json> {
@@ -331,7 +255,7 @@ pub(super) fn relabel(
     // Capture the full configuration before changing either lookup name.
     let old = if !saved.is_null()
         && !b(saved, "multiple")
-        && (dir != previous || rename_source(drives, v, label)? != s(saved, "source"))
+        && (dir != previous || collisions::uuid_source(drives, v)? != s(saved, "source"))
     {
         Some(
             config(properties(data, id, "Block"))
@@ -378,12 +302,12 @@ pub(super) fn relabel(
             check_point(&fresh, v, dir)?;
         }
         let mut fields = old.1.clone();
-        let next = rename_source(&fresh, v, actual)?;
+        let next = collisions::uuid_source(&fresh, v)?;
         put_field(&mut fields, "fsname", &next)?;
         put_field(
             &mut fields,
             "opts",
-            &collisions::options(s(saved, "options"), &next, v),
+            &mount_options(c, &fresh, v, s(saved, "options"))?,
         )?;
         put_field(&mut fields, "dir", dir)?;
         // UDisks matches the complete original entry and replaces it in one
@@ -451,6 +375,8 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
                 || o.starts_with("X-flufflinux-drives.")
                 || o == "x-flufflinux-drives"
                 || o.starts_with("x-udisks-")
+                || o.starts_with("x-parent=")
+                || o.starts_with("x-systemd.requires=/dev/mapper/")
         }) {
             return Err(
                 "Use Auto mount to control startup mounting and leave internal flags to Drives."
@@ -468,7 +394,7 @@ pub(super) fn check_create(drives: &[Json], disk: &Json, gap: &Json, q: &Json) -
         _ => return Err("Choose a unique label or use the filesystem UUID.".into()),
     }
     // With no label or model, the UUID is available only after formatting.
-    if s(q, "mountPoint").is_empty() && matches!(s(q, "mountSource"), "auto" | "mapper") {
+    if s(q, "mountPoint").is_empty() && matches!(s(q, "mountSource"), "auto" | "mapper" | "uuid") {
         return Ok(());
     }
     check_point(drives, gap, s(q, "mountPoint"))
@@ -482,14 +408,12 @@ pub(super) fn default_flags(filesystem_flags: &str) -> String {
         .join(",")
 }
 
-fn creation_options(fs: &Json, source: &str, by_manufacturer: bool, flags: Option<&str>) -> String {
+fn creation_options(fs: &Json, by_manufacturer: bool, flags: Option<&str>) -> String {
     let mut opts = flags
         .map(str::to_owned)
         .unwrap_or_else(|| default_flags(s(fs, "mountDefaults")));
     opts.push_str(",x-flufflinux-drives");
-    // Model and manufacturer use the same by-id link. Only remember the
-    // display choice when that link is the actual source after formatting.
-    if by_manufacturer && !source.is_empty() && source == s(fs, "modelSource") {
+    if by_manufacturer {
         opts.push_str(",X-flufflinux-drives.manufacturer");
     }
     opts
@@ -509,7 +433,7 @@ fn editable_creation_flags() {
         request["mountFlags"] = json!(flags);
         check_create(&[], &disk, &gap, &request).unwrap();
         assert_eq!(
-            creation_options(&fs, "UUID=test", false, Some(flags)),
+            creation_options(&fs, false, Some(flags)),
             format!("{flags},x-flufflinux-drives")
         );
     }
@@ -528,21 +452,90 @@ fn editable_creation_flags() {
 }
 
 #[test]
-fn hardware_naming_only_marks_the_selected_by_id_source() {
-    let link = "/dev/disk/by-id/ata-Example_123-part1";
-    let fs = json!({"modelSource":link,"mountDefaults":"compress=zstd:3,noatime,nossd"});
-    let marker = "X-flufflinux-drives.manufacturer";
-    for (source, by_maker, marked) in [
-        (link, true, true),
-        (link, false, false),
-        ("LABEL=Work", true, false),
-        ("UUID=abc", true, false),
-        ("/dev/mapper/luks-test", true, false),
-    ] {
-        let options = creation_options(&fs, source, by_maker, None);
+fn hardware_naming_does_not_change_the_mount_source() {
+    let fs =
+        json!({"uuid":"abc","modelSource":"/dev/disk/by-id/test","mountDefaults":BTRFS_HDD_MOUNT});
+    for by_maker in [true, false] {
+        let options = creation_options(&fs, by_maker, None);
         assert!(options.starts_with("compress=zstd:3,noatime,nossd,"));
-        assert_eq!(options.split(',').any(|opt| opt == marker), marked);
+        assert_eq!(
+            options.contains("X-flufflinux-drives.manufacturer"),
+            by_maker
+        );
+        assert_eq!(collisions::uuid_source(&[], &fs).unwrap(), "UUID=abc");
     }
+}
+
+fn password_mapping(c: &Connection, part: &Json) -> Result<String> {
+    let uuid = s(part, "uuid");
+    if uuid.len() != 36 || !uuid.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
+        return Err(StaleTarget.into());
+    }
+    let name = format!("luks-{uuid}");
+    let bytes = |v: &str| Value::from(format!("{v}\0").into_bytes());
+    session::add_configuration(
+        c,
+        s(part, "id"),
+        "crypttab",
+        Options::from([
+            ("device", bytes(&format!("UUID={uuid}"))),
+            ("name", bytes(&name)),
+            ("passphrase-path", bytes("")),
+            ("passphrase-contents", bytes("")),
+            ("options", bytes("luks,noauto,nofail")),
+        ]),
+    )?;
+    Ok(name)
+}
+
+// The filesystem UUID becomes visible only after cryptsetup has unlocked
+// its parent. Keep the unlock dependency even for a lazy or noauto mapping.
+fn require_unlock(opts: &str, name: &str) -> Result<String> {
+    if name.is_empty()
+        || !name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+        || matches!(name, "." | "..")
+    {
+        return Err(StaleTarget.into());
+    }
+    let flag = format!("x-systemd.requires=/dev/mapper/{name}");
+    Ok(if opts.split(',').any(|o| o == flag) {
+        opts.to_owned()
+    } else {
+        format!("{opts},{flag}")
+    })
+}
+
+pub(super) fn mount_options(
+    c: &Connection,
+    drives: &[Json],
+    v: &Json,
+    opts: &str,
+) -> Result<String> {
+    let opts = collisions::options(opts);
+    if s(v, "backing").len() <= 1 {
+        return Ok(opts);
+    }
+    let part = drives
+        .iter()
+        .flat_map(|d| d["volumes"].as_array().into_iter().flatten())
+        .find(|p| p["id"] == v["backing"] && p["cleartextId"] == v["id"] && b(p, "encrypted"))
+        .ok_or(StaleTarget)?;
+    let config = &part["crypttab"];
+    if b(config, "multiple") {
+        return Err("Multiple entries or managed key files require manual configuration.".into());
+    }
+    let name = if config.is_object() {
+        s(config, "name").to_owned()
+    } else if opts.split(',').any(|o| o == "noauto")
+        && !opts.split(',').any(|o| o == "x-systemd.automount")
+    {
+        return Ok(opts);
+    } else {
+        password_mapping(c, part)?
+    };
+    require_unlock(&opts, &name)
 }
 
 // Configure the newly created filesystem independently of the format request.
@@ -592,51 +585,17 @@ pub(super) fn finish(
         s(q, "mountPoint")
     };
     check_point(&drives, fs, dir)?;
-    let password = b(q, "encrypt") && s(q, "encryptionMode") != "tpm";
-    let uuid = s(part, "uuid");
-    let name = format!("luks-{uuid}");
-    let source = if password {
-        // Using the mapped device pulls in its noauto crypttab unit only
-        // when the mount is requested. No password is written to disk.
-        if uuid.len() != 36 || !uuid.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-') {
-            return Err(StaleTarget.into());
-        }
-        format!("/dev/mapper/{name}")
-    } else if s(q, "mountSource") == "auto" {
-        preferred_source(&drives, fs, s(fs, "label"))?
-    } else if s(q, "mountSource") == "label"
-        && fs["label"] == q["label"]
-        && !conflicting_label(&drives, s(fs, "id"), &s(fs, "label").to_lowercase())
-    {
-        format!("LABEL={}", s(fs, "label"))
-    } else {
-        format!("UUID={}", s(fs, "uuid"))
-    };
-    let opts = collisions::options(
-        &creation_options(
-            fs,
-            &source,
-            b(q, "mountByManufacturer"),
-            q["mountFlags"].as_str(),
-        ),
-        &source,
-        fs,
-    );
-    let bytes = |v: &str| Value::from(format!("{v}\0").into_bytes());
-    if password {
-        session::add_configuration(
-            c,
-            created,
-            "crypttab",
-            Options::from([
-                ("device", bytes(&format!("UUID={uuid}"))),
-                ("name", bytes(&name)),
-                ("passphrase-path", bytes("")),
-                ("passphrase-contents", bytes("")),
-                ("options", bytes("luks,noauto,nofail")),
-            ]),
-        )?;
+    let source = collisions::uuid_source(&drives, fs)?;
+    let mut opts = creation_options(fs, b(q, "mountByManufacturer"), q["mountFlags"].as_str());
+    if b(q, "encrypt") {
+        let name = if s(q, "encryptionMode") == "tpm" {
+            format!("luks-{}", s(part, "uuid"))
+        } else {
+            password_mapping(c, part)?
+        };
+        opts = require_unlock(&opts, &name)?;
     }
+    let bytes = |v: &str| Value::from(format!("{v}\0").into_bytes());
     session::add_configuration(
         c,
         s(fs, "id"),

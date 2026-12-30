@@ -43,7 +43,9 @@ Flickable {
         const path = part.free ? "" : part.dev || ""
         const textWidth = Math.max(detailMetrics.advanceWidth(path),
                                    detailMetrics.advanceWidth(map.tileSummary(part)))
-        return Math.max(minimumSegment, Math.min(160, Math.ceil(textWidth) + 16))
+        // advanceWidth() alone doesn't notify QML when the window changes font size.
+        const limit = Math.ceil(160 * detailMetrics.font.pixelSize / 12)
+        return Math.max(minimumSegment, Math.min(limit, Math.ceil(textWidth) + 16))
     })
     readonly property int minimumTotal: minimumWidths.reduce((sum, w) => sum + w, 0)
     readonly property bool crowded: minimumTotal + 2 * frameWidth > width
@@ -241,8 +243,10 @@ Flickable {
                         id: deviceLabel
                         objectName: "partitionDetail" + tile.index
                         visible: !!tile.device
-                        Layout.alignment: Qt.AlignHCenter
-                        Layout.maximumWidth: tile.width - 12
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 6
+                        Layout.rightMargin: 6
+                        horizontalAlignment: Text.AlignHCenter
                         text: tile.device
                         textFormat: Text.PlainText
                         elide: Text.ElideMiddle

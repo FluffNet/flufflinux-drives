@@ -5,6 +5,14 @@ Menu {
     id: menu
     property PopupScrollBar scrollBar: PopupScrollBar { popup: menu }
     modal: true
+    // Measure actions directly. KDE's popup list can otherwise size itself
+    // from the closing menu while a rescan replaces the actions.
+    contentWidth: {
+        let widest = 1
+        for (let i = 0; i < count; ++i)
+            widest = Math.max(widest, itemAt(i)?.implicitWidth ?? 0)
+        return Math.ceil(widest)
+    }
     onAboutToShow: {
         app.activeMenu = menu
         // ATA power transitions do not always signal an inventory change.

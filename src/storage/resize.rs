@@ -264,32 +264,74 @@ pub(super) fn helper(
     Ok(())
 }
 
+// UDisks can briefly drop both IdType and IdUUID while probing exFAT
+// metadata. Only wait on the same idle partition with both fields absent.
+// Never use an incomplete snapshot to authorize a write.
+fn observed_size(drives: &[Json], d: &Json, v: &Json, len: u64) -> Result<Option<u64>> {
+    let disk = drives
+        .iter()
+        .find(|item| {
+            item["id"] == d["id"]
+                && item["serial"] == d["serial"]
+                && item["sequence"] == d["sequence"]
+                && item["file"] == d["file"]
+        })
+        .ok_or(StaleTarget)?;
+    let part = disk["volumes"]
+        .as_array()
+        .and_then(|parts| parts.iter().find(|p| p["key"] == v["key"]))
+        .ok_or(StaleTarget)?;
+    if [
+        "dev", "offset", "partUuid", "partType", "flags", "mount", "held", "system", "ro",
+    ]
+    .iter()
+    .any(|key| part[*key] != v[*key])
+    {
+        return Err(StaleTarget.into());
+    }
+    let size = n(part, "size");
+    if size != n(v, "size") && size != len {
+        return Err(StaleTarget.into());
+    }
+    if s(v, "fs") == "exfat"
+        && !s(v, "uuid").is_empty()
+        && part["fs"] == ""
+        && part["uuid"] == ""
+        && !b(part, "busy")
+        && !b(part, "ro")
+        && !b(part, "system")
+    {
+        return Ok(None);
+    }
+    if part["uuid"] != v["uuid"] || part["fs"] != v["fs"] {
+        return Err(StaleTarget.into());
+    }
+    Ok(Some(size))
+}
+
+pub(super) fn revalidate(
+    d: &Json,
+    v: &Json,
+    q: &Json,
+    mut snapshot: impl FnMut() -> Result<Vec<Json>>,
+) -> Result<()> {
+    for attempt in 0..=20 {
+        if attempt > 0 {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        let drives = snapshot()?;
+        if observed_size(&drives, d, v, n(v, "size"))?.is_some() {
+            target(&drives, q)?;
+            return Ok(());
+        }
+    }
+    Err(StaleTarget.into())
+}
+
 pub(super) fn wait_partition(c: &Connection, d: &Json, v: &Json, len: u64) -> Result<()> {
     for _ in 0..30 {
         let drives = scan(&objects(c)?);
-        let disk = drives
-            .iter()
-            .find(|item| {
-                item["id"] == d["id"]
-                    && item["serial"] == d["serial"]
-                    && item["sequence"] == d["sequence"]
-                    && item["file"] == d["file"]
-            })
-            .ok_or(StaleTarget)?;
-        let part = disk["volumes"]
-            .as_array()
-            .and_then(|parts| parts.iter().find(|p| p["key"] == v["key"]))
-            .ok_or(StaleTarget)?;
-        if [
-            "offset", "partUuid", "partType", "flags", "uuid", "fs", "mount", "held", "system",
-            "ro",
-        ]
-        .iter()
-        .any(|key| part[*key] != v[*key])
-        {
-            return Err(StaleTarget.into());
-        }
-        if n(part, "size") == len {
+        if observed_size(&drives, d, v, len)? == Some(len) {
             return Ok(());
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -372,6 +414,52 @@ pub(super) fn ntfs_boot(file: &File, size: u64) -> Result<[u8; 8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exfat_reprobe_requires_original_identity_and_layout() -> Result<()> {
+        let v = json!({"key":"p","dev":"/dev/loop0p1","offset":MIB,"partUuid":"part",
+                       "fs":"exfat","uuid":"6F77-F23F","size":960*MIB,"mount":"","held":false});
+        let d = json!({"id":"loop0","token":"original","sequence":"156","volumes":[v]});
+        let q =
+            json!({"disk":"loop0","token":"original","key":"p","op":"resize","confirm":v["dev"]});
+        let len = 640 * MIB;
+        let mut missing = d.clone();
+        missing["token"] = json!("probing");
+        missing["volumes"][0]["fs"] = json!("");
+        missing["volumes"][0]["uuid"] = json!("");
+        let mut snapshots = [missing.clone(), d.clone()].into_iter();
+        revalidate(&d, &v, &q, || Ok(vec![snapshots.next().unwrap()]))?;
+        assert!(snapshots.next().is_none());
+
+        let mut changed = d.clone();
+        changed["token"] = json!("neighbor changed");
+        let mut snapshots = [missing.clone(), changed].into_iter();
+        assert!(
+            revalidate(&d, &v, &q, || Ok(vec![snapshots.next().unwrap()]))
+                .unwrap_err()
+                .is::<StaleTarget>()
+        );
+
+        missing["volumes"][0]["size"] = json!(len);
+        assert_eq!(observed_size(&[missing.clone()], &d, &v, len)?, None);
+        for (field, value) in [
+            ("uuid", json!("ABCD-4321")),
+            ("fs", json!("ext4")),
+            ("partUuid", json!("other")),
+            ("mount", json!("/mnt/data")),
+            ("held", json!(true)),
+            ("size", json!(641 * MIB)),
+            ("offset", json!(2 * MIB)),
+            ("ro", json!(true)),
+        ] {
+            let mut wrong = missing.clone();
+            wrong["volumes"][0][field] = value;
+            assert!(observed_size(&[wrong], &d, &v, len).is_err(), "{field}");
+        }
+        missing["sequence"] = json!("157");
+        assert!(observed_size(&[missing], &d, &v, len).is_err());
+        Ok(())
+    }
 
     #[test]
     fn ntfs_probe_only_allows_specific_repair_findings() {

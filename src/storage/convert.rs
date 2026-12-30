@@ -65,6 +65,9 @@ pub(super) fn run(
     progress: impl Fn(Json),
 ) -> Result<Json> {
     validate(d, v, q)?;
+    if v["fstab"].is_object() {
+        collisions::uuid_source(drives, v)?;
+    }
     if !cfg!(test) && !std::path::Path::new(HELPER).is_file() {
         return Err(
             "Install the Drives encryption helper before encrypting existing partitions.".into(),

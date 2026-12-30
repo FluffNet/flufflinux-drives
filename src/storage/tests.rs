@@ -224,6 +224,7 @@ fn mount_configuration_round_trip() -> Result<()> {
             if !result["mountWarning"].is_null()
                 || part["mount"] != point
                 || part["fstab"]["dir"] != point
+                || part["fstab"]["source"] != format!("UUID={}", s(part, "uuid"))
                 || !b(outer, "managedMount")
                 || (kind == "btrfs" && !s(&part["fstab"], "options").contains(BTRFS_MOUNT))
             {
@@ -233,7 +234,7 @@ fn mount_configuration_round_trip() -> Result<()> {
                 )
                 .into());
             }
-            println!("created and mounted {kind} by {source}");
+            println!("created and mounted {kind} by UUID (request: {source})");
             // Neither a mount path nor a symlink to a cleartext mapping may
             // become the destination of an image of its own backing device.
             let link = dir.join("mounted-link");
@@ -280,7 +281,7 @@ fn mount_configuration_round_trip() -> Result<()> {
             }
             if source == "label" {
                 // Claim the path between SetLabel and the configuration write.
-                // This exercises rollback with a real, temporarily unmatched LABEL= entry.
+                // Exercise rollback without changing the filesystem UUID.
                 let c = Connection::system()?;
                 let data = objects(&c)?;
                 let failed = automount::relabel(
@@ -323,9 +324,7 @@ fn mount_configuration_round_trip() -> Result<()> {
             }
             let mut expected = part["fstab"].clone();
             expected["dir"] = json!(new_point);
-            if source == "label" {
-                expected["source"] = json!(format!("LABEL={new_label}"));
-            }
+            expected["source"] = json!(format!("UUID={}", s(part, "uuid")));
             if changed["label"] != new_label
                 || changed["mount"] != point
                 || changed["fstab"] != expected
@@ -386,6 +385,42 @@ fn mount_configuration_round_trip() -> Result<()> {
                 return Err(format!("label sync failed on {source}").into());
             }
             println!("verified GPT sync for {source}");
+            if encrypted {
+                let secret_marker = format!("{point}/marker");
+                fs::write(secret_marker, "uuid-remount")?;
+                action("lock", json!({}))?;
+                let locked = snapshot()?;
+                let v = &locked["volumes"][0];
+                if b(v, "unlocked") || !b(v, "childMount") {
+                    return Err("Lost the tracked mount when locking".into());
+                }
+                let generated = dir.join("unlock-units");
+                fs::create_dir(&generated)?;
+                for tool in ["systemd-fstab-generator", "systemd-cryptsetup-generator"] {
+                    let status = Command::new(format!("/usr/lib/systemd/system-generators/{tool}"))
+                        .args([&generated, &generated, &generated])
+                        .status()?;
+                    assert!(status.success());
+                }
+                let unit = fs::read_to_string(
+                    generated.join(format!("{}.mount", new_point[1..].replace('/', "-"))),
+                )?;
+                let name = s(&v["crypttab"], "name");
+                let mapper = format!("dev-mapper-{}.device", name.replace('-', r"\x2d"));
+                assert!(
+                    unit.contains(&format!("What=/dev/disk/by-uuid/{}", s(fs, "uuid")))
+                        && unit.contains(&format!("Requires={mapper}"))
+                        && generated.join(format!("{mapper}.requires")).is_dir(),
+                    "{unit}"
+                );
+                action("mount", json!({"password":"test"}))?;
+                assert_eq!(
+                    fs::read_to_string(format!("{new_point}/marker"))?,
+                    "uuid-remount"
+                );
+                action("lock", json!({}))?;
+                println!("verified startup dependency and locked UUID remount");
+            }
             action("delete", json!({}))?;
             verify_gpt_name("")?;
             let free = snapshot()?;
@@ -414,7 +449,7 @@ fn mount_configuration_round_trip() -> Result<()> {
             let v = &changed["volumes"][0];
             if v["label"] != next
                 || v["fstab"]["dir"] != new_point
-                || v["fstab"]["source"] != format!("LABEL={next}")
+                || v["fstab"]["source"] != format!("UUID={}", s(v, "uuid"))
             {
                 return Err(
                     format!("FAT32 auto mount did not follow {next}: {:?}", v["fstab"]).into(),
@@ -425,7 +460,7 @@ fn mount_configuration_round_trip() -> Result<()> {
                 return Err("wrong FAT32 mount path".into());
             }
             action("unmount", json!({}))?;
-            println!("verified FAT32 remount by LABEL={next}");
+            println!("verified FAT32 remount by UUID after renaming to {next}");
         }
         action("fstab", json!({"remove":true}))?;
         action("delete", json!({}))?;
@@ -454,7 +489,9 @@ fn mount_configuration_round_trip() -> Result<()> {
         action("mount", json!({}))?;
         let before = snapshot()?;
         let original = &before["volumes"][0];
-        if original["fstab"]["source"] != link || !s(original, "label").is_empty() {
+        if original["fstab"]["source"] != format!("UUID={}", s(original, "uuid"))
+            || !s(original, "label").is_empty()
+        {
             return Err("missing GPT-only fixture".into());
         }
         let data = objects(&c)?;
@@ -493,7 +530,7 @@ fn mount_configuration_round_trip() -> Result<()> {
         let changed = snapshot()?;
         let part = &changed["volumes"][0];
         if part["label"] != new_label
-            || part["fstab"]["source"] != format!("LABEL={new_label}")
+            || part["fstab"]["source"] != format!("UUID={}", s(part, "uuid"))
             || part["mount"] != point
         {
             return Err(format!(
@@ -586,6 +623,138 @@ fn mount_configuration_round_trip() -> Result<()> {
     }
     fs::remove_file(image)?;
     result
+}
+
+#[test]
+#[ignore = "disposable VM only: encrypted loop, real mount and unlock configuration"]
+fn encrypted_uuid_startup() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let image = dir.join("uuid.img");
+    let tpm = std::env::var_os("DRIVES_TEST_USE_TPM").is_some();
+    let point = format!("/mnt/uuidtest{}", std::process::id());
+    let marker = format!("{point}/marker");
+    let key = encryption::recovery_key()?;
+    let before = fs::read_to_string("/etc/fstab")?;
+    assert!(!before.contains(&point) && !std::path::Path::new(&point).exists());
+    let created = send(json!({"op":"newImage","file":image,"mib":400}))?;
+    let id = s(&created, "select");
+    assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
+    let c = Connection::system()?;
+    let current = || -> Result<Json> {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        scan(&objects(&c)?)
+            .into_iter()
+            .find(|d| s(d, "id") == id && s(d, "file") == image.to_str().unwrap())
+            .ok_or_else(|| StaleTarget.into())
+    };
+    let act = |op: &str, extra: Json| -> Result<Json> {
+        let d = current()?;
+        let p = &d["volumes"][0];
+        let whole = matches!(op, "initialize" | "detach");
+        let mut q = json!({"op":op,"disk":id,"whole":whole,"token":d["token"],"key":p["key"],
+            "confirm":if whole || b(p,"free"){&d["dev"]}else{&p["dev"]}});
+        q.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        send(q)
+    };
+    let run = (|| -> Result<()> {
+        act("initialize", json!({"kind":"gpt"}))?;
+        let label = format!("U{}", std::process::id());
+        let result = act(
+            "create",
+            json!({"kind":"ext4","mib":256,"autoMount":true,"mountSource":"uuid","mountPoint":point,"label":label,
+            "encrypt":tpm,"encryptionMode":if tpm {"tpm"}else{"off"},"newPassword":if tpm {&key}else{""},"repeat":if tpm {&key}else{""}}),
+        )?;
+        if let Some(msg) = result["mountWarning"].as_str() {
+            return Err(msg.into());
+        }
+        let d = current()?;
+        let p = &d["volumes"][0];
+        let list = scan(&objects(&c)?);
+        let fs = if tpm {
+            &encryption::mapping(&list, p).ok_or(StaleTarget)?["volumes"][0]
+        } else {
+            p
+        };
+        let uuid = s(fs, "uuid");
+        let source = format!("UUID={uuid}");
+        assert_eq!(fs["fstab"]["source"], source);
+        assert_eq!(fs["mount"], point);
+        fs::write(&marker, "survived")?;
+        if !tpm {
+            act(
+                "encrypt",
+                json!({"encrypt":true,"encryptionMode":"password","newPassword":key,"repeat":key}),
+            )?;
+        }
+        let d = current()?;
+        let outer = &d["volumes"][0];
+        let luks = s(outer, "uuid");
+        assert!(b(outer, "encrypted") && uuid != luks);
+        if b(outer, "unlocked") {
+            act("lock", json!({}))?;
+        }
+        let table = fs::read_to_string("/etc/fstab")?;
+        let row = table
+            .lines()
+            .find(|line| line.split_whitespace().nth(1) == Some(&point))
+            .ok_or(StaleTarget)?;
+        assert_eq!(row.split_whitespace().next(), Some(source.as_str()));
+        assert!(row.contains(&format!("x-systemd.requires=/dev/mapper/luks-{luks}")));
+        assert!(fs::read_to_string("/etc/crypttab")?.contains(&format!("UUID={luks}")));
+        println!("verified inner UUID and outer unlock dependency");
+        if tpm {
+            // Start just the test mount through the same generated units
+            // systemd uses at boot, with the LUKS device fully locked.
+            let unit = format!("{}.mount", point[1..].replace('/', "-"));
+            let crypt = format!(
+                "systemd-cryptsetup@luks\\x2d{}.service",
+                luks.replace('-', r"\x2d")
+            );
+            let systemctl = |args: &[&str]| -> Result<()> {
+                let ok = std::process::Command::new("systemctl")
+                    .args(args)
+                    .status()?;
+                if !ok.success() {
+                    return Err(format!("systemctl {args:?}: {ok}").into());
+                }
+                Ok(())
+            };
+            systemctl(&["daemon-reload"])?;
+            systemctl(&["start", &unit])?;
+            let data = fs::read_to_string(&marker);
+            systemctl(&["stop", &unit, &crypt])?;
+            assert_eq!(data?, "survived");
+            assert!(!b(&current()?["volumes"][0], "unlocked"));
+            println!("verified systemd auto unlock and UUID mount");
+        }
+        act("mount", json!({"password":if tpm {""}else{&key}}))?;
+        assert_eq!(fs::read_to_string(&marker)?, "survived");
+        act("lock", json!({}))?;
+        if !tpm {
+            act("decrypt", json!({"password":key}))?;
+            act("mount", json!({}))?;
+            assert_eq!(fs::read_to_string(&marker)?, "survived");
+            assert_eq!(current()?["volumes"][0]["uuid"], uuid);
+            assert!(!fs::read_to_string("/etc/fstab")?.contains(luks));
+            println!("verified decryption and remount");
+        }
+        act("initialize", json!({"kind":"gpt"}))?;
+        assert_eq!(fs::read_to_string("/etc/fstab")?, before);
+        assert!(!fs::read_to_string("/etc/crypttab")?.contains(luks));
+        assert!(std::path::Path::new(&point).is_dir());
+        Ok(())
+    })();
+    if run.is_err() && !b(&current()?["volumes"][0], "free") {
+        act("initialize", json!({"kind":"gpt"}))?;
+    }
+    act("detach", json!({}))?;
+    fs::remove_file(image)?;
+    if std::path::Path::new(&point).exists() {
+        fs::remove_dir(point)?;
+    }
+    run
 }
 
 #[test]
@@ -1658,7 +1827,22 @@ fn resize_round_trip() -> Result<()> {
             action("unmount", 0, 0, "")?;
         }
         let mut stale = None;
-        for mib in [768, 960, 640, 1024] {
+        // On this 1 GiB XFS fixture, the fourth allocation group starts
+        // at 768 MiB. Check the rejected boundary as well as valid sizes.
+        let sizes = if kind == "xfs" {
+            if action("resize", 0, 768, "").is_ok()
+                || n(&current()?["volumes"][0], "size") != 1024 * MIB
+            {
+                return Err("XFS shrink crossed an allocation group".into());
+            }
+            [928, 992, 896, 1024]
+        } else {
+            [768, 960, 640, 1024]
+        };
+        // Repeat the exFAT shrink/grow pair to exercise asynchronous
+        // filesystem re-identification between the two resize steps.
+        let rounds = if kind == "exfat" { 4 } else { 1 };
+        for mib in sizes.into_iter().cycle().take(rounds * sizes.len()) {
             let d = current()?;
             let v = &d["volumes"][0];
             if v["resize"].is_null() {
@@ -1678,6 +1862,15 @@ fn resize_round_trip() -> Result<()> {
                 || !after["volumes"].as_array().unwrap().contains(&neighbor)
             {
                 return Err("wrong size or neighbor changed".into());
+            }
+            if kind == "exfat" {
+                let resized = &after["volumes"][0];
+                for field in ["uuid", "partUuid", "offset", "fs", "label"] {
+                    if resized[field] != original[field] {
+                        return Err(format!("exFAT {field} changed after resize").into());
+                    }
+                }
+                action("check", 0, 0, "")?;
             }
             if kind == "ntfs" {
                 let dev = s(&after["volumes"][0], "dev");
@@ -1844,11 +2037,7 @@ fn duplicate_mount_round_trip() -> Result<()> {
             let current = snapshot()?;
             for (j, dir) in paths.iter().enumerate().take(i + 1) {
                 let v = &current["volumes"][j];
-                let expected = if i == 0 {
-                    format!("LABEL={label}")
-                } else {
-                    format!("UUID={}", s(v, "uuid"))
-                };
+                let expected = format!("UUID={}", s(v, "uuid"));
                 if v["mount"] != *dir
                     || v["fstab"]["dir"] != *dir
                     || v["fstab"]["source"] != expected
@@ -1908,11 +2097,24 @@ fn duplicate_mount_round_trip() -> Result<()> {
             }
             println!("verified all five markers after remount cycle {}", pass + 1);
         }
+        // Include an entry first added via Partition Settings. Only the
+        // targeted filesystem may lose its mount entry until disk format.
+        act(4, "format", json!({"kind":"ext4"}))?;
+        let table = fs::read_to_string("/etc/fstab")?;
+        for (i, path) in paths.iter().enumerate() {
+            assert_eq!(table.split_whitespace().any(|p| p == path), i != 4);
+        }
+        act(0, "initialize", json!({"kind":"gpt"}))?;
+        assert!(!fs::read_to_string("/etc/fstab")?.contains(&label));
+        println!("verified single partition and whole-drive cleanup");
         Ok(())
     })();
     for (i, path) in paths.iter().enumerate() {
         let current = snapshot()?;
         let v = &current["volumes"][i];
+        if v.is_null() || b(v, "free") {
+            continue;
+        }
         if !s(v, "mount").is_empty() {
             act(i, "unmount", json!({}))?;
         }
@@ -2003,10 +2205,10 @@ fn duplicate_hotplug() -> Result<()> {
                 action(i, "unmount", json!({}))?;
             }
         }
-        for i in 0..2 {
+        for (i, path) in paths.iter().enumerate() {
             let d = disk(i)?;
             let saved = &d["volumes"][0]["fstab"];
-            if saved["source"] != format!("UUID={}", s(&d, "uuid")) || saved["dir"] != paths[i] {
+            if saved["source"] != format!("UUID={}", s(&d, "uuid")) || saved["dir"] != *path {
                 return Err(format!("unexpected saved mount after hotplug: {saved}").into());
             }
         }

@@ -2,7 +2,7 @@ use super::*;
 
 const OWNER: &str = "X-flufflinux-drives.uuid=";
 
-fn volumes(drives: &[Json]) -> impl Iterator<Item = &Json> + Clone {
+pub(in crate::storage) fn volumes(drives: &[Json]) -> impl Iterator<Item = &Json> + Clone {
     drives
         .iter()
         .flat_map(|d| d["volumes"].as_array().into_iter().flatten())
@@ -29,20 +29,12 @@ fn by_label(source: &str) -> bool {
     source.starts_with("LABEL=") || source.starts_with("/dev/disk/by-label/")
 }
 
-// UDisks may report a LABEL entry on every partition with that label. Keep
-// the original owner in an ignored mount option for disks connected later.
-pub(crate) fn options(opts: &str, source: &str, v: &Json) -> String {
-    let mut parts: Vec<_> = opts.split(',').filter(|o| !o.starts_with(OWNER)).collect();
-    let uuid = s(v, "uuid");
-    let owner;
-    if by_label(source)
-        && !uuid.is_empty()
-        && uuid.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
-    {
-        owner = format!("{OWNER}{uuid}");
-        parts.push(&owner);
-    }
-    parts.join(",")
+// Drop legacy label-owner metadata once UUID= is the actual source.
+pub(crate) fn options(opts: &str) -> String {
+    opts.split(',')
+        .filter(|o| !o.starts_with(OWNER))
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn owner<'a>(drives: &'a [Json], v: &'a Json, entry: &Json) -> Result<&'a Json> {
@@ -71,7 +63,7 @@ fn owner<'a>(drives: &'a [Json], v: &'a Json, entry: &Json) -> Result<&'a Json> 
     Err("Drives cannot tell which partition owns this saved mount. Connect the original drive and disconnect the other drives with the same label first.".into())
 }
 
-pub(super) fn entries(v: &Json) -> impl Iterator<Item = &Json> {
+pub(in crate::storage) fn entries(v: &Json) -> impl Iterator<Item = &Json> {
     let saved = &v["fstab"];
     saved["entries"]
         .as_array()
@@ -131,14 +123,6 @@ pub(crate) fn resolve_entries(drives: &mut [Json]) {
 
 pub(crate) fn duplicate(drives: &[Json], v: &Json, label: &str) -> bool {
     !label.trim().is_empty() && conflicting_label(drives, s(v, "id"), &label.trim().to_lowercase())
-}
-
-pub(crate) fn source(drives: &[Json], v: &Json, requested: &str) -> Result<String> {
-    if !requested.starts_with("/dev/mapper/") && duplicate(drives, v, s(v, "label")) {
-        uuid_source(drives, v)
-    } else {
-        Ok(requested.to_owned())
-    }
 }
 
 struct Change<'a> {
@@ -207,11 +191,7 @@ pub(crate) fn protect(
             .ok_or(StaleTarget)?;
         let mut fields = old.1.clone();
         put_field(&mut fields, "fsname", &change.source)?;
-        put_field(
-            &mut fields,
-            "opts",
-            &options(s(change.entry, "options"), &change.source, change.volume),
-        )?;
+        put_field(&mut fields, "opts", &options(s(change.entry, "options")))?;
         session::update_mount(c, id, old, fields)?;
     }
     if changes.is_empty() {
@@ -296,10 +276,7 @@ mod tests {
             for (index, change) in changes.iter().rev().enumerate() {
                 assert_eq!(change.entry, saved.get(index).unwrap());
                 assert_eq!(change.source, format!("UUID=example-{}", index + 1));
-                assert_eq!(
-                    options(s(change.entry, "options"), &change.source, change.volume),
-                    "rw,noauto"
-                );
+                assert_eq!(options(s(change.entry, "options")), "rw,noauto");
             }
         }
     }
@@ -324,9 +301,9 @@ mod tests {
         b["uuid"] = a["uuid"].clone();
         let drives = [json!({"volumes":[a,b]})];
         assert!(plan(&drives, None, "Work").is_err());
-        assert!(source(&drives, &a, "LABEL=Work").is_err());
+        assert!(uuid_source(&drives, &a).is_err());
         b["uuid"] = Json::Null;
-        assert!(source(&drives, &b, "LABEL=Work").is_err());
+        assert!(uuid_source(&drives, &b).is_err());
     }
 
     #[test]
@@ -337,17 +314,7 @@ mod tests {
         peer["id"] = json!("two");
         peer["fstab"]["source"] = json!("/dev/disk/by-label/Work");
         let drives = [json!({"volumes":[peer,target]})];
-        for req in [
-            "LABEL=Work",
-            "/dev/example",
-            "/dev/disk/by-id/ata-model-part1",
-        ] {
-            assert_eq!(source(&drives, &target, req).unwrap(), "UUID=example-1");
-        }
-        assert_eq!(
-            source(&drives, &target, "/dev/mapper/luks-test").unwrap(),
-            "/dev/mapper/luks-test"
-        );
+        assert_eq!(uuid_source(&drives, &target).unwrap(), "UUID=example-1");
         assert!(plan(&drives, Some(&target), "New").unwrap().is_empty());
         let updates = plan(&drives, Some(&target), " WORK ").unwrap();
         assert_eq!(updates.len(), 1);
