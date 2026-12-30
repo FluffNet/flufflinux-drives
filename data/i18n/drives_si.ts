@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>නිම කිරීම...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>කොටස් වගුවක් නැත</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>නිදහස් ඉඩ</translation>
     </message>

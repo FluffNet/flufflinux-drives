@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Урьдчилгаа...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Хуваалтын хүснэгт байхгүй</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Сул зай</translation>
     </message>

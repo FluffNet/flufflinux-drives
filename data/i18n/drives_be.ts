@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Завяршэнне...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Няма табліцы раздзелаў</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Вольнае месца</translation>
     </message>

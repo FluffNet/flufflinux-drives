@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Baigimas...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Nėra skaidinių lentelės</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Laisva vieta</translation>
     </message>

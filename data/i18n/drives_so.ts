@@ -2386,6 +2386,10 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
         <translation>Dhammaystirka...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ma jiro jadwal qaybeed</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Meel bannaan</translation>
     </message>

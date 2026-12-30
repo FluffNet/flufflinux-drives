@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>الإنتهاء...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>لا يوجد جدول أقسام</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>مساحة خالية</translation>
     </message>

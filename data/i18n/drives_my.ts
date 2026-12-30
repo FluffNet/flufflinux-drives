@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>ပြီးဆုံးခြင်း...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>ပါတီရှင်ဇယား မရှိပါ</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>နေရာလွတ်</translation>
     </message>

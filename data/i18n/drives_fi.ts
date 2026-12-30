@@ -2386,6 +2386,10 @@ Tämä voi kestää kauan.</translation>
         <translation>Lopettaminen...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ei osiotaulua</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Vapaa tila</translation>
     </message>

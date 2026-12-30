@@ -2386,6 +2386,10 @@ Le nkqubo inokuthatha ixesha elide.</translation>
         <translation>Ukugqiba...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Akukho theyibhile yezahlulelo</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Isithuba esikhululekileyo</translation>
     </message>

@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Бүләкләү...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Бүлекләр җәдвәле юк</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Буш урын</translation>
     </message>

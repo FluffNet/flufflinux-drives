@@ -2386,6 +2386,10 @@ Nke a pụrụ iwe ogologo oge.</translation>
         <translation>Mmecha...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Enweghị tebụl nkebi</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Oghere efu</translation>
     </message>

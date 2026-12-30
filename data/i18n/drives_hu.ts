@@ -2386,6 +2386,10 @@ Ez a folyamat sokáig tarthat.</translation>
         <translation>A végső...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Nincs partíciós tábla</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Szabad hely</translation>
     </message>

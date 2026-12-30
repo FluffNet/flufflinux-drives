@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>ئاخىرلاشتۇرۇش...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>رايون جەدۋىلى يوق</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>بوش بوشلۇق</translation>
     </message>

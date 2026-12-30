@@ -2386,6 +2386,10 @@ Maaaring tumagal ng mahabang panahon ang proseso na ito.</translation>
         <translation>Pag-aalis...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Walang talahanayan ng partisyon</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Bakanteng espasyo</translation>
     </message>

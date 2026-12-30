@@ -2386,6 +2386,10 @@ See protsess võib võtta kaua aega.</translation>
         <translation>Lõpetamine...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Partitsioonitabel puudub</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Vaba ruum</translation>
     </message>

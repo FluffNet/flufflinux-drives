@@ -2386,6 +2386,10 @@ Acest proces poate dura mult timp.</translation>
         <translation>Finisaj...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Fără tabel de partiții</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Spațiu liber</translation>
     </message>

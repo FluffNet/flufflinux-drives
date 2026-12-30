@@ -2386,6 +2386,10 @@ Proses ini boleh memakan masa yang lama.</translation>
         <translation>Penamat...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Tiada jadual petak</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ruang kosong</translation>
     </message>

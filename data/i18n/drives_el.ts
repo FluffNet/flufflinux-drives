@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Τελείωση...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Χωρίς πίνακα κατατμήσεων</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ελεύθερος χώρος</translation>
     </message>

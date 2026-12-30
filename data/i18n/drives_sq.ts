@@ -2386,6 +2386,10 @@ Ky proces mund të marrë kohë të gjatë.</translation>
         <translation>Përfundimi...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Nuk ka tabelë particionesh</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Hapësirë e lirë</translation>
     </message>

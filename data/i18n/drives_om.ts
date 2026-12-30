@@ -2386,6 +2386,10 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
         <translation>Qophii xumuraa...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Gabateen qoqqoodinsaa hin jiru</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Bakka duwwaa</translation>
     </message>

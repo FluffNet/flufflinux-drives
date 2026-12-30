@@ -2386,6 +2386,10 @@ Denne proces kan tage lang tid.</translation>
         <translation>Udfyldning...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ingen partitionstabel</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ledig plads</translation>
     </message>

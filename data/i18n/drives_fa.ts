@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>پایان...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>جدول پارتیشن وجود ندارد</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>فضای آزاد</translation>
     </message>

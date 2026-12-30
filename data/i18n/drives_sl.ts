@@ -2386,6 +2386,10 @@ Ta proces lahko traja dolgo.</translation>
         <translation>Končanje...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ni razpredelnice razdelkov</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Nezaseden prostor</translation>
     </message>

@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>完成...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>無分割區表</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>可用空間</translation>
     </message>

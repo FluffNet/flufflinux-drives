@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>ಪೂರ್ಣಗೊಳಿಸುವಿಕೆ...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>ವಿಭಾಗ ಕೋಷ್ಟಕ ಇಲ್ಲ</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>ಖಾಲಿ ಜಾಗ</translation>
     </message>

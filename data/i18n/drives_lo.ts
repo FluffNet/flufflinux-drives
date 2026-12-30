@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>ການສິ້ນສຸດ...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>ບໍ່ມີຕາຕະລາງພາທິຊັນ</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>ພື້ນທີ່ຫວ່າງ</translation>
     </message>

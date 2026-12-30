@@ -3677,6 +3677,31 @@ Item {
             app.ask("create","Create Partition")
             compare(findChild(child("operation"),"allocationPreview").text, app.ltr(gib) + " selected")
         }
+        function test_partition_capacity_overhead() {
+            const mib = 1048576
+            const disk = fixture(1,1)[0]
+            const part = Object.assign(disk.volumes[0], {
+                dev:"/dev/sda1", label:"FL-BOOT", fs:"vfat", version:"FAT32",
+                size:1023*mib, mount:"/boot", fsTotal:1070579712,
+                fsUsed:71577600, available:999002112
+            })
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(part.key)
+            const caption = child("usageCaption")
+            const track = child("usageTrack")
+            const total = app.compactSize(part.size)
+            tryVerify(() => child("partitionSize0").text.includes(total))
+            const occupied = part.size - part.available
+            verify(caption.text.includes(app.ltr(app.compactSize(occupied) + " / " + total)))
+            verify(caption.text.includes(app.ltr(app.compactSize(part.available))))
+            fuzzyCompare(track.position, occupied / part.size, 0.000001)
+            compare(child("usedPercent").text, app.ltr("7%"))
+            const pooled = Object.assign({},part,{fs:"btrfs",fsTotal:2048*mib,fsUsed:1536*mib,available:512*mib})
+            app.drives = [Object.assign({},disk,{volumes:[pooled]})]
+            compare(track.position, 0.75)
+            verify(caption.text.includes(app.compactSize(pooled.fsTotal)))
+        }
         function test_partition_usage() {
             // QtTest crops the offscreen capture to logical dimensions. Leave
             // room for the physical pixel sampled below on high-DPI screens.
@@ -3990,6 +4015,45 @@ Item {
             app.finish({drives:[Object.assign({}, disk, {token:"replacement"})]})
             tryCompare(dialog, "visible", false)
             verify(!app.pending)
+        }
+        function test_unknown_partition_trash() {
+            const disk = Object.assign(fixture(1,1)[0], {dev:"/dev/sdb",model:"QEMU HARDDISK",size:48*1024**3})
+            const part = Object.assign(disk.volumes[0],{id:"part",dev:"/dev/sdb1",fs:"",filesystem:false,label:"",size:disk.size-2097152})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const trash = child("deleteVolumeAction")
+            tryVerify(() => trash.visible && trash.enabled)
+            compare(trash.hint,"Delete Partition")
+            const before = fake.operations
+            mouseClick(trash)
+            const dialog = child("operation")
+            tryCompare(dialog,"opened",true)
+            verify(dialog.deleting && !dialog.whole && child("confirmNo").checked)
+            compare(child("targetDevice").text,app.ltr(part.dev))
+            mouseClick(child("cancelOperation"))
+            tryCompare(dialog,"visible",false)
+            const raw = Object.assign({},part,{id:disk.id,key:disk.id,number:0,dev:disk.dev,size:disk.size})
+            const whole = Object.assign({},disk,{table:"",volumes:[raw]})
+            app.drives = [whole]
+            app.selectDrive(whole)
+            app.selectVolume(raw.key)
+            tryVerify(() => trash.visible && trash.enabled)
+            compare(trash.hint,"Format Drive")
+            compare(child("partitionTitle0").text,"No partition table")
+            compare(child("partitionSize0").text,app.size(whole.size))
+            verify(!child("volumeFacts").rows.some(row => row[0] === "Partition type:" && row[1]))
+            mouseClick(trash)
+            tryCompare(dialog,"opened",true)
+            verify(dialog.whole && dialog.initializing && child("confirmNo").checked)
+            verify(!child("apply").enabled)
+            compare(child("targetDevice").text,app.ltr(disk.dev))
+            mouseClick(child("cancelOperation"))
+            tryCompare(dialog,"visible",false)
+            compare(fake.operations,before)
+            for (const change of [{system:true},{ro:true},{held:true},{file:"disk.img"},{optical:true},{backing:"/other"}]) {
+                app.drives = [Object.assign({},whole,change)]
+                verify(!trash.visible)
+            }
         }
         function test_whole_filesystem_trash() {
             const disk = Object.assign(fixture(1,1)[0], {table:"",mediaType:"usb"})

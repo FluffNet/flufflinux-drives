@@ -2386,6 +2386,10 @@ Bu süreç uzun sürebilir.</translation>
         <translation>Bitirme...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Bölüm tablosu yok</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Boş alan</translation>
     </message>

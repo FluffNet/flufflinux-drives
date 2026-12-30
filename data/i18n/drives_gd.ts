@@ -2386,6 +2386,10 @@ Faodaidh an pròiseas seo ùine mhòr a ghabhail.</translation>
         <translation>Còmhdach...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Gun chlàr phàirteachaidhean</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Àite saor</translation>
     </message>

@@ -2386,6 +2386,10 @@ Tento proces môže trvať dlho.</translation>
         <translation>Koniec...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Bez tabuľky oddielov</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Voľné miesto</translation>
     </message>

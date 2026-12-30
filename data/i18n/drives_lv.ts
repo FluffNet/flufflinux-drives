@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Piepildīšana...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Nav nodalījumu tabulas</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Brīva vieta</translation>
     </message>

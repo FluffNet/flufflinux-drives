@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Аяқтау...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Бөлімдер кестесі жоқ</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Бос орын</translation>
     </message>

@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>पूर्ण करणे...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>विभाजन तक्ता नाही</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>मोकळी जागा</translation>
     </message>

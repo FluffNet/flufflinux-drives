@@ -2386,6 +2386,10 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
         <translation>Dawiya...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Tabloya beşan tune ye</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Cihê vala</translation>
     </message>

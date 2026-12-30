@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>დამთავრება...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>დანაყოფების ცხრილი არ არის</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>თავისუფალი ადგილი</translation>
     </message>

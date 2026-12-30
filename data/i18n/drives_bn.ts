@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>সমাপ্তি...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>কোনো পার্টিশন টেবিল নেই</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>খালি জায়গা</translation>
     </message>

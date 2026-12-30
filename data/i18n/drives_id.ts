@@ -2386,6 +2386,10 @@ Proses ini bisa memakan waktu lama.</translation>
         <translation>Pembuatan...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Tidak ada tabel partisi</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ruang kosong</translation>
     </message>

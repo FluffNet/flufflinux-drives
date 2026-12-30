@@ -2386,6 +2386,10 @@ Ka roa pea te wā o tēnei tukanga.</translation>
         <translation>Te whakaoti...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Kāore he ripanga wehewehenga</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Mokowā wātea</translation>
     </message>

@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>مُکنمل کرنا...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>کوئی پارٹیشن ٹیبل نئیں</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>خالی تھاں</translation>
     </message>

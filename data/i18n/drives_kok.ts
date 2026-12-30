@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>पुराय करप...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>विभाजन कोष्टक ना</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>मोकळी सुवात</translation>
     </message>

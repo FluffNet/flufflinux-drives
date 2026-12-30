@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>완공...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>파티션 테이블 없음</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>여유 공간</translation>
     </message>

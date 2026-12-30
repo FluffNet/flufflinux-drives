@@ -2386,6 +2386,10 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
         <translation>Críochú...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Gan tábla deighiltí</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Spás saor</translation>
     </message>

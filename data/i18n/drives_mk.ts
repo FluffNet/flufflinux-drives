@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Окончавање...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Нема табела на партиции</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Слободен простор</translation>
     </message>

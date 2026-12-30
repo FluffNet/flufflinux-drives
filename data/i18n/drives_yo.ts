@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Ìpínlẹ̀...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Kò sí tábìlì ìpín</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ààyè òfo</translation>
     </message>

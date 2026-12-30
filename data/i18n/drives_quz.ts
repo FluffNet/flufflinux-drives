@@ -2386,6 +2386,10 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
         <translation>Q'ipisqa...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Mana rakiykunap tablanchu</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ch'usaq k'iti</translation>
     </message>

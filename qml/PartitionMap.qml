@@ -23,7 +23,7 @@ Flickable {
     }
 
     function tileSummary(part) {
-        if (part.free) return app.size(part.size)
+        if (part.free || app.unknownWholeDrive(part)) return app.size(part.size)
         if (!app.partitionLabel(part)) return ""
         return qsTr("%1 %2").arg(app.partitionDescription(part)).arg(app.ltr(app.compactSize(part.size)))
     }

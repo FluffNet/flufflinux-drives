@@ -2386,6 +2386,10 @@ Dëst kann laang daueren.</translation>
         <translation>D'Fäschung...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Keng Partitionstabell</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Fräie Späicher</translation>
     </message>

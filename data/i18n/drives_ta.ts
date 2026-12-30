@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>முடிக்க...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>பகிர்வு அட்டவணை இல்லை</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>காலியிடம்</translation>
     </message>

@@ -2386,6 +2386,10 @@ Denne prosessen kan ta lang tid.</translation>
         <translation>Ferdiggjøring...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ingen partisjonstabell</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ledig plass</translation>
     </message>

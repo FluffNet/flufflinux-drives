@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>最終処理中...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>パーティションテーブルなし</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>空き領域</translation>
     </message>

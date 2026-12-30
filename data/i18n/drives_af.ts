@@ -2386,6 +2386,10 @@ Hierdie proses kan lank duur.</translation>
         <translation>Verwerking...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Geen partisietabel</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Vrye ruimte</translation>
     </message>

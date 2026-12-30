@@ -2386,6 +2386,10 @@ Dan il- proċess jistaʼ jieħu ħafna ħin.</translation>
         <translation>L-isfel...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ebda tabella tal-partizzjonijiet</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Spazju liberu</translation>
     </message>

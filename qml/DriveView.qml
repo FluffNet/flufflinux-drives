@@ -182,19 +182,21 @@ ColumnLayout {
             spacing: 6
             ActionButton {
                 objectName: "deleteVolumeAction"
-                // An unpartitioned filesystem has no Partition.Delete action.
-                readonly property bool wholeFilesystem: !!view.d.id && view.v.id === view.d.id
-                    && !view.v.number && !view.v.free && !!view.v.filesystem
+                // A whole device has no partition entry to delete. Always
+                // route its trash action through the full drive confirmation.
+                readonly property bool formatDrive: !!view.d.id && view.v.id === view.d.id
+                    && !view.v.number && !view.v.free && !view.v.container
+                    && (view.v.filesystem || view.app.unknownWholeDrive(view.v))
                     && !view.d.table && !view.d.optical && !view.d.file && !view.d.ro
-                    && !view.d.system && !view.v.system && !view.v.ro && !view.v.held
+                    && !view.d.system && !view.v.system && !view.v.ro && !view.v.held && !view.d.held
                     && !!view.d.size && view.d.volumes?.length === 1
                     && (!view.d.backing || view.d.backing === "/")
-                visible: !!view.v.number || wholeFilesystem
+                visible: !!view.v.number || formatDrive
                 iconColor: view.app.deleteIconColor
                 symbol: view.app.deleteIcon
-                hint: wholeFilesystem ? qsTr("Format Drive") : qsTr("Delete Partition")
-                enabled: wholeFilesystem || view.app.canDeletePartition(view.d, view.v)
-                onClicked: view.app.ask(wholeFilesystem ? "initialize" : "delete", hint, wholeFilesystem)
+                hint: formatDrive ? qsTr("Format Drive") : qsTr("Delete Partition")
+                enabled: formatDrive || view.app.canDeletePartition(view.d, view.v)
+                onClicked: view.app.ask(formatDrive ? "initialize" : "delete", hint, formatDrive)
             }
             ActionButton {
                 visible: !view.v.free
@@ -217,6 +219,10 @@ ColumnLayout {
             id: usage
             objectName: "partitionUsage"
             visible: view.hasUsage(view.fs)
+            // Account for bytes outside the filesystem's data area in the
+            // partition view. A pooled filesystem can span multiple devices.
+            readonly property real total: visible ? Math.max(view.v.size || 0, view.fs.fsTotal) : 0
+            readonly property real used: visible ? total - view.fs.fsTotal + view.fs.fsUsed : 0
             Layout.fillWidth: true
             Layout.topMargin: 6
             spacing: 14
@@ -245,7 +251,7 @@ ColumnLayout {
                         Layout.alignment: Qt.AlignLeft
                         Layout.preferredHeight: usageCaption.implicitHeight
                         palette.highlight: view.accent
-                        value: usage.visible ? view.fs.fsUsed / view.fs.fsTotal : 0
+                        value: usage.total > 0 ? usage.used / usage.total : 0
                         Accessible.name: qsTr("Used space")
                         Accessible.description: usageCaption.text
                     }
@@ -264,7 +270,7 @@ ColumnLayout {
                     Layout.minimumWidth: 0
                     // Keep the slash and both quantities in one LTR isolate in RTL locales.
                     text: usage.visible ? qsTr("%1 (%2 free)")
-                        .arg(view.app.ltr(view.app.compactSize(view.fs.fsUsed) + " / " + view.app.compactSize(view.fs.fsTotal)))
+                        .arg(view.app.ltr(view.app.compactSize(usage.used) + " / " + view.app.compactSize(usage.total)))
                         .arg(view.app.ltr(view.app.compactSize(view.fs.available))) : ""
                     textFormat: Text.PlainText
                     wrapMode: Text.WordWrap
@@ -284,7 +290,8 @@ ColumnLayout {
                 [qsTr("Size:"),usage.visible ? "" : view.app.size(view.v.size)],
                 ...view.mountPaths.map((path, index) => [index ? "" : qsTr("Mounted at:"), view.mountLink(path)]),
                 [qsTr("Device:"),view.v.display || view.v.dev],
-                [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size ? "" : view.app.format(view.v)],
+                [qsTr("Partition type:"),view.v.free || view.v.container || !view.v.size
+                    || view.app.unknownWholeDrive(view.v) ? "" : view.app.format(view.v)],
                 [qsTr("GPT Label:"),view.d.table === "gpt" && view.v.number && !view.v.free
                     ? (view.v.name || "").trim() : ""],
                 [qsTr("Encryption:"),view.v.cleartext ? qsTr("%1 (unlocked)").arg(view.app.luksName(view.v)) : ""],

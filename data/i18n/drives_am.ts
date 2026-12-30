@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>ማጠናቀቅ...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>የክፍልፋይ ሰንጠረዥ የለም</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>ነፃ ቦታ</translation>
     </message>

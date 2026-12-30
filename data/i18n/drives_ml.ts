@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>പൂര് ത്തിയാക്കല്...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>പാർട്ടിഷൻ പട്ടികയില്ല</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>ഒഴിഞ്ഞ സ്ഥലം</translation>
     </message>

@@ -2386,6 +2386,10 @@ Ce processus peut prendre beaucoup de temps.</translation>
         <translation>Finition...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Aucune table de partitions</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Espace libre</translation>
     </message>

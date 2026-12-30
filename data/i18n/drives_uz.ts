@@ -2386,6 +2386,10 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
         <translation>Qayta ishlash...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Bo‘limlar jadvali yo‘q</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Boʻsh joy</translation>
     </message>

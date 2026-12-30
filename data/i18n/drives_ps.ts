@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>د پای ته رسولو...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>د وېش برخو جدول نشته</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>خالي ځای</translation>
     </message>

@@ -2386,6 +2386,10 @@ Tento proces může trvat dlouho.</translation>
         <translation>Výroba...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Bez tabulky oddílů</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Volné místo</translation>
     </message>

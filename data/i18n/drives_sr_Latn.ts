@@ -2386,6 +2386,10 @@ Ovaj proces može trajati dugo.</translation>
         <translation>Uvršivanje...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Nema tabele particija</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Slobodan prostor</translation>
     </message>

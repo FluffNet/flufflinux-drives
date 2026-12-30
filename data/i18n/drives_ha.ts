@@ -2386,6 +2386,10 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
         <translation>Ƙarshen...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Babu jadawalin ɓangarori</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Wuri kyauta</translation>
     </message>

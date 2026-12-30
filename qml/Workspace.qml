@@ -142,7 +142,12 @@ Rectangle {
     function partitionDescription(v) {
         return v.encrypted && !v.cleartext ? qsTr("Encrypted") : ltr(format(v))
     }
+    function unknownWholeDrive(v) {
+        return !!disk.id && v.id === disk.id && !disk.table && !disk.optical && !v.number && !v.free
+            && !v.fs && !v.filesystem && !v.encrypted && !v.swap && !v.container
+    }
     function partitionTitle(v) {
+        if (unknownWholeDrive(v)) return qsTr("No partition table")
         return partitionLabel(v) || qsTr("%1 Partition").arg(partitionSummary(v))
     }
     function canDeletePartition(d, v) {

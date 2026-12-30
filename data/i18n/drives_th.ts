@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>การเสร็จ...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>ไม่มีตารางพาร์ทิชัน</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>พื้นที่ว่าง</translation>
     </message>

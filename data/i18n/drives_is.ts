@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Endurgerð...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Engin disksneiðatafla</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Laust pláss</translation>
     </message>

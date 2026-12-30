@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>పూర్తిచేయడం...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>విభజన పట్టిక లేదు</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>ఖాళీ స్థలం</translation>
     </message>

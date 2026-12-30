@@ -2386,6 +2386,10 @@ Gall y broses hon gymryd amser hir.</translation>
         <translation>Ynghesu...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Dim tabl rhaniadau</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Lle rhydd</translation>
     </message>

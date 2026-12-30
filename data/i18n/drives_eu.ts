@@ -2386,6 +2386,10 @@ Prozesu honek denbora luzea behar du.</translation>
         <translation>Amaituak...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Ez dago partizio-taularik</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Leku librea</translation>
     </message>

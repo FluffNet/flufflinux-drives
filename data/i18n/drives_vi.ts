@@ -2386,6 +2386,10 @@ Quá trình này có thể mất nhiều thời gian.</translation>
         <translation>Tiêu chuẩn...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Không có bảng phân vùng</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Dung lượng trống</translation>
     </message>

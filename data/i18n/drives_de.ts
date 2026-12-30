@@ -2386,6 +2386,10 @@ Dieser Vorgang kann lange dauern.</translation>
         <translation>Abschluss läuft...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Keine Partitionstabelle</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Freier Platz</translation>
     </message>

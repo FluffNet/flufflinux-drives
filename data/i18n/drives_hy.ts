@@ -2386,6 +2386,10 @@ This process can take a long time.</source>
         <translation>Պարտավորումը...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Բաժինների աղյուսակ չկա</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Ազատ տարածք</translation>
     </message>

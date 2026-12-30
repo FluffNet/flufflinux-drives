@@ -2386,6 +2386,10 @@ Le nqubo ingathatha isikhathi eside.</translation>
         <translation>Ukuqedela...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Alikho ithebula lezingxenye</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Isikhala samahhala</translation>
     </message>

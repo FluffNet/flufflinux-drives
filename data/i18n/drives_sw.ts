@@ -2386,6 +2386,10 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
         <translation>Ulimaji wa mwisho...</translation>
     </message>
     <message>
+        <source>No partition table</source>
+        <translation>Hakuna jedwali la vigawanyo</translation>
+    </message>
+    <message>
         <source>Free space</source>
         <translation>Nafasi iliyo wazi</translation>
     </message>
