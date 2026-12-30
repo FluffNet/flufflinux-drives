@@ -4741,6 +4741,39 @@ Item {
             }
             app.mountNames = []
         }
+        function test_mount_reuses_current_path() {
+            const disk = fixture(1,1)[0]
+            Object.assign(disk,{vendor:"QEMU",model:"QEMU HARDDISK"})
+            const v = disk.volumes[0]
+            const link = "/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi1-part1"
+            Object.assign(v,{label:"",modelSource:link,fs:"btrfs"})
+            const maker = "/mnt/qemu"
+            const model = "/mnt/qemuharddisk"
+            const uuid = "/mnt/" + v.uuid
+            for (const [dir, label, expected] of [
+                [maker,"",[maker,model,uuid]],
+                [maker+"2","",[maker+"2",model,uuid]],
+                [model,"",[model,maker,uuid]],
+                [uuid,"",[uuid,maker,model]],
+                ["/mnt/Archive","Archive",["/mnt/Archive",maker,model,uuid]],
+                ["","",[maker+"2",model,uuid]]
+            ]) {
+                app.mountNames = dir === maker+"2" ? ["qemu","qemu2"] : [dir ? dir.slice(5).toLowerCase() : "qemu"]
+                v.label = label
+                v.mount = dir
+                v.fstab = dir ? {dir:dir,source:label ? "LABEL="+label : dir === uuid ? "UUID="+v.uuid : link,
+                    type:"auto",options:dir.startsWith(maker) && dir !== model ? "nofail,X-flufflinux-drives.manufacturer" : "nofail"} : null
+                const dialog = openSettingsFor(disk)
+                choosePartitionTool("fstab")
+                if (!dir) child("autoMount").click()
+                compare(child("mountPoint").model,expected)
+                compare(child("mountPoint").currentText,expected[0])
+                compare(child("apply").enabled,!dir)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+            app.mountNames = []
+        }
         function test_mount_priority() {
             const link = "/dev/disk/by-id/usb-SanDisk_Cruzer_Blade_12345-0:0-part1"
             const uuid = "UUID="+fixture(1,1)[0].volumes[0].uuid

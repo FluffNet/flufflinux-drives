@@ -60,11 +60,15 @@ ColumnLayout {
         const base = name.trim().replace(/[\/\\\x00-\x1f\x7f]/g,"_")
         return base === "." || base === ".." ? "" : base
     }
-    function available(name) {
+    function available(name, currentDir = "") {
         const base = pathName(name)
         if (!base) return ""
         let candidate = base
-        for (let i=2; used.has(candidate.toLowerCase()); i++) candidate = base + i
+        for (let i=2; used.has(candidate.toLowerCase()); i++) {
+            // The saved path is already the first choice, even if numbered.
+            if (currentDir.toLowerCase() === "/mnt/" + candidate.toLowerCase()) return currentDir
+            candidate = base + i
+        }
         return "/mnt/" + candidate
     }
     function usesGptLabel(source) {
@@ -111,7 +115,7 @@ ColumnLayout {
         const hardware = volume.modelSource || ""
         const fallback = hardware || uuid || saved?.source || volume.dev
         function add(name, source, manufacturer = false) {
-            const dir = available(name)
+            const dir = available(name, saved?.dir)
             if (dir && !choices.some(p => p.dir === dir))
                 choices.push({dir, source:mapper || (duplicateLabel ? uuid : source), manufacturer:manufacturer && !mapper && !duplicateLabel && !!hardware})
         }
