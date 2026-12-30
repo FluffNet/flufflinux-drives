@@ -1,6 +1,6 @@
 # Fluff Linux Drives
 
-Drives is a disk utility for KDE Plasma. See how a drive is laid out, manage encrypted partitions, make disk images and check drive health from one window.
+Drives is a disk utility for Fluff Linux. See how a drive is laid out, manage encrypted partitions, make disk images and check drive health from one window.
 
 [User guide](docs/guide.md) | [Build and run](#build-and-run) | [Packaging](#packaging) | [Testing](TESTING.md)
 
