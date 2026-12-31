@@ -36,6 +36,7 @@ DriveDialog {
         chooseTool(group.actions[0].op)
     }
     readonly property bool settingsMode: tools.length > 0
+    property real settingsBodyHeight: 0
     readonly property var tool: tools.find(item => item.op === op)
     readonly property bool blocked: settingsMode && !tool?.enabled
     readonly property var toolTitles: ({
@@ -328,6 +329,17 @@ DriveDialog {
         physicalDrive = app.disk
         partition = app.vol
         title = qsTr("Partition Settings")
+        // The tools share an editor. Measure only the available pages, before
+        // the user can edit anything, then initialize the first page normally.
+        let tallest = 0
+        for (const group of pages) {
+            toolTabs.actions = group.actions
+            for (const item of group.actions) {
+                prepare(item.op, false)
+                tallest = Math.max(tallest, pageHeight(fields))
+            }
+        }
+        settingsBodyHeight = tallest * app.basePixels / app.bodyPixels
         tabs.currentIndex = 0
         selectPage()
         open()
@@ -541,7 +553,7 @@ DriveDialog {
         objectName: "dialogScroll"
         enabled: form.app.queuedAction?.owner !== form
         implicitWidth: 420
-        implicitHeight: fields.implicitHeight + 6
+        implicitHeight: form.settingsMode ? form.app.scaled(form.settingsBodyHeight) + 6 : contentHeight
         contentHeight: fields.implicitHeight + 6
         ColumnLayout {
             id: fields
@@ -602,7 +614,7 @@ DriveDialog {
                     }
                 }
             }
-            Kirigami.Separator { visible: form.targetHeader && !form.deleting && !tabs.visible; Layout.fillWidth: true }
+            Kirigami.Separator { visible: form.targetHeader && !form.deleting && form.pages.length <= 1; Layout.fillWidth: true }
             TabBar {
                 id: toolTabs
                 objectName: "partitionToolTabs"

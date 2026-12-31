@@ -83,7 +83,9 @@ DriveDialog {
     readonly property bool compactWindow: app.width < 540 || shortView
     height: Math.min(app.height - (compactWindow ? 12 : 24),
                      chart ? Math.min(app.scaled(810), app.scaled(450) + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
-                     + scroll.contentHeight + 18)
+                     + scroll.contentHeight + 18 + hiddenSetupHeight)
+    readonly property real hiddenSetupHeight: report || advanced.checked ? 0
+        : presets.implicitHeight + extras.implicitHeight + 2 * setup.spacing
     topPadding: shortView ? 4 : 16
     bottomPadding: shortView ? 4 : 12
     leftPadding: compactWindow ? 10 : 18
@@ -323,6 +325,7 @@ DriveDialog {
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: bench.app.line }
             ColumnLayout {
+                id: setup
                 visible: !bench.report
                 Layout.fillWidth: true
                 spacing: bench.tightSetup ? 3 : 10
@@ -423,6 +426,7 @@ DriveDialog {
                     }
                 }
                 GridLayout {
+                    id: presets
                     visible: advanced.checked
                     Layout.fillWidth: true
                     columns: bench.compact ? 2 : 3
@@ -466,6 +470,7 @@ DriveDialog {
                     }
                 }
                 RowLayout {
+                    id: extras
                     visible: advanced.checked
                     Layout.fillWidth: true
                     spacing: 8

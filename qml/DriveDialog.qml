@@ -8,6 +8,15 @@ Dialog {
     id: dialog
     required property Item owner
     property string windowTitle: title
+
+    // Measure tab contents before showing the window. The first pass assigns
+    // widths, the second picks up the resulting line wraps in nested layouts.
+    function pageHeight(layout) {
+        layout.ensurePolished()
+        layout.ensurePolished()
+        return layout.implicitHeight
+    }
+
     readonly property Window dialogWindow: Window {
         transientParent: dialog.owner.Window.window
         modality: Qt.WindowModal

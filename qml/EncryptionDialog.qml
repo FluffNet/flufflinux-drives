@@ -20,7 +20,8 @@ DriveDialog {
     title: qsTr("Encryption")
     property Item sizeReference: owner
     property real sizeFactor: 1
-    width: Math.min(Math.round((enabledBox.checked ? 680 : 560) * sizeFactor), sizeReference.width - 24)
+    property real methodHeight: 0
+    width: Math.min(Math.round(680 * sizeFactor), sizeReference.width - 24)
     height: Math.min(implicitHeight, sizeReference.height - 24)
     padding: 20
 
@@ -44,6 +45,9 @@ DriveDialog {
         tpm.checked = tpmAvailable && (mode === "tpm" || (mode === "off" && !portable))
         password.checked = !tpm.checked
         replacing = mode === "password"
+        // Measure both methods without switching the selected one or creating a key.
+        methodHeight = Math.max(pageHeight(passwordFields),
+                                tpmAvailable ? pageHeight(tpmFields) : 0) / sizeFactor
         scroll.contentY = 0
         open()
         enabledBox.forceActiveFocus()
@@ -79,7 +83,8 @@ DriveDialog {
             objectName: "encryptionFields"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            implicitHeight: fields.implicitHeight
+            implicitHeight: choices.implicitHeight + fields.spacing
+                            + Math.ceil(dialog.methodHeight * dialog.sizeFactor)
             contentHeight: fields.implicitHeight
 
             function revealFocus() {
@@ -103,33 +108,39 @@ DriveDialog {
                 width: Math.max(0, scroll.width - scroll.gutter)
                 x: scroll.LayoutMirroring.enabled ? scroll.gutter : 0
                 spacing: 10
-                CheckBox {
-                    id: enabledBox
-                    objectName: "enable"
-                    text: qsTr("Enable encryption (LUKS)")
-                    font.bold: true
-                }
-                Label {
+                ColumnLayout {
+                    id: choices
                     Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    visible: enabledBox.checked
-                    text: qsTr("LUKS will encrypt the files on this partition.")
-                }
-                RadioButton {
-                    id: tpm
-                    objectName: "tpm"
-                    visible: enabledBox.checked
-                    enabled: dialog.tpmAvailable
-                    text: dialog.tpmAvailable ? qsTr("Unlock automatically with TPM 2.0")
-                        : qsTr("TPM 2.0 is unavailable or disabled on this computer")
-                }
-                RadioButton {
-                    id: password
-                    objectName: "password"
-                    visible: enabledBox.checked
-                    text: qsTr("Enter a password to unlock")
+                    spacing: fields.spacing
+                    CheckBox {
+                        id: enabledBox
+                        objectName: "enable"
+                        text: qsTr("Enable encryption (LUKS)")
+                        font.bold: true
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        enabled: enabledBox.checked
+                        text: qsTr("LUKS will encrypt the files on this partition.")
+                    }
+                    RadioButton {
+                        id: tpm
+                        objectName: "tpm"
+                        enabled: enabledBox.checked && dialog.tpmAvailable
+                        text: dialog.tpmAvailable ? qsTr("Unlock automatically with TPM 2.0")
+                            : qsTr("TPM 2.0 is unavailable or disabled on this computer")
+                    }
+                    RadioButton {
+                        id: password
+                        objectName: "password"
+                        enabled: enabledBox.checked
+                        text: qsTr("Enter a password to unlock")
+                    }
                 }
                 ColumnLayout {
+                    id: tpmFields
+                    width: fields.width
                     Layout.fillWidth: true
                     visible: enabledBox.checked && tpm.checked
                     spacing: 8
@@ -217,6 +228,8 @@ DriveDialog {
                     }
                 }
                 ColumnLayout {
+                    id: passwordFields
+                    width: fields.width
                     Layout.fillWidth: true
                     visible: enabledBox.checked && password.checked
                     Label {

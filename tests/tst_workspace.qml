@@ -625,9 +625,12 @@ Item {
             const tabs=findChild(dialog,"settingsTabs"), scroll=findChild(dialog,"settingsScroll")
             for (const [w,h] of [[1000,724],[840,500],[540,354],[1440,900]]) {
                 scene.width=w; scene.height=h
+                wait(60)
+                const initial = dialog.dialogWindow.height
                 for(let i=0;i<4;i++) {
                     tabs.currentIndex=i
                     wait(35)
+                    compare(dialog.dialogWindow.height, initial)
                     verify(dialog.width<=w && dialog.height<=h)
                     verify(scroll.width>0 && scroll.height>0)
                     if(h>=500) verify(scroll.contentHeight<=scroll.height+1,"unnecessary scrolling "+w+" "+i)
@@ -2039,16 +2042,18 @@ Item {
             for (const [w,h] of [[app.implicitWidth,app.implicitHeight],[1200,900],[1536,960],[1920,1080],[550,420]]) {
                 scene.width = w
                 scene.height = h
+                wait(60)
+                const initial = dialog.dialogWindow.height
                 for (let pass=0; pass<3; ++pass) {
                     for (const item of dialog.tools) {
                         choosePartitionTool(item.op)
                         verify(dialog.width < w && dialog.height < h)
-                        // Leave no unused viewport below a short tab when the dialog grows wider.
-                        verify(scroll.height <= scroll.contentHeight + 1, item.op + " at " + w + "x" + h)
+                        compare(dialog.dialogWindow.height, initial, item.op + " at " + w + "x" + h)
                         verify(dialog.visible && child("toolTitle").visible && !child("toolTitle").truncated)
                         verify(!child("confirmation").visible)
                         if (dialog.inlineConfirmation) verify(child("confirmNo").checked)
-                        if (h > 600) verify(scroll.contentHeight <= scroll.height + 1,item.op)
+                        if (h > 600) verify(scroll.contentHeight <= scroll.height + 1,
+                            item.op + " needs " + scroll.contentHeight + " px, available " + scroll.height)
                     }
                 }
             }
@@ -3174,6 +3179,14 @@ Item {
             const advanced = item("Advanced")
             verify(!advanced.checked && !item("Preset").visible)
             compare(size.y,item("Workload").y)
+            wait(60)
+            const initial = d.dialogWindow.height
+            for (const expanded of [true,false]) {
+                advanced.click()
+                tryCompare(item("Preset"), "visible", expanded)
+                wait(60)
+                compare(d.dialogWindow.height, initial)
+            }
             const checkMenu = () => {
                 size.forceActiveFocus()
                 mouseClick(size)

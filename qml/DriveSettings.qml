@@ -32,12 +32,13 @@ DriveDialog {
     }
     readonly property bool queued: app.queuedAction?.owner === form
     readonly property bool changed: Object.keys(changes).length > 0
+    property real tallestPage: 0
     readonly property bool stale: visible && JSON.stringify(app.currentDrive(drive).settings) !== JSON.stringify(original)
     title: qsTr("Drive Settings")
     font.pixelSize: app.bodyPixels
     width: Math.min(app.scaled(544), app.width - 24)
     height: Math.min(app.height - 24, implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
-                     + Math.max(app.scaled(282), scroll.contentHeight) + 2 * spacing)
+                     + app.scaled(tallestPage) + 4 + 2 * spacing)
     padding: 18
     topPadding: 12
     bottomPadding: 10
@@ -56,6 +57,12 @@ DriveDialog {
         }
         values = data
         enabledFields = flags
+        let tallest = 0
+        for (let i = 0; i < pages.length; ++i) {
+            tabs.currentIndex = i
+            tallest = Math.max(tallest, pageHeight(body))
+        }
+        tallestPage = tallest * app.basePixels / app.bodyPixels
         tabs.currentIndex = 0
         scroll.contentY = 0
         open()

@@ -79,6 +79,22 @@ TestCase {
         }
     }
 
+    function test_method_height() {
+        const before = mock.count
+        dialog.configure(true, true)
+        tryCompare(dialog, "opened", true)
+        wait(60)
+        compare(mock.count, before)
+        const initial = dialog.dialogWindow.height
+        const scroll = control("encryptionFields")
+        for (const method of ["tpm","password","tpm","password"]) {
+            control(method).click()
+            wait(60)
+            compare(dialog.dialogWindow.height, initial)
+            verify(scroll.contentHeight <= scroll.height + 1, method + " needs " + scroll.contentHeight + ", got " + scroll.height)
+        }
+    }
+
     function test_passwordRules() {
         dialog.configure(true)
         tryCompare(dialog, "opened", true)
@@ -286,16 +302,18 @@ TestCase {
         compare(dialog.palette.text, Kirigami.Theme.textColor)
         compare(dialog.statusText, "Off")
         compare(control("enable").checked, false)
-        compare(control("tpm").visible, false)
-        compare(control("password").visible, false)
+        compare(control("tpm").enabled, false)
+        compare(control("password").enabled, false)
         compare(control("first").visible, false)
         compare(control("recovery").visible, false)
-        compare(dialog.width, 560)
-        const collapsedHeight = dialog.height
+        compare(dialog.width, 680)
+        wait(50)
+        const initialHeight = dialog.dialogWindow.height
         compare(control("recovery").text, "")
         compare(control("apply").enabled, false)
         control("enable").click()
-        tryVerify(() => dialog.height > collapsedHeight)
+        wait(50)
+        compare(dialog.dialogWindow.height, initialHeight)
         compare(dialog.width, 680)
         compare(control("tpm").visible, true)
         compare(control("password").visible, true)
@@ -323,9 +341,12 @@ TestCase {
         dialog.configure(data.portable)
         tryCompare(dialog, "opened", true)
         compare(control("enable").checked, true)
+        wait(50)
+        const reopenedHeight = dialog.dialogWindow.height
         control("enable").click()
-        tryCompare(dialog, "height", collapsedHeight)
-        compare(dialog.width, 560)
+        wait(50)
+        compare(dialog.dialogWindow.height, reopenedHeight)
+        compare(dialog.width, 680)
         compare(control("apply").enabled, true)
         dialog.reject()
         tryCompare(dialog, "visible", false)
