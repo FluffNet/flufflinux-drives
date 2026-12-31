@@ -931,6 +931,10 @@ Ak presunete disk na iný počítač alebo resetujete čip TPM, potom budete pot
         <translation>Všetky súbory na tejto rozčlenke budú odstránené.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Všetky oddiely a súbory v tomto obraze disku sa odstránia.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Všetky partície a súbory na tomto disku budú odstránené.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
         <translation>Odstrániť</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Oddelenie, keď sa už nepoužíva</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Obrázok na disku (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
     <message>
         <source>For older computers and devices</source>
         <translation>Na staršie počítače a zariadenia</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formátovať obraz disku (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Tento proces môže trvať dlho.</translation>
         <translation>Napíšte obrázok oddelenia...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatická oddelenie...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Skúška výkonnosti disku...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Tento proces môže trvať dlho.</translation>
     <message>
         <source>Flags</source>
         <translation>Príznaky</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formátovať obraz disku...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

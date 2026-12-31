@@ -931,6 +931,10 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
         <translation>ဒီပိုင်းခြားမှုထဲက ဖိုင်အားလုံး ဖယ်ရှားခံရမယ်။</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ဤဒစ်ပုံရိပ်ရှိ အပိုင်းများနှင့် ဖိုင်များအားလုံးကို ဖျက်ပါမည်။</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ဒီဒစ်ကီပေါ်က ခွဲခြားချက်တွေနဲ့ ဖိုင်အားလုံး ဖယ်ရှားခံရမှာပါ။</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ဖျက်ရန်</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>အသုံးမပြုတော့တဲ့ အခါမှာ ထုတ်ပစ်ပါ</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Disk Image ကို (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>အထက်က ကွန်ပျူတာများနှင့် ကိရိယာများအတွက်</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ဒစ်ပုံရိပ်ကို ဖော်မတ်လုပ်ရန် (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Partition Image ကို ရေးသားပါ...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>အလိုအလျောက် ချန်ထားခြင်း...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk စွမ်းဆောင်ရည် စမ်းသပ်မှု...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>အလံများ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ဒစ်ပုံရိပ်ကို ဖော်မတ်လုပ်ရန်...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

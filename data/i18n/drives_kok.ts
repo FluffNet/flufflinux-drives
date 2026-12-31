@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ह्या विभाजनाचेर आशिल्ल्यो सगळ्यो फायल्यो काडून उडोवच्यो .</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ह्या डिस्क इमेजांतले सगळे विभाग आनी फायली काडून उडयतले.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ह्या डिस्केरलीं सगळीं विभाजनां आनी फायलीं काडून उडटलीं .</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>पुसात</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>आतां वापरांत नासतना वेगळे कर</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>डिस्क प्रतिमा (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>पोरण्या संगणकां आनी उपकरणां खातीर</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>डिस्क इमेज फॉरमॅट करात (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>विभाजनाची प्रतिमा बरोव...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>स्वयंचलितपणान वेगळे कर...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>डिस्कीची चांचणी...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>झेंडे</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>डिस्क इमेज फॉरमॅट करात...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

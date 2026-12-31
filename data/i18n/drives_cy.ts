@@ -931,6 +931,10 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
         <translation>Bydd pob ffeiliau ar y partisiwn hwn yn cael eu dileu.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bydd pob rhaniad a ffeil yn y ddelwedd disg hon yn cael eu dileu.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Bydd pob partisiynau a ffeiliau ar y disc hwn yn cael eu dileu.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
         <translation>Dileu</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Disgysylltu pan nad yw'n cael ei ddefnyddio bellach</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Dysg llun (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
     <message>
         <source>For older computers and devices</source>
         <translation>Ar gyfer cyfrifiaduron a dyfeisiau hen</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fformatio delwedd disg (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Gall y broses hon gymryd amser hir.</translation>
         <translation>Ysgrifennu llun y partisiwn...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Disgodi'r Awdref...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>prawf perfformiad disg...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Gall y broses hon gymryd amser hir.</translation>
     <message>
         <source>Flags</source>
         <translation>OPSIYNAU</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fformatio delwedd disg...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

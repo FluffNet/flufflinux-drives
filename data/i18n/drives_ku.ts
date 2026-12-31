@@ -931,6 +931,10 @@ Eger hûn diskê veguherînin komputera din an jî çipê TPMê ji nû ve saz bi
         <translation>Hemû pelên vê partîsyona wê bên rakirin.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Dê hemû beş û pelên di vê wêneya dîskê de bên jêbirin.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Hemû partîyon û pelên li ser vê diskê wê bên rakirin.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Pêşî pelên xwe piştevaniya. Komputera xwe bi kar bînin û diskê girêday�
         <translation>Jê bibe</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Dema ku êdî nayê bikaranîn, bêne avêtin</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Dîskê (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
     <message>
         <source>For older computers and devices</source>
         <translation>Ji bo kompîter û cîhazên kevn</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Wêneya dîskê format bike (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
         <translation>Bişkînin dîmenê partîsyona...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatîk...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testê performansa diskê...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
     <message>
         <source>Flags</source>
         <translation>Al</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Wêneya dîskê format bike...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ Diskicha kompiitara bira yoo darbatte ykn chip TPM deebitee yoo deebiste, furtuu
         <translation>Faayiliiwwan kutaa kana irra jiran hundi ni dhorkama.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Qoodamoonnii fi faayiloonni fakkii diskii kana keessa jiran hundi ni haqamu.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Seerawwan kutaa fi faayilii diskii kana irra jiran hundi ni hiikamu.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirni sirreeffama xumu
         <translation>Haqi</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Yeroo itti hin fayyadamne irraa addaan kutuun</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Muuxannoo Diiskii (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
     <message>
         <source>For older computers and devices</source>
         <translation>Kompiitara fi meeshaalee durii</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fakkii diskii foormaatii godhi (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
         <translation>Bifa partition barreessuu...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ofittiiffamuu...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Qorannaa raawwii diskii...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     <message>
         <source>Flags</source>
         <translation>Alaabaa</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fakkii diskii foormaatii godhi...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

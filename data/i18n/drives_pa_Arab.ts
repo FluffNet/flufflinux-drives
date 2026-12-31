@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ایس حصہ اُّتے ساریآں پھاایلاں ہٹا دِّتیآں جاݨگیآں۔</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ایس ڈسک امیج دے سارے حصے تے فائلیں مٹا دِتیاں جان گیاں۔</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ایس ڈسک اُّتے سارے حصہ تے پھاایلاں نوں ہٹا دِّتا جاویگا.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>مٹاؤ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>جدوں اِستیمال نہیں کیتا جاندا تاں ڈِسٹیک</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>ڈسک چِّتر (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>پُراݨے کنپِاوٹراں تے اُپکرݨاں لئی</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ڈسک امیج فارمیٹ کرو (%1)؟</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>حصہ چِّتر لِکھو...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>آٹومیٹِک ڈِسٹیک...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ڈسک دی رفتار دی پرکھ...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>جھنڈے</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ڈسک امیج فارمیٹ کرو...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

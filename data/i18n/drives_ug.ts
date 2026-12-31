@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>بۇ پارتىسىيەدىكى بارلىق ھۆججەتلەر ئۆچۈرۈلىدۇ.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>بۇ دىسكا تەسۋىرىدىكى بارلىق رايون ۋە ھۆججەتلەر ئۆچۈرۈلىدۇ.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>بۇ دىسكىدىكى بارلىق پارتىسىيە ۋە ھۆججەتلەر ئۆچۈرۈلىدۇ.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ئۆچۈر</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ئىشلىتىلمىگەن ۋاقىتتا، ئۇنى ئايرىۋېتىش</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>دىسكى رەسىم (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>كونى كومپيۇتېر ۋە ئۈسكۈنە</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>دىسكا تەسۋىرىنى فورماتلا (%1)؟</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>پارتىسىيە سۈرەتىنى ياز...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ئاپتوماتىك بۆلۈنۈش...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>دىسكا سۈرئەت سىنىقى...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>بايراق</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>دىسكا تەسۋىرىنى فورماتلا...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

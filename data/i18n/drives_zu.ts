@@ -931,6 +931,10 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
         <translation>Wonke amafayela akulesi sigaba azosuswa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Zonke izingxenye namafayela akulesi sithombe sediski kuzosuswa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Zonke izingxenye namafayela akule disk azosuswa.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha ne-disk ixhunyiwe kuze kube yil
         <translation>Susa</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ukuhlukaniswa uma kungasasetshenziswa</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Isithombe sediski (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha nediski ixhunyiwe kuze kube yil
     <message>
         <source>For older computers and devices</source>
         <translation>Amadivayisi amadala</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fometha isithombe sediski (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Le nqubo ingathatha isikhathi eside.</translation>
         <translation>Bhala isithombe sezingxenye...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ukuxoshwa Okuzenzakalelayo...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ukuhlolwa kokusebenza kwediski...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Le nqubo ingathatha isikhathi eside.</translation>
     <message>
         <source>Flags</source>
         <translation>Amafulegi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fometha isithombe sediski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

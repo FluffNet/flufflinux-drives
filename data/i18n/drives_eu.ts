@@ -931,6 +931,10 @@ Diskoa beste ordenagailu batera mugitzen baduzu edo TPM txipa berreskuratzen bad
         <translation>Partisioa ezabatuko da.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Disko-irudi honetako partizio eta fitxategi guztiak ezabatuko dira.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Disko honetako partsio eta fitxategi guztiak ezabatuko dira.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki desz
         <translation>Ezabatu</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Erabil ez denean, desblokeatu</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskoaren irudia (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
     <message>
         <source>For older computers and devices</source>
         <translation>Ordenagailu eta gailu zaharrenak</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formateatu disko-irudia (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Prozesu honek denbora luzea behar du.</translation>
         <translation>Partitura irudia idatzi...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatikoa...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskoaren errendimenduaren proba...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Prozesu honek denbora luzea behar du.</translation>
     <message>
         <source>Flags</source>
         <translation>Banderak</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formateatu disko-irudia...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

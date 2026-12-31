@@ -931,6 +931,10 @@ Se mover o disco para outro computador ou reiniciar o chip TPM, então você pre
         <translation>Todos os arquivos nesta partição serão removidos.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Todas as partições e ficheiros desta imagem de disco serão eliminados.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Todas as partições e arquivos neste disco serão removidos.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Faça backup dos seus ficheiros primeiro. Mantenha o computador ligado e o disco
         <translation>Eliminar</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Descarga quando não estiver mais em uso</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imagem de disco (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Faça backup dos seus ficheiros primeiro. Mantenha o computador ligado e o disco
     <message>
         <source>For older computers and devices</source>
         <translation>Para computadores e dispositivos mais antigos</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatar imagem de disco (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Este processo pode demorar muito tempo.</translation>
         <translation>Escreva imagem de partição...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Desligamento automático...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Teste de desempenho...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Este processo pode demorar muito tempo.</translation>
     <message>
         <source>Flags</source>
         <translation>Parâmetros</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatar imagem de disco...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

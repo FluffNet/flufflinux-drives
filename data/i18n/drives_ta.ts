@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>இந்த பிரிவில் உள்ள அனைத்து கோப்புகளும் நீக்கப்படும்.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>இந்த வட்டுப் படிமத்தில் உள்ள அனைத்து பகிர்வுகளும் கோப்புகளும் நீக்கப்படும்.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>இந்த வட்டு அனைத்து பகிர்வுகள் மற்றும் கோப்புகளை நீக்கப்படும்.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>நீக்கு</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>இனி பயன்படுத்தப்படாத போது தனிமைப்படுத்தல்</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>வட்டு படங்கள் (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>பழைய கணினிகள் மற்றும் சாதனங்களுக்கான</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>வட்டுப் படிமத்தை வடிவமை (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>பிரிவு படத்தை எழுது...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>தானியங்கி பிரிவு...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>டிஸ்க் செயல்திறன் சோதனை...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>கொடிகள்</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>வட்டுப் படிமத்தை வடிவமை...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ Ma ghluais thu an diosc gu coimpiutair eile no ath-shuidheachadh an t-ciop TPM, 
         <translation>Bidh a h-uile faidhle air an roinn seo air a thoirt air falbh.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Thèid a h-uile pàirteachadh is faidhle san ìomhaigh diosga seo a sguabadh às.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Bidh a h-uile partitions agus faidhlichean air an diosc seo a 'ghlàthachadh.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
         <translation>Sguab às</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>A 'toirt seachad nuair nach eil e a' cleachdadh tuilleadh</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Dealbh disca (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
     <message>
         <source>For older computers and devices</source>
         <translation>Airson seann choimpiutairean agus innealan</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fòrmataich ìomhaigh diosga (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Faodaidh an pròiseas seo ùine mhòr a ghabhail.</translation>
         <translation>Sgrìobh dealbh roinn...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Stuth-làimhe...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Deuchainn coileanadh diosg...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Faodaidh an pròiseas seo ùine mhòr a ghabhail.</translation>
     <message>
         <source>Flags</source>
         <translation>Brataich</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fòrmataich ìomhaigh diosga...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

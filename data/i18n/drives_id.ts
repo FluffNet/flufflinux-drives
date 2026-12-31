@@ -931,6 +931,10 @@ Jika Anda memindahkan disk ke komputer lain atau mengatur kembali chip TPM, maka
         <translation>Semua file di partisi ini akan dihapus.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Semua partisi dan berkas dalam citra diska ini akan dihapus.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Semua partisi dan file pada disk ini akan dihapus.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Memasuki filemu dulu. Jaga komputer dan disk terhubung sampai dekripsi selesai.<
         <translation>Hapus</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Putus saat tidak lagi digunakan</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Gambar disk (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Memasuki filemu dulu. Tetap menghidupkan komputer dan disknya sampai encryption 
     <message>
         <source>For older computers and devices</source>
         <translation>Untuk komputer dan perangkat yang lebih tua</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Format citra diska (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Proses ini bisa memakan waktu lama.</translation>
         <translation>Tulis gambar partisi...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Detach otomatis...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Tes kinerja disk...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Proses ini bisa memakan waktu lama.</translation>
     <message>
         <source>Flags</source>
         <translation>Flag</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Format citra diska...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

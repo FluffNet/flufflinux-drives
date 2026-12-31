@@ -931,6 +931,10 @@ Om du flyttar disken till en annan dator eller återställer TPM-chipet, behöve
         <translation>Alla filer på den här partitionen kommer att tas bort.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alla partitioner och filer i den här diskavbilden tas bort.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alla partitioner och filer på den här disken kommer att tas bort.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills dekryptionen �
         <translation>Ta bort</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Avskärmning när den inte längre används</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbilder (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
     <message>
         <source>For older computers and devices</source>
         <translation>För äldre datorer och enheter</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatera diskavbild (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Denna process kan ta lång tid.</translation>
         <translation>Skriv bild av partition...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatisk avdelning...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prestandatest...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Denna process kan ta lång tid.</translation>
     <message>
         <source>Flags</source>
         <translation>Flaggor</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatera diskavbild...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

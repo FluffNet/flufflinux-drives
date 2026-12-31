@@ -931,6 +931,10 @@ As jy die skyf na 'n ander rekenaar te skuif of die TPM chip reset, dan sal jy j
         <translation>Alle lêers op hierdie partisie sal verwyder word.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle partisies en lêers in hierdie skyfbeeld sal verwyder word.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle partisies en lêers op hierdie skyf sal verwyder word.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die ontk
         <translation>Skrap</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Afskeiding wanneer dit nie meer gebruik word nie</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbeeld (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
     <message>
         <source>For older computers and devices</source>
         <translation>Vir ouer rekenaars en toestelle</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formateer skyfbeeld (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Hierdie proses kan lank duur.</translation>
         <translation>Skryf partisie beeld...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Outomatiese afskeiding...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskprestasie toets...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Hierdie proses kan lank duur.</translation>
     <message>
         <source>Flags</source>
         <translation>VLAGGIES</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formateer skyfbeeld...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

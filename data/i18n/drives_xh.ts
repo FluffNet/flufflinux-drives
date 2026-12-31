@@ -931,6 +931,10 @@ Ukuba uhambisa idiski kwenye ikhompyutha okanye useta kwakhona i-chip ye-TPM, uy
         <translation>Onke amafayile akule nxalenye aya kususwa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Zonke izahlulo neefayile ezikulo mfanekiso wediski ziza kucinywa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Zonke iinkalo kunye neefayile kule disk ziya kususwa.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
         <translation>Cima</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ukuxhoma xa ungasasetyenziswa</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Umfanekiso wediski (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
     <message>
         <source>For older computers and devices</source>
         <translation>Iikhompyutha nezixhobo ezindala</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fomatha umfanekiso wediski (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Le nkqubo inokuthatha ixesha elide.</translation>
         <translation>Bhala umfanekiso wesahlulo...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ukuxothwa ngokuzenzekelayo...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Uvavanyo lweenkqubo zediski...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Le nkqubo inokuthatha ixesha elide.</translation>
     <message>
         <source>Flags</source>
         <translation>Ii-FLAGS</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fomatha umfanekiso wediski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

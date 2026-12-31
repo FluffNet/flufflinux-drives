@@ -931,6 +931,10 @@ Jekk tpoġġi d-disk għal kompjuter ieħor jew tirreseta l-chip TPM, allura ser
         <translation>Il-fajls kollha fuq din il-partizzjoni se jitneħħew.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Il-partizzjonijiet u l-fajls kollha f’din l-immaġni tad-diska se jitħassru.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Il-partizzjonijiet u l-fajls kollha fuq dan id-disk se jitneħħew.</translation>
     </message>
@@ -1097,10 +1101,6 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
         <translation>Ħassar</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ħadd meta ma jkunx qed jintuża aktar</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Immaġni tad-disk (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
     <message>
         <source>For older computers and devices</source>
         <translation>Għal kompjuters u apparat anzjani</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Ifformattja l-immaġni tad-diska (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Dan il- proċess jistaʼ jieħu ħafna ħin.</translation>
         <translation>Ikteb immaġni tal-partitur...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Distaxx awtomatiku...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testi tal-prestazzjoni tad-disk...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Dan il- proċess jistaʼ jieħu ħafna ħin.</translation>
     <message>
         <source>Flags</source>
         <translation>Flejl</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Ifformattja l-immaġni tad-diska...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

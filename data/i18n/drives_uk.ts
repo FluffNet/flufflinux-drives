@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Всі файли на цьому розділі будуть видалені.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Усі розділи та файли в цьому образі диска буде видалено.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Всі розділи і файли на цьому диску будуть видалені.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Видалити</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Виведення, коли більше не використовується</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Диск зображення (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Для старих комп'ютерів та пристроїв</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Форматувати образ диска (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Напишіть зображення розділу...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Автоматичний дестакт...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Тест швидкодії...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Прапорці</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Форматувати образ диска...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

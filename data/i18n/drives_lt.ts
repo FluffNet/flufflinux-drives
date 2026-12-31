@@ -931,6 +931,10 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
         <translation>Visi šios particijos failai bus pašalinti.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Visi šio disko atvaizdžio skaidiniai ir failai bus pašalinti.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Visi šios diskės particijos ir failų bus pašalinti.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską sujung
         <translation>Ištrinti</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ištraukimas, kai jis nebegali būti naudojamas</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskų vaizdas (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską, kol �
     <message>
         <source>For older computers and devices</source>
         <translation>Staroji kompiuterių ir įrenginių įranga</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatuoti disko atvaizdį (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Rašykite skirstymo vaizdą...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatinė atskyrimas...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskų veikimo bandymas...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Požymiai</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatuoti disko atvaizdį...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

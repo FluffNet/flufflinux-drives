@@ -931,6 +931,10 @@ Kama wewe hoja diski kwenye kompyuta nyingine au kuweka upya chip TPM, basi utah
         <translation>Faili zote kwenye sehemu hii zitafutwa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Sehemu na faili zote katika taswira hii ya diski zitaondolewa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Sehemu zote na faili kwenye diski hii zitaondolewa.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka kufasiriwa
         <translation>Futa</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Kuondoa wakati hautumiki tena</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Picha ya diski (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
     <message>
         <source>For older computers and devices</source>
         <translation>Kwa kompyuta na vifaa vya zamani</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fomati taswira ya diski (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
         <translation>Andika picha ya mgawanyiko...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Kuondoka kwa Kiotomatiki...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Mtihani wa utendaji wa diski...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
     <message>
         <source>Flags</source>
         <translation>Bendera</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fomati taswira ya diski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ Wann Dir de Disk op en anere Computer verschiebt oder den TPM Chip reset, da bra
         <translation>All Dateien op dëser Partitioun ginn geläscht.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>All Partitionen a Fichieren an dësem Disk-Ofbild gi geläscht.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>All Partitiounen an Dateien op dëser Disk ginn geläscht.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
         <translation>Läschen</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Detachéiert wann et net méi benotzt gëtt</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbild (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
     <message>
         <source>For older computers and devices</source>
         <translation>Fir méi al Computeren a Geräter</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk-Ofbild formatéieren (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Dëst kann laang daueren.</translation>
         <translation>Schreift d'Bild vun der Partitioun...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatesch Detach...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk Performance Test...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Dëst kann laang daueren.</translation>
     <message>
         <source>Flags</source>
         <translation>Flags</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk-Ofbild formatéieren...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

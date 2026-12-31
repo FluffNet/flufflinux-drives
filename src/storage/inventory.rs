@@ -89,6 +89,12 @@ fn filesystem_space(mount: &str) -> Option<Space> {
     Some(space)
 }
 
+pub(super) fn directory_available(path: &str) -> Option<u64> {
+    filesystem_space(path)
+        .filter(|space| !space.read_only)
+        .map(|space| space.available)
+}
+
 fn mounted_space(part: &Json) -> Option<Space> {
     part["mounts"]
         .as_array()?

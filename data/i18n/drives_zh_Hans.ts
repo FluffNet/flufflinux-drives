@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>此分区上的所有文件都将被删除。</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>此磁盘映像中的所有分区和文件都将被删除。</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>此磁盘上的所有分区和文件都将被删除。</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>删除</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>已不使用时放弃</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>磁盘图像 (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>对于旧计算机和设备</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>格式化磁盘映像 (%1)？</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>写入分区镜像...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>自动解散...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>磁盘性能测试...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>标记</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>格式化磁盘映像...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

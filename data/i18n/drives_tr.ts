@@ -931,6 +931,10 @@ Disk'i başka bir bilgisayara taşıyorsanız veya TPM çipini yeniden ayarlarsa
         <translation>Bu partisyondaki tüm dosyalar silinecek.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bu disk kalıbındaki tüm bölümler ve dosyalar silinecek.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Bu diskteki tüm partisyonlar ve dosyalar silinecek.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Sil</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Artık kullanılmadığında çıkartmak</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Disk Görünümü (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Eski bilgisayarlar ve cihazlar için</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk kalıbını biçimlendir (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Bu süreç uzun sürebilir.</translation>
         <translation>Partilyon görüntüsünü yaz...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Otomatik Ayrılma...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk başarım testi...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Bu süreç uzun sürebilir.</translation>
     <message>
         <source>Flags</source>
         <translation>Bayraklar</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk kalıbını biçimlendir...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

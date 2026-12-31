@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>यस विभाजनमा रहेका सबै फाइलहरू हटाइनेछ।</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>यस डिस्क इमेजका सबै विभाजन र फाइलहरू हटाइनेछन्।</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>यस डिस्कमा सबै विभाजन र फाइलहरू हटाइनेछ।</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>मेट्नुहोस्</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>प्रयोगमा नहुँदा छुट्याउने</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>डिस्क छवि (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>पुरानो कम्प्युटर र यन्त्रहरूका लागि</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>डिस्क इमेज ढाँचा गर्नुहोस् (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>विभाजन छवि लेख्नुहोस्...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>स्वचालित डिटेक...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>डिस्क प्रदर्शन परीक्षण...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>झन्डा</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>डिस्क इमेज ढाँचा गर्नुहोस्...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

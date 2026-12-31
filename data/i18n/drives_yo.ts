@@ -931,6 +931,10 @@ Tó o bá ṣí disiki náà sí kọ́mpù mìíràn tàbí tó o bá tún fi �
         <translation>Gbogbo àwọn faili tó wà lórí ìdìpọ̀ yìí ni a ó yọ kúrò.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Gbogbo ìpín àti fáìlì nínú àwòrán disiki yìí ni a óò parẹ́.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Gbogbo ìdídídí àti àwọn faili tó wà lórí disiki yìí ni a ó yọ kúrò.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa náà mọ́
         <translation>Pa rẹ́</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ẹ̀rọ tó ń gbéni lọ́wọ́ nígbà tí kò bá sílò mọ́</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Àwòrán disiki (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
     <message>
         <source>For older computers and devices</source>
         <translation>Fun awọn kọnputa ati awọn ẹrọ ti o ti dagba</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Ṣètò àwòrán disiki (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Kọ àwòrán pínpín...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ìṣètò Àkànṣe...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ìdánwò iṣẹ́ disiki...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Àmì ọ̀pá àṣẹ ilẹ̀</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Ṣètò àwòrán disiki...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

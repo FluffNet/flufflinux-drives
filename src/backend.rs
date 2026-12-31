@@ -33,7 +33,7 @@ mod ffi {
         fn cancel(self: &Storage, id: &QString);
         #[qinvokable]
         #[cxx_name = "inspectImage"]
-        fn inspect_image(self: Pin<&mut Storage>, path: &QString, request: i32);
+        fn inspect_image(self: Pin<&mut Storage>, path: &QString, request: i32, destination: bool);
         #[qsignal]
         #[cxx_name = "imageInspected"]
         fn image_inspected(self: Pin<&mut Storage>, request: i32, result: QString);
@@ -141,13 +141,18 @@ impl cxx_qt::Initialize for ffi::Storage {
 }
 
 impl ffi::Storage {
-    fn inspect_image(self: Pin<&mut Self>, path: &QString, request: i32) {
+    fn inspect_image(self: Pin<&mut Self>, path: &QString, request: i32, destination: bool) {
         let path = path.to_string();
         let qt = self.qt_thread();
         std::thread::spawn(move || {
-            let result = storage::transfer::inspect(&path)
-                .unwrap_or_else(|e| json!({"error": e.to_string()}))
-                .to_string();
+            let result = if destination {
+                storage::transfer::blank_image_space(&path)
+                    .map(|available| json!({"availableMiB":available}))
+            } else {
+                storage::transfer::inspect(&path)
+            }
+            .unwrap_or_else(|e| json!({"error": e.to_string()}))
+            .to_string();
             let _ =
                 qt.queue(move |storage| storage.image_inspected(request, QString::from(&result)));
         });

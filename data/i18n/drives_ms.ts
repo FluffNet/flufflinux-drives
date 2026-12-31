@@ -931,6 +931,10 @@ Jika anda memindahkan cakera ke komputer lain atau menetapkan semula cip TPM, ma
         <translation>Semua fail pada partisi ini akan dikeluarkan.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Semua petak dan fail dalam imej cakera ini akan dipadamkan.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Semua partisi dan fail pada cakera ini akan dikeluarkan.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
         <translation>Padam</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Putus apabila tidak lagi digunakan</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imej cakera (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
     <message>
         <source>For older computers and devices</source>
         <translation>Untuk komputer dan peranti yang lebih lama</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Format imej cakera (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Proses ini boleh memakan masa yang lama.</translation>
         <translation>Tulis imej partisi...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Pengekalan automatik...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ujian prestasi cakera...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Proses ini boleh memakan masa yang lama.</translation>
     <message>
         <source>Flags</source>
         <translation>Bendera</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Format imej cakera...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

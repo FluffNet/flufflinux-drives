@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Энэ хуваарилалтын бүх файлуудыг устгасан болно.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Энэ дискний дүрс дэх бүх хуваалт болон файлыг устгана.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Энэ диск дээрх бүх хуваарилалт, файл нь устгагдана.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Устгах</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Хэрэглээгүй үедээ халуун</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Диск зураг (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Эртэй компьютер, төхөөрөмж</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Дискний дүрсийг форматлах (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Бүсэлтийн зураг бичнэ...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Автоматчилсан хажууд...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Дискний гүйцэтгэлийн туршилтын...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Тэмцээ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Дискний дүрсийг форматлах...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

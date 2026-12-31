@@ -931,6 +931,10 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
         <translation>Ka tangohia nga kōnae katoa i runga i tenei wehenga.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Ka mukua ngā wehenga me ngā kōnae katoa o tēnei atahanga kōpae.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Ka tangohia nga wehenga katoa me nga konae i runga i tenei kōpae.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
         <translation>Muku</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Te whakato i te wā e kore e whakamahia ana</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Whakaahua kōpae (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
     <message>
         <source>For older computers and devices</source>
         <translation>Mo nga rorohiko tawhito me nga taputapu</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Whakahōputu atahanga kōpae (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ka roa pea te wā o tēnei tukanga.</translation>
         <translation>Tuhia te whakaahua wehenga...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Te Whakawhiti aunoa...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Whakamātautau mahi kōpae...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ka roa pea te wā o tēnei tukanga.</translation>
     <message>
         <source>Flags</source>
         <translation>Nga haki</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Whakahōputu atahanga kōpae...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

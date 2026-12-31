@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>এই পার্টিশনের সব ফাইল মুছে ফেলা হবে।</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>এই ডিস্ক ইমেজের সব পার্টিশন ও ফাইল মুছে ফেলা হবে।</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>এই ডিস্কে থাকা সমস্ত পার্টিশন এবং ফাইল মুছে ফেলা হবে।</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>মুছুন</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>যখন আর ব্যবহার করা হয় না তখন সেটআপ করা</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>ডিস্ক চিত্র (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>পুরোনো কম্পিউটার এবং ডিভাইসের জন্য</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ডিস্ক ইমেজ ফরম্যাট করুন (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>পার্টিশন চিত্র লিখুন...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>স্বয়ংক্রিয় ডিটেকশন...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ডিস্ক পারফরম্যান্স টেস্ট...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ফ্ল্যাগ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ডিস্ক ইমেজ ফরম্যাট করুন...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

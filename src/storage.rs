@@ -356,22 +356,20 @@ fn execute(
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
         let ro = op == "attach" && b(q, "readOnly");
-        let size = (op == "newImage").then(|| request_size(q)).transpose()?;
-        let f = OpenOptions::new()
-            .read(true)
-            .write(!ro)
-            .create_new(op == "newImage")
-            .mode(0o600)
-            .custom_flags(libc::O_NONBLOCK)
-            .open(file)?;
-        if !f.metadata()?.is_file() {
-            return Err("Choose a regular image file.".into());
-        }
-        if let Some(bytes) = size {
-            f.set_len(bytes)?;
+        let f = if op == "newImage" {
+            transfer::create_blank_image(file, request_size(q)?)?
         } else {
+            let f = OpenOptions::new()
+                .read(true)
+                .write(!ro)
+                .custom_flags(libc::O_NONBLOCK)
+                .open(file)?;
+            if !f.metadata()?.is_file() {
+                return Err("Choose a regular image file.".into());
+            }
             transfer::check_attachment(&f, s(q, "imageIdentity"))?;
-        }
+            f
+        };
         opts.insert("read-only", ro.into());
         let id: OwnedObjectPath = call!(
             "/org/freedesktop/UDisks2/Manager",
@@ -485,9 +483,6 @@ fn execute(
         }
         "detach" => {
             call!(id, "Loop", "Delete", opts);
-        }
-        "autoclear" => {
-            call!(id, "Loop", "SetAutoclear", (b(q, "enabled"), opts));
         }
         "label" => {
             let set = |name: &str| -> Result<()> {
@@ -1083,7 +1078,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "eject"
                 | "closeTray"
                 | "detach"
-                | "autoclear"
                 | "standby"
                 | "wake"
                 | "settings"
@@ -1130,7 +1124,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "eject"
                 | "closeTray"
                 | "detach"
-                | "autoclear"
                 | "standby"
                 | "wake"
                 | "selftest"

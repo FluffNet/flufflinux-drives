@@ -113,6 +113,41 @@ fn identity(meta: &fs::Metadata) -> String {
     )
 }
 
+// Never create a file just to inspect a candidate save path.
+fn blank_image_destination(path: &str) -> Result<(live::Destination, u64)> {
+    if !path.starts_with('/') || path.ends_with('/') {
+        return Err("Choose an image filename.".into());
+    }
+    let dest = live::Destination::open(path)?;
+    match dest.path.symlink_metadata() {
+        Ok(_) => return Err(io::Error::from(io::ErrorKind::AlreadyExists).into()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    let available = dest.available()? / MIB;
+    Ok((dest, available))
+}
+
+pub(crate) fn blank_image_space(path: &str) -> Result<u64> {
+    Ok(blank_image_destination(path)?.1)
+}
+
+pub(super) fn create_blank_image(path: &str, size: u64) -> Result<File> {
+    // Recheck at submission, then create through that same directory descriptor.
+    let (dir, available) = blank_image_destination(path)?;
+    if size > available * MIB {
+        return Err(io::Error::from_raw_os_error(libc::ENOSPC).into());
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&dir.path)?;
+    file.set_len(size)?;
+    Ok(file)
+}
+
 // Check the opened descriptor again before handing it to UDisks.
 pub(super) fn check_attachment(file: &File, expected: &str) -> Result<()> {
     let meta = file.metadata()?;
@@ -578,6 +613,69 @@ mod tests {
         fn drop(&mut self) {
             fs::remove_dir_all(&self.0).unwrap();
         }
+    }
+
+    #[test]
+    #[ignore = "Linux VM with distinct writable project and /dev/shm mounts"]
+    fn blank_image_follows_destination_mount() -> Result<()> {
+        use std::os::unix::fs::symlink;
+        let temp = Scratch::new("switch-mounts");
+        let link = temp.0.join("selected");
+        let home = std::env::current_dir()?;
+        let ram = std::path::Path::new("/dev/shm");
+        assert_ne!(home.metadata()?.dev(), ram.metadata()?.dev());
+        let filename = format!("drives-space-test-{}.img", std::process::id());
+        for dir in [home.as_path(), ram, home.as_path()] {
+            symlink(dir, &link)?;
+            let file = link.join(&filename);
+            let actual = blank_image_space(file.to_str().unwrap())?;
+            let output = Command::new("df")
+                .args(["-B1", "--output=avail"])
+                .arg(dir)
+                .output()?;
+            assert!(output.status.success());
+            let expected = std::str::from_utf8(&output.stdout)?
+                .lines()
+                .last()
+                .unwrap()
+                .trim()
+                .parse::<u64>()?
+                / MIB;
+            println!(
+                "{} - slider max {actual} MiB, df {expected} MiB",
+                dir.display()
+            );
+            assert!(actual.abs_diff(expected) <= 1);
+            assert!(!file.exists());
+            fs::remove_file(&link)?;
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn blank_image_limit_uses_destination_and_never_overwrites() -> Result<()> {
+        let root = Scratch::new("capacity");
+        let folder = root.0.join("תמונות (USB)");
+        fs::create_dir(&folder)?;
+        let target = folder.join("Project.img");
+        let path = target.to_str().unwrap();
+        assert!(blank_image_space("relative.img").is_err());
+        assert!(blank_image_space(folder.to_str().unwrap()).is_err());
+        assert!(blank_image_space(&format!("{path}/absent.img")).is_err());
+        let mib = blank_image_space(path)?;
+        assert!(mib > 0);
+        assert!(!target.exists());
+        assert!(create_blank_image(path, (mib + 1024) * MIB).is_err());
+        assert!(!target.exists());
+        let file = create_blank_image(path, MIB)?;
+        assert_eq!(file.metadata()?.len(), MIB);
+        assert!(blank_image_space(path).is_err());
+        assert!(create_blank_image(path, 2 * MIB).is_err());
+        assert_eq!(file.metadata()?.len(), MIB);
+        fs::remove_file(&target)?;
+        std::os::unix::fs::symlink("missing", &target)?;
+        assert!(blank_image_space(path).is_err());
+        Ok(())
     }
 
     fn compressed(bytes: &[u8], dir: &Scratch) -> Vec<u8> {

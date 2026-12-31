@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>이 파티션의 모든 파일은 삭제됩니다.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>이 디스크 이미지의 모든 파티션과 파일이 삭제됩니다.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>이 디스크의 모든 파티션과 파일은 삭제됩니다.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>삭제</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>더 이상 사용되지 않을 때 분리</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>디스크 이미지 (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>오래된 컴퓨터 및 장치</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>디스크 이미지 포맷 (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>파티션 이미지를 작성...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>자동 분리...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>디스크 성능 검사...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>플래그</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>디스크 이미지 포맷...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

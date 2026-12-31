@@ -931,6 +931,10 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
         <translation>Të gjitha skedarët në këtë ndarje do të heqin.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Të gjitha ndarjet dhe skedarët në këtë imazh disku do të hiqen.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Të gjitha ndarjet dhe skedarët në këtë disk do të heqin.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
         <translation>Fshi</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Të lirohet kur nuk përdoret më</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imagen e diskut (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
     <message>
         <source>For older computers and devices</source>
         <translation>Për kompjuterë dhe pajisje të vjetra</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formato imazhin e diskut (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ky proces mund të marrë kohë të gjatë.</translation>
         <translation>Shkruajë imazh të ndarjes...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatike...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testi i performancës së diskut...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ky proces mund të marrë kohë të gjatë.</translation>
     <message>
         <source>Flags</source>
         <translation>Flamurit</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formato imazhin e diskut...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>මේ කොටසේ තියෙන සියලුම ෆයිල්ස් ඉවත් වෙනවා.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>මෙම තැටි අනුරුවේ සියලුම කොටස් සහ ගොනු මැකෙනු ඇත.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>මේ තැටියේ තියෙන සියලුම කොටස් සහ ගොනු ඉවත් වෙනවා.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>මකන්න</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>තවදුරටත් භාවිතයට නොගත් විට අයින් කරන්න</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>තැටි රූපය (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>පැරණි පරිගණක සහ උපාංග සඳහා</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>තැටි අනුරුව ආකෘතිකරණය කරන්න (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>කොටස් රූපය ලියන්න...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ස්වයංක් රීයව අතුරුදහන් කිරීම...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>තැටි කාර්ය සාධන පරීක්ෂණය...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>කොඩි</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>තැටි අනුරුව ආකෘතිකරණය කරන්න...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

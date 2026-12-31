@@ -931,6 +931,10 @@ Kung ilipat mo ang disk sa ibang computer o i-reset ang TPM chip, kailangan mo n
         <translation>Ang lahat ng mga file sa partisyon na ito ay tinanggal.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Aalisin ang lahat ng partisyon at file sa disk image na ito.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Ang lahat ng mga partisyon at file sa disk na ito ay gagalingin.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
         <translation>Tanggalin</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Pag-iwas kapag hindi na ginagamit</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imahe sa disk (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
     <message>
         <source>For older computers and devices</source>
         <translation>Para sa mga lumang computer at aparato</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>I-format ang disk image (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Maaaring tumagal ng mahabang panahon ang proseso na ito.</translation>
         <translation>Isulat ang imahe ng partisyon...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatikong Pag-iwas...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>pagsubok sa pagganap ng disk...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Maaaring tumagal ng mahabang panahon ang proseso na ito.</translation>
     <message>
         <source>Flags</source>
         <translation>Mga bandera</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>I-format ang disk image...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

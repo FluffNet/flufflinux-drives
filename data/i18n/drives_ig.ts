@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>A ga-ewepụ faịlụ nile dị na nkebi a.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>A ga-ehichapụ nkebi na faịlụ niile dị n’onyonyo diski a.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>A ga-ewepụ akụkụ na faịlụ nile dị na diski a.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
         <translation>Hichapụ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>E wepụ ya mgbe ọ na-anọghịzi n'ọrụ</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Ihe oyiyi diski (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
     <message>
         <source>For older computers and devices</source>
         <translation>Maka kọmputa na ngwaọrụ ndị okenye</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Hazie onyonyo diski (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Nke a pụrụ iwe ogologo oge.</translation>
         <translation>Dee nkebi image...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ịkwụsị Ịkwụsị...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Nyocha arụmọrụ diski...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Nke a pụrụ iwe ogologo oge.</translation>
     <message>
         <source>Flags</source>
         <translation>Ụbọchi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Hazie onyonyo diski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

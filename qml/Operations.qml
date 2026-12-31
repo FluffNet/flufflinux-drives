@@ -67,7 +67,7 @@ Menu {
             show:v.encrypted, enabled:writable}
     ].filter(tool => tool.show)
     readonly property var items: !whole && app.unknownVolume(v) ? [] : [
-        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
+        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole && !d.file,!!d.size],
         ["partitionSettings",qsTr("Partition Settings..."),"configure",tools.length > 0,true],
         ["resize",qsTr("Resize..."),"transform-scale",!whole && writable && !!v.resize,true],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
@@ -78,8 +78,7 @@ Menu {
             "document-save-as",imageTarget,!!v.size],
         ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),
             "document-open",imageTarget,offline],
-        ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
-        ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,writable],
+        ["initialize",d.file ? qsTr("Format Disk Image...") : qsTr("Format Drive..."),"drive-harddisk",whole,writable],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]
     ].filter(item => !!item[3])
     Instantiator {

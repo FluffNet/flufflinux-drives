@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Все файлы на этом разделе будут удалены.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Все разделы и файлы в этом образе диска будут удалены.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Все разделы и файлы на этом диске будут удалены.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Удалить</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Отделяться, когда больше не используется</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Дисковый изображение (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Для старых компьютеров и устройств</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Форматировать образ диска (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Напишите изображение разделов...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Автоматическая отставка...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Тест производительности...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Флаги</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Форматировать образ диска...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

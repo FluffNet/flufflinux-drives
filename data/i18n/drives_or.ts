@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ଏହି ପାର୍ଟିସନର ସମସ୍ତ ଫାଇଲକୁ ହଟାଯିବ ।</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ଏହି ଡିସ୍କ ପ୍ରତିଛବିର ସମସ୍ତ ବିଭାଜନ ଏବଂ ଫାଇଲ୍ ଅପସାରିତ ହେବ।</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ଏହି ଡିସ୍କରେ ଥିବା ସମସ୍ତ ପାର୍ଟିସନ ଏବଂ ଫାଇଲକୁ ହଟାଯିବ ।</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ଲିଭାନ୍ତୁ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ବ୍ୟବହାର ନହେବା ସମୟରେ ସେଟ</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>ଡିସ୍କ ପ୍ରତିଛବି (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>ପୁରୁଣା କମ୍ପ୍ୟୁଟର ଏବଂ ଉପକରଣ ପାଇଁ</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ଡିସ୍କ ପ୍ରତିଛବି ଫର୍ମାଟ୍ କରନ୍ତୁ (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>ବିଭାଜନ ପ୍ରତିଛବି ଲେଖନ୍ତୁ...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ସ୍ୱୟଂଚାଳିତ ଡିଟେକ୍ସ...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ଡିସ୍କ ପ୍ରଦର୍ଶନ ପରୀକ୍ଷା...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ସୂଚକଗୁଡ଼ିକ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ଡିସ୍କ ପ୍ରତିଛବି ଫର୍ମାଟ୍ କରନ୍ତୁ...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

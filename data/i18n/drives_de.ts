@@ -931,6 +931,10 @@ Nach einem Wechsel des Computers oder Zurücksetzen des TPM benötigen Sie den W
         <translation>Alle Dateien auf dieser Partition werden entfernt.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle Partitionen und Dateien in diesem Datenträgerabbild werden gelöscht.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle Partitionen und Dateien auf diesem Laufwerk werden entfernt.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
         <translation>Löschen</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Nach Gebrauch trennen</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Laufwerksabbild (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
     <message>
         <source>For older computers and devices</source>
         <translation>Für ältere Computer und Geräte</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Datenträgerabbild formatieren (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Dieser Vorgang kann lange dauern.</translation>
         <translation>Partitionsabbild schreiben...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatisch trennen...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Laufwerk testen...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Dieser Vorgang kann lange dauern.</translation>
     <message>
         <source>Flags</source>
         <translation>Flags</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Datenträgerabbild formatieren...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

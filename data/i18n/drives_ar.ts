@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ستُحذف جميع الملفات على هذا القسم.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ستُحذف جميع الأقسام والملفات من صورة القرص هذه.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ستُحذف جميع الأقسام والملفات على هذا القرص.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>حذف</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>إزالة عندما لا تستخدم بعد الآن</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>صورة القرص (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>للأجهزة الكمبيوتر والجهازات القديمة</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>تهيئة صورة القرص (%1)؟</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>اكتب صورة القسم...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>التفريق الآلي...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>اختبار أداء القرص...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>أعلام</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>تهيئة صورة القرص...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

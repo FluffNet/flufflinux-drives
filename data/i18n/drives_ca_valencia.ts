@@ -931,6 +931,10 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
         <translation>Tots els arxius d'esta partition s'eliminarà.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Se suprimiran totes les particions i els fitxers d’aquesta imatge de disc.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Totes les particions i arxius d'este disc seran eliminats.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclosat i el disc conn
         <translation>Suprimeix</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Descargar quan ja no s'utilitza</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imatge de disc (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
     <message>
         <source>For older computers and devices</source>
         <translation>Per a ordinadors i dispositius antics</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formata la imatge de disc (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Este procés pot prendre molt de temps.</translation>
         <translation>Escriure imatge de partició...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Despartiment automàtic...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prova de rendiment...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Este procés pot prendre molt de temps.</translation>
     <message>
         <source>Flags</source>
         <translation>Banderes</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formata la imatge de disc...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ Als u de schijf naar een andere computer verplaatst of de TPM-chip opnieuw inste
         <translation>Alle bestanden op deze partitie worden verwijderd.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle partities en bestanden in deze schijfkopie worden verwijderd.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle partities en bestanden op deze schijf worden verwijderd.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Afscheid wanneer deze niet meer in gebruik is</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Afbeelding van schijf (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
     <message>
         <source>For older computers and devices</source>
         <translation>Voor oudere computers en apparaten</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Schijfkopie formatteren (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Dit proces kan lang duren.</translation>
         <translation>Schrijf afbeelding van de partitie...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatische afzondering...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prestatietest...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Dit proces kan lang duren.</translation>
     <message>
         <source>Flags</source>
         <translation>Opties</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Schijfkopie formatteren...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

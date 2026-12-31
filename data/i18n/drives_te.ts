@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ఈ విభజనలోని అన్ని ఫైళ్ళను తొలగించబడుతుంది.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ఈ డిస్క్ ఇమేజ్‌లోని అన్ని విభజనలు మరియు ఫైళ్లు తొలగించబడతాయి.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ఈ డిస్క్లోని అన్ని విభజనలను మరియు ఫైళ్ళను తొలగించబడుతుంది.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>తొలగించు</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ఇకపై ఉపయోగించనిప్పుడు విడదీయడం</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>డిస్క్ చిత్రం (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>పాత కంప్యూటర్లు మరియు పరికరాల కోసం</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>డిస్క్ ఇమేజ్‌ను ఫార్మాట్ చేయండి (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>విభజన చిత్రాన్ని వ్రాయండి...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ఆటోమేటిక్ డిస్టాక్...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>డిస్క్ పనితీరు పరీక్ష...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>జెండాలు</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>డిస్క్ ఇమేజ్‌ను ఫార్మాట్ చేయండి...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

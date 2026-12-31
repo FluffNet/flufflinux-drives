@@ -931,6 +931,10 @@ Ja diska pārvietot uz citu datoru vai atceļot TPM čipu, tad jums būs nepieci
         <translation>Visas failās šajā sadaļā tiks izdzēstas.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Visi šī diska attēla nodalījumi un datnes tiks dzēstas.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Visas particijas un failus uz šo disku tiks izdzēstas.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Vispirms aizpildīt savus failus. Lai disks būtu savienots līdz dekripta pabei
         <translation>Dzēst</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Izņemšana, ja vairs netiek izmantota</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskas attēls (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
     <message>
         <source>For older computers and devices</source>
         <translation>Jautājumi par ērtām datoriem un ierīcēm</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatēt diska attēlu (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Rakst particionēšanas attēlu...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatiska atvaļinājuma sistēma...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskas darbības tests...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Karodziņi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatēt diska attēlu...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

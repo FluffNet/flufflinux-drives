@@ -931,6 +931,10 @@ Haddii aad u guurto diskka kombiyuutar kale ama dib u dejiso chip TPM, ka dibna 
         <translation>Dhammaan faylasha ku jira qaybtaas waa la tirtiri doonaa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Dhammaan qaybaha iyo faylasha sawirkan diskiga ku jira waa la tirtiri doonaa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Dhammaan qaybaha iyo faylasha diskkan waa la tirtiri doonaa.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
         <translation>Tirtir</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ka saar marka aan la isticmaalin</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Sawirka diskka (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
     <message>
         <source>For older computers and devices</source>
         <translation>Kombuyuutarada iyo qalabka jirka ah</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Habee sawirka diskiga (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
         <translation>Qora sawirka qeybinta...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Isku-xirka otomaatiga ah...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Imtixaanka waxqabadka disk...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
     <message>
         <source>Flags</source>
         <translation>Calanka</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Habee sawirka diskiga...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

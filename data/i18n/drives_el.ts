@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Όλα τα αρχεία σε αυτό το διαχωρισμό θα αφαιρεθούν.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Όλα τα διαμερίσματα και τα αρχεία αυτής της εικόνας δίσκου θα διαγραφούν.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Όλα τα διαχωριστικά και τα αρχεία σε αυτό το δίσκο θα αφαιρεθούν.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Διαγραφή</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Αποσυνδεδεμένο όταν δεν χρησιμοποιείται πλέον</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Εικόνα δίσκου (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Για παλαιότερους υπολογιστές και συσκευές</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Διαμόρφωση εικόνας δίσκου (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Γράψτε εικόνα διαχωρισμού...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Αυτομάτια απομάκρυνση...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Δοκιμασία απόδοσης δίσκου...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Σημαίες</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Διαμόρφωση εικόνας δίσκου...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

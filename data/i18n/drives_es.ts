@@ -931,6 +931,10 @@ Si traslada el disco a otro ordenador o restablece el chip TPM, necesitará su c
         <translation>Todos los archivos de esta partición serán eliminados.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Se eliminarán todas las particiones y los archivos de esta imagen de disco.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Todas las particiones y archivos de este disco serán eliminados.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Haga una copia de seguridad de sus archivos primero. Mantenga el ordenador encen
         <translation>Eliminar</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Descargarse cuando ya no esté en uso</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imagen del disco (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Haga una copia de seguridad de sus archivos primero. Mantenga el ordenador encen
     <message>
         <source>For older computers and devices</source>
         <translation>Para ordenadores y dispositivos antiguos</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>¿Formatear imagen de disco (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Este proceso puede tardar mucho tiempo.</translation>
         <translation>Aplicar imagen de partición...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Descarga automática...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prueba de rendimiento...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Este proceso puede tardar mucho tiempo.</translation>
     <message>
         <source>Flags</source>
         <translation>Opciones</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatear imagen de disco...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

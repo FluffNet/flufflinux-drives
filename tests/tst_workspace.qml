@@ -28,7 +28,15 @@ Item {
             if (discard) { ++discarded; discardedId = id }
             return ""
         }
-        function inspectImage(path,request) {
+        property real availableMiB: 8192
+        property string inspectedPath: ""
+        function inspectImage(path,request,destination) {
+            inspectedPath = path
+            if (destination) {
+                imageInspected(request, JSON.stringify(availableMiB < 0
+                    ? {error:"Invalid destination"} : {availableMiB}))
+                return
+            }
             imageInspected(request, JSON.stringify({compressed:path.endsWith(".xz"),bytes:1024**3,identity:"fixture"}))
         }
         property var snapshot: null
@@ -115,6 +123,7 @@ Item {
             child("statusBanner").visible = false
             fake.hold = false
             fake.snapshot = null
+            fake.availableMiB = 8192
             app.closeTools()
             child("operation").close()
             child("driveSettings").close()
@@ -2903,23 +2912,38 @@ Item {
             const units = child("partitionUnit")
             const size = child("partitionMiB")
             verify(slider.visible && !apply.enabled && !child("volumeLabel").visible)
-            compare(units.currentText, "GiB")
-            compare(size.mib, 1024)
+            verify(!slider.enabled && !size.enabled && !units.enabled)
             verify(!child("targetDevice").visible)
+            path.text = "relative.img"
+            verify(!apply.enabled && !slider.enabled)
+            path.text = "/tmp/"
+            verify(!apply.enabled && !slider.enabled)
             path.text = "/tmp/בדיקה (Fluff Linux)"
             path.select(5,10)
             compare(path.selectedText, "בדיקה")
             path.deselect()
-            slider.forceActiveFocus()
             tryVerify(() => apply.enabled)
-            for (let i = 0; i <= 24; ++i) {
-                const x = slider.leftPadding + slider.handle.width / 2
-                    + (slider.availableWidth - slider.handle.width) * (slider.mirrored ? 24 - i : i) / 24
+            compare(fake.inspectedPath, path.text + ".img")
+            compare(slider.to, 8192)
+            compare(units.currentText, "GiB")
+            compare(size.mib, 1024)
+            verify(size.enabled && units.enabled && slider.enabled)
+            slider.forceActiveFocus()
+            for (let i = 0; i <= 20; ++i) {
+                const tick = slider.mirrored ? 20 - i : i
+                // Click the outer edges for the endpoints. At fractional
+                // scales the handle centre can be between two device pixels.
+                const x = tick === 0 ? 1 : tick === 20 ? slider.width - 1
+                    : slider.leftPadding + slider.handle.width / 2
+                        + (slider.availableWidth - slider.handle.width) * tick / 20
                 mouseClick(slider, x, slider.height/2)
-                compare(size.mib, 2 ** i)
-                compare(units.currentIndex, Math.floor(i / 10))
+                if (i === 0) compare(size.mib, 1)
+                verify(Math.abs(size.mib - (1 + i * 8191 / 20)) < 90)
                 verify(apply.enabled)
             }
+            compare(size.mib, 8192)
+            size.text = size.sizeText(8193)
+            verify(!apply.enabled)
             size.text = "0"
             verify(!apply.enabled)
             units.currentIndex = 1
@@ -2955,6 +2979,44 @@ Item {
                 finishJob({ok:true})
                 tryCompare(form, "visible", false)
             }
+        }
+        function test_image_destination_changes() {
+            const form = child("operation")
+            app.ask("newImage", "New Disk Image")
+            tryCompare(form, "opened", true)
+            const slider = child("partitionSlider")
+            const size = child("partitionMiB")
+            const path = child("imagePath")
+            const apply = child("apply")
+            const units = child("partitionUnit")
+            let stale = form.imageRequest
+            for (const available of [1100000, 321, 1, 0, -1, 1024, 2048]) {
+                fake.availableMiB = available
+                path.text = "/tmp/image-" + available + ".img"
+                fake.imageInspected(stale, JSON.stringify({availableMiB:9000}))
+                verify(!size.enabled && !slider.enabled && !apply.enabled)
+                tryVerify(() => !!form.imageInfo)
+                compare(slider.enabled, available > 1)
+                compare(size.enabled, available > 0)
+                compare(apply.enabled, available > 0)
+                compare(units.count, available >= 1048576 ? 3 : available >= 1024 ? 2 : 1)
+                if (available > 0) {
+                    compare(slider.to, available)
+                    verify(size.mib > 0 && size.mib <= available)
+                    compare(form.imageIssue, "")
+                } else verify(!!form.imageIssue)
+                stale = form.imageRequest
+            }
+            size.showMiB(1500)
+            fake.availableMiB = 1480
+            tryCompare(slider, "to", 1480, 6000)
+            compare(size.mib, 1500)
+            verify(!apply.enabled)
+            size.showMiB(1480)
+            verify(apply.enabled)
+            path.clear()
+            verify(!slider.enabled && !size.enabled && !units.enabled && !apply.enabled)
+            form.close()
         }
         function test_disk_image_picker() {
             const form = child("operation")
@@ -4322,6 +4384,10 @@ Item {
                 return menu.itemAt(menu.count - 1)
             }
             verify(last(driveMenu,"initialize").enabled)
+            const caption = qsTranslate("Operations", "Format Disk Image...")
+            compare(last(driveMenu,"initialize").text, caption)
+            verify(!driveMenu.items.some(a => ["autoclear","benchmark"].includes(a[0])))
+            compare(app.openTool("benchmark"), null)
             verify(last(volumeMenu,"format").enabled)
             verify(!driveMenu.items.find(item => item[0] === "restore")[4])
             driveMenu.open()
@@ -4330,6 +4396,11 @@ Item {
             const dialog = child("operation")
             tryCompare(dialog,"opened",true)
             verify(dialog.initializing && !findChild(dialog,"apply").enabled)
+            compare(dialog.title, caption.slice(0,-3))
+            verify(child("confirmQuestion").text.includes("GPT"))
+            compare(child("confirmWarning").text, qsTranslate("OperationDialog", "All partitions and files in this disk image will be removed."))
+            mouseClick(child("tableNone"))
+            verify(child("confirmQuestion").text.includes(qsTranslate("Workspace", "No partition table")))
             compare(app.pending,"")
             dialog.close()
             tryCompare(dialog,"visible",false)
@@ -4337,6 +4408,9 @@ Item {
             verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
             app.drives = [Object.assign({},d,{system:true,volumes:[Object.assign({},d.volumes[0],{system:true})]})]
             verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
+            app.drives = [Object.assign({}, d, {file:""})]
+            compare(last(driveMenu,"initialize").text, qsTranslate("Operations", "Format Drive..."))
+            verify(driveMenu.items.some(a => a[0] === "benchmark"))
         }
         function test_delete_partition() {
             scene.width = app.implicitWidth

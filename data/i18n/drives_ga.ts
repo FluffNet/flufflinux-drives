@@ -931,6 +931,10 @@ Má ghluais tú an diosc chuig ríomhaire eile nó má athshlánódh tú an pío
         <translation>Déanfar na comhaid ar an gcathrú seo a bhaint.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bainfear gach deighilt agus comhad den íomhá diosca seo.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Déanfar gach partition agus comhaid ar an diosc seo a bhaint.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
         <translation>Scrios</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Freastalaí nuair nach bhfuil siad in úsáid níos mó</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Dealbh Disc (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
     <message>
         <source>For older computers and devices</source>
         <translation>Le haghaidh ríomhaire agus feistí níos sine</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formáidigh íomhá diosca (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
         <translation>Scríobh pictiúr roinn...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Freastalaíocht Uathoibríoch...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Teastáil feidhmíochta diosca...</translation>
     </message>
@@ -1690,6 +1690,10 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
     <message>
         <source>Flags</source>
         <translation>BRATACHA</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formáidigh íomhá diosca...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

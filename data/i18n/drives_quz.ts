@@ -931,6 +931,10 @@ Chay disqeta huk computadorman rakinaykipaq otaq TPM chipta kutichinaykipaq, kut
         <translation>Kay particionpi tukuy archivosqa chinkachisqa kanqa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Kay disku rikchʼaypi llapan tʼaqakuna hinallataq willañiqikuna pichasqa kanqa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Kay diskopi tukuy particionkuna, archivos ima chinkachisqa kanqa.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Pichay</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Q'ipisqa kaspanqa</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskunamanta (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Ñawpaq computadorkuna</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disku rikchʼayta formatay (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
         <translation>Partiyachiy imachaq qillqay...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatos de despachos...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskunapa ruwasqan...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
     <message>
         <source>Flags</source>
         <translation>P'ampaykuna</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disku rikchʼayta formatay...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

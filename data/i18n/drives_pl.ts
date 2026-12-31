@@ -931,6 +931,10 @@ Jeśli przeniesiesz dysk do innego komputera lub resetujesz chip TPM, będziesz 
         <translation>Wszystkie pliki na tej particji zostaną usunięte.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Wszystkie partycje i pliki w tym obrazie dysku zostaną usunięte.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Wszystkie partycje i pliki na tym dysku zostaną usunięte.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, do
         <translation>Usuń</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Odłączanie, gdy nie jest już używane</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Obraz dysku (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, a�
     <message>
         <source>For older computers and devices</source>
         <translation>W przypadku starszych komputerów i urządzeń</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Sformatuj obraz dysku (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ten proces może potrwać długo.</translation>
         <translation>Napisz obraz podziału...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatyczne oddzielenie...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Test wydajności...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ten proces może potrwać długo.</translation>
     <message>
         <source>Flags</source>
         <translation>Flagi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Sformatuj obraz dysku...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

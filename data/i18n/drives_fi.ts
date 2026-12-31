@@ -931,6 +931,10 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
         <translation>Kaikki tämän jakelun tiedostot poistetaan.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Kaikki tämän levykuvan osiot ja tiedostot poistetaan.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Kaikki erittely ja tiedostot poistetaan.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
         <translation>Poista</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Vapautus, kun sitä ei enää käytetä</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskin kuva (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
     <message>
         <source>For older computers and devices</source>
         <translation>Vanhojen tietokoneiden ja laitteiden käyttö</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Alusta levykuva (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Tämä voi kestää kauan.</translation>
         <translation>Kirjoita jakauskuva...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automaattinen eristys...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskin suorituskyky testi...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Tämä voi kestää kauan.</translation>
     <message>
         <source>Flags</source>
         <translation>Liput</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Alusta levykuva...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

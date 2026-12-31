@@ -931,6 +931,10 @@ Dacă mutaţi discul pe alt computer sau resetaţi chipul TPM, atunci veţi avea
         <translation>Toate fişierele de pe această partiţie vor fi eliminate.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Toate partițiile și fișierele din această imagine de disc vor fi șterse.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Toate partiţiile şi fişierele de pe acest disc vor fi eliminate.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Șterge</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Depozitare atunci când nu mai este utilizată</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Imaginea de pe disc (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Pentru computere și dispozitive mai vechi</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatează imaginea de disc (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Acest proces poate dura mult timp.</translation>
         <translation>Scrie imaginea partiției...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automată de detaşare...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testul performanței discul...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Acest proces poate dura mult timp.</translation>
     <message>
         <source>Flags</source>
         <translation>Fanioane</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatează imaginea de disc...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

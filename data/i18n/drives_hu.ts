@@ -931,6 +931,10 @@ Ha a lemez más számítógépre kerül, vagy visszaállítja a TPM-csípet, akk
         <translation>Minden fájlt a partícióból eltávolítjuk.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>A lemezkép összes partíciója és fájlja törlődik.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Minden partíciót és fájlt eltávolítunk.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
         <translation>Törlés</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>A kivonás, ha már nem használható</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskkép (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
     <message>
         <source>For older computers and devices</source>
         <translation>Fejlesztett gépek</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Lemezkép formázása (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ez a folyamat sokáig tarthat.</translation>
         <translation>Írja fel a bontási képeket...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatikus kivonás...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk teljesítményteszt...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ez a folyamat sokáig tarthat.</translation>
     <message>
         <source>Flags</source>
         <translation>Jelzők</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Lemezkép formázása...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

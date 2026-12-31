@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ഈ പാർട്ടീഷനിലെ എല്ലാ ഫയലുകളും നീക്കം ചെയ്യപ്പെടും.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ഈ ഡിസ്ക് ഇമേജിലെ എല്ലാ പാർട്ടീഷനുകളും ഫയലുകളും നീക്കം ചെയ്യും.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ഈ ഡിസ്കിലെ എല്ലാ പാർട്ടീഷനുകളും ഫയലുകളും നീക്കം ചെയ്യപ്പെടും.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ഇല്ലാതാക്കുക</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ഇനി ഉപയോഗിക്കാത്തപ്പോൾ വിഭജിക്കുക</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>ഡിസ്ക് ചിത്രം (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>പഴയ കമ്പ്യൂട്ടറുകളിലും ഉപകരണങ്ങളിലും</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ഡിസ്ക് ഇമേജ് ഫോർമാറ്റ് ചെയ്യുക (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>പാർട്ടീഷൻ ഇമേജ് എഴുതുക...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>യാന്ത്രികമായി വിന്യസിക്കുക...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ഡിസ്ക് പ്രകടന പരിശോധന...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ഫ്ലാഗുകള്‍</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ഡിസ്ക് ഇമേജ് ഫോർമാറ്റ് ചെയ്യുക...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

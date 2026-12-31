@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ឯកសារ ទាំងអស់ នៅលើ បែងចែក នេះ នឹង ត្រូវ លុបចោល។</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ភាគថាស និងឯកសារទាំងអស់ក្នុងរូបភាពថាសនេះនឹងត្រូវបានលុប។</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>គ្រប់ ផ្នែក និង ឯកសារ នៅ លើ ឌីសក នេះ នឹង ត្រូវ ដក ចេញ</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>លុប</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ការ ដក ចេញ នៅពេល ដែល មិន ប្រើប្រាស់ ទៀត ទេ</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>រូបភាពដីស (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>សម្រាប់ កុំព្យូទ័រ និង ឧបករណ៍ ដែល ចាស់ ជាង មុន</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ធ្វើទ្រង់ទ្រាយរូបភាពថាស (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>សរសេររូបភាព partition...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ការ ដោះលែង ដោយ ស្វ័យប្រវត្តិ...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ការសាកល្បងភាពប្រកបដោយ disks...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ដោត​ទង់ជាតិ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ធ្វើទ្រង់ទ្រាយរូបភាពថាស...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

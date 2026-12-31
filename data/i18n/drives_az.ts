@@ -931,6 +931,10 @@ Diskini başqa kompüterə köçürürsənsə və ya TPM çipini yenidən qurars
         <translation>Bu bölmədəki bütün fayllar silinəcək.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bu disk obrazındakı bütün bölmələr və fayllar silinəcək.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Bu diskdəki bütün bölmələr və fayllar silinəcək.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Sil</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>İstifadə olunmayan zaman boşaltmaq</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Disk görüntüsü (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Yaşlı kompüterlər və cihazlar üçün</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk obrazını formatla (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Bu proses uzun müddət çəkə bilər.</translation>
         <translation>Partikil şəkli yazın...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatik istisna...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk performans testi...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Bu proses uzun müddət çəkə bilər.</translation>
     <message>
         <source>Flags</source>
         <translation>Bayraqlar</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk obrazını formatla...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

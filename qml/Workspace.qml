@@ -1289,6 +1289,7 @@ Rectangle {
     function openTool(op) {
         if (!disk.id) return null
         const benchmark = op === "benchmark"
+        if (benchmark && disk.file) return null
         const existing = toolWindows.find(p => (p instanceof BenchmarkDialog) === benchmark
             && p.drive.id === disk.id && p.drive.token === disk.token)
         if (existing) {

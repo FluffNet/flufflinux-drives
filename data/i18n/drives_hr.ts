@@ -931,6 +931,10 @@ Ako premjestite disk na drugi računar ili resetirate TPM čip, onda ćete treba
         <translation>Sve datoteke na ovoj particiji će biti uklonjene.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Sve particije i datoteke na ovoj slici diska bit će uklonjene.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Sve particije i datoteke na ovom disku će biti uklonjene.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Prvo se vrati u fajlove. Drži računalo uključeno i disk povezan dok se ne zav
         <translation>Izbriši</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Odvojena kada se više ne koristi</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Slika na disku (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Prvo se vrati u fajlove. Držite računalo uključeno i disk povezan dok šifrir
     <message>
         <source>For older computers and devices</source>
         <translation>Za starije računare i uređaje</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatiraj sliku diska (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ovaj proces može potrajati dugo.</translation>
         <translation>Napisati sliku dijeljenja...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatski odjeljenje...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ispitivanje performansi diska...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ovaj proces može potrajati dugo.</translation>
     <message>
         <source>Flags</source>
         <translation>Oznake</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatiraj sliku diska...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

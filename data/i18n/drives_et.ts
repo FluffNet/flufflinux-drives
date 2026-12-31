@@ -931,6 +931,10 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
         <translation>Kõik failid selle jaotise üle kustutatakse.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Kõik selle kettatõmmise partitsioonid ja failid kustutatakse.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Kõik selle diskis olevated ja -failid eemaldatakse.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud, kuni dekodeerimine on
         <translation>Kustuta</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Kui seda enam ei kasutata, lahutatakse</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskide pildistamine (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud kuni krüpteerimine on
     <message>
         <source>For older computers and devices</source>
         <translation>Vanemate arvutite ja seadmete puhul</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Vorminda kettatõmmis (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ See protsess võib võtta kaua aega.</translation>
         <translation>Kirjuta jaotuse kujutis...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automaatne lahutus...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ketta jõudlustest...</translation>
     </message>
@@ -1690,6 +1690,10 @@ See protsess võib võtta kaua aega.</translation>
     <message>
         <source>Flags</source>
         <translation>LIPUD</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Vorminda kettatõmmis...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ Agar diskni boshqa kompyuterga o'tkazsangiz yoki TPM chipini qayta o'rnatsangiz,
         <translation>Ushbu partitsiyadagi barcha fayllar olib tashlanadi.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Ushbu disk tasviridagi barcha bo‘lim va fayllar o‘chiriladi.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Ushbu diskdagi barcha partitsiyalar va fayllar olib tashlanadi.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni chiqquncha uzib qo'ying.</tr
         <translation>Oʻchirish</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Qo'llanilmaganida qo'yib tashlash</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Disk tasviri (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
     <message>
         <source>For older computers and devices</source>
         <translation>Keksa kompyuterlar va qurilmalar uchun</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk tasvirini formatlash (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
         <translation>Partiking rasmini yozish...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatik boʻshatish...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskni ishlash testi...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     <message>
         <source>Flags</source>
         <translation>BAYROQLAR</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk tasvirini formatlash...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

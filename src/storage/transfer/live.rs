@@ -127,7 +127,7 @@ fn counters(stat: &Path) -> Option<(u64, u64)> {
 }
 
 impl Destination {
-    pub(super) fn prepare(source: &File, path: &str) -> Result<Self> {
+    pub(super) fn open(path: &str) -> Result<Self> {
         let path = Path::new(path);
         let parent = path.parent().ok_or("Choose a destination folder.")?;
         let name = path.file_name().ok_or("Choose an image filename.")?;
@@ -142,12 +142,34 @@ impl Destination {
                 parent
             })?;
         let pinned = PathBuf::from(format!("/proc/self/fd/{}", directory.as_raw_fd())).join(name);
-        let mut dest = Self {
+        Ok(Self {
             directory,
             path: pinned,
             stat: None,
             before: None,
-        };
+        })
+    }
+
+    pub(super) fn available(&self) -> Result<u64> {
+        // Check the directory we pinned, including ACLs and reserved blocks.
+        // SAFETY: the fd stays open and the relative name is NUL terminated.
+        if unsafe {
+            libc::faccessat(
+                self.directory.as_raw_fd(),
+                c".".as_ptr(),
+                libc::W_OK | libc::X_OK,
+                0,
+            )
+        } != 0
+        {
+            return Err(io::Error::last_os_error().into());
+        }
+        inventory::directory_available(self.path.parent().and_then(Path::to_str).unwrap())
+            .ok_or_else(|| "Choose a destination folder.".into())
+    }
+
+    pub(super) fn prepare(source: &File, path: &str) -> Result<Self> {
+        let mut dest = Self::open(path)?;
         let meta = source.metadata()?;
         if !meta.file_type().is_block_device() {
             return Ok(dest);

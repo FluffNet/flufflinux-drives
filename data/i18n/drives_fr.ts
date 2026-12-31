@@ -931,6 +931,10 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
         <translation>Tous les fichiers de cette partition seront supprimés.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Toutes les partitions et tous les fichiers de cette image disque seront supprimés.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Toutes les partitions et les fichiers sur ce disque seront supprimés.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
         <translation>Supprimer</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Détachement lorsque celui-ci n'est plus utilisé</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Image du disque (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
     <message>
         <source>For older computers and devices</source>
         <translation>Pour les ordinateurs et appareils plus anciens</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formater l’image disque (%1) ?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Ce processus peut prendre beaucoup de temps.</translation>
         <translation>Appliquer une image de partition...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Détachement automatique...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Test de performance...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Ce processus peut prendre beaucoup de temps.</translation>
     <message>
         <source>Flags</source>
         <translation>Marqueurs</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formater l’image disque...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ਇਸ ਭਾਗ ਉੱਤੇ ਸਾਰੀਆਂ ਫਾਈਲਾਂ ਹਟਾ ਦਿੱਤੀਆਂ ਜਾਣਗੀਆਂ।</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ਇਸ ਡਿਸਕ ਈਮੇਜ਼ ਦੇ ਸਾਰੇ ਭਾਗ ਅਤੇ ਫਾਇਲਾਂ ਹਟਾਈਆਂ ਜਾਣਗੀਆਂ।</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ਇਸ ਡਿਸਕ ਉੱਤੇ ਸਾਰੇ ਭਾਗ ਅਤੇ ਫਾਈਲਾਂ ਨੂੰ ਹਟਾ ਦਿੱਤਾ ਜਾਵੇਗਾ.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ਮਿਟਾਓ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ਜਦੋਂ ਇਸਤੇਮਾਲ ਨਹੀਂ ਕੀਤਾ ਜਾਂਦਾ ਤਾਂ ਡਿਸਟੇਕ</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>ਡਿਸਕ ਚਿੱਤਰ (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>ਪੁਰਾਣੇ ਕੰਪਿਊਟਰਾਂ ਅਤੇ ਉਪਕਰਣਾਂ ਲਈ</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ਡਿਸਕ ਈਮੇਜ਼ ਫਾਰਮੈਟ ਕਰੋ (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>ਭਾਗ ਚਿੱਤਰ ਲਿਖੋ...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ਆਟੋਮੈਟਿਕ ਡਿਸਟੇਕ...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ਡਿਸਕ ਸਪੀਡ ਟੈਸਟ...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ਫਲੈਗ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ਡਿਸਕ ਈਮੇਜ਼ ਫਾਰਮੈਟ ਕਰੋ...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

@@ -931,6 +931,10 @@ Idan ka motsa faifai zuwa wani kwamfuta ko sake saita guntu TPM, to, za ka bukat
         <translation>Za a cire duk fayiloli a wannan bangare.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Za a goge duk ɓangarori da fayilolin da ke cikin wannan hoton faifai.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Za a cire dukan bangarorin da fayilolin da ke wannan faifan.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
         <translation>Goge</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>A cire shi idan ba a amfani da shi ba</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Hoton faifai (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
     <message>
         <source>For older computers and devices</source>
         <translation>Don tsofaffin kwamfutoci da na'urori</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Tsara hoton faifai (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
         <translation>Rubuta hoton bangare...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Kashewa ta atomatik...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Gwajin aikin faifai...</translation>
     </message>
@@ -1690,6 +1690,10 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
     <message>
         <source>Flags</source>
         <translation>Fandarin</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Tsara hoton faifai...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

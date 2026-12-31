@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Усе файлы на гэтым падзеле будуць выдалены.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Усе раздзелы і файлы з гэтага вобраза дыска будуць выдалены.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Усе падзелы і файлы на гэтым дыску будуць выдаленыя.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Выдаліць</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Адрастаць, калі больш не выкарыстоўваецца</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>Дыскавы выгляд (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>Для старых кампутараў і прылад</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Фарматаваць вобраз дыска (%1)?</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>Напішыце малюнак падзелу...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Аўтаматычная аддзяленне...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Тэст выканання дыска...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Сцягі</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Фарматаваць вобраз дыска...</translation>
     </message>
     <message>
         <source>Format Drive...</source>

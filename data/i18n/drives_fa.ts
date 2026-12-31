@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>تمام فایل های این پارتیشن حذف می شوند.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>همهٔ پارتیشن‌ها و پرونده‌های این تصویر دیسک حذف خواهند شد.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>تمام پارتیشن ها و فایل های این دیسک حذف خواهند شد.</translation>
     </message>
@@ -1097,10 +1101,6 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>حذف</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>وقتی دیگر استفاده نمی شود، جداسازی</translation>
-    </message>
-    <message>
         <source>Disk image (*.img)</source>
         <translation>تصویر دیسک (*.img)</translation>
     </message>
@@ -1209,6 +1209,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>For older computers and devices</source>
         <translation>برای کامپیوترها و دستگاه های قدیمی تر</translation>
+    </message>
+    <message>
+        <source>Format disk image (%1)?</source>
+        <translation>قالب‌بندی تصویر دیسک (%1)؟</translation>
     </message>
     <message>
         <source>Format this drive using %1?</source>
@@ -1640,10 +1644,6 @@ This process can take a long time.</source>
         <translation>تصویر پارتیشن را بنویسید...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>قطع اتوماتیک...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>آزمون کارایی دیسک...</translation>
     </message>
@@ -1690,6 +1690,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>پرچم‌ها</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>قالب‌بندی تصویر دیسک...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
