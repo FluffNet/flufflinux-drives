@@ -959,8 +959,8 @@ Ma ghluais thu an diosc gu coimpiutair eile no ath-shuidheachadh an t-ciop TPM, 
         <translation>A 'sgrìobhadh an dealbh diosc seo a chur thairis air a h-uile dàta a tha ann air an roinn seo.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Cuir dealbh disca amh mar inneal loidhne.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Dùmhlaichidh Drives ìomhaigh an diosga nuair a dhì-cheanglas tu i.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

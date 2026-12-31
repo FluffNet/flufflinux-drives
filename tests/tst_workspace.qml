@@ -2988,7 +2988,7 @@ Item {
             compare(path.selectedText, "בדיקה")
             path.deselect()
             tryVerify(() => apply.enabled)
-            compare(fake.inspectedPath, path.text + ".img")
+            compare(fake.inspectedPath, path.text + ".img.xz")
             compare(slider.to, 8192)
             compare(units.currentText, "GiB")
             compare(size.mib, 1024)
@@ -3017,7 +3017,7 @@ Item {
             verify(apply.enabled)
             form.perform()
             compare(fake.last.mib, 1536)
-            compare(fake.last.file, "/tmp/בדיקה (Fluff Linux).img")
+            compare(fake.last.file, "/tmp/בדיקה (Fluff Linux).img.xz")
             verify(!fake.last.disk)
             finishJob({ok:true})
             tryCompare(form, "visible", false)
@@ -3029,13 +3029,15 @@ Item {
                 verify(box.visible && box.checked)
                 if (!ro) mouseClick(box)
                 path.text = "/tmp/backup.img.xz"
-                tryVerify(() => !!form.imageIssue)
-                verify(!apply.enabled)
+                tryVerify(() => apply.enabled)
+                verify(!box.enabled && box.checked)
                 const stale = form.imageRequest
                 path.text = "/tmp/תמונה (Fluff Linux).iso"
                 fake.imageInspected(stale, JSON.stringify({identity:"old", bytes:512}))
                 verify(!apply.enabled)
                 tryVerify(() => apply.enabled)
+                verify(box.enabled)
+                compare(box.checked, ro)
                 compare(child("targetTitle").text, app.ltr("תמונה (Fluff Linux).iso"))
                 form.perform()
                 compare(fake.last.imageIdentity, "fixture")
@@ -3044,6 +3046,33 @@ Item {
                 finishJob({ok:true})
                 tryCompare(form, "visible", false)
             }
+        }
+        function test_attached_archive() {
+            const form = child("operation")
+            app.ask("attach", "Attach Disk Image")
+            tryCompare(form, "opened", true)
+            const path = child("imagePath")
+            mouseClick(child("attachReadOnly"))
+            path.text = "/tmp/תמונה (USB).img.xz"
+            tryVerify(() => child("apply").enabled)
+            form.perform()
+            verify(fake.last.readOnly)
+            compare(fake.last.file, "/tmp/תמונה (USB).img.xz")
+            finishJob({progress:0.45})
+            verify(child("cancelJob").visible)
+            finishJob({attachCancelled:true})
+            tryVerify(() => !app.pending)
+            const disk = Object.assign(fixture(1,1)[0],{file:"/tmp/#102 (deleted)",archive:"/tmp/תמונה (USB).img.xz"})
+            compare(app.driveModel(disk),"תמונה (USB).img.xz")
+            disk.compressOnDetach = true
+            app.drives = [disk]
+            app.selectDrive(disk)
+            verify(app.submit({op:"detach",disk:disk.id,whole:true}, "Detach Disk Image"))
+            app.drives = []
+            finishJob({progress:0.25})
+            verify(child("jobPanel").visible && child("cancelJob").visible)
+            finishJob({error:"Device is busy.", workingImage:"/tmp/test.img"})
+            verify(child("statusBanner").text.includes("/tmp/test.img"))
         }
         function test_image_destination_changes() {
             const form = child("operation")
@@ -3097,11 +3126,12 @@ Item {
                 compare(picker.parentWindow, form.dialogWindow)
                 const save = op === "newImage" || op === "backup"
                 compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
-                compare(picker.defaultSuffix, op === "backup" ? "img.xz" : save ? "img" : "")
-                if (op === "newImage") compare(picker.nameFilters[0], "Disk image (*.img)")
+                compare(picker.defaultSuffix, save ? "img.xz" : "")
+                if (op === "newImage") compare(picker.nameFilters[0], "Compressed disk image (*.img.xz)")
+                if (op === "attach") verify(picker.nameFilters[0].includes("*.xz"))
                 picker.selectedFile = save ? "file:///tmp/" + encodeURIComponent(filename) : existing
                 picker.accepted()
-                compare(path.text, save ? "/tmp/" + filename + (op === "backup" ? ".xz" : "") : decodeURIComponent(existing.slice(7)))
+                compare(path.text, save ? "/tmp/" + filename + ".xz" : decodeURIComponent(existing.slice(7)))
                 form.close()
                 tryCompare(form, "visible", false)
             }

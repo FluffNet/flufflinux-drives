@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Бу диск рәсемен язу бу бүлүдәге барлык мәгълүматны күчерә.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Чиста диск рәсемен цикл төре итеп куегыз.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Диск сурәтен аерганда Drives аны кыса.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

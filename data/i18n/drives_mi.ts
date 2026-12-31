@@ -959,8 +959,8 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
         <translation>Ka whakakapi tēnei mahi i ngā raraunga katoa i runga i tēnei wehenga ki te ihirangi o te whakaahua kōpae.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Whakairihia he whakaahua kōpae raw hei pūrere huringa.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Ka kōpeke a Drives i te atahanga kōpae ina momotu koe i taua atahanga.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

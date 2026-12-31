@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Бұл дискіге суретті жазу осы бөліністегі барлық деректерде қайта жазады.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Шұжық құрылғысы ретінде шикі диск кескінін қосады.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Диск бейнесін ажыратқанда Drives оны сығады.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

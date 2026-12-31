@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>આ ડિસ્ક છબી લખવા આ પાર્ટીશન પર તમામ હાલની માહિતી ઓવરરાઇટ કરશે.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>લૂપ ઉપકરણ તરીકે કાચા ડિસ્ક છબીને જોડો.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>ડિસ્ક ઇમેજને અલગ કરો ત્યારે Drives તેને સંકુચિત કરે છે.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

@@ -959,8 +959,8 @@ Diskicha kompiitara bira yoo darbatte ykn chip TPM deebitee yoo deebiste, furtuu
         <translation>Fakkii diskii kana barreessuun odeeffannoo jiru hunda irraanfachiisa.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Miidiyaa diskii raw akka meeshaa loop jedhamuun walitti hidhu.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Yeroo fakkii diskii addaan baastu Drives isa cuunfa.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

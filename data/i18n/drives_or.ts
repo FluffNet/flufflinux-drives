@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ଏହି ଡିସ୍କ ପ୍ରତିଛବି ଲେଖିବା ଦ୍ୱାରା ଏହି ପାର୍ଟିସନରେ ଥିବା ସମସ୍ତ ତଥ୍ୟକୁ ଓଭରସାଇଟ୍ କରାଯିବ ।</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ଏକ ଲୁପ୍ ଡିଭାଇସ୍ ଭାବରେ ଏକ କଞ୍ଚା ଡିସ୍କ ପ୍ରତିଛବି ଯୋଡନ୍ତୁ।</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>ଡିସ୍କ ପ୍ରତିଛବିକୁ ଅଲଗା କଲେ Drives ତାହାକୁ ସଙ୍କୁଚିତ କରେ।</translation>
     </message>
     <message>
         <source>Attach read-only</source>

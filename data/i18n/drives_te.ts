@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ఈ డిస్క్ చిత్రాన్ని వ్రాయడం ఈ విభజనలోని అన్ని ప్రస్తుత డేటాను ఓవర్ రైట్ చేస్తుంది.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ముడి డిస్క్ చిత్రాన్ని లూప్ పరికరం వలె జోడించండి.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>డిస్క్ ఇమేజ్‌ను వేరు చేసినప్పుడు Drives దానిని కుదిస్తుంది.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

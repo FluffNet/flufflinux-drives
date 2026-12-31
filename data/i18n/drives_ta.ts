@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>இந்த வட்டு படத்தை எழுதுவது இந்த பகிர்வில் உள்ள அனைத்து தரவுகளையும் மேலெழுதி விடும்.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ஒரு சுழற்சி சாதனமாக ஒரு மூல வட்டு படத்தை இணைக்கவும்.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>வட்டுப் படிமத்தைப் பிரிக்கும்போது Drives அதைச் சுருக்கும்.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

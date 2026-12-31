@@ -120,7 +120,7 @@ ColumnLayout {
         ink: view.app.ink
         Layout.fillWidth: true
         rows: [
-            [qsTr("Image file:"),view.d.file],
+            [qsTr("Image file:"),view.d.compressOnDetach ? view.d.file : view.d.archive || view.d.file],
             [qsTr("Serial number:"),view.d.serial],
             [qsTr("Firmware revision:"),view.d.revision],
             [qsTr("Capacity:"),view.d.size ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],

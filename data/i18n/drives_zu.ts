@@ -959,8 +959,8 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
         <translation>Ukubhala lesi sithombe sediski kuzobhala phansi yonke idatha ekhona kule partition.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Faka isithombe sediski eluhlaza njengedivayisi ye-loop.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>I-Drives icindezela isithombe sediski lapho usinqamula.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

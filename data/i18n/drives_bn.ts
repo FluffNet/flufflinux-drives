@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>এই ডিস্কের চিত্রটি লিখলে এই পার্টিশনে থাকা সমস্ত ডেটা ওভাররাইপ হবে।</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>একটি লুপ ডিভাইস হিসাবে একটি কাঁচা ডিস্ক চিত্র সংযুক্ত করুন।</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>ডিস্ক ইমেজটি বিচ্ছিন্ন করলে Drives সেটি সংকুচিত করে।</translation>
     </message>
     <message>
         <source>Attach read-only</source>

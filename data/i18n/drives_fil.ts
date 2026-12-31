@@ -959,8 +959,8 @@ Kung ilipat mo ang disk sa ibang computer o i-reset ang TPM chip, kailangan mo n
         <translation>Ang operasyon na ito ay nagbabago ng lahat ng data sa partisyon na ito sa nilalaman ng imahe sa disk.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>I-attach ang isang raw disk image bilang isang aparato ng loop.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Iko-compress ng Drives ang disk image kapag inalis mo ito.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

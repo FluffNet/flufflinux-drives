@@ -959,8 +959,8 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
         <translation>Tämän levyn kuvan kirjoittaminen ylittää kaikki tämän jakelun olemassa olevat tiedot.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Liittäkää raaka- levykuva liikkukoneena.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives pakkaa levykuvan, kun irrotat sen.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

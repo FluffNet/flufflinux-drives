@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>या डिस्क प्रतिमेची लेखन या विभाजनातील सर्व विद्यमान डेटावर ओव्हरस्क्रिप्ट करेल.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>एक लूप डिव्हाइस म्हणून कच्च्या डिस्क प्रतिमा संलग्न करा.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>डिस्क प्रतिमा विलग केल्यावर Drives ती संकुचित करते.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

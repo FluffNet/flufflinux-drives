@@ -1320,7 +1320,16 @@ fn loop_round_trip() -> Result<()> {
     result?;
     detached?;
     assert!(send(json!({"op":"attach","file":image,"imageIdentity":"outdated"})).is_err());
-    assert!(send(json!({"op":"attach","file":backup,"readOnly":true})).is_err());
+    let packed = send(json!({"op":"attach","file":backup,"readOnly":true}))?;
+    let scan = send(json!({"op":"scan"}))?;
+    let d = scan["drives"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["id"] == packed["select"])
+        .unwrap();
+    send(json!({"op":"detach","disk":d["id"],"token":d["token"],"whole":true}))?;
+    assert!(b(d, "ro") && d["archive"] == json!(backup));
     for _ in 0..16 {
         let info = transfer::inspect(image.to_str().unwrap())?;
         let ro = send(

@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ستحل صورة القرص محل جميع البيانات الموجودة على هذا القسم.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ضم صورة القرص الخام كجهاز حلقة.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>يضغط ⁦Drives⁩ صورة القرص عند فصلها.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

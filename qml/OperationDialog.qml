@@ -168,13 +168,14 @@ DriveDialog {
         && !v.busy && !v.free && !v.container && !v.ro && !d.ro && !v.system
     function backupPath(path) {
         if (!saving || !path.startsWith("/") || path.endsWith("/")) return path
+        if (newImage) return path.replace(/(\.img)?(\.xz)?$/i, ".img.xz")
         if (path.toLowerCase().endsWith(".xz")) return path
         const base = path.substring(path.lastIndexOf("/") + 1)
         if (base.lastIndexOf(".") <= 0) path += ".img"
-        return newImage ? path : path + ".xz"
+        return path + ".xz"
     }
     function backupFilename(date) {
-        if (newImage) return qsTranslate("Workspace", "Disk image") + " - " + Qt.formatDate(date, "yyyy-MM-dd") + ".img"
+        if (newImage) return qsTranslate("Workspace", "Disk image") + " - " + Qt.formatDate(date, "yyyy-MM-dd") + ".img.xz"
         // The GPT name is not a filesystem label. Keep unlabeled images date-only.
         const label = (v.cleartext?.label || "").trim() || (v.label || "").trim()
         const source = whole ? app.driveModel(d) : label
@@ -204,8 +205,8 @@ DriveDialog {
         if (imageInfo.error) return app.storageMessage(imageInfo.error)
         if (!imageInfo.bytes) return qsTr("The image is empty.")
         if (attaching) {
-            if (imageInfo.compressed) return qsTr("Attach a raw disk image as a loop device.")
-            return imageInfo.bytes < 512 ? qsTr("The image does not contain a whole number of sectors.") : ""
+            return imageInfo.bytes < 512 || (imageInfo.compressed && imageInfo.bytes % 512)
+                ? qsTr("The image does not contain a whole number of sectors.") : ""
         }
         if (imageInfo.bytes > v.size) {
             const message = whole ? qsTr("This image is %1 too large for this drive.")
@@ -410,7 +411,7 @@ DriveDialog {
         password.clear(); replacement.clear(); repeated.clear(); confirmation.clear()
         encryption.clearSettings()
         erase.checked = recursive.checked = remove.checked = false
-        readonlyBox.checked = true
+        readonlyBox.rawReadOnly = true
         chosenFormat = ""
         if (sizing) {
             sizeUnit.currentIndex = 0
@@ -480,7 +481,7 @@ DriveDialog {
         if (loopImage) {
             const request = {op, file:backupPath(filePath.text)}
             if (newImage) request.mib = createSize.mib
-            else Object.assign(request, {imageIdentity:imageInfo.identity, readOnly:readonlyBox.checked})
+            else Object.assign(request, {imageIdentity:imageInfo.identity, readOnly:!!imageInfo.compressed || readonlyBox.checked})
             if (app.submit(request, actionTitle)) close()
             return
         }
@@ -523,17 +524,15 @@ DriveDialog {
             ? (form.saving ? qsTr("Save Partition Image") : qsTr("Open Partition Image"))
             : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
-        defaultSuffix: form.op === "backup" ? "img.xz" : form.saving ? "img" : ""
-        nameFilters: form.op === "backup"
-            ? [form.whole ? qsTr("Compressed disk image (*.img.xz)") : qsTr("Compressed partition image (*.img.xz)")]
-            : form.op === "newImage" ? [qsTr("Disk image (*.img)")]
-            : form.attaching ? [qsTr("Disk image (*.img)").replace("*.img", "*.img *.iso *.raw"), qsTr("All files (*)")]
-            : form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
+        defaultSuffix: form.saving ? "img.xz" : ""
+        nameFilters: form.saving
+            ? [form.newImage || form.whole ? qsTr("Compressed disk image (*.img.xz)") : qsTr("Compressed partition image (*.img.xz)")]
+            : form.attaching || form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
         onAccepted: {
             const url = selectedFile.toString()
             let path = url.startsWith("file:///") ? decodeURIComponent(url.slice(7)) : ""
             // KDE can append the entire compound suffix to a name ending in .img.
-            if (form.op === "backup") path = path.replace(/(\.img|\.xz)\.img\.xz$/i, "$1")
+            if (form.saving) path = path.replace(/(\.img|\.xz)\.img\.xz$/i, "$1")
             filePath.text = form.backupPath(path)
         }
     }
@@ -625,10 +624,10 @@ DriveDialog {
                     }
                     Prompt {
                         objectName: "targetSummary"
-                        text: form.newImage ? (!form.sizeReady ? ".img" : form.app.ltr(form.app.size(form.partitionBytes))
+                        text: form.newImage ? (!form.sizeReady ? ".img.xz" : form.app.ltr(form.app.size(form.partitionBytes))
                                 + " (" + qsTr("%1 free").arg(form.app.ltr(form.app.size(form.maximumMiB * 1048576))) + ")")
                             : form.attaching ? form.app.ltr(form.imageInfo?.bytes && !form.imageIssue
-                                ? form.app.size(form.imageInfo.bytes) : ".img, .iso, .raw")
+                                ? form.app.size(form.imageInfo.bytes) : ".img, .img.xz, .iso, .raw")
                             : form.creating ? qsTr("%1 free").arg(form.app.ltr(form.app.size(form.v.size)))
                             : form.partitionTarget ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
                         visible: !!text && (!form.partitionTarget || !!form.app.partitionLabel(form.v))
@@ -837,7 +836,21 @@ DriveDialog {
                     color: form.app.ink.negative
                     text: form.imageIssue
                 }
-                CheckBox { id: readonlyBox; objectName: "attachReadOnly"; visible: form.attaching; text: qsTr("Attach read-only") }
+                Prompt {
+                    visible: form.newImage
+                    opacity: 0.84
+                    text: qsTr("Drives compresses the image when you detach it.")
+                }
+                CheckBox {
+                    id: readonlyBox
+                    objectName: "attachReadOnly"
+                    visible: form.attaching
+                    enabled: !form.imageInfo?.compressed
+                    property bool rawReadOnly: true
+                    checked: !enabled || rawReadOnly
+                    onToggled: rawReadOnly = checked
+                    text: qsTr("Attach read-only")
+                }
                 CheckBox { id: remove; objectName: "removeConfiguration"; onCheckedChanged: form.resetAnswer(); visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
                 Prompt { visible: form.resizing; text: qsTr("Drive overview:"); font.bold: true }
                 Loader {

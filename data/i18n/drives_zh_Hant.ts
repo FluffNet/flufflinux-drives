@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>寫入此映像檔將覆寫分割區上的現有資料。</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>新增原始磁碟影象作為迴圈裝置。</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>中斷連接時，Drives 會壓縮磁碟映像。</translation>
     </message>
     <message>
         <source>Attach read-only</source>

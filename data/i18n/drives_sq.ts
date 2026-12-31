@@ -959,8 +959,8 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
         <translation>Shkrimi i kësaj imazhi të diskit do të mbyllet të gjitha të dhënat ekzistuese në këtë ndarje.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Përpunu një imazh të diskut të papërpunuar si një pajisje të rrotullës.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives e ngjesh imazhin e diskut kur e shkëputni.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

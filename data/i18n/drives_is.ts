@@ -959,8 +959,8 @@ Ef þú færðir diskan í annan tölvu eða endursetja TPM-síma, þá verður 
         <translation>Að skrifa þessa disk mynd mun yfirskrifa allar til staðar gögn á þessum deild.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Settu á hrá diskmynd sem lykil tæki.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives þjappar diskmyndinni þegar þú aftengir hana.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

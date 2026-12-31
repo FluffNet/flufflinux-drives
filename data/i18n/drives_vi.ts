@@ -959,8 +959,8 @@ Nếu bạn di chuyển đĩa sang một máy tính khác hoặc đặt lại ch
         <translation>Viết hình ảnh đĩa này sẽ ghi lại tất cả dữ liệu hiện có trên phân vùng này.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Thêm một hình ảnh đĩa nguyên liệu như một thiết bị vòng lặp.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives nén ảnh đĩa khi bạn ngắt kết nối ảnh đĩa.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

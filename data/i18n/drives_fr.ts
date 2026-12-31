@@ -959,8 +959,8 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
         <translation>Cette image écrasera toutes les données de la partition.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Attachez une image de disque brut comme un dispositif de boucle.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives compresse l’image disque lorsque vous la détachez.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

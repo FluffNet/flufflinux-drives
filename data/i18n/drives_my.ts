@@ -959,8 +959,8 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
         <translation>ဒီလုပ်ဆောင်မှုက ဒီပိုင်းခြားမှုပေါ်က ဒေတာအားလုံးကို disk ပုံရဲ့ အကြောင်းအရာနဲ့ အစားထိုးတယ်။</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ဒစ်ကစ်ပုံတစ်ပုံကို loop device အဖြစ် ချိတ်ဆက်ပါ။</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>ဒစ်ပုံရိပ်ကို ဖြုတ်လိုက်သည့်အခါ Drives က ၎င်းကို ချုံ့ပေးသည်။</translation>
     </message>
     <message>
         <source>Attach read-only</source>

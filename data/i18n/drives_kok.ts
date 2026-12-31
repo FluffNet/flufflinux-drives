@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ही डिस्क प्रतिमा बरोवन ह्या विभाजनाचेर आशिल्लो सगळो डेटा परत बरोवन काडटलो .</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>लूप उपकरण म्हणून कच्च्या डिस्क प्रतिमा जोडात .</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>डिस्क इमेज वेगळी करतना Drives ती संकुचीत करता.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

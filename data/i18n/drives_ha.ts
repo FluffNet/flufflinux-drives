@@ -959,8 +959,8 @@ Idan ka motsa faifai zuwa wani kwamfuta ko sake saita guntu TPM, to, za ka bukat
         <translation>Wannan aiki maye gurbin duk bayanai a kan wannan bangare da abun ciki na faifai image.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Haɗa hoto na diski a matsayin na'urar madauki.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives zai matse hoton faifai idan ka cire shi.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

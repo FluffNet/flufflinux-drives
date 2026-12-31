@@ -959,8 +959,8 @@ Diskoa beste ordenagailu batera mugitzen baduzu edo TPM txipa berreskuratzen bad
         <translation>Diskoaren irudi hau idazteak partitizio honetan dauden datu guztiak gainetik idatziko ditu.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Disko gordineko irudia sakatu.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives aplikazioak disko-irudia konprimitzen du deskonektatzen duzunean.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

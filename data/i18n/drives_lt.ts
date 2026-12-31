@@ -959,8 +959,8 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
         <translation>Rašydami šią diską vaizdas perrašys visus esamus duomenis šioje particijoje.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Prijungkite žalią diskinio vaizdo kaip sluoksnio įrenginį.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Atjungus disko atvaizdį, Drives jį suglaudins.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

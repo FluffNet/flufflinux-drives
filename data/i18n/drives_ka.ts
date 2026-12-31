@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ამ დისკის სურათის დაწერა გადაწერს ყველა არსებულ მონაცემს ამ პარტიციონზე.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ჩართეთ ნედლი დისკის სურათი როგორც ლუპი მოწყობილობა.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives დისკის ასლს გათიშვისას შეკუმშავს.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

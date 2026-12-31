@@ -959,8 +959,8 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
         <translation>Escriure esta imatge de disc superescriurà totes les dades existents en esta partició.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Anexeu una imatge de disc brut com a dispositiu de bucle.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives comprimeix la imatge de disc quan la desconnecteu.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

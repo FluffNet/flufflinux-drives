@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>د دې ډیسک انځور لیکل به پدې ویش کې ټول موجود معلومات له سره ولیکي.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>د لوپ وسیلې په توګه د خام ډیسک انځور ضمیمه کړئ.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>کله چې د ډیسک انځور جلا کړئ، ⁦Drives⁩ یې کمپرس کوي.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

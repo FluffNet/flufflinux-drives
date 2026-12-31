@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>כתיבת תמונת המחיצה תחליף את הנתונים במחיצה זו.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>חיבור תמונת דיסק גולמית כהתקן לולאה.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>בעת ניתוק תמונת הדיסק, ⁦Drives⁩ תדחוס אותה.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

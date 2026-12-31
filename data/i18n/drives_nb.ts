@@ -959,8 +959,8 @@ Hvis du flytter disken til en annen datamaskin eller tilbakestiller TPM-chipet, 
         <translation>Skrive dette diskbildet vil overskrive alle eksisterende data på denne partisjonen.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Legg ved et rå diskbilde som en sløype enhet.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives komprimerer diskbildet når du kobler det fra.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

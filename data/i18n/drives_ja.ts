@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>このイメージを書き込むとパーティション上のデータが上書きされます。</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>RAW ディスクイメージをループデバイスとして接続します。</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives はディスクイメージを切り離すときに圧縮します。</translation>
     </message>
     <message>
         <source>Attach read-only</source>

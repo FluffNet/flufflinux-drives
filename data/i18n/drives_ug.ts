@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>بۇ دىسكا سۈرىتىنى يېزىش بۇ پارتىسىيەدىكى بارلىق مەۋجۇت ئۇچۇرلارنى قايتا يېزىپ قويىدۇ.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>بىر تاللاش ئۈسكۈنىسى سۈپىتىدە خام دىسكا سۈرىتىنى قوشۇڭ.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>دىسكا تەسۋىرىنى ئايرىغاندا ⁦Drives⁩ ئۇنى پىرىسلايدۇ.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

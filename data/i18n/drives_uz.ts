@@ -959,8 +959,8 @@ Agar diskni boshqa kompyuterga o'tkazsangiz yoki TPM chipini qayta o'rnatsangiz,
         <translation>Ushbu disk tasvirini yozish ushbu partitsiyada mavjud bo'lgan barcha ma'lumotlarni qayta yozadi.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Bir xil disk tasvirini bo'g'in qurilma sifatida qo'shing.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Disk tasvirini ajratganingizda Drives uni siqadi.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

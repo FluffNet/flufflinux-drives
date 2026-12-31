@@ -959,8 +959,8 @@ Jika Anda memindahkan disk ke komputer lain atau mengatur kembali chip TPM, maka
         <translation>Menulis gambar disk ini akan menulis ulang semua data yang ada di partisi ini.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Pasang gambar disk mentah sebagai perangkat loop.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives mengompresi citra diska saat Anda melepaskannya.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

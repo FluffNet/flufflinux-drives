@@ -959,8 +959,8 @@ Si traslada el disco a otro ordenador o restablece el chip TPM, necesitará su c
         <translation>Al aplicar esta imagen se sobrescribirán todos los datos de la partición.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>adjuntar una imagen de disco crudo como un dispositivo de bucle.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives comprime la imagen de disco al desconectarla.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

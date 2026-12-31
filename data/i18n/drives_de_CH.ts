@@ -959,8 +959,8 @@ Nach einem Wechsel des Computers oder Zurücksetzen des TPM benötigen Sie den W
         <translation>Das Abbild überschreibt die Daten auf dieser Partition.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Rohabbild als Loop-Gerät einbinden.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives komprimiert das Datenträgerabbild beim Trennen.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

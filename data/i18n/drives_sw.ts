@@ -959,8 +959,8 @@ Kama wewe hoja diski kwenye kompyuta nyingine au kuweka upya chip TPM, basi utah
         <translation>Kuandika picha hii ya diski itaandika data zote zilizopo kwenye mgawanyiko huu.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Weka picha diski ghafi kama kifaa mzunguko.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives hubana taswira ya diski unapoiondoa.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

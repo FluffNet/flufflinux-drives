@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ഈ ഡിസ്ക് ഇമേജ് എഴുതുന്നത് ഈ പാർട്ടീഷനിലെ നിലവിലുള്ള എല്ലാ ഡാറ്റയും ഓവർറൈറ്റ് ചെയ്യും.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ഒരു ലൂപ്പ് ഉപകരണമായി ഒരു അസംസ്കൃത ഡിസ്ക് ഇമേജ് അറ്റാച്ചുചെയ്യുക.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>ഡിസ്ക് ഇമേജ് വേർപെടുത്തുമ്പോൾ Drives അത് കംപ്രസ് ചെയ്യും.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

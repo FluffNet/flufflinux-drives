@@ -959,8 +959,8 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
         <translation>Ysgrifennu'r ddelwedd ddisg hwn bydd drosysgrifennu'ch holl ddata presennol ar y partisiwn hwn.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Pasglu delwedd disg amh fel ddyfais cylch.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Mae Drives yn cywasgu delwedd y ddisg pan fyddwch yn ei datgysylltu.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

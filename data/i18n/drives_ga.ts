@@ -959,8 +959,8 @@ Má ghluais tú an diosc chuig ríomhaire eile nó má athshlánódh tú an pío
         <translation>Cuirtear an t-oibre seo in ionad gach sonraí ar an roinn seo le ábhar an íomhá diosc.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Cuir íomhá diosc amh le chéile mar ghléas loinge.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Déanann Drives an íomhá diosca a chomhbhrú nuair a dhícheanglaíonn tú í.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

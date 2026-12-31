@@ -959,8 +959,8 @@ Pokud přepnete disk na jiný počítač nebo resetujete čip TPM, budete potře
         <translation>Psaní tohoto obrázku disku přepíše všechny existující údaje na této partíci.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Přidělejte surový diskový obrázek jako zařízení na obvod.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Při odpojení obrazu disku jej aplikace Drives zkomprimuje.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

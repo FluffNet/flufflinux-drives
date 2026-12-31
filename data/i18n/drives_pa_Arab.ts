@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ایس ڈسک چِّتر نوں لِکھݨ ایس حصہ 'تے سارے موجودا ڈاٹا نوں اوورراایٹ کریگا.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>اک لوپ ڈِواایس دے تور تے اک کّچا ڈسک چِّتر نوں جوڑو.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>جدوں تسی ڈسک امیج نوں وکھ کردے او تے ⁦Drives⁩ ایس نوں کمپریس کردا اے۔</translation>
     </message>
     <message>
         <source>Attach read-only</source>

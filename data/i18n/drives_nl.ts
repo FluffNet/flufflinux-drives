@@ -959,8 +959,8 @@ Als u de schijf naar een andere computer verplaatst of de TPM-chip opnieuw inste
         <translation>Als je deze schijfbeeld schrijft, worden alle bestaande gegevens op deze partitie overschreven.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Een ruwe schijfbeeld aanhangig maken als een lusapparaat.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives comprimeert de schijfkopie zodra je deze loskoppelt.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

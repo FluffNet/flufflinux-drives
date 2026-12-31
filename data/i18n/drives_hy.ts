@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Այս սկավառակային պատկեր գրելը կփոխանցի այս բաժնետոմսերի բոլոր գոյություն ունեցող տվյալները:</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Կապակեք կաթվածային սկավառակի կաթվածը որպես փաթեթային սարք:</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Սկավառակի պատկերը անջատելիս Drives-ը սեղմում է այն։</translation>
     </message>
     <message>
         <source>Attach read-only</source>

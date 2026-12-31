@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Написването на този диск ще пренаписва всички съществуващи данни на тази партиция.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Прикрепете изображение на необработен диск като устройство за въртене.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>При отделяне Drives компресира дисковия образ.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

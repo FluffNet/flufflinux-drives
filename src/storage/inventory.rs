@@ -627,6 +627,12 @@ pub(super) fn prepare_drive_list(drives: &mut Vec<Json>) {
             .strip_prefix("/dev/zram")
             .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
     });
+    for drive in drives.iter_mut().filter(|d| !s(d, "file").is_empty()) {
+        if let Some(info) = attachment::lookup(drive) {
+            drive["archive"] = info["path"].clone();
+            drive["compressOnDetach"] = info["saving"].clone();
+        }
+    }
     fold_cleartext(drives);
     // Prefer the root filesystem over separate /boot and /home drives.
     drives.sort_by_key(|v| {

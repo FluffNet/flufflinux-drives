@@ -98,8 +98,8 @@ Drives recognizes the stock Fluff Linux systemd and mkinitcpio layout with GRUB,
 
 Use the **+** menu in the sidebar to work with an image as a drive.
 
-- **New Disk Image** (Ctrl+N) creates and attaches a blank sparse file. Choose a save path to enable the size controls. The slider and numeric field use the free space on the filesystem containing that folder. The image grows as you write to it, so the space is not reserved in advance.
-- **Attach Disk Image** (Ctrl+O) opens an existing raw image read-only by default. Clear **Attach read-only** to allow changes to the original file. Use **Mount** and **Unmount** in the drive overview for partitions inside the image. Their Partition Settings omit the **Mount** tab for startup configuration.
+- **New Disk Image** (Ctrl+N) creates a writable image. Choose a destination to set the size. The slider uses the available space in that folder. For `Projects.img.xz`, Drives attaches a sparse working file named `Projects.img`. It grows as you write to it. Unmount the partitions and choose **Detach Disk Image** in Drives to compress and verify the archive. Leave room for both files during compression. If you cancel compression, detach outside Drives or shut down before detaching, keep the working file. You can attach it again and use **Clone Disk Image** to save a compressed copy.
+- **Attach Disk Image** (Ctrl+O) opens raw and XZ-compressed images. Raw images open read-only by default. Clear **Attach read-only** to allow changes to a raw file. An XZ archive always opens read-only. Drives decompresses it into temporary storage in your cache before attaching it. Large images can take time and need up to their expanded size in free space. Detaching releases that storage. Use **Mount** and **Unmount** in the drive overview for partitions inside the image. Their Partition Settings omit the **Mount** tab for startup configuration.
 
 Use **Clone Disk Image** on an attached image to save a separate compressed copy of its contents.
 

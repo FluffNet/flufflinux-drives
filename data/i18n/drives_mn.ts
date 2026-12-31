@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Энэ диск зураг бичвэл энэ хуваарилалтын бүх одоогийн өгөгдлийг давхар бичнэ.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Хүлбэрний төхөөрөмжөөр түүхий дискний зургийг холбох.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Дискний дүрсийг салгахад Drives түүнийг шахна.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

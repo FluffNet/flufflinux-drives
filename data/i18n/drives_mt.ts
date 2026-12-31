@@ -959,8 +959,8 @@ Jekk tpoġġi d-disk għal kompjuter ieħor jew tirreseta l-chip TPM, allura ser
         <translation>Jekk tikteb din l- immaġni tad- disk se tikteb fuq id- data kollha eżistenti fuq din il- partizzjoni.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Żid immaġni tad-disk mhux maħdum bħala apparat ta 'lup.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives jikkompressa l-immaġni tad-diska meta tiskonnettjaha.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

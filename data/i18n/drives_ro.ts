@@ -959,8 +959,8 @@ Dacă mutaţi discul pe alt computer sau resetaţi chipul TPM, atunci veţi avea
         <translation>Scrierea acestei imagini de disk va supracrie toate datele existente pe această partiție.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Atajați o imagine de disc brut ca dispozitiv de buclă.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives comprimă imaginea de disc când o detașezi.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

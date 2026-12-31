@@ -959,8 +959,8 @@ Ha a lemez más számítógépre kerül, vagy visszaállítja a TPM-csípet, akk
         <translation>A lemez képének megírása átírja az összes meglévő adatot ezen a partícióon.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>A cső lemez képét csöppeszközként kell csatolni.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>A Drives leválasztáskor tömöríti a lemezképet.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

@@ -959,8 +959,8 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
         <translation>Selle diskide pildist kirjutades ülekirjutakse kõik selle jaotise olemasolevad andmed.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Liiguta toorkiiruse kujutis lipu seadena.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives tihendab kettatõmmise selle lahtiühendamisel.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

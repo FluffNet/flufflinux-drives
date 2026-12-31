@@ -959,8 +959,8 @@ Ukuba uhambisa idiski kwenye ikhompyutha okanye useta kwakhona i-chip ye-TPM, uy
         <translation>Ukubhala lo mfanekiso wediski kuya kubhala ngaphezulu yonke idatha ekhoyo kule candelo.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Faka umfanekiso wediski ongenanto njengesixhobo se-loop.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>I-Drives icinezela umfanekiso wediski xa uwuqhawula.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

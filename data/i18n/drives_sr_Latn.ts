@@ -959,8 +959,8 @@ Ako prenesete disk na drugi računar ili restartirate čip TPM, onda ćete treba
         <translation>Napisanje ove slike na disku će prepisati sve postojeće podatke na ovoj particiji.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Priključite siro diskove slike kao uređaj za lancu.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives komprimuje sliku diska kada je odvojite.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

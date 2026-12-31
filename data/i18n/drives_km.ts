@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ការសរសេររូបភាពដែកនេះនឹងសរសេរលើទិន្នន័យទាំងអស់ដែលមាននៅលើបែងចែកនេះ</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ដាក់រូបភាព disks raw ជាឧបករណ៍ loop</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives បង្ហាប់រូបភាពថាសនៅពេលអ្នកផ្ដាច់វា។</translation>
     </message>
     <message>
         <source>Attach read-only</source>

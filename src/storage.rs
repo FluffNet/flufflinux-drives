@@ -32,6 +32,7 @@ pub(crate) mod transfer;
 mod transport;
 use automount::collisions;
 use inventory::{config, get, properties, scan};
+use transfer::attachment;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Props = HashMap<String, OwnedValue>;
@@ -270,6 +271,9 @@ pub fn run_request(
         Err(error) if s(q, "op") == "backup" && error.is::<transfer::ImageCancelled>() => {
             Ok(json!({"backupCancelled": true, "whole": b(q, "whole")}))
         }
+        Err(error) if s(q, "op") == "attach" && error.is::<transfer::ImageCancelled>() => {
+            Ok(json!({"attachCancelled":true}))
+        }
         Err(error) if error.is::<transfer::ImageCancelled>() => {
             Ok(json!({"applyCancelled": true, "whole": b(q, "whole")}))
         }
@@ -355,21 +359,25 @@ fn execute(
     let mut opts = session::options();
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
-        let ro = op == "attach" && b(q, "readOnly");
-        let f = if op == "newImage" {
-            transfer::create_blank_image(file, request_size(q)?)?
-        } else {
-            let f = OpenOptions::new()
-                .read(true)
-                .write(!ro)
-                .custom_flags(libc::O_NONBLOCK)
-                .open(file)?;
-            if !f.metadata()?.is_file() {
-                return Err("Choose a regular image file.".into());
+        let saving = op == "newImage" && attachment::working_path(file) != file;
+        let (f, compressed) = if op == "newImage" {
+            if saving {
+                transfer::blank_image_space(file)?;
             }
-            transfer::check_attachment(&f, s(q, "imageIdentity"))?;
-            f
+            (
+                transfer::create_blank_image(attachment::working_path(file), request_size(q)?)?,
+                false,
+            )
+        } else {
+            attachment::open(
+                file,
+                s(q, "imageIdentity"),
+                b(q, "readOnly"),
+                cancel,
+                &progress,
+            )?
         };
+        let ro = compressed || (op == "attach" && b(q, "readOnly"));
         opts.insert("read-only", ro.into());
         let id: OwnedObjectPath = call!(
             "/org/freedesktop/UDisks2/Manager",
@@ -379,6 +387,12 @@ fn execute(
         )
         .body()
         .deserialize()?;
+        if (compressed || saving)
+            && let Err(e) = attachment::remember(id.as_str(), &f, file, saving)
+        {
+            let _ = call!(id.as_str(), "Loop", "Delete", session::options());
+            return Err(e);
+        }
         return Ok(json!({"select":id.as_str()}));
     }
     let (disk, v) = target(drives, q)?;
@@ -482,7 +496,13 @@ fn execute(
             }
         }
         "detach" => {
+            let info = attachment::lookup(disk);
             call!(id, "Loop", "Delete", opts);
+            if let Some(info) = info
+                && let Err(e) = attachment::finish(disk, &info, cancel, &progress)
+            {
+                return Ok(json!({"error": e.to_string(), "workingImage":disk["file"]}));
+            }
         }
         "label" => {
             let set = |name: &str| -> Result<()> {

@@ -959,8 +959,8 @@ Jeśli przeniesiesz dysk do innego komputera lub resetujesz chip TPM, będziesz 
         <translation>Napisanie tego obrazu dysku przekształci wszystkie istniejące dane na tej particji.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Przyłącz obraz na nieprzetworzonym dysku jako urządzenie z pętli.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Drives kompresuje obraz dysku podczas odłączania.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

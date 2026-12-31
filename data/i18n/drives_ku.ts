@@ -959,8 +959,8 @@ Eger hûn diskê veguherînin komputera din an jî çipê TPMê ji nû ve saz bi
         <translation>Nivîskirina vê dîskê wê hemû daneyên heyî li ser vê partîsyona de ji serî ve binivîse.</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Bişîne dîsk raw image wek cîhaza loop.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>Dema ku tu wêneya dîskê ji hev veqetînî, Drives wê dipestîne.</translation>
     </message>
     <message>
         <source>Attach read-only</source>

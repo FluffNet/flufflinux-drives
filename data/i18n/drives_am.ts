@@ -959,8 +959,8 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ይህ ተግባር በዚህ ክፍልፍል ላይ ያሉትን ሁሉንም መረጃዎች በዲስክ ምስሉ ይዘት ይተካል።</translation>
     </message>
     <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>አንድ ጥሬ ዲስክ ምስል እንደ ሉፕ መሣሪያ ያያይዙ.</translation>
+        <source>Drives compresses the image when you detach it.</source>
+        <translation>የዲስክ ምስሉን ሲለዩ Drives ይጨምቀዋል።</translation>
     </message>
     <message>
         <source>Attach read-only</source>

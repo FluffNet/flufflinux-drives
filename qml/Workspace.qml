@@ -75,6 +75,7 @@ Rectangle {
     readonly property bool working: !!globalJob || busyFor(disk)
     readonly property real progress: currentJob?.progress ?? -1
     readonly property bool imaging: pending === "backup" || pending === "restore"
+        || ((pending === "attach" || pending === "detach") && progress >= 0)
     readonly property bool measuredTransfer: imaging || pending === "encrypt" || pending === "decrypt"
     readonly property bool finishingEncryption: (pending === "encrypt" || pending === "decrypt") && progress >= 1
     readonly property bool checkingImage: !!currentJob?.checkingImage
@@ -224,7 +225,7 @@ Rectangle {
         return v.size ? qsTr("Unknown") : qsTr("No media")
     }
     function driveModel(d) {
-        if (d.file) return d.file.split("/").pop()
+        if (d.file) return (d.archive || d.file).split("/").pop()
         const vendor = (d.vendor || "").trim()
         const model = (d.model || "").trim()
         return model.toLowerCase().startsWith(vendor.toLowerCase()) ? model : (vendor + " " + model).trim()
@@ -336,7 +337,9 @@ Rectangle {
         return true
     }
     function registerJob(jobId, q, title, tool, drive) {
-        const driveId = drive?.id || (["attach","newImage","scan"].includes(q.op) ? "" : q.disk || "")
+        // Compression continues after the loop disappears from the sidebar.
+        const savingArchive = q.op === "detach" && drive?.compressOnDetach
+        const driveId = savingArchive ? "" : drive?.id || (["attach","newImage","scan"].includes(q.op) ? "" : q.disk || "")
         const job = jobFactory.createObject(root, {
             jobId, op:q.op, driveId, tool, title:title || "",
             device:drive?.dev || "",
@@ -610,7 +613,11 @@ Rectangle {
             refresh()
             return
         }
-        if (was === "backup" && msg.backupCancelled) {
+        if (msg.attachCancelled) {
+            resultNotice(storageMessage("Image transfer was cancelled"), false, Kirigami.MessageType.Information)
+        } else if (msg.workingImage) {
+            resultNotice([msg.error, ltr(msg.workingImage)], true)
+        } else if (was === "backup" && msg.backupCancelled) {
             resultNotice(cloning ? qsTr("Disk image cloning was cancelled")
                 : msg.whole ? qsTr("Create disk image was cancelled") : qsTr("Create partition image was cancelled"),
                 false, Kirigami.MessageType.Information)
@@ -1031,7 +1038,8 @@ Rectangle {
                             Layout.minimumWidth: 0
                             text: root.finishingEncryption ? (root.pending === "decrypt" ? qsTr("Finishing decryption...") : qsTr("Finishing encryption..."))
                                 : root.finishingImage ? qsTr("Finishing...")
-                                : root.checkingImage ? qsTr("Verifying XZ image...") : root.jobTitle
+                                : root.checkingImage ? qsTr("Verifying XZ image...")
+                                : root.pending === "detach" && root.imaging ? qsTr("Reading and compressing data...") : root.jobTitle
                             textFormat: Text.PlainText
                             wrapMode: Text.Wrap
                             font.bold: true
