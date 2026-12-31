@@ -959,10 +959,6 @@ Hvis du flytter disken til en anden computer eller genindstiger TPM-chippen, ska
         <translation>Når du skriver dette diskbillede, overskribes alle eksisterende data på denne partition.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives komprimerer diskaftrykket, når du frakobler det.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Lese- alene</translation>
     </message>

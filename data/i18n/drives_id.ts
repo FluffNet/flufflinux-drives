@@ -959,10 +959,6 @@ Jika Anda memindahkan disk ke komputer lain atau mengatur kembali chip TPM, maka
         <translation>Menulis gambar disk ini akan menulis ulang semua data yang ada di partisi ini.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives mengompresi citra diska saat Anda melepaskannya.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Tambahkan hanya untuk dibaca</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Бұл дискіге суретті жазу осы бөліністегі барлық деректерде қайта жазады.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Диск бейнесін ажыратқанда Drives оны сығады.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Тек оқуға арналған тіркеме</translation>
     </message>

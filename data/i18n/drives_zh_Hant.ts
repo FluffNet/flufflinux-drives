@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>寫入此映像檔將覆寫分割區上的現有資料。</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>中斷連接時，Drives 會壓縮磁碟映像。</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>附加僅讀的</translation>
     </message>

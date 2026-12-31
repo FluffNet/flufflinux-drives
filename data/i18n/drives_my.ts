@@ -959,10 +959,6 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
         <translation>ဒီလုပ်ဆောင်မှုက ဒီပိုင်းခြားမှုပေါ်က ဒေတာအားလုံးကို disk ပုံရဲ့ အကြောင်းအရာနဲ့ အစားထိုးတယ်။</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>ဒစ်ပုံရိပ်ကို ဖြုတ်လိုက်သည့်အခါ Drives က ၎င်းကို ချုံ့ပေးသည်။</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>ဖတ်လို့သာ ထည့်ပေးပါ</translation>
     </message>

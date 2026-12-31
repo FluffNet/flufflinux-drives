@@ -2988,7 +2988,7 @@ Item {
             compare(path.selectedText, "בדיקה")
             path.deselect()
             tryVerify(() => apply.enabled)
-            compare(fake.inspectedPath, path.text + ".img.xz")
+            compare(fake.inspectedPath, path.text + ".img")
             compare(slider.to, 8192)
             compare(units.currentText, "GiB")
             compare(size.mib, 1024)
@@ -3017,7 +3017,7 @@ Item {
             verify(apply.enabled)
             form.perform()
             compare(fake.last.mib, 1536)
-            compare(fake.last.file, "/tmp/בדיקה (Fluff Linux).img.xz")
+            compare(fake.last.file, "/tmp/בדיקה (Fluff Linux).img")
             verify(!fake.last.disk)
             finishJob({ok:true})
             tryCompare(form, "visible", false)
@@ -3064,15 +3064,6 @@ Item {
             tryVerify(() => !app.pending)
             const disk = Object.assign(fixture(1,1)[0],{file:"/tmp/#102 (deleted)",archive:"/tmp/תמונה (USB).img.xz"})
             compare(app.driveModel(disk),"תמונה (USB).img.xz")
-            disk.compressOnDetach = true
-            app.drives = [disk]
-            app.selectDrive(disk)
-            verify(app.submit({op:"detach",disk:disk.id,whole:true}, "Detach Disk Image"))
-            app.drives = []
-            finishJob({progress:0.25})
-            verify(child("jobPanel").visible && child("cancelJob").visible)
-            finishJob({error:"Device is busy.", workingImage:"/tmp/test.img"})
-            verify(child("statusBanner").text.includes("/tmp/test.img"))
         }
         function test_image_destination_changes() {
             const form = child("operation")
@@ -3126,12 +3117,17 @@ Item {
                 compare(picker.parentWindow, form.dialogWindow)
                 const save = op === "newImage" || op === "backup"
                 compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
-                compare(picker.defaultSuffix, save ? "img.xz" : "")
-                if (op === "newImage") compare(picker.nameFilters[0], "Compressed disk image (*.img.xz)")
+                compare(picker.defaultSuffix, op === "backup" ? "img.xz" : save ? "img" : "")
+                if (op === "newImage") {
+                    compare(picker.nameFilters[0], "Disk image (*.img)")
+                    verify(form.backupFilename(new Date()).endsWith(".img"))
+                    for (const name of ["test", "test.img", "test.img.xz", "test.XZ", "test.img.xz.img"])
+                        compare(form.backupPath("/tmp/" + name), "/tmp/test.img")
+                }
                 if (op === "attach") verify(picker.nameFilters[0].includes("*.xz"))
                 picker.selectedFile = save ? "file:///tmp/" + encodeURIComponent(filename) : existing
                 picker.accepted()
-                compare(path.text, save ? "/tmp/" + filename + ".xz" : decodeURIComponent(existing.slice(7)))
+                compare(path.text, save ? "/tmp/" + filename + (op === "backup" ? ".xz" : "") : decodeURIComponent(existing.slice(7)))
                 form.close()
                 tryCompare(form, "visible", false)
             }

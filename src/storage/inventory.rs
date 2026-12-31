@@ -628,9 +628,8 @@ pub(super) fn prepare_drive_list(drives: &mut Vec<Json>) {
             .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
     });
     for drive in drives.iter_mut().filter(|d| !s(d, "file").is_empty()) {
-        if let Some(info) = attachment::lookup(drive) {
-            drive["archive"] = info["path"].clone();
-            drive["compressOnDetach"] = info["saving"].clone();
+        if let Some(path) = attachment::lookup(drive) {
+            drive["archive"] = json!(path);
         }
     }
     fold_cleartext(drives);

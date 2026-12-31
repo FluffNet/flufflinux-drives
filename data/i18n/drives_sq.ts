@@ -959,10 +959,6 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
         <translation>Shkrimi i kësaj imazhi të diskit do të mbyllet të gjitha të dhënat ekzistuese në këtë ndarje.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives e ngjesh imazhin e diskut kur e shkëputni.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Përpunuar vetëm për lexuar</translation>
     </message>

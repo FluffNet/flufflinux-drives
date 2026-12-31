@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ይህ ተግባር በዚህ ክፍልፍል ላይ ያሉትን ሁሉንም መረጃዎች በዲስክ ምስሉ ይዘት ይተካል።</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>የዲስክ ምስሉን ሲለዩ Drives ይጨምቀዋል።</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>የሚነበብ ብቻ ነው የሚባል አገናኝ</translation>
     </message>

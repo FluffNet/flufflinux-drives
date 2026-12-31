@@ -959,10 +959,6 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
         <translation>Ka whakakapi tēnei mahi i ngā raraunga katoa i runga i tēnei wehenga ki te ihirangi o te whakaahua kōpae.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Ka kōpeke a Drives i te atahanga kōpae ina momotu koe i taua atahanga.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Whakauruhia te pānui anake</translation>
     </message>

@@ -959,10 +959,6 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
         <translation>Escriure aquesta imatge de disc superescriurà totes les dades existents en aquesta partició.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives comprimeix la imatge de disc quan la desconnecteu.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Anexar només per lectura</translation>
     </message>

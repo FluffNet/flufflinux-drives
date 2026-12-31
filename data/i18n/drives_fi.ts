@@ -959,10 +959,6 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
         <translation>Tämän levyn kuvan kirjoittaminen ylittää kaikki tämän jakelun olemassa olevat tiedot.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives pakkaa levykuvan, kun irrotat sen.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Liittäkää vain lukemattomat</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>بۇ دىسكا سۈرىتىنى يېزىش بۇ پارتىسىيەدىكى بارلىق مەۋجۇت ئۇچۇرلارنى قايتا يېزىپ قويىدۇ.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>دىسكا تەسۋىرىنى ئايرىغاندا ⁦Drives⁩ ئۇنى پىرىسلايدۇ.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>پەقەت ئوقۇش ئۈچۈنلا قوشۇلۇش</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Napisanje slike na disku bo prekrivalo vse obstoječe podatke na tej delnici.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives ob odklopu stisne sliko diska.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Priložite samo za branje</translation>
     </message>

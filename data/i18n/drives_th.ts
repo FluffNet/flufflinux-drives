@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>การเขียนภาพดิสกนี้ จะเขียนข้อมูลทั้งหมดที่มีอยู่บนแบ่งแยกนี้</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives จะบีบอัดอิมเมจดิสก์เมื่อคุณยกเลิกการเชื่อมต่อ</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>ใส่อ่านเท่านั้น</translation>
     </message>

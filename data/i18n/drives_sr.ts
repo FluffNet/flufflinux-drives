@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Написање ове слике на диску ће преписати све постојеће податке на овој партицији.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives компримује слику диска када је одвојите.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Прикључите само читање</translation>
     </message>

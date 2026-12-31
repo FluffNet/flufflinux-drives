@@ -959,10 +959,6 @@ Haddii aad u guurto diskka kombiyuutar kale ama dib u dejiso chip TPM, ka dibna 
         <translation>Howlgalkan wuxuu beddelaa dhammaan xogta ku saabsan qaybtaas waxa ku jira sawirka disk.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives wuxuu cufaa sawirka diskiga marka aad ka goyso.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Ku lifaaq akhriska oo keliya</translation>
     </message>

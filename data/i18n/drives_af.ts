@@ -959,10 +959,6 @@ As jy die skyf na 'n ander rekenaar te skuif of die TPM chip reset, dan sal jy j
         <translation>Skryf hierdie skyf beeld sal al die bestaande data op hierdie partisie oorskryf.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives pers die skyfbeeld saam wanneer jy dit losmaak.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Voeg lees-enig by</translation>
     </message>

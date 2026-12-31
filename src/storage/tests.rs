@@ -13,6 +13,90 @@ fn new_test_disk(path: &std::path::Path, mib: u64) -> Result<Json> {
 }
 
 #[test]
+#[ignore = "Disposable VM with UDisks, LUKS2 and a fresh DRIVES_TEST_DIR"]
+fn writable_encrypted_image() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let image = dir.join("vault.img");
+    let archive = dir.join("vault.img.xz");
+    let mut expected = String::new();
+    for cycle in 0..6 {
+        let attached = if cycle == 0 {
+            new_test_disk(&image, 256)?
+        } else {
+            let info = transfer::inspect(image.to_str().unwrap())?;
+            send(
+                json!({"op":"attach","file":image,"readOnly":false,"imageIdentity":info["identity"]}),
+            )?
+        };
+        let id = &attached["select"];
+        let action = |op: &str, extra: Json| -> Result<Json> {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            let scan = send(json!({"op":"scan"}))?;
+            let d = scan["drives"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|d| {
+                    d["id"] == *id
+                        && s(d, "dev").starts_with("/dev/loop")
+                        && d["file"] == json!(image)
+                })
+                .ok_or("missing test image")?;
+            let whole = matches!(op, "initialize" | "detach");
+            let v = &d["volumes"][0];
+            let mut q = json!({"op":op,"disk":id,"whole":whole,"token":d["token"],"key":v["key"],
+                "confirm":if whole || b(v,"free") { &d["dev"] } else { &v["dev"] }});
+            if let Some(mapping) = v.get("cleartext").filter(|m| m.is_object()) {
+                q["mappingId"] = mapping["id"].clone();
+                q["mappingToken"] = mapping["token"].clone();
+            }
+            q.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            send(q)
+        };
+        let result = (|| -> Result<()> {
+            if cycle == 0 {
+                action("initialize", json!({"kind":"gpt"}))?;
+                action(
+                    "create",
+                    json!({"kind":"ext4","mib":200,"encrypt":true,"newPassword":"test1","repeat":"test1"}),
+                )?;
+                action("lock", json!({}))?;
+            }
+            if !b(&action("mount", json!({}))?, "passwordRequired") {
+                return Err("Expected a locked partition".into());
+            }
+            let mounted = action("mount", json!({"password":"test1"}))?;
+            let path = std::path::Path::new(
+                s(&mounted, "message")
+                    .strip_prefix("Mounted at ")
+                    .ok_or("unlock failed")?,
+            )
+            .join("proof.txt");
+            if cycle > 0 && fs::read_to_string(&path)? != expected {
+                return Err("Encrypted image contents changed".into());
+            }
+            expected.push_str(&format!("edit {cycle}\n"));
+            fs::write(path, &expected)?;
+            action("unmount", json!({}))?;
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = action("unmount", json!({}));
+            let _ = action("lock", json!({}));
+        }
+        let detached = action("detach", json!({}));
+        result?;
+        detached?;
+        assert!(image.exists() && !archive.exists());
+        println!("Encrypted write and detach {}", cycle + 1);
+    }
+    fs::remove_file(image)?;
+    Ok(())
+}
+
+#[test]
 #[ignore = "VM only: UDisks, fresh DRIVES_TEST_DIR, DRIVES_TEST_FS=ext4 or btrfs"]
 fn parallel_mixed_operations() {
     std::thread::scope(|scope| {

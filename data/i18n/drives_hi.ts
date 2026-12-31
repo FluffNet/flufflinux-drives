@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>इस डिस्क छवि लिखना इस विभाजन पर सभी मौजूदा डेटा को ओवरराइट करेगा.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>डिस्क इमेज को अलग करने पर Drives उसे संपीड़ित करता है।</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>केवल पढ़ने के लिए संलग्न करें</translation>
     </message>

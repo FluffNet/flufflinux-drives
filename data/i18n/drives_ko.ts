@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>이 디스크 이미지를 작성하면 이 파티션에 있는 모든 데이터가 덮어쓰게 됩니다.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>디스크 이미지 연결을 해제하면 Drives가 이미지를 압축합니다.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>읽기 전용 첨부</translation>
     </message>

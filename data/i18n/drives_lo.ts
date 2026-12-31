@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ການປະຕິບັດນີ້ປ່ຽນແທນຂໍ້ມູນທັງ ຫມົດ ໃນແບ່ງປັນນີ້ດ້ວຍເນື້ອໃນຂອງຮູບດິດ.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives ຈະບີບອັດອິມເມຈດິສກ໌ເມື່ອທ່ານຖອດມັນອອກ.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>ຕິດຕໍ່ອ່ານເທົ່ານັ້ນ</translation>
     </message>

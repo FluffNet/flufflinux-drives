@@ -959,10 +959,6 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
         <translation>Selle diskide pildist kirjutades ülekirjutakse kõik selle jaotise olemasolevad andmed.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives tihendab kettatõmmise selle lahtiühendamisel.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Lisage ainult loetav</translation>
     </message>

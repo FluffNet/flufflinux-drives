@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>نوشتن این تصویر دیسک تمام داده های موجود در این پارتیشن را بیش از حد می نویسد.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>هنگام جدا کردن تصویر دیسک، ⁦Drives⁩ آن را فشرده می‌کند.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>فقط برای خواندن وصل کنید</translation>
     </message>

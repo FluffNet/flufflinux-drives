@@ -959,10 +959,6 @@ Ja diska pārvietot uz citu datoru vai atceļot TPM čipu, tad jums būs nepieci
         <translation>Rakstot šo diska attēlu, pārskats pārskats visus esošos datus šajā dalījumā.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Atvienojot diska attēlu, Drives to saspiež.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Pievieno tikai lasāmajam</translation>
     </message>

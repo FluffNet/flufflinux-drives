@@ -959,10 +959,6 @@ Ako premjestite disk na drugi računar ili resetirate TPM čip, onda ćete treba
         <translation>Napisivanje slike na disku preklapaće sve postojeće podatke na ovoj particiji.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives sažima sliku diska kada je odvojite.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Priključite samo čitanje</translation>
     </message>

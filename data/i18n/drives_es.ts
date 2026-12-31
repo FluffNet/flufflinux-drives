@@ -959,10 +959,6 @@ Si traslada el disco a otro ordenador o restablece el chip TPM, necesitará su c
         <translation>Al aplicar esta imagen se sobrescribirán todos los datos de la partición.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives comprime la imagen de disco al desconectarla.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Aplicar sólo para lectura</translation>
     </message>

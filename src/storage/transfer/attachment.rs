@@ -1,10 +1,7 @@
 // UDisks needs a seekable file. An existing archive gets a private, unlinked
-// read-only snapshot. A new image needs a durable working file until detach.
+// read-only snapshot. Raw images are accessed directly.
 use super::*;
-use std::{
-    os::unix::fs::DirBuilderExt,
-    path::{Path, PathBuf},
-};
+use std::{os::unix::fs::DirBuilderExt, path::PathBuf};
 
 fn cache() -> Result<PathBuf> {
     let root = std::env::var_os("XDG_CACHE_HOME")
@@ -32,12 +29,6 @@ fn snapshot() -> Result<File> {
     let file = opts.custom_flags(0).create_new(true).open(&path)?;
     fs::remove_file(path)?;
     Ok(file)
-}
-
-pub(in crate::storage) fn working_path(path: &str) -> &str {
-    path.strip_suffix(".xz")
-        .or_else(|| path.strip_suffix(".XZ"))
-        .unwrap_or(path)
 }
 
 pub(in crate::storage) fn open(
@@ -119,7 +110,6 @@ pub(in crate::storage) fn open(
 }
 
 // Persist the mapping across application restarts, independently of filenames.
-// A reused loop number must never cause a normal image to be compressed.
 fn record_path(name: &str, sequence: &str) -> Result<PathBuf> {
     name.strip_prefix("loop")
         .ok_or("Invalid loop device.")?
@@ -132,16 +122,14 @@ fn record_path(name: &str, sequence: &str) -> Result<PathBuf> {
     Ok(runtime.join(format!("flufflinux-drives-{name}-{sequence}.json")))
 }
 
-pub(in crate::storage) fn remember(id: &str, file: &File, path: &str, saving: bool) -> Result<()> {
+pub(in crate::storage) fn remember(id: &str, file: &File, path: &str) -> Result<()> {
     let name = id.rsplit('/').next().unwrap_or_default();
 
-    let meta = file.metadata()?;
     let backing = fs::read_link(format!("/proc/self/fd/{}", file.as_raw_fd()))?;
     let sequence = fs::read_to_string(format!("/sys/class/block/{name}/diskseq"))?;
     let record = record_path(name, sequence.trim())?;
-    let info = json!({"backing":backing,"path":path,"saving":saving,"sequence":sequence.trim(),
-        "boot":fs::read_to_string("/proc/sys/kernel/random/boot_id")?,
-        "dev":meta.dev(),"ino":meta.ino()});
+    let info = json!({"backing":backing,"path":path,"sequence":sequence.trim(),
+        "boot":fs::read_to_string("/proc/sys/kernel/random/boot_id")?});
     let tmp = record.with_extension(format!("{}.tmp", std::process::id()));
     let mut out = OpenOptions::new()
         .write(true)
@@ -153,119 +141,24 @@ pub(in crate::storage) fn remember(id: &str, file: &File, path: &str, saving: bo
     Ok(())
 }
 
-pub(in crate::storage) fn lookup(disk: &Json) -> Option<Json> {
+fn record_for(disk: &Json) -> Option<PathBuf> {
     let name = s(disk, "dev").strip_prefix("/dev/")?;
-    let record = record_path(name, s(disk, "sequence")).ok()?;
-    let info: Json = serde_json::from_slice(&fs::read(record).ok()?).ok()?;
+    record_path(name, s(disk, "sequence")).ok()
+}
+
+pub(in crate::storage) fn lookup(disk: &Json) -> Option<String> {
+    if !b(disk, "ro") {
+        return None;
+    }
+    let info: Json = serde_json::from_slice(&fs::read(record_for(disk)?).ok()?).ok()?;
     (s(&info, "sequence") == s(disk, "sequence")
         && s(&info, "backing") == s(disk, "file")
         && s(&info, "boot") == fs::read_to_string("/proc/sys/kernel/random/boot_id").ok()?)
-    .then_some(info)
+    .then(|| s(&info, "path").to_owned())
 }
 
-pub(in crate::storage) fn finish(
-    disk: &Json,
-    info: &Json,
-    cancel: &AtomicBool,
-    progress: &impl Fn(Json),
-) -> Result<()> {
-    let name = s(disk, "dev")
-        .strip_prefix("/dev/")
-        .ok_or("Invalid loop device.")?;
-    let _ = fs::remove_file(record_path(name, s(disk, "sequence"))?);
-    if !b(info, "saving") {
-        return Ok(());
+pub(in crate::storage) fn forget(disk: &Json) {
+    if let Some(record) = record_for(disk) {
+        let _ = fs::remove_file(record);
     }
-    let raw = s(disk, "file");
-    // Loop.Delete can defer removal when another application has a device open.
-    for _ in 0..40 {
-        if !Path::new(&format!("/sys/class/block/{name}/loop/backing_file")).try_exists()? {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    }
-    for entry in fs::read_dir("/sys/class/block")? {
-        let p = entry?.path().join("loop/backing_file");
-        if p.try_exists()? && fs::read_to_string(p)?.trim_end_matches('\n') == raw {
-            return Err("Device is busy.".into());
-        }
-    }
-    publish(raw, info, cancel, progress)
-}
-
-pub(super) fn publish(
-    raw: &str,
-    info: &Json,
-    cancel: &AtomicBool,
-    progress: &impl Fn(Json),
-) -> Result<()> {
-    let source = live::Destination::open(raw)?;
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-        .open(&source.path)?;
-    let meta = file.metadata()?;
-    if !meta.is_file() || n(info, "dev") != meta.dev() || n(info, "ino") != meta.ino() {
-        return Err("The selected image changed. Select it again.".into());
-    }
-    file.sync_all()?;
-    let tag = identity(&meta);
-    let dir = source.path.parent().unwrap();
-    let target = dir.join(
-        Path::new(s(info, "path"))
-            .file_name()
-            .ok_or("Choose an image filename.")?,
-    );
-    if target.try_exists()? {
-        return Err(io::Error::from(io::ErrorKind::AlreadyExists).into());
-    }
-    let temp = dir.join(format!(
-        ".{}.xz",
-        fs::read_to_string("/proc/sys/kernel/random/uuid")?.trim()
-    ));
-    // create() verifies the archive and cleans up on cancellation or I/O error.
-    let (_, archive) = create_checked(
-        file,
-        temp.to_str().unwrap(),
-        meta.len(),
-        512,
-        cancel,
-        progress,
-    )?;
-    let output = identity(&archive.metadata()?);
-    let commit = || -> Result<()> {
-        if cancel.load(Ordering::Acquire) {
-            return Err(ImageCancelled.into());
-        }
-        if identity(&source.path.symlink_metadata()?) != tag
-            || identity(&temp.symlink_metadata()?) != output
-        {
-            return Err("The selected image changed. Select it again.".into());
-        }
-        let from = std::ffi::CString::new(temp.as_os_str().as_encoded_bytes())?;
-        let to = std::ffi::CString::new(target.as_os_str().as_encoded_bytes())?;
-        // SAFETY: both C strings stay valid during this atomic no-replace rename.
-        if unsafe {
-            libc::renameat2(
-                libc::AT_FDCWD,
-                from.as_ptr(),
-                libc::AT_FDCWD,
-                to.as_ptr(),
-                libc::RENAME_NOREPLACE,
-            )
-        } != 0
-        {
-            return Err(io::Error::last_os_error().into());
-        }
-        File::open(dir)?.sync_all()?;
-        if identity(&target.symlink_metadata()?) != identity(&archive.metadata()?) {
-            return Err("The selected image changed. Select it again.".into());
-        }
-        discard(source.path.to_str().unwrap(), &tag)
-    };
-    let result = commit();
-    if result.is_err() {
-        let _ = discard(temp.to_str().unwrap(), &output);
-    }
-    result
 }

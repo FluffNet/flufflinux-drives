@@ -959,10 +959,6 @@ Se traslazar o disco a outro ordenador ou restablecer o chip TPM, entón necesit
         <translation>A grabación desta imaxe de disco sobreescribirá todos os datos existentes nesta partición.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives comprime a imaxe de disco ao desconectala.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Anexar só para lectura</translation>
     </message>

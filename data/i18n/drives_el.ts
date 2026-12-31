@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Η γραφή αυτής της εικόνας δίσκου θα υπεργραφήσει όλα τα υπάρχοντα δεδομένα σε αυτό το διαχωρισμό.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Το Drives συμπιέζει την εικόνα δίσκου όταν την αποσυνδέετε.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Ενημερώστε μόνο για ανάγνωση</translation>
     </message>

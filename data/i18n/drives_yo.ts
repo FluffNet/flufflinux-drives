@@ -959,10 +959,6 @@ Tó o bá ṣí disiki náà sí kọ́mpù mìíràn tàbí tó o bá tún fi �
         <translation>Fífi àwòrán disiki yìí kọ́ á túbọ̀ túbọ̀ kọ gbogbo àwọn data tó wà lórí ìdìdá yìí.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives yóò fún àwòrán disiki pọ̀ nígbà tí o bá yọ ọ́ kúrò.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Fi ohun tí a kà nìkan sí</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Бу диск рәсемен язу бу бүлүдәге барлык мәгълүматны күчерә.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Диск сурәтен аерганда Drives аны кыса.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Текстны укырга гына кую</translation>
     </message>

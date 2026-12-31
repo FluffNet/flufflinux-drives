@@ -359,15 +359,8 @@ fn execute(
     let mut opts = session::options();
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
-        let saving = op == "newImage" && attachment::working_path(file) != file;
         let (f, compressed) = if op == "newImage" {
-            if saving {
-                transfer::blank_image_space(file)?;
-            }
-            (
-                transfer::create_blank_image(attachment::working_path(file), request_size(q)?)?,
-                false,
-            )
+            (transfer::create_blank_image(file, request_size(q)?)?, false)
         } else {
             attachment::open(
                 file,
@@ -387,9 +380,7 @@ fn execute(
         )
         .body()
         .deserialize()?;
-        if (compressed || saving)
-            && let Err(e) = attachment::remember(id.as_str(), &f, file, saving)
-        {
+        if compressed && let Err(e) = attachment::remember(id.as_str(), &f, file) {
             let _ = call!(id.as_str(), "Loop", "Delete", session::options());
             return Err(e);
         }
@@ -496,13 +487,8 @@ fn execute(
             }
         }
         "detach" => {
-            let info = attachment::lookup(disk);
             call!(id, "Loop", "Delete", opts);
-            if let Some(info) = info
-                && let Err(e) = attachment::finish(disk, &info, cancel, &progress)
-            {
-                return Ok(json!({"error": e.to_string(), "workingImage":disk["file"]}));
-            }
+            attachment::forget(disk);
         }
         "label" => {
             let set = |name: &str| -> Result<()> {

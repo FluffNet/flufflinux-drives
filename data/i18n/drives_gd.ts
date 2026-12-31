@@ -959,10 +959,6 @@ Ma ghluais thu an diosc gu coimpiutair eile no ath-shuidheachadh an t-ciop TPM, 
         <translation>A 'sgrìobhadh an dealbh diosc seo a chur thairis air a h-uile dàta a tha ann air an roinn seo.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Dùmhlaichidh Drives ìomhaigh an diosga nuair a dhì-cheanglas tu i.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Cuir ri leughadh a-mhàin</translation>
     </message>

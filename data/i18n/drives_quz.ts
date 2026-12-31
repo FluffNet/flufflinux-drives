@@ -959,10 +959,6 @@ Chay disqeta huk computadorman rakinaykipaq otaq TPM chipta kutichinaykipaq, kut
         <translation>Kay diskpi imachus qillqasqa kashan chaymantaqa, kay particionpi tukuy imachus kashan chaymantapas qillqasqa kanqa.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Disku rikchʼayta tʼaqaptiyki Drives ñitʼin.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Qhichwa kaqlla</translation>
     </message>

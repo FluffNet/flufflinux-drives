@@ -959,10 +959,6 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
         <translation>Cette image écrasera toutes les données de la partition.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives compresse l’image disque lorsque vous la détachez.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Ajouter des textes uniquement lus</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Ọrụ a na-eji ihe oyiyi diski dochie data niile dị na nkebi a.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives na-apịkọta onyonyo diski mgbe ị kewapụrụ ya.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Tinye naanị-agụ</translation>
     </message>

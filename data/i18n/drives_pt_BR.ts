@@ -959,10 +959,6 @@ Se mover o disco para outro computador ou reiniciar o chip TPM, então você pre
         <translation>Escrever esta imagem de disco irá sobreescrever todos os dados existentes nesta partição.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>O Drives compacta a imagem de disco quando você a desconecta.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Anexar apenas para leitura</translation>
     </message>

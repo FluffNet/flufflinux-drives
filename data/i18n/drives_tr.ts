@@ -959,10 +959,6 @@ Disk'i başka bir bilgisayara taşıyorsanız veya TPM çipini yeniden ayarlarsa
         <translation>Bu disk görüntüsünü yazmak bu partisyondaki tüm mevcut verileri üstü yazır.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives, disk kalıbının bağlantısını kestiğinizde kalıbı sıkıştırır.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Sadece okunur</translation>
     </message>

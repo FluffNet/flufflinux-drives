@@ -959,10 +959,6 @@ Jika anda memindahkan cakera ke komputer lain atau menetapkan semula cip TPM, ma
         <translation>Menulis imej cakera ini akan menulis semula semua data yang ada pada partisi ini.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives memampatkan imej cakera apabila anda menanggalkannya.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Tambahkan hanya untuk dibaca</translation>
     </message>

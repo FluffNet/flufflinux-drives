@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>এই ডিস্কৰ ছবিখন লিখাৰ ফলত এই পার্টিচনত থকা সকলো তথ্য ওভাৰস্ক্ৰাইপ কৰা হ'ব।</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>ডিস্ক ইমেজটো বিচ্ছিন্ন কৰিলে Drives এ ইয়াক সংকুচিত কৰে।</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>কেৱল পঢ়াৰ বাবে সংযোজিত</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>या डिस्क प्रतिमेची लेखन या विभाजनातील सर्व विद्यमान डेटावर ओव्हरस्क्रिप्ट करेल.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>डिस्क प्रतिमा विलग केल्यावर Drives ती संकुचित करते.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>केवळ वाचण्यासाठी जोडणे</translation>
     </message>

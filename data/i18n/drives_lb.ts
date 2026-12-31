@@ -959,10 +959,6 @@ Wann Dir de Disk op en anere Computer verschiebt oder den TPM Chip reset, da bra
         <translation>Wann Dir dëst Diskbild schreift, gëtt all existent Daten op dëser Partitioun iwwerschriwwen.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives kompriméiert d’Disk-Ofbild beim Trennen.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Liest nëmmen liesen</translation>
     </message>

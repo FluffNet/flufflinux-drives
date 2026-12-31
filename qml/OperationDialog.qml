@@ -168,14 +168,17 @@ DriveDialog {
         && !v.busy && !v.free && !v.container && !v.ro && !d.ro && !v.system
     function backupPath(path) {
         if (!saving || !path.startsWith("/") || path.endsWith("/")) return path
-        if (newImage) return path.replace(/(\.img)?(\.xz)?$/i, ".img.xz")
+        if (newImage) {
+            const raw = path.replace(/\.xz(\.img)?$/i, "")
+            return raw.toLowerCase().endsWith(".img") ? raw : raw + ".img"
+        }
         if (path.toLowerCase().endsWith(".xz")) return path
         const base = path.substring(path.lastIndexOf("/") + 1)
         if (base.lastIndexOf(".") <= 0) path += ".img"
         return path + ".xz"
     }
     function backupFilename(date) {
-        if (newImage) return qsTranslate("Workspace", "Disk image") + " - " + Qt.formatDate(date, "yyyy-MM-dd") + ".img.xz"
+        if (newImage) return qsTranslate("Workspace", "Disk image") + " - " + Qt.formatDate(date, "yyyy-MM-dd") + ".img"
         // The GPT name is not a filesystem label. Keep unlabeled images date-only.
         const label = (v.cleartext?.label || "").trim() || (v.label || "").trim()
         const source = whole ? app.driveModel(d) : label
@@ -524,15 +527,16 @@ DriveDialog {
             ? (form.saving ? qsTr("Save Partition Image") : qsTr("Open Partition Image"))
             : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
         fileMode: form.saving ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile
-        defaultSuffix: form.saving ? "img.xz" : ""
-        nameFilters: form.saving
-            ? [form.newImage || form.whole ? qsTr("Compressed disk image (*.img.xz)") : qsTr("Compressed partition image (*.img.xz)")]
+        defaultSuffix: form.op === "backup" ? "img.xz" : form.newImage ? "img" : ""
+        nameFilters: form.op === "backup"
+            ? [form.whole ? qsTr("Compressed disk image (*.img.xz)") : qsTr("Compressed partition image (*.img.xz)")]
+            : form.newImage ? [qsTr("Disk image (*.img)")]
             : form.attaching || form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
         onAccepted: {
             const url = selectedFile.toString()
             let path = url.startsWith("file:///") ? decodeURIComponent(url.slice(7)) : ""
             // KDE can append the entire compound suffix to a name ending in .img.
-            if (form.saving) path = path.replace(/(\.img|\.xz)\.img\.xz$/i, "$1")
+            if (form.op === "backup") path = path.replace(/(\.img|\.xz)\.img\.xz$/i, "$1")
             filePath.text = form.backupPath(path)
         }
     }
@@ -624,7 +628,7 @@ DriveDialog {
                     }
                     Prompt {
                         objectName: "targetSummary"
-                        text: form.newImage ? (!form.sizeReady ? ".img.xz" : form.app.ltr(form.app.size(form.partitionBytes))
+                        text: form.newImage ? (!form.sizeReady ? ".img" : form.app.ltr(form.app.size(form.partitionBytes))
                                 + " (" + qsTr("%1 free").arg(form.app.ltr(form.app.size(form.maximumMiB * 1048576))) + ")")
                             : form.attaching ? form.app.ltr(form.imageInfo?.bytes && !form.imageIssue
                                 ? form.app.size(form.imageInfo.bytes) : ".img, .img.xz, .iso, .raw")
@@ -835,11 +839,6 @@ DriveDialog {
                     visible: !!text
                     color: form.app.ink.negative
                     text: form.imageIssue
-                }
-                Prompt {
-                    visible: form.newImage
-                    opacity: 0.84
-                    text: qsTr("Drives compresses the image when you detach it.")
                 }
                 CheckBox {
                     id: readonlyBox

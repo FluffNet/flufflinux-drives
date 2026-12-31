@@ -116,7 +116,7 @@ fn identity(meta: &fs::Metadata) -> String {
 
 // Never create a file just to inspect a candidate save path.
 fn blank_image_destination(path: &str) -> Result<(live::Destination, u64)> {
-    if !path.starts_with('/') || path.ends_with('/') {
+    if !path.starts_with('/') || path.ends_with('/') || path.to_ascii_lowercase().ends_with(".xz") {
         return Err("Choose an image filename.".into());
     }
     let dest = live::Destination::open(path)?;
@@ -130,10 +130,6 @@ fn blank_image_destination(path: &str) -> Result<(live::Destination, u64)> {
 }
 
 pub(crate) fn blank_image_space(path: &str) -> Result<u64> {
-    let working = attachment::working_path(path);
-    if working != path {
-        blank_image_destination(working)?;
-    }
     Ok(blank_image_destination(path)?.1)
 }
 
@@ -403,18 +399,6 @@ pub(super) fn create(
     cancel: &AtomicBool,
     progress: &impl Fn(Json),
 ) -> Result<Json> {
-    create_checked(source, path, size, sector, cancel, progress).map(|(report, _)| report)
-}
-
-// Keep the verified descriptor for callers that publish the archive atomically.
-fn create_checked(
-    source: File,
-    path: &str,
-    size: u64,
-    sector: u64,
-    cancel: &AtomicBool,
-    progress: &impl Fn(Json),
-) -> Result<(Json, File)> {
     if !path.to_ascii_lowercase().ends_with(".xz") {
         return Err("Save the compressed image with an .xz extension.".into());
     }
@@ -443,7 +427,7 @@ fn create_checked(
             if n(&report, "unreadableSectors") > 0 {
                 report["incompleteImage"] = json!({"path":path,"tag":tag});
             }
-            Ok((report, output))
+            Ok(report)
         }
         Err(e) => {
             if let Err(cleanup) = discard(
@@ -1422,48 +1406,36 @@ mod tests {
     }
 
     #[test]
-    fn interrupted_archive_publication() -> Result<()> {
-        let dir = Scratch::new("save-faults");
-        let path = dir.0.join("test.img");
-        let name = path.to_str().unwrap();
-        let target = dir.0.join("test.img.xz");
+    fn writable_raw_reattachment() -> Result<()> {
+        let dir = Scratch::new("raw");
+        let raw = dir.0.join("test.img");
+        let name = raw.to_str().unwrap();
+        let archive = dir.0.join("test.img.xz");
         let cancel = AtomicBool::new(false);
-        let data = vec![0x42; CHUNK + 512];
-        fs::write(&path, &data)?;
-        let meta = path.metadata()?;
-        let info = json!({"path":target,"dev":meta.dev(),"ino":meta.ino()});
-        assert!(blank_image_space(target.to_str().unwrap()).is_err());
-        for phase in [false, true] {
-            let result = attachment::publish(name, &info, &cancel, &|event| {
-                if b(&event, "checkingImage") == phase {
-                    cancel.store(true, Ordering::Release);
-                }
-            });
-            assert!(result.unwrap_err().is::<ImageCancelled>());
-            cancel.store(false, Ordering::Release);
-            assert!(fs::read(&path)? == data && !target.exists());
-            assert_eq!(fs::read_dir(&dir.0)?.count(), 1);
+        assert!(create_blank_image(archive.to_str().unwrap(), MIB).is_err());
+        assert!(!archive.exists());
+        fs::write(&archive, "keep me")?;
+        let file = create_blank_image(name, 64 * MIB)?;
+        let meta = file.metadata()?;
+        assert_eq!(meta.len(), 64 * MIB);
+        assert!(meta.blocks() * 512 < meta.len());
+        drop(file);
+        for i in 0..64u64 {
+            let (file, compressed) = attachment::open(name, "", false, &cancel, &|_| {})?;
+            assert!(!compressed);
+            assert_eq!(file.metadata()?.ino(), meta.ino());
+            file.write_all_at(&[i as u8 + 1; 512], i * MIB)?;
+            file.sync_data()?;
+            drop(file);
+            let (reader, _) = attachment::open(name, "", true, &cancel, &|_| {})?;
+            assert!(reader.write_all_at(&[0], 0).is_err());
+            for j in 0..=i {
+                let mut buf = [0; 512];
+                reader.read_exact_at(&mut buf, j * MIB)?;
+                assert_eq!(buf, [j as u8 + 1; 512]);
+            }
         }
-        let result = attachment::publish(name, &info, &cancel, &|event| {
-            if b(&event, "checkingImage") {
-                fs::write(&target, "keep me").unwrap();
-            }
-        });
-        assert!(result.is_err() && fs::read(&path)? == data);
-        assert_eq!(fs::read_to_string(&target)?, "keep me");
-        fs::remove_file(&target)?;
-        let result = attachment::publish(name, &info, &cancel, &|event| {
-            if b(&event, "checkingImage") {
-                fs::write(&path, "changed").unwrap();
-            }
-        });
-        assert!(result.is_err() && !target.exists());
-        assert_eq!(fs::read_to_string(&path)?, "changed");
-        fs::write(&path, &data)?;
-        attachment::publish(name, &info, &cancel, &drop)?;
-        assert!(!path.exists() && fs::read_dir(&dir.0)?.count() == 1);
-        let output = xz().args(["-dc", "--"]).arg(&target).output()?;
-        assert!(output.status.success() && output.stdout == data);
+        assert_eq!(fs::read_to_string(archive)?, "keep me");
         Ok(())
     }
 
@@ -1489,7 +1461,7 @@ mod tests {
         };
         let detach =
             |d: &Json| send(json!({"op":"detach","disk":d["id"],"whole":true,"token":d["token"]}));
-        let new = send(json!({"op":"newImage","file":archive,"mib":160}))?;
+        let new = send(json!({"op":"newImage","file":raw,"mib":160}))?;
         let id = &new["select"];
         let d = disk(id)?;
         assert_eq!(d["file"], json!(raw));
@@ -1524,11 +1496,21 @@ mod tests {
             Ok(())
         })();
         let d = disk(id)?;
+        let inode = raw.metadata()?.ino();
         let detached = detach(&d);
         fill?;
-        let result = detached?;
-        assert!(!result["error"].is_string(), "{result}");
-        assert!(!raw.exists() && archive.exists());
+        detached?;
+        assert_eq!(raw.metadata()?.ino(), inode);
+        assert!(!archive.exists());
+        let attached = send(json!({"op":"attach","file":raw,"readOnly":false}))?;
+        let d = disk(&attached["select"])?;
+        assert!(!b(&d, "ro"));
+        let backup = send(json!({"op":"backup","file":archive,"disk":d["id"],
+            "token":d["token"],"whole":true,"confirm":d["dev"]}));
+        let detached = detach(&d);
+        backup?;
+        detached?;
+        assert_eq!(raw.metadata()?.ino(), inode);
         let bytes = fs::read(&archive)?;
         assert!(bytes.starts_with(XZ_MAGIC) && bytes.len() < MIB as usize);
         for i in 0..8 {
@@ -1561,6 +1543,7 @@ mod tests {
             println!("cycle {}: both filesystems preserved", i + 1);
         }
         fs::remove_file(archive)?;
+        fs::remove_file(raw)?;
         Ok(())
     }
 }

@@ -959,10 +959,6 @@ Jekk tpoġġi d-disk għal kompjuter ieħor jew tirreseta l-chip TPM, allura ser
         <translation>Jekk tikteb din l- immaġni tad- disk se tikteb fuq id- data kollha eżistenti fuq din il- partizzjoni.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives jikkompressa l-immaġni tad-diska meta tiskonnettjaha.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Żid biss għall-qari</translation>
     </message>

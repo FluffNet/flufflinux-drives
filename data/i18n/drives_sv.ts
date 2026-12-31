@@ -959,10 +959,6 @@ Om du flyttar disken till en annan dator eller återställer TPM-chipet, behöve
         <translation>Skriv denna diskbild kommer att överskriva alla befintliga data på denna partition.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives komprimerar diskavbilden när du kopplar från den.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Läsbart läst</translation>
     </message>

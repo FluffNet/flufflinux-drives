@@ -959,10 +959,6 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
         <translation>Ukubhala lesi sithombe sediski kuzobhala phansi yonke idatha ekhona kule partition.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>I-Drives icindezela isithombe sediski lapho usinqamula.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Faka okufundwa kuphela</translation>
     </message>

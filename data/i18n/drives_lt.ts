@@ -959,10 +959,6 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
         <translation>Rašydami šią diską vaizdas perrašys visus esamus duomenis šioje particijoje.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Atjungus disko atvaizdį, Drives jį suglaudins.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Prijungimas tik skaitymo</translation>
     </message>

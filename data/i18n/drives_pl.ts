@@ -959,10 +959,6 @@ Jeśli przeniesiesz dysk do innego komputera lub resetujesz chip TPM, będziesz 
         <translation>Napisanie tego obrazu dysku przekształci wszystkie istniejące dane na tej particji.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives kompresuje obraz dysku podczas odłączania.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Przyłącz wyłącznie do odczytu</translation>
     </message>

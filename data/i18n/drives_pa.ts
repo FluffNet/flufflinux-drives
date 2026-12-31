@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ਇਸ ਡਿਸਕ ਚਿੱਤਰ ਨੂੰ ਲਿਖਣ ਇਸ ਭਾਗ 'ਤੇ ਸਾਰੇ ਮੌਜੂਦਾ ਡਾਟਾ ਨੂੰ ਓਵਰਰਾਈਟ ਕਰੇਗਾ.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>ਡਿਸਕ ਈਮੇਜ਼ ਨੂੰ ਵੱਖ ਕਰਨ ਵੇਲੇ Drives ਇਸ ਨੂੰ ਕੰਪਰੈੱਸ ਕਰਦਾ ਹੈ।</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>ਸਿਰਫ ਪੜ੍ਹਨ ਲਈ ਜੋੜੋ</translation>
     </message>

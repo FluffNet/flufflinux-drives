@@ -959,10 +959,6 @@ Diskini başqa kompüterə köçürürsənsə və ya TPM çipini yenidən qurars
         <translation>Bu disk görüntüsünü yazmaq bu bölmədəki bütün mövcud məlumatları üstə yazır.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Disk obrazını ayırdıqda Drives onu sıxır.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Yalnız oxunma üçün əlavə edin</translation>
     </message>

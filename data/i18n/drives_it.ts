@@ -959,10 +959,6 @@ Se spostate il disco in un altro computer o ripartite il chip TPM, avrete bisogn
         <translation>Scrivere questa immagine del disco sovrascriverà tutti i dati esistenti su questa partizione.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives comprime l’immagine disco quando la scolleghi.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Accoppiare solo per lettura</translation>
     </message>

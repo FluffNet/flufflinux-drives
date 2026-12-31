@@ -959,10 +959,6 @@ Om du flyttar diskken til ein annan datamaskin eller tilbakestilar TPM-chipen, t
         <translation>Skriva dette diskbilda overskriver alle data som finst på denne partisjonen.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives komprimerer diskbiletet når du koplar det frå.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>Legg til berre for lesing</translation>
     </message>

@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>මේ තැටි රූපය ලියනකොට මේ කොටසේ තියෙන සියලුම දත්ත උඩින් ලියනවා.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>තැටි අනුරුව විසන්ධි කළ විට Drives එය සම්පීඩනය කරයි.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>කියවීමට පමණක් අමුණා ගන්න</translation>
     </message>

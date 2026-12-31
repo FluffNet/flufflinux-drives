@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>このイメージを書き込むとパーティション上のデータが上書きされます。</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>Drives はディスクイメージを切り離すときに圧縮します。</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>読み取り専用で接続</translation>
     </message>

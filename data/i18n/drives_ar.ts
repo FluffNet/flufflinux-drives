@@ -959,10 +959,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ستحل صورة القرص محل جميع البيانات الموجودة على هذا القسم.</translation>
     </message>
     <message>
-        <source>Drives compresses the image when you detach it.</source>
-        <translation>يضغط ⁦Drives⁩ صورة القرص عند فصلها.</translation>
-    </message>
-    <message>
         <source>Attach read-only</source>
         <translation>إرفاق القراءة فقط</translation>
     </message>
