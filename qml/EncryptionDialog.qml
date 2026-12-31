@@ -20,7 +20,13 @@ DriveDialog {
     title: qsTr("Encryption")
     property Item sizeReference: owner
     property real sizeFactor: 1
-    readonly property real expandedWidth: Math.min(Math.round(736 * sizeFactor), sizeReference.width - 24)
+    readonly property real expandedWidth: {
+        // A wrapping Label's implicit width measures its longest explicit line
+        // in the current font. Keep wrapping available on narrower screens.
+        const preferred = tpmAvailable
+            ? Math.ceil(instructions.implicitWidth + leftPadding + rightPadding) : 0
+        return Math.min(Math.max(Math.round(736 * sizeFactor), preferred), sizeReference.width - 24)
+    }
     width: enabledBox.checked ? expandedWidth : Math.min(Math.round(560 * sizeFactor), sizeReference.width - 24)
     height: Math.min(implicitHeight, sizeReference.height - 24)
     padding: 20
@@ -152,6 +158,7 @@ DriveDialog {
                     visible: enabledBox.checked && tpm.checked
                     spacing: 8
                     Label {
+                        id: instructions
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
                         objectName: "recoveryInstructions"

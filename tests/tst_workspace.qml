@@ -5884,6 +5884,8 @@ Item {
         function test_encryption_recovery_layout() {
             const dialog = child("operation").encryptionDialog
             const field = name => findChild(dialog.contentItem, name)
+            const instructions = field("recoveryInstructions")
+            const spacing = instructions.font.letterSpacing
             function checkFit() {
                 const view = field("encryptionFields")
                 const saved = field("saved")
@@ -5892,7 +5894,9 @@ Item {
                           && view.contentHeight <= view.height)
                 tryCompare(view, "gutter", 0)
                 compare(view.contentY, 0)
-                tryCompare(field("recoveryInstructions"), "lineCount", 2)
+                tryCompare(instructions, "lineCount", 2)
+                verify(!instructions.truncated && instructions.contentWidth <= instructions.width)
+                verify(dialog.width <= app.width - 24)
                 tryCompare(dialog.dialogWindow, "height", Math.ceil(dialog.height))
             }
             try {
@@ -5905,6 +5909,15 @@ Item {
                     field("enable").click()
                     tryCompare(dialog.dialogWindow, "width", dialog.expandedWidth)
                     checkFit()
+                    if (h === 800) {
+                        // Exercise wider font metrics even on a machine with a narrow default font.
+                        const initialWidth = dialog.width
+                        instructions.font.letterSpacing = spacing + 1.5
+                        tryVerify(() => dialog.width > initialWidth)
+                        checkFit()
+                        instructions.font.letterSpacing = spacing
+                        tryCompare(dialog, "width", initialWidth)
+                    }
                     field("saved").click()
                     field("apply").click()
                     tryCompare(dialog, "visible", false)
@@ -5918,6 +5931,7 @@ Item {
                     tryCompare(dialog, "visible", false)
                 }
             } finally {
+                instructions.font.letterSpacing = spacing
                 dialog.clearSettings()
             }
         }
