@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 (%2 free)</source>
-        <translation>%1 (بوش بوشلۇق: %2)</translation>
+        <translation>(بوش بوشلۇق: %2) %1</translation>
     </message>
     <message>
         <source>%1 (supports %2)</source>

@@ -4052,6 +4052,9 @@ Item {
             compare(app.rtl, ["he","ar","fa","ur","ps","ug"].includes(lang) || Qt.locale().name === "pa_PK")
             compare(child("usageTrack").mirrored, app.rtl)
             if (app.rtl) {
+                const usage = child("usageCaption").text
+                verify(usage.startsWith("(") && usage.includes(app.ltr(app.compactSize(v.available))))
+                verify(usage.endsWith(") " + app.ltr(app.compactSize(v.fsUsed) + " / " + app.compactSize(v.size))))
                 verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
                 verify(app.driveSummary({mediaType:"ssd",size:1024}).endsWith("SSD"))
                 compare(child("factLink").effectiveHorizontalAlignment, TextEdit.AlignRight)
@@ -4117,6 +4120,8 @@ Item {
                 app.ask(op,title.replace(/\.\.\.$/, ""),op === "initialize")
                 tryCompare(dialog,"opened",true)
                 check(op,dialog)
+                if (op === "initialize" && app.rtl)
+                    verify(findChild(dialog, "tableGPT").text.startsWith("\u200fGPT ("))
                 if (op === "format") {
                     const enc = dialog.encryptionDialog
                     enc.configure(false,true)

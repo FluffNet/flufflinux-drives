@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 (%2 free)</source>
-        <translation>%1 (خالي ځای: %2)</translation>
+        <translation>(خالي ځای: %2) %1</translation>
     </message>
     <message>
         <source>%1 (supports %2)</source>
