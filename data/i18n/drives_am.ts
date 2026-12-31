@@ -164,8 +164,8 @@
         <translation>ውጤቱ ተገልጿል</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ውጤቶች</translation>
+        <source>Back</source>
+        <translation>ተመለስ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

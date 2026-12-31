@@ -164,8 +164,8 @@
         <translation>Resultatene kopiert</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Resultatene</translation>
+        <source>Back</source>
+        <translation>Tilbake</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

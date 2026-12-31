@@ -164,8 +164,8 @@
         <translation>Sonuçlar kopyalandı</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Sonuçlar</translation>
+        <source>Back</source>
+        <translation>Geri</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

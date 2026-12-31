@@ -164,8 +164,8 @@
         <translation>ရလဒ်များကို ကူးယူ</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ရလဒ်များ</translation>
+        <source>Back</source>
+        <translation>နောက်သို့</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

@@ -164,8 +164,8 @@
         <translation>Chaidh toraidhean a cho-dhùnadh</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Rèifeachdainnean</translation>
+        <source>Back</source>
+        <translation>Air ais</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

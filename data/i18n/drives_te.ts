@@ -164,8 +164,8 @@
         <translation>ఫలితాలు కాపీ చేయబడ్డాయి</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ఫలితాలు</translation>
+        <source>Back</source>
+        <translation>వెనుకకు</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

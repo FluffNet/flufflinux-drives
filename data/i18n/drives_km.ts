@@ -164,8 +164,8 @@
         <translation>លទ្ធផលបានកត់ត្រា</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>លទ្ធផល</translation>
+        <source>Back</source>
+        <translation>ត្រឡប់ក្រោយ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

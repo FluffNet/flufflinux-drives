@@ -164,8 +164,8 @@
         <translation>Kopētas rezultāti</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Rezultāti</translation>
+        <source>Back</source>
+        <translation>Atpakaļ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

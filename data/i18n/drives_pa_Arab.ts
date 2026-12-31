@@ -164,8 +164,8 @@
         <translation>نتیجے کاپی کیتے گاے</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>نتیجے</translation>
+        <source>Back</source>
+        <translation>پچھے</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>
@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 (%2 free)</source>
-        <translation>%1 (خالی تھاں: %2)</translation>
+        <translation>(خالی تھاں: %2) %1</translation>
     </message>
     <message>
         <source>%1 (supports %2)</source>

@@ -164,8 +164,8 @@
         <translation>Kết quả sao chép</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Kết quả</translation>
+        <source>Back</source>
+        <translation>Quay lại</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

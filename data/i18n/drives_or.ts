@@ -164,8 +164,8 @@
         <translation>କପି ହୋଇଥିବା ଫଳାଫଳ</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ଫଳାଫଳ</translation>
+        <source>Back</source>
+        <translation>ପଛକୁ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

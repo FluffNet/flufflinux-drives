@@ -164,8 +164,8 @@
         <translation>შედეგები გადაწერილია</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>შედეგები</translation>
+        <source>Back</source>
+        <translation>უკან</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

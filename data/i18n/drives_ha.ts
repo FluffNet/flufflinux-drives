@@ -164,8 +164,8 @@
         <translation>Sakamakon da aka kwafa</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Sakamakon</translation>
+        <source>Back</source>
+        <translation>Koma baya</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

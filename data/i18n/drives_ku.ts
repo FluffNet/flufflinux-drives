@@ -164,8 +164,8 @@
         <translation>Encamên kopî kirin</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Encamên</translation>
+        <source>Back</source>
+        <translation>Paşve</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

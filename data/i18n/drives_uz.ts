@@ -164,8 +164,8 @@
         <translation>Natijalar nusxasi</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Natijalar</translation>
+        <source>Back</source>
+        <translation>Orqaga</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

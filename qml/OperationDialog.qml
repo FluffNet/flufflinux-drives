@@ -714,7 +714,8 @@ DriveDialog {
                     id: gpt
                     objectName: "tableGPT"
                     scheme: "gpt"
-                    text: qsTr("GPT (Default)")
+                    // The Latin acronym would otherwise set the whole label to LTR.
+                    text: (form.app.rtl ? "\u200f" : "") + qsTr("GPT (Default)")
                     detail: qsTr("Recommended for modern systems")
                 }
                 TableChoice {

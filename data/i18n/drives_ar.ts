@@ -164,8 +164,8 @@
         <translation>النسخة النسخية</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>النتائج</translation>
+        <source>Back</source>
+        <translation>رجوع</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>
@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 (%2 free)</source>
-        <translation>%1 (%2 متاحة)</translation>
+        <translation>(%2 متاحة) %1</translation>
     </message>
     <message>
         <source>%1 (supports %2)</source>

@@ -164,8 +164,8 @@
         <translation>התוצאות הועתקו</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>תוצאות</translation>
+        <source>Back</source>
+        <translation>חזרה</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>
@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 (%2 free)</source>
-        <translation>%1 (%2 פנויים)</translation>
+        <translation>(פנויים %2) %1</translation>
     </message>
     <message>
         <source>%1 (supports %2)</source>

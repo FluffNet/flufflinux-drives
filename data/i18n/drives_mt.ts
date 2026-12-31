@@ -164,8 +164,8 @@
         <translation>Ir-riżultati kkopjati</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Ir-riżultati</translation>
+        <source>Back</source>
+        <translation>Lura</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

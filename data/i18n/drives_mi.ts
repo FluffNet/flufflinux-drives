@@ -164,8 +164,8 @@
         <translation>Nga hua kua kapehia</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Ngā hua</translation>
+        <source>Back</source>
+        <translation>Hoki</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

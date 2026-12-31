@@ -164,8 +164,8 @@
         <translation>Tulokset kopioitu</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Tulokset</translation>
+        <source>Back</source>
+        <translation>Takaisin</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

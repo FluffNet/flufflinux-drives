@@ -164,8 +164,8 @@
         <translation>复制结果</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>结果</translation>
+        <source>Back</source>
+        <translation>返回</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

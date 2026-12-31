@@ -164,8 +164,8 @@
         <translation>Imiphumela ikopishwe</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Imiphumela</translation>
+        <source>Back</source>
+        <translation>Emuva</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

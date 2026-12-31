@@ -164,8 +164,8 @@
         <translation>परिणामांची नक्कल केल्या</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>परिणाम</translation>
+        <source>Back</source>
+        <translation>फाटीं</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

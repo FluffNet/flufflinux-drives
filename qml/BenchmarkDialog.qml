@@ -631,6 +631,8 @@ DriveDialog {
         RowLayout {
             Layout.fillWidth: true
             Layout.leftMargin: 12; Layout.rightMargin: 12; Layout.bottomMargin: bench.shortView ? 6 : 12
+            // Keep the graph's return action at the left edge in both directions.
+            layoutDirection: bench.chart && bench.app.rtl ? Qt.RightToLeft : Qt.LeftToRight
             Button {
                 visible: bench.report && !bench.running && !bench.chart && bench.hasResults
                 icon.name: "edit-copy"
@@ -640,8 +642,10 @@ DriveDialog {
             Button {
                 objectName: "graphBack"
                 visible: !!bench.chart
+                LayoutMirroring.enabled: false
+                LayoutMirroring.childrenInherit: true
                 icon.name: "go-previous"
-                text: qsTr("Results")
+                text: qsTr("Back")
                 onClicked: bench.back()
             }
             Item { Layout.fillWidth: true }

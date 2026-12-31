@@ -164,8 +164,8 @@
         <translation>ফলাফল অনুলিপি করা হয়েছে</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ফলাফল</translation>
+        <source>Back</source>
+        <translation>পিছনে</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

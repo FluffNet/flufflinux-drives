@@ -164,8 +164,8 @@
         <translation>결과 복사</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>결과</translation>
+        <source>Back</source>
+        <translation>뒤로</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

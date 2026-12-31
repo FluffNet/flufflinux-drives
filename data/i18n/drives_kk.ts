@@ -164,8 +164,8 @@
         <translation>Нәтижелер көшірілді</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Нәтижелер</translation>
+        <source>Back</source>
+        <translation>Артқа</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

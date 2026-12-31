@@ -164,8 +164,8 @@
         <translation>Iziphumo zikopishwe</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Iziphumo</translation>
+        <source>Back</source>
+        <translation>Buyela</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

@@ -164,8 +164,8 @@
         <translation>ਨਤੀਜੇ ਕਾਪੀ ਕੀਤੇ ਗਏ</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ਨਤੀਜੇ</translation>
+        <source>Back</source>
+        <translation>ਪਿੱਛੇ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

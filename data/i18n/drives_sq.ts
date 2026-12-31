@@ -164,8 +164,8 @@
         <translation>Rezultatet kopjuar</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Rezultatet</translation>
+        <source>Back</source>
+        <translation>Prapa</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

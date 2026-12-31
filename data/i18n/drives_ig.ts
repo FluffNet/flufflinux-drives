@@ -164,8 +164,8 @@
         <translation>Ihe ndị a na-edepụta</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Nsonaazụ</translation>
+        <source>Back</source>
+        <translation>Laghachi</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

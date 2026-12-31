@@ -164,8 +164,8 @@
         <translation>Résultats copiés</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Tuairiscí</translation>
+        <source>Back</source>
+        <translation>Ar ais</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

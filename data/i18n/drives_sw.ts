@@ -164,8 +164,8 @@
         <translation>Matokeo ya kuchapishwa</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Matokeo</translation>
+        <source>Back</source>
+        <translation>Rudi</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

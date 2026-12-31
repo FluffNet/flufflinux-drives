@@ -164,8 +164,8 @@
         <translation>د پایلې کاپي کول</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>د پایلې</translation>
+        <source>Back</source>
+        <translation>شاته</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>
@@ -473,7 +473,7 @@
     </message>
     <message>
         <source>%1 (%2 free)</source>
-        <translation>%1 (خالي ځای: %2)</translation>
+        <translation>(خالي ځای: %2) %1</translation>
     </message>
     <message>
         <source>%1 (supports %2)</source>

@@ -48,6 +48,7 @@ Item {
         function cancel(id) { cancelledId = id; cancelled = true }
         property bool tpmPresent: true
         function tpmAvailable() { return tpmPresent }
+        function saveRecoveryKey(url, key) { return true }
         function newRecoveryKey() { return "0123-4567-89AB-CDEF-0123-4567-89AB-CDEF" }
         property string packet: ""
         property var last: ({})
@@ -3135,7 +3136,7 @@ Item {
         function test_about() {
             const original=Qt.application.version
             const organization=Qt.application.organization
-            Qt.application.version="2027.1-2"
+            Qt.application.version="2027.1-3"
             Qt.application.organization="FluffNet LLC"
             app.drives = []
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
@@ -3146,7 +3147,7 @@ Item {
             let dialog=child("aboutDialog")
             tryCompare(dialog,"opened",true)
             compare(findChild(dialog,"aboutAppName").text, "Drives")
-            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-2"))
+            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-3"))
             const copyright = findChild(dialog,"aboutCopyright")
             compare(copyright.text, "Copyright © 2027 " + app.ltr("FluffNet LLC"))
             verify(!copyright.truncated && dialog.height <= scene.height)
@@ -3643,6 +3644,7 @@ Item {
                 verify(plot.yPos(value) > plot.plotTop && plot.yPos(value) < plot.plotBottom)
             }
             compare(d.unitIndex,0)
+            compare(item("graphBack").text, "Back")
             mouseClick(item("graphBack"))
             tryVerify(()=>!d.chart)
             wait(120)
@@ -4051,6 +4053,25 @@ Item {
             compare(app.rtl, ["he","ar","fa","ur","ps","ug"].includes(lang) || Qt.locale().name === "pa_PK")
             compare(child("usageTrack").mirrored, app.rtl)
             if (app.rtl) {
+                const usage = child("usageCaption").text
+                verify(usage.startsWith("(") && usage.includes(app.ltr(app.compactSize(v.available))))
+                if (lang === "he") {
+                    verify(usage.startsWith("(פנויים " + app.ltr(app.compactSize(v.available)) + ") "))
+                    // Match the LTR wrapper used by Facts and check the rendered positions.
+                    const drive = child("driveView")
+                    const x = word => {
+                        const index = copiedPath.text.indexOf(word)
+                        verify(index >= 0, word)
+                        return copiedPath.positionToRectangle(index + 1).x
+                    }
+                    copiedPath.text = app.ltr(drive.table)
+                    verify(x("טבלת מחיצות") > x("GUID") && x("GUID") > x("GPT"))
+                    copiedPath.text = app.ltr(drive.capacity)
+                    const bytes = Number(disk.size).toLocaleString(Qt.locale(), "f", 0)
+                    verify(x(app.size(disk.size)) > x(bytes) && x(bytes) > x("בתים"))
+                    copiedPath.clear()
+                }
+                verify(usage.endsWith(") " + app.ltr(app.compactSize(v.fsUsed) + " / " + app.compactSize(v.size))))
                 verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
                 verify(app.driveSummary({mediaType:"ssd",size:1024}).endsWith("SSD"))
                 compare(child("factLink").effectiveHorizontalAlignment, TextEdit.AlignRight)
@@ -4085,8 +4106,20 @@ Item {
                     popup.scores = {seq8:{read:score,write:score}}
                     popup.report = true
                     check("results",popup)
+                    const closeButton = findChild(popup, "benchmarkClose")
+                    const back = findChild(popup, "graphBack")
+                    const closeOnLeft = () => closeButton.x < closeButton.parent.width / 2
+                    compare(closeOnLeft(), app.rtl)
                     popup.showGraph(popup.rows[0])
                     check("graph",popup)
+                    verify(back.visible && back.x + back.width <= closeButton.x)
+                    compare(closeOnLeft(), false)
+                    compare(back.mirrored, false)
+                    compare(back.icon.name, "go-previous")
+                    compare(back.text, qsTranslate("BenchmarkDialog", "Back"))
+                    verify(back.text.length > 0 && back.text !== "Back")
+                    back.click()
+                    tryVerify(() => !popup.chart && !back.visible && closeOnLeft() === app.rtl)
                 }
                 if (op === "settings") {
                     const tabs = child("settingsTabs")
@@ -4116,6 +4149,8 @@ Item {
                 app.ask(op,title.replace(/\.\.\.$/, ""),op === "initialize")
                 tryCompare(dialog,"opened",true)
                 check(op,dialog)
+                if (op === "initialize" && app.rtl)
+                    verify(findChild(dialog, "tableGPT").text.startsWith("\u200fGPT ("))
                 if (op === "format") {
                     const enc = dialog.encryptionDialog
                     enc.configure(false,true)
@@ -5845,6 +5880,60 @@ Item {
             compare(editor.mode,"password")
             compare(control("first").text, "")
             compare(control("second").text, "")
+        }
+        function test_encryption_recovery_layout() {
+            const dialog = child("operation").encryptionDialog
+            const field = name => findChild(dialog.contentItem, name)
+            const instructions = field("recoveryInstructions")
+            const spacing = instructions.font.letterSpacing
+            function checkFit() {
+                const view = field("encryptionFields")
+                const saved = field("saved")
+                tryVerify(() => saved.visible && saved.height > 0
+                          && saved.mapToItem(view, 0, saved.height).y <= view.height
+                          && view.contentHeight <= view.height)
+                tryCompare(view, "gutter", 0)
+                compare(view.contentY, 0)
+                tryCompare(instructions, "lineCount", 2)
+                verify(!instructions.truncated && instructions.contentWidth <= instructions.width)
+                verify(dialog.width <= app.width - 24)
+                tryCompare(dialog.dialogWindow, "height", Math.ceil(dialog.height))
+            }
+            try {
+                for (const [w,h] of [[1280,800], [1280,730], [app.implicitWidth,app.implicitHeight]]) {
+                    scene.width = w
+                    scene.height = h
+                    wait(60)
+                    dialog.configure(false)
+                    tryCompare(dialog, "opened", true)
+                    field("enable").click()
+                    tryCompare(dialog.dialogWindow, "width", dialog.expandedWidth)
+                    checkFit()
+                    if (h === 800) {
+                        // Exercise wider font metrics even on a machine with a narrow default font.
+                        const initialWidth = dialog.width
+                        instructions.font.letterSpacing = spacing + 1.5
+                        tryVerify(() => dialog.width > initialWidth)
+                        checkFit()
+                        instructions.font.letterSpacing = spacing
+                        tryCompare(dialog, "width", initialWidth)
+                    }
+                    field("saved").click()
+                    field("apply").click()
+                    tryCompare(dialog, "visible", false)
+                    dialog.configure(false)
+                    tryCompare(dialog, "opened", true)
+                    field("saveDialog").accepted()
+                    tryVerify(() => field("saveStatus").visible)
+                    wait(60)
+                    checkFit()
+                    dialog.clearSettings()
+                    tryCompare(dialog, "visible", false)
+                }
+            } finally {
+                instructions.font.letterSpacing = spacing
+                dialog.clearSettings()
+            }
         }
         function test_disk_image_encryption_default() {
             const disk = fixture(1,2)[0]

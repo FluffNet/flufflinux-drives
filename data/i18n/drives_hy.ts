@@ -164,8 +164,8 @@
         <translation>Արդյունքները կոպեացված են</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Արդյունքները</translation>
+        <source>Back</source>
+        <translation>Հետ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

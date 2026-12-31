@@ -164,8 +164,8 @@
         <translation>ഫലങ്ങള് പകര് ത്തി</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ഫലങ്ങള്</translation>
+        <source>Back</source>
+        <translation>തിരികെ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

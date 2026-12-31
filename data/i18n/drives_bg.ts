@@ -164,8 +164,8 @@
         <translation>Резултатите са копирани</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Резултати</translation>
+        <source>Back</source>
+        <translation>Назад</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>
