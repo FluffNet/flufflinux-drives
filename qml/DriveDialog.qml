@@ -13,7 +13,7 @@ Dialog {
     function bringForward() {
         if (dialogWindow.visibility === Window.Minimized)
             dialogWindow.showNormal()
-        dialogWindow.raise()
+        if (Qt.platform.pluginName === "xcb") dialogWindow.raise()
         dialogWindow.requestActivate()
     }
 

@@ -117,6 +117,7 @@ Rectangle {
         }
     }
     property string jobDriveId: ""
+    property var jobTool: null
     property bool applyingDisk: false
     // null while probing, [] when no reliable layout could be read.
     property var imagePreview: null
@@ -251,7 +252,7 @@ Rectangle {
         const part = volumes.find(v => !v.free && v.id === target.volume)
         if (part) selectVolume(part.key)
     }
-    function submit(q, title) {
+    function submit(q, title, tool = null) {
         if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
         if (q.op !== "scan") {
             createdSelection = q.op === "create" && q.disk === disk.id
@@ -263,6 +264,7 @@ Rectangle {
         jobDriveId = q.disk && q.op !== "newImage" && q.op !== "attach"
             ? (drives.find(d => d.id === q.disk || d.volumes?.some(v => v.cleartext?.id === q.disk))?.id || q.disk)
             : ""
+        jobTool = tool
         pending = q.op
         applyingDisk = q.op === "restore" && !!q.whole
         if (applyingDisk && jobDriveId === disk.id) volumeKey = ""
@@ -333,6 +335,7 @@ Rectangle {
         editor.beginSettings(tools)
     }
     function ask(op, title, whole = false) {
+        if (op === "smart" || op === "benchmark") return openTool(op)
         if (working || (op === "format" && unknownVolume(vol))) return
         if (op === "standby" || op === "wake") {
             if (whole) requestPower(op, title, disk)
@@ -343,9 +346,7 @@ Rectangle {
             const target = filesystemTarget(op)
             const device = target || disk
             submitDriveAction({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
-        } else if (op === "smart") results.begin()
-        else if (op === "benchmark") benchmark.begin()
-        else if (op === "settings") driveSettings.begin()
+        } else if (op === "settings") driveSettings.begin()
         else editor.begin(op,op === "unmount" ? qsTr("Unmount Partition") : title,whole)
     }
     // Translate only presentation text, keeping storage identifiers and the
@@ -413,13 +414,15 @@ Rectangle {
                 else transferDelay.stop()
             }
             unreadableSectors = msg.unreadableSectors || 0
-            if (pending === "benchmark") benchmark.update(msg)
+            if (pending === "benchmark") jobTool?.update(msg)
             return
         }
         if (msg.error) msg.error = storageMessage(msg.error)
         if (msg.message) msg.message = storageMessage(msg.message)
         if (msg.mountWarning) msg.mountWarning = storageMessage(msg.mountWarning)
         let was = pending
+        const tool = jobTool
+        jobTool = null
         if (was === "create" && createdSelection) {
             // UDisks can publish the new partition a scan after returning its object path.
             createdSelection = msg.volume && !msg.error && !msg.staleTarget
@@ -443,15 +446,17 @@ Rectangle {
                 (d.id === previous.id && d.token === previous.token)
                 || d.volumes?.some(v => v.cleartext && v.cleartext.id === previous.id && v.cleartext.token === previous.token))
             // Dismiss controls for an obsolete target before replacing the selection.
-            if (results.visible && !stillCurrent(results.drive)) results.close()
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
             if (editor.visible && !["attach", "newImage"].includes(editor.op)
                     && (!stillCurrent(editor.d) || (editor.tracksPartition && !editor.matchesSelection(msg.drives))))
                 editor.close()
             if (driveSettings.visible && !stillCurrent(driveSettings.drive)) driveSettings.close()
-            if (benchmark.visible && !benchmark.report) {
-                if (!stillCurrent(benchmark.drive)) benchmark.close()
-                else benchmark.drive = msg.drives.find(d => d.id === benchmark.drive.id)
+            for (const panel of toolWindows) {
+                // Completed scores are a snapshot and remain useful after removal.
+                if (panel instanceof BenchmarkDialog && panel.report) continue
+                const next = msg.drives.find(d => d.id === panel.drive.id && d.token === panel.drive.token)
+                if (!next) panel.close()
+                else panel.drive = next
             }
             if (msg.formats) formats = msg.formats
             mountNames = msg.mountNames || []
@@ -467,17 +472,17 @@ Rectangle {
             if (action) action.resume()
             return
         }
-        if (was === "benchmark" && benchmark.visible) {
-            if (msg.staleTarget) benchmark.close()
-            else benchmark.complete(msg)
+        if (was === "benchmark" && tool) {
+            if (msg.staleTarget) tool.close()
+            else tool.complete(msg)
             refresh()
             return
         }
         if (was === "selftest" || was === "abortTest") {
-            if (msg.staleTarget) results.close()
+            if (msg.staleTarget) tool?.close()
             else {
                 const text = msg.error || (was === "selftest" ? qsTr("Self-test requested.") : qsTr("Stop requested."))
-                if (results.visible) results.testMessage = text
+                if (tool?.visible) tool.testMessage = text
                 else notice(text, !!msg.error)
             }
             refresh()
@@ -865,7 +870,7 @@ Rectangle {
                     ActionButton {
                         objectName: "driveOptionsButton"
                         flat: true
-                        symbol: "application-menu"; hint: qsTr("Drive options"); enabled: !root.working
+                        symbol: "application-menu"; hint: qsTr("Drive options")
                         onClicked: driveMenu.open()
                         Operations {
                             id: driveMenu
@@ -1184,10 +1189,31 @@ Rectangle {
     }
     DriveSettings { id: driveSettings; objectName: "driveSettings"; app: root }
     OperationDialog { id: editor; objectName: "operation"; app: root }
-    BenchmarkDialog { id: benchmark; objectName: "benchmark"; app: root }
-    ReportDialog { id: results; objectName: "results"; app: root; driveView: body }
+    property var toolWindows: []
+    Component { id: benchmarkFactory; BenchmarkDialog { objectName: "benchmark"; app: root } }
+    Component { id: reportFactory; ReportDialog { objectName: "results"; app: root; driveView: body } }
+    function openTool(op) {
+        if (!disk.id) return null
+        const benchmark = op === "benchmark"
+        const existing = toolWindows.find(p => (p instanceof BenchmarkDialog) === benchmark
+            && p.drive.id === disk.id && p.drive.token === disk.token)
+        if (existing) {
+            existing.bringForward()
+            return existing
+        }
+        const factory = benchmark ? benchmarkFactory : reportFactory
+        const panel = factory.createObject(root, {drive:disk})
+        if (!panel) return null
+        toolWindows = [...toolWindows, panel]
+        panel.closed.connect(() => {
+            if (jobTool === panel) jobTool = null
+            toolWindows = toolWindows.filter(p => p !== panel)
+            panel.destroy()
+        })
+        panel.begin()
+        return panel
+    }
     function closeTools() {
-        results.close()
-        benchmark.close()
+        for (const panel of toolWindows) panel.close()
     }
 }

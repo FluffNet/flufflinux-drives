@@ -100,9 +100,8 @@ Item {
         function cleanup(){
             fake.hold = false
             fake.snapshot = null
-            child("results").close()
+            app.closeTools()
             child("operation").close()
-            child("benchmark").close()
             child("driveSettings").close()
             wait(300)
         }
@@ -125,7 +124,7 @@ Item {
                 compare(app.ink.readable(adjusted, light), adjusted)
             }
             compare(app.ink.readable(dark, light), dark)
-            const report = child("results")
+            const report = app.ask("smart","",true)
             compare(report.tone(1), scene.kdeWarning)
             if (app.palette.window.hslLightness >= 0.5) {
                 compare(app.palette.highlight, scene.kdeAccent)
@@ -309,14 +308,125 @@ Item {
             app.finish({ok:true})
             child("statusBanner").visible = false
         }
+        function test_multiple_drive_tools() {
+            const disks = fixture(4,2).map((d,i) => Object.assign(d, {
+                ata:true, smart:true, smartEnabled:true, updated:1, badSectors:i
+            }))
+            app.drives = disks
+            const health = [], benches = []
+            for (const d of disks) {
+                app.selectDrive(d)
+                health.push(app.ask("smart","",true))
+                benches.push(app.ask("benchmark","",true))
+            }
+            compare(app.toolWindows.length,8)
+            for (const panel of app.toolWindows) {
+                tryCompare(panel,"opened",true)
+                verify(panel.dialogWindow.title.includes(panel.drive.dev))
+            }
+            app.selectDrive(disks[1])
+            compare(app.ask("smart","",true),health[1])
+            compare(app.ask("benchmark","",true),benches[1])
+            compare(app.toolWindows.length,8)
+            health[2].requestTest()
+            verify(health[2].requesting && !health[0].requesting)
+            compare(fake.last.disk,disks[2].id)
+            app.finish({error:"Test unavailable"})
+            compare(health[2].testMessage,"Test unavailable")
+            compare(health[0].testMessage,"")
+            for (let i=0; i<4; ++i) {
+                const bench = benches[i]
+                bench.start("seq1")
+                compare(fake.last.disk,disks[i].id)
+                verify(bench.running && !benches[(i+1)%4].running)
+                verify(child("driveOptionsButton").enabled)
+                const other = benches[(i+1)%4]
+                fake.cancelled = false
+                other.stop()
+                verify(!fake.cancelled)
+                app.finish({progress:0.5,test:"seq1",mode:"read",pass:1})
+                compare(bench.current,"seq1read")
+                compare(other.current,"")
+                app.finish({scores:{seq1:{read:{bytesPerSecond:1000+i,iops:100,micros:12}}}})
+            }
+            for (let i=0; i<4; ++i) compare(benches[i].scores.seq1.read.bytesPerSecond,1000+i)
+            health[0].requestTest()
+            health[0].close()
+            tryVerify(() => app.toolWindows.length === 7)
+            app.finish({ok:true})
+            compare(health[1].testMessage,"")
+            app.pending = "scan"
+            app.finish({drives:disks.slice(0,3)})
+            tryVerify(() => app.toolWindows.length === 6)
+            verify(benches[3].visible && health[1].visible)
+            app.closeTools()
+            tryVerify(() => !app.toolWindows.length)
+        }
+        function test_tool_resize_layouts() {
+            const drive = Object.assign({},app.disk,{smart:true,smartEnabled:true,ata:true,updated:1,
+                model:"TOSHIBA DT01ACA200",badSectors:12,temperature:312,serial:"SAMPLE0429221",
+                healthLevel:1,healthIssues:["pending"],pendingSectors:4,
+                ataRows:Array.from({length:12},(_,i)=>({id:String(i+1),name:"reallocated-sector-ct",
+                    current:100,worst:99,threshold:5,value:"12",unit:3,level:0}))})
+            app.drives = [drive]
+            const report = app.ask("smart","",true)
+            const bench = app.ask("benchmark","",true)
+            tryCompare(report,"opened",true)
+            tryCompare(bench,"opened",true)
+            const issues = []
+            function inspect(node, win, tag) {
+                if (!node.visible || !node.opacity) return
+                if (node instanceof Text && node.text && node.width > 0) {
+                    const x = node.mapToItem(win.contentItem,0,0).x
+                    if (x < -1 || x + node.width > win.width+1 || node.truncated ||
+                        node.contentWidth > node.width+2 || node.contentHeight > node.height+2)
+                        issues.push([tag,node.text,Math.round(x),node.width,node.contentWidth].join(" "))
+                }
+                for (const child of node.children) inspect(child,win,tag)
+            }
+            function sweep(panel,stage) {
+                const win = panel.dialogWindow
+                const sizes = [370,410,509,510,516,600,699,700,950,1600].map(w=>[w,540])
+                for (const h of [300,329,330,400,569,570,780,1040]) sizes.push([544,h])
+                sizes.push([370,300],[370,1050],[1600,300],[1280,900])
+                for (const [w,h] of sizes) {
+                    win.width = w
+                    win.height = h
+                    tryCompare(panel,"width",w)
+                    tryCompare(panel,"height",h)
+                    wait(40)
+                    const tag = stage+" "+w+"x"+h
+                    inspect(panel.contentItem,win,tag)
+                    inspect(panel.footer,win,tag)
+                    verify(panel.contentItem.height>0 && panel.footer.y+panel.footer.height<=h+1,tag)
+                    const scroll = panel.contentItem
+                    if (scroll.contentHeight > scroll.height) {
+                        scroll.contentY = scroll.contentHeight-scroll.height
+                        verify(scroll.contentY>0,tag)
+                        scroll.contentY = 0
+                    }
+                }
+            }
+            sweep(report,"health")
+            findChild(bench,"benchmarkAdvanced").click()
+            bench.mixed = true
+            sweep(bench,"setup")
+            const sample = {bytesPerSecond:2345678900,iops:224000,micros:450}
+            const score = Object.assign({},sample,{runs:Array(9).fill({samples:Array(25).fill(sample)})})
+            bench.scores = {seq8:{read:score,write:score,mix:score}}
+            bench.report = true
+            sweep(bench,"scores")
+            bench.showGraph(bench.rows[0])
+            sweep(bench,"graph")
+            verify(!issues.length,issues.slice(0,25).join("\n"))
+        }
         function test_independent_tools() {
             const [a,b] = fixture(2,2)
             Object.assign(a,{smart:true,smartEnabled:true,updated:1,healthLevel:1,ata:true,badSectors:2})
             app.drives = [a,b]
-            const report = child("results"), bench = child("benchmark")
-            app.ask("smart","",true)
+            const report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
-            app.ask("benchmark","",true)
+            const bench = app.ask("benchmark","",true)
             tryCompare(bench,"opened",true)
             for (const tool of [report,bench]) {
                 const win = tool.dialogWindow
@@ -353,10 +463,10 @@ Item {
             compare(bench.height,622)
             app.pending = "scan"
             app.finish({drives:[b]})
-            tryCompare(report,"visible",false)
+            tryVerify(() => !report?.visible)
             verify(bench.visible && bench.report)
             app.closeTools()
-            tryCompare(bench,"visible",false)
+            tryVerify(() => !bench?.visible)
         }
         function test_benchmark_and_smart_during_refresh() {
             const drive = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1})
@@ -376,8 +486,7 @@ Item {
                 fake.hold = false
                 tryVerify(() => app.pending !== "scan")
             }
-            const report = child("results")
-            app.ask("smart","",true)
+            const report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
             const test = child("selfTestButton")
             clickDuringScan(test, Object.assign({},drive,{testStatus:"inprogress"}))
@@ -389,16 +498,15 @@ Item {
             compare(fake.last.op,"abortTest")
             app.finish({ok:true})
             report.close()
-            tryCompare(report,"visible",false)
-            const bench = child("benchmark")
-            app.ask("benchmark","Benchmark Drive",true)
+            tryVerify(() => !report?.visible)
+            let bench = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(bench,"opened",true)
             clickDuringScan(child("benchmarkStart"), app.disk)
             bench.close()
             release()
             compare(fake.operations,before + 1)
-            tryCompare(bench,"visible",false)
-            app.ask("benchmark","Benchmark Drive",true)
+            tryVerify(() => !bench?.visible)
+            bench = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(bench,"opened",true)
             clickDuringScan(child("benchmarkStart"), app.disk)
             release()
@@ -888,7 +996,7 @@ Item {
                 app.drives = [Object.assign({},disk,{healthLevel:0})]
                 checkStatus(icon,true,0)
                 dialog.close()
-                tryCompare(dialog,"visible",false)
+                tryVerify(() => !dialog?.visible)
                 app.drives = [disk]
             }
         }
@@ -1179,8 +1287,8 @@ Item {
                 }
                 compare(dialog.width,smallWidth)
                 win.close()
-                tryCompare(win,"visible",false)
-                tryCompare(dialog,"visible",false)
+                tryVerify(() => !win?.visible)
+                tryVerify(() => !dialog?.visible)
                 if (dialog === encryption) {
                     operation.close()
                     tryCompare(operation, "visible", false)
@@ -3025,13 +3133,13 @@ Item {
             app.finish({staleTarget:true})
         }
         function test_benchmark() {
-            const d = child("benchmark")
-            const item = name => findChild(d, name)
             const menu = child("driveMenu")
             mouseClick(child("driveOptionsButton"))
             tryCompare(menu, "opened", true)
             compare(menu.itemAt(0).text, "Benchmark Drive...")
             mouseClick(menu.itemAt(0))
+            let d = child("benchmark")
+            const item = name => findChild(d, name)
             tryCompare(d, "opened", true)
             compare(d.title,"Benchmark Drive")
             verify(!item("benchmarkDevice"))
@@ -3188,15 +3296,15 @@ Item {
             verify(summary.visible && !summary.truncated)
             scene.width=1000; scene.height=700
             d.close()
-            tryCompare(d,"visible",false)
-            app.ask("benchmark","Benchmark Drive",true)
+            tryVerify(() => !d?.visible)
+            d = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d,"opened",true)
             item("benchmarkRuns").currentIndex=0
             item("benchmarkSize").currentIndex=5
             item("benchmarkWorkload").currentIndex=4
             mouseClick(item("benchmarkStart"))
             compare(fake.last.test,"rnd1")
-            compare(summary.text,"1 run, " + sizeText("512 MiB") + " sample size")
+            compare(item("benchmarkSummary").text,"1 run, " + sizeText("512 MiB") + " sample size")
             keyClick(Qt.Key_Escape)
             verify(d.visible)
             d.dialogWindow.close()
@@ -3206,9 +3314,9 @@ Item {
             app.finish({cancelled:true})
             compare(d.status,"Stopped")
             d.close()
-            tryCompare(d,"visible",false)
+            tryVerify(() => !d?.visible)
             scene.width=390; scene.height=420
-            app.ask("benchmark","Benchmark Drive",true)
+            d = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d,"opened",true)
             compare(d.title,"Benchmark Drive")
             verify(d.width<=scene.width && d.height<=scene.height)
@@ -3217,12 +3325,11 @@ Item {
             d.start("seq1")
             verify(fake.last.whole && fake.last.key === undefined)
             app.finish({staleTarget:true})
-            tryCompare(d,"visible",false)
+            tryVerify(() => !d?.visible)
         }
         function test_benchmark_size_and_advanced() {
-            const d = child("benchmark")
+            const d = app.ask("benchmark","Benchmark Drive",true)
             const item = name => findChild(d, "benchmark" + name)
-            app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d, "opened", true)
             const size = item("Size")
             const list = size.popup.contentItem
@@ -3311,11 +3418,11 @@ Item {
             verify(!findChild(app,"healthShortcut"))
             app.drives = [Object.assign({},d,{healthLevel:1,healthIssues:["selftest"],badSectors:512})]
             compare(view.displayAssessment,"Warning")
-            const report = child("results")
             wait(140)
             compare(child("driveSummary0").lineCount,1)
             compare(child("healthShortcut").text,"Check Drive Health")
             mouseClick(child("healthShortcut"))
+            const report = child("results")
             tryCompare(report,"visible",true)
             compare(report.d.badSectors,512)
             compare(report.tolerance,"")
@@ -3348,17 +3455,16 @@ Item {
             compare(report.badSectorCount,"")
             app.pending="scan"
             app.finish({drives:[Object.assign({},d,{token:"changed"})]})
-            tryCompare(report,"visible",false)
+            tryVerify(() => !report?.visible)
         }
         function test_health_test_actions_and_history() {
             const d = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1,
                 lifeRemaining:94, testStatus:"success"})
             app.drives = [d]
-            const report = child("results")
-            app.ask("smart","",true)
+            let report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
             const picker = findChild(report.contentItem,"selfTestType")
-            const button = findChild(report.contentItem,"selfTestButton")
+            let button = findChild(report.contentItem,"selfTestButton")
             compare(report.tolerance,"94% left")
             compare(report.badSectorCount,"")
             compare(report.lastTest,"No result recorded by Drives")
@@ -3385,9 +3491,10 @@ Item {
             const date = new Date(1767225600000).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
             verify(report.lastTest.includes(date) && report.lastTest.includes("Aborted"))
             report.close()
-            tryCompare(report,"visible",false)
-            app.ask("smart","",true)
+            tryVerify(() => !report?.visible)
+            report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
+            button = findChild(report.contentItem,"selfTestButton")
             mouseClick(button)
             compare(fake.last.kind,"short")
             app.finish({error:"Test unavailable"})
@@ -3399,7 +3506,7 @@ Item {
             mouseClick(button)
             compare(app.pending,"selftest")
             report.close()
-            tryCompare(report,"visible",false)
+            tryVerify(() => !report?.visible)
             app.finish({ok:true})
             compare(child("statusBanner").text,"Self-test requested.")
             child("statusBanner").visible = false
@@ -3448,8 +3555,7 @@ Item {
             report.close()
         }
         function test_reports_and_cancellation() {
-            let dialog=child("results")
-            app.ask("smart","Drive Health Status",true)
+            let dialog = app.ask("smart","Drive Health Status",true)
             tryCompare(dialog,"visible",true)
             wait(100)
             dialog.close()
@@ -3635,7 +3741,7 @@ Item {
                     }
                 }
                 popup.close()
-                tryCompare(popup,"visible",false)
+                tryVerify(() => !popup?.visible)
             }
             const dialog = child("operation")
             app.openPartitionSettings(child("volumeMenu").tools)

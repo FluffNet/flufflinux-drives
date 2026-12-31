@@ -9,49 +9,40 @@ DriveDialog {
     owner: app
     independent: true
     required property var driveView
-    property var drive: ({})
+    required property var drive
     readonly property var d: app.currentDrive(drive)
     readonly property var view: driveView.healthFor(d)
     readonly property var stats: d.nvmeStats || {}
     readonly property var issues: d.healthIssues || []
     readonly property bool narrow: width < 700
     title: qsTr("Drive Health Status")
+    windowTitle: title + " - " + app.ltr(drive.dev)
     font.pixelSize: app.bodyPixels
     width: dialogWindow.width
     height: dialogWindow.height
     standardButtons: Dialog.Close
     onAboutToHide: app.cancelDeferred(result)
     function begin() {
-        if (visible && drive.id === app.disk.id && drive.token === app.disk.token) {
-            bringForward()
-            return
-        }
-        drive = app.disk
-        scroll.contentY = 0
-        testType.currentIndex = 0
-        testMessage = ""
-        if (visible) bringForward()
-        else {
-            dialogWindow.width = Math.min(app.scaled(850), app.width - 24)
-            dialogWindow.height = Math.min(app.scaled(730), app.height - 28)
-            open()
-        }
+        dialogWindow.width = Math.min(app.scaled(850), app.width - 24)
+        dialogWindow.height = Math.min(app.scaled(730), app.height - 28)
+        open()
     }
     readonly property bool testing: d.testStatus === "inprogress"
-    readonly property bool requesting: app.pending === "selftest" || app.pending === "abortTest"
+    readonly property bool requesting: app.jobTool === result
     readonly property string badSectorCount: view.hasSmartData && !d.nvme && Number.isInteger(d.badSectors)
         && d.badSectors >= 0 ? number(d.badSectors) : ""
     readonly property int badSectorLevel: badSectorCount && d.badSectors > 0 ? d.badSectorLevel || 0 : 0
     readonly property string tolerance: view.hasLife ? qsTr("%1% left").arg(d.lifeRemaining) : ""
     property string testMessage: ""
     function requestTest() {
+        if (app.working) return
         const op = testing ? "abortTest" : "selftest"
         if (app.deferUntilScanned(result, () => {
             if (result.d.smartEnabled && result.testing === (op === "abortTest"))
                 result.requestTest()
         })) return
         if (app.submit({op:op, disk:d.id, token:d.token, whole:true, kind:testType.currentIndex ? "extended" : "short"},
-                       testing ? qsTr("Stop SMART Self-Test") : qsTr("Start SMART Self-Test")))
+                       testing ? qsTr("Stop SMART Self-Test") : qsTr("Start SMART Self-Test"), result))
             testMessage = ""
     }
     onTestingChanged: testMessage = ""
@@ -341,16 +332,25 @@ DriveDialog {
                     }
                 }
             }
-            RowLayout {
+            GridLayout {
                 visible: !!result.d.smartEnabled && !!(result.d.ata || result.d.nvme)
+                columns: result.narrow ? 2 : 3
                 Layout.fillWidth: true
                 Layout.topMargin: 5
                 Layout.bottomMargin: 5
-                spacing: 10
+                columnSpacing: 10
+                rowSpacing: 6
                 ColumnLayout {
+                    Layout.columnSpan: result.narrow ? 2 : 1
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: qsTr("SMART self-test:"); font.bold: true; font.pixelSize: 16 + result.app.textGrowth }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("SMART self-test:")
+                        wrapMode: Text.Wrap
+                        font.bold: true
+                        font.pixelSize: 16 + result.app.textGrowth
+                    }
                     Label {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -367,10 +367,13 @@ DriveDialog {
                     visible: !result.testing
                     enabled: !result.app.working
                     model: [qsTr("Short"), qsTr("Extended")]
+                    Layout.fillWidth: result.narrow
+                    Layout.minimumWidth: 0
                     Layout.preferredWidth: 142
                 }
                 Button {
                     objectName: "selfTestButton"
+                    Layout.alignment: Qt.AlignRight
                     text: result.testing ? qsTr("Stop Test") : qsTr("Start Test")
                     icon.name: result.testing ? "media-playback-stop" : "media-playback-start"
                     enabled: !result.app.working

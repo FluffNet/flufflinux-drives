@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls
 
 Menu {
-    id: menu
-    property PopupScrollBar scrollBar: PopupScrollBar { popup: menu }
+    id: operations
+    property PopupScrollBar scrollBar: PopupScrollBar { popup: operations }
     modal: true
     // Measure actions directly. KDE's popup list can otherwise size itself
     // from the closing menu while a rescan replaces the actions.
@@ -14,11 +14,11 @@ Menu {
         return Math.ceil(widest)
     }
     onAboutToShow: {
-        app.activeMenu = menu
+        app.activeMenu = operations
         // ATA power transitions do not always signal an inventory change.
         if (canCheckPower) app.scanQueued = true
     }
-    onClosed: if (app.activeMenu === menu) app.activeMenu = null
+    onClosed: if (app.activeMenu === operations) app.activeMenu = null
     required property var app
     required property bool whole
     readonly property var d: app.disk
@@ -83,16 +83,16 @@ Menu {
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]
     ].filter(item => !!item[3])
     Instantiator {
-        model: menu.items
+        model: operations.items
         delegate: MenuItem {
             required property var modelData
             text: modelData[1]; icon.name: modelData[2]
-            enabled: !!modelData[4]
-            onTriggered: if (modelData[0] === "partitionSettings") menu.app.openPartitionSettings(menu.tools)
-                         else if (modelData[0] === "resize") menu.app.ask("resize", qsTr("Resize Partition"), false)
-                         else menu.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),menu.whole)
+            enabled: !!modelData[4] && (!operations.app.working || ["benchmark","smart"].includes(modelData[0]))
+            onTriggered: if (modelData[0] === "partitionSettings") operations.app.openPartitionSettings(operations.tools)
+                         else if (modelData[0] === "resize") operations.app.ask("resize", qsTr("Resize Partition"), false)
+                         else operations.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),operations.whole)
         }
-        onObjectAdded: (index, object) => menu.insertItem(index, object)
-        onObjectRemoved: (index, object) => menu.removeItem(object)
+        onObjectAdded: (index, object) => operations.insertItem(index, object)
+        onObjectRemoved: (index, object) => operations.removeItem(object)
     }
 }

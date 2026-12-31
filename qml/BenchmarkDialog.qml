@@ -9,7 +9,7 @@ DriveDialog {
     required property var app
     owner: app
     independent: true
-    property var drive: ({})
+    required property var drive
     property var scores: ({})
     property var chart: null
     property bool report: false
@@ -44,7 +44,7 @@ DriveDialog {
     property bool mixed: false
     property bool zero: false
     property int mixWrite: 30
-    readonly property bool running: app.pending === "benchmark"
+    readonly property bool running: app.jobTool === bench
     readonly property bool compact: width < 510
     readonly property bool tightSetup: compact && shortView
     readonly property bool shortView: report ? height < 570 : height < 330
@@ -108,27 +108,15 @@ DriveDialog {
     leftPadding: compactWindow ? 10 : 18
     rightPadding: leftPadding
     spacing: shortView ? 2 : 6
-    windowTitle: chart ? qsTr("Performance Graph") : report && !running ? qsTr("Benchmark Results") : title
+    windowTitle: (chart ? qsTr("Performance Graph") : report && !running ? qsTr("Benchmark Results") : title)
+                 + " - " + app.ltr(drive.dev)
     closePolicy: running ? Popup.NoAutoClose : Popup.CloseOnEscape
     onAboutToHide: app.cancelDeferred(bench)
 
     function begin() {
-        if (visible && drive.id === app.disk.id && drive.token === app.disk.token) {
-            bringForward()
-            return
-        }
-        report = false
-        chart = null
-        drive = app.disk
         size.currentIndex = Math.max(0, Math.min(6, Math.floor(Math.log2(drive.size / 16777216))))
-        workload.currentIndex = 0
-        clearResults()
-        scroll.contentY = 0
-        if (visible) bringForward()
-        else {
-            fitPage()
-            open()
-        }
+        fitPage()
+        open()
     }
     function clearResults() {
         failed = false
@@ -148,7 +136,7 @@ DriveDialog {
         const request = {op:"benchmark", disk:drive.id, token:drive.token, temporary:temporary,
             whole:true, automatic:true, runs:runs, rangeMiB:mib,
             test:key, preset:preset, profile:profile, mode:mode, mix:mixed, mixWrite:mixWrite, zero:zero}
-        if (!app.submit(request,title)) return
+        if (!app.submit(request,title,bench)) return
         selected = key
         report = true
         failed = false
@@ -494,12 +482,17 @@ DriveDialog {
                         }
                     }
                 }
-                RowLayout {
+                GridLayout {
                     id: extras
                     visible: advanced.checked
                     Layout.fillWidth: true
-                    spacing: 8
+                    columnSpacing: 8
+                    rowSpacing: 6
+                    readonly property bool stacked: mixedToggle.implicitWidth + zeroToggle.implicitWidth
+                        + (bench.mixed ? 102 : 0) + 3 * columnSpacing > scroll.width - scroll.gutter
+                    columns: stacked ? 1 : 4
                     CheckBox {
+                        id: mixedToggle
                         objectName: "benchmarkMixed"
                         text: qsTr("Add mixed test")
                         enabled: bench.mode === "both" && bench.profile !== "demo"
@@ -516,8 +509,9 @@ DriveDialog {
                         currentIndex: 2
                         onCurrentIndexChanged: bench.mixWrite=(currentIndex+1)*10
                     }
-                    Item { Layout.fillWidth: true }
+                    Item { visible: !extras.stacked; Layout.fillWidth: true }
                     CheckBox {
+                        id: zeroToggle
                         objectName: "benchmarkZero"
                         text: qsTr("Zero fill")
                         checked: bench.zero
@@ -539,7 +533,7 @@ DriveDialog {
                 spacing: bench.shortView ? 3 : 7
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: bench.shortView ? 20 : 28
+                    Layout.preferredHeight: Math.max(implicitHeight, bench.shortView ? 20 : 28)
                     spacing: bench.columnGap
                     Label {
                         id: testHeading
@@ -557,6 +551,9 @@ DriveDialog {
                             Layout.preferredWidth: 1
                             horizontalAlignment: Text.AlignHCenter
                             font.bold: true
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 11
+                            wrapMode: Text.Wrap
                             text: bench.heading(modelData) + (bench.sharedUnit || bench.multiMetric ? "" : " (" + unit.currentText + ")")
                         }
                     }
