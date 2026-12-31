@@ -54,7 +54,15 @@ ColumnLayout {
                     : mbps > 0 ? qsTr("%1 Mb/s").arg(mbps) : ""
         return [bus.toUpperCase(), speed].filter(Boolean).join(" ")
     }
-    readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
+    readonly property string table: d.table === "gpt" ? app.localizedPhrase(qsTr("GUID Partition Table (GPT)"))
+        : d.table === "dos" ? app.localizedPhrase(qsTr("Master Boot Record (MBR)")) : d.table || ""
+    readonly property string capacity: {
+        if (!d.size) return ""
+        const size = app.size(d.size)
+        const bytes = Number(d.size).toLocaleString(Qt.locale(), "f", 0)
+        const quantity = value => app.rtl ? app.ltr(value) : value
+        return app.localizedPhrase(quantity(size) + " (" + quantity(bytes) + qsTr(" bytes)"))
+    }
     // The health window can be showing a different drive from the sidebar.
     function healthFor(drive) {
         const hasSmartData = !!(drive.smart && drive.smartEnabled && drive.updated)
@@ -123,7 +131,7 @@ ColumnLayout {
             [qsTr("Image file:"),view.d.archive || view.d.file],
             [qsTr("Serial number:"),view.d.serial],
             [qsTr("Firmware revision:"),view.d.revision],
-            [qsTr("Capacity:"),view.d.size ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
+            [qsTr("Capacity:"),view.capacity],
             [qsTr("Partitioning:"),view.table],
             [qsTr("Interface:"),view.interfaceText],
             [qsTr("Health:"),view.displayAssessment,view.readings.severity,"",view.readings.severity ? healthAction : null,view.readings.healthy],

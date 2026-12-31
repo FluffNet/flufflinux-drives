@@ -4054,8 +4054,22 @@ Item {
             if (app.rtl) {
                 const usage = child("usageCaption").text
                 verify(usage.startsWith("(") && usage.includes(app.ltr(app.compactSize(v.available))))
-                if (lang === "he")
+                if (lang === "he") {
                     verify(usage.startsWith("(פנויים " + app.ltr(app.compactSize(v.available)) + ") "))
+                    // Match the LTR wrapper used by Facts and check the rendered positions.
+                    const drive = child("driveView")
+                    const x = word => {
+                        const index = copiedPath.text.indexOf(word)
+                        verify(index >= 0, word)
+                        return copiedPath.positionToRectangle(index + 1).x
+                    }
+                    copiedPath.text = app.ltr(drive.table)
+                    verify(x("טבלת מחיצות") > x("GUID") && x("GUID") > x("GPT"))
+                    copiedPath.text = app.ltr(drive.capacity)
+                    const bytes = Number(disk.size).toLocaleString(Qt.locale(), "f", 0)
+                    verify(x(app.size(disk.size)) > x(bytes) && x(bytes) > x("בתים"))
+                    copiedPath.clear()
+                }
                 verify(usage.endsWith(") " + app.ltr(app.compactSize(v.fsUsed) + " / " + app.compactSize(v.size))))
                 verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
                 verify(app.driveSummary({mediaType:"ssd",size:1024}).endsWith("SSD"))
