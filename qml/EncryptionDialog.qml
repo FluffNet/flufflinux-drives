@@ -21,7 +21,8 @@ DriveDialog {
     property Item sizeReference: owner
     property real sizeFactor: 1
     property real methodHeight: 0
-    width: Math.min(Math.round(680 * sizeFactor), sizeReference.width - 24)
+    readonly property real expandedWidth: Math.min(Math.round(680 * sizeFactor), sizeReference.width - 24)
+    width: enabledBox.checked ? expandedWidth : Math.min(Math.round(560 * sizeFactor), sizeReference.width - 24)
     height: Math.min(implicitHeight, sizeReference.height - 24)
     padding: 20
 
@@ -83,8 +84,8 @@ DriveDialog {
             objectName: "encryptionFields"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            implicitHeight: choices.implicitHeight + fields.spacing
-                            + Math.ceil(dialog.methodHeight * dialog.sizeFactor)
+            implicitHeight: choices.implicitHeight + (enabledBox.checked
+                            ? fields.spacing + Math.ceil(dialog.methodHeight * dialog.sizeFactor) : 0)
             contentHeight: fields.implicitHeight
 
             function revealFocus() {
@@ -105,6 +106,9 @@ DriveDialog {
             onHeightChanged: Qt.callLater(revealFocus)
             ColumnLayout {
                 id: fields
+                // Measure hidden methods at the width they will have when enabled.
+                readonly property real methodWidth: Math.max(0, dialog.expandedWidth - dialog.leftPadding
+                                                              - dialog.rightPadding - scroll.gutter)
                 width: Math.max(0, scroll.width - scroll.gutter)
                 x: scroll.LayoutMirroring.enabled ? scroll.gutter : 0
                 spacing: 10
@@ -121,26 +125,27 @@ DriveDialog {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        enabled: enabledBox.checked
+                        visible: enabledBox.checked
                         text: qsTr("LUKS will encrypt the files on this partition.")
                     }
                     RadioButton {
                         id: tpm
                         objectName: "tpm"
-                        enabled: enabledBox.checked && dialog.tpmAvailable
+                        visible: enabledBox.checked
+                        enabled: dialog.tpmAvailable
                         text: dialog.tpmAvailable ? qsTr("Unlock automatically with TPM 2.0")
                             : qsTr("TPM 2.0 is unavailable or disabled on this computer")
                     }
                     RadioButton {
                         id: password
                         objectName: "password"
-                        enabled: enabledBox.checked
+                        visible: enabledBox.checked
                         text: qsTr("Enter a password to unlock")
                     }
                 }
                 ColumnLayout {
                     id: tpmFields
-                    width: fields.width
+                    width: fields.methodWidth
                     Layout.fillWidth: true
                     visible: enabledBox.checked && tpm.checked
                     spacing: 8
@@ -229,7 +234,7 @@ DriveDialog {
                 }
                 ColumnLayout {
                     id: passwordFields
-                    width: fields.width
+                    width: fields.methodWidth
                     Layout.fillWidth: true
                     visible: enabledBox.checked && password.checked
                     Label {

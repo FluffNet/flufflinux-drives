@@ -1159,7 +1159,7 @@ DriveDialog {
                             color: encryptionOption.palette.buttonText
                         }
                     }
-                    onClicked: encryption.configure(form.portable, form.converting)
+                    onClicked: encryption.configure(form.portable || !!form.physicalDrive.file, form.converting)
                 }
                 MountOptions { id: mount; objectName: "mountEditor"; form: form; newLabel: label.text }
                 ColumnLayout {

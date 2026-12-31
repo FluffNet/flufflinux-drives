@@ -5747,6 +5747,39 @@ Item {
             compare(control("first").text, "")
             compare(control("second").text, "")
         }
+        function test_disk_image_encryption_default() {
+            const disk = fixture(1,2)[0]
+            disk.file = "/tmp/Projects.img"
+            const dialog = child("operation")
+            const editor = dialog.encryptionDialog
+            const control = name => findChild(editor.contentItem, name)
+            for (const op of ["format", "encrypt", "create"]) {
+                if (op === "create")
+                    Object.assign(disk.volumes[0], {free:true, filesystem:false, dev:"", fs:"", label:""})
+                app.drives = [disk]
+                app.selectDrive(disk)
+                app.selectVolume(disk.volumes[0].key)
+                if (op === "encrypt") {
+                    openSettingsFor(disk)
+                    choosePartitionTool("encrypt")
+                } else {
+                    app.ask(op, op === "create" ? "Create Partition" : "Format Partition")
+                }
+                tryCompare(dialog,"opened",true)
+                mouseClick(findChild(dialog,"encrypt"))
+                tryCompare(editor,"opened",true)
+                if (op !== "encrypt") control("enable").click()
+                verify(control("password").checked && control("first").visible)
+                verify(control("tpm").enabled && !control("tpm").checked)
+                compare(control("recovery").text, "")
+                control("tpm").click()
+                verify(control("recovery").length > 0)
+                editor.reject()
+                tryCompare(editor,"visible",false)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+        }
         function test_partition_encryption_tpm() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
