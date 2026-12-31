@@ -1063,6 +1063,10 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
         <translation>ရှားပါးတဲ့ ပုံတစ်ပုံ ဖန်တီးပြီး ချိတ်ဆက်ပါ။ ဖိုင်နာမည်သစ်ကို ရွေးပါ။</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ပုံတူကူးရန်</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ဖန်တီးရန်</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>စစ်ဆေး</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ဒစ်ပုံရိပ်ကို ပုံတူကူးရန်...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ဒစ်ပုံရိပ်ကို ပုံတူကူးခြင်း ပယ်ဖျက်လိုက်ပါပြီ</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

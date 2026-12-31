@@ -103,6 +103,7 @@ Rectangle {
             required property string hardware
             required property string title
             required property bool applying
+            required property bool cloning
             property var tool: null
             property var preview: null
             property real progress: -1
@@ -340,7 +341,8 @@ Rectangle {
             jobId, op:q.op, driveId, tool, title:title || "",
             device:drive?.dev || "",
             hardware:drive?.drive && drive.drive !== "/" ? drive.drive : "",
-            applying:q.op === "restore" && !!q.whole
+            applying:q.op === "restore" && !!q.whole,
+            cloning:q.op === "backup" && !!q.whole && !!drive?.file
         })
         jobs = [...jobs, job]
         if (q.op === "scan") return
@@ -492,6 +494,7 @@ Rectangle {
         if (msg.message) msg.message = storageMessage(msg.message)
         if (msg.mountWarning) msg.mountWarning = storageMessage(msg.mountWarning)
         const was = job.op
+        const cloning = job.cloning
         const tool = job.tool
         const title = job.title
         const device = job.device
@@ -608,7 +611,9 @@ Rectangle {
             return
         }
         if (was === "backup" && msg.backupCancelled) {
-            resultNotice(msg.whole ? qsTr("Create disk image was cancelled") : qsTr("Create partition image was cancelled"), false, Kirigami.MessageType.Information)
+            resultNotice(cloning ? qsTr("Disk image cloning was cancelled")
+                : msg.whole ? qsTr("Create disk image was cancelled") : qsTr("Create partition image was cancelled"),
+                false, Kirigami.MessageType.Information)
         } else if (was === "restore" && msg.applyCancelled) {
             resultNotice(msg.whole ? qsTr("Apply disk image was cancelled") : qsTr("Apply partition image was cancelled"), false, Kirigami.MessageType.Information)
         } else if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {

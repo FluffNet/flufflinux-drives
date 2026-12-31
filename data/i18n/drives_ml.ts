@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ഒരു അപൂർവമായ പച്ച ചിത്രം സൃഷ്ടിച്ച് അറ്റാച്ചുചെയ്യുക. പുതിയ ഫയല് നാമം തിരഞ്ഞെടുക്കുക.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ക്ലോൺ ചെയ്യുക</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>സൃഷ്ടിക്കുക</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>പരിശോധന</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ഡിസ്ക് ഇമേജ് ക്ലോൺ ചെയ്യുക...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ഡിസ്ക് ഇമേജ് ക്ലോൺ ചെയ്യുന്നത് റദ്ദാക്കി</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

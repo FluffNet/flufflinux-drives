@@ -1063,6 +1063,10 @@ Si traslada el disco a otro ordenador o restablece el chip TPM, necesitará su c
         <translation>Crear y adjuntar una imagen crudo escaso. Elija un nuevo nombre de archivo.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clonar</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Crear</translation>
     </message>
@@ -1652,6 +1656,10 @@ Haga una copia de seguridad de sus archivos primero. Mantenga el ordenador encen
     <message>
         <source>Check</source>
         <translation>El control</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clonar imagen de disco...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Haga una copia de seguridad de sus archivos primero. Mantenga el ordenador encen
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Se canceló la clonación de la imagen de disco</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

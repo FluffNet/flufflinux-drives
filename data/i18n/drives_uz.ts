@@ -1063,6 +1063,10 @@ Agar diskni boshqa kompyuterga o'tkazsangiz yoki TPM chipini qayta o'rnatsangiz,
         <translation>Yaratish va bir oz xom rasmni qo'shish. Yangi fayl nomini tanlang.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonlash</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Yaratish</translation>
     </message>
@@ -1652,6 +1656,10 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
     <message>
         <source>Check</source>
         <translation>Tekshirish</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk tasvirini klonlash...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disk tasvirini klonlash bekor qilindi</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

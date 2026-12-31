@@ -1063,6 +1063,10 @@ Diskini başqa kompüterə köçürürsənsə və ya TPM çipini yenidən qurars
         <translation>Qısa bir görüntüləri yaratın və əlavə edin. Yeni bir fayl adı seçin.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonla</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Yarat</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>Çəkim</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk obrazını klonla...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disk obrazının klonlanması ləğv edildi</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

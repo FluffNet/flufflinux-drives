@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>创建和附加一个稀少的原始图像。选择一个新的文件名。</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>克隆</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>创建</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>检查</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>克隆磁盘映像...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>已取消克隆磁盘映像</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

@@ -1063,6 +1063,10 @@ Se mover o disco para outro computador ou reiniciar o chip TPM, então você pre
         <translation>Criar e anexar uma imagem cruda escassa. Escolha um novo nome de arquivo.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clonar</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Criar</translation>
     </message>
@@ -1652,6 +1656,10 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
     <message>
         <source>Check</source>
         <translation>Verificação</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clonar imagem de disco...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A clonagem da imagem de disco foi cancelada</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

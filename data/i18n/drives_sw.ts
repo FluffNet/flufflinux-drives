@@ -1063,6 +1063,10 @@ Kama wewe hoja diski kwenye kompyuta nyingine au kuweka upya chip TPM, basi utah
         <translation>Unda na kuweka picha ya kina. Chagua jina jipya la faili.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Nakili</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Unda</translation>
     </message>
@@ -1652,6 +1656,10 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
     <message>
         <source>Check</source>
         <translation>Angalia</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Nakili taswira ya diski...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kunakili taswira ya diski kumegairiwa</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

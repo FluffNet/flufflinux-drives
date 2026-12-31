@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ଏକ ବିରଳ ଅଶୋଧିତ ଚିତ୍ର ସୃଷ୍ଟି କରନ୍ତୁ ଏବଂ ଯୋଡନ୍ତୁ । ଏକ ନୂତନ ଫାଇଲ ନାମ ଚୟନ କରନ୍ତୁ.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>କ୍ଲୋନ୍ କରନ୍ତୁ</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ସୃଷ୍ଟି କରନ୍ତୁ</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>ଯାଞ୍ଚ କରନ୍ତୁ</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ଡିସ୍କ ପ୍ରତିଛବି କ୍ଲୋନ୍ କରନ୍ତୁ...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ଡିସ୍କ ପ୍ରତିଛବି କ୍ଲୋନ୍ କରିବା ବାତିଲ ହୋଇଛି</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

@@ -1063,6 +1063,10 @@ Haddii aad u guurto diskka kombiyuutar kale ama dib u dejiso chip TPM, ka dibna 
         <translation>Abuur sawir cayriin oo ku lifaaq. Dooro magaca faylka cusub.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Nuqul ka samee</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Abuur</translation>
     </message>
@@ -1652,6 +1656,10 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
     <message>
         <source>Check</source>
         <translation>Hubi</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Nuqul ka samee sawirka diskiga...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Samaynta nuqulka sawirka diskiga waa la joojiyay</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

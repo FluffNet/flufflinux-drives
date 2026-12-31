@@ -1968,6 +1968,71 @@ Item {
             app.refresh()
             tryCompare(dialog,"visible",false)
         }
+        function test_clone_disk_image() {
+            const disk = fixture(1,2)[0]
+            Object.assign(disk,{file:"/tmp/Projects.img",ro:true})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(disk.volumes[0].key)
+            const menu = child("driveMenu")
+            function backup(menu) {
+                return menu.itemAt(menu.items.findIndex(item => item[0] === "backup"))
+            }
+            compare(backup(child("volumeMenu")).text, qsTranslate("Operations","Create Partition Image..."))
+            const title = qsTranslate("Operations","Clone Disk Image...").slice(0,-3)
+            compare(backup(menu).text, title + "...")
+            backup(menu).click()
+            const dialog = child("operation")
+            tryCompare(dialog, "opened", true)
+            compare(dialog.title, title)
+            compare(child("apply").text, qsTranslate("OperationDialog","Clone"))
+            child("imagePath").text = "/tmp/Copy"
+            child("apply").click()
+            tryCompare(dialog, "visible", false)
+            compare(fake.last.op,"backup")
+            verify(fake.last.whole)
+            compare(fake.last.file,"/tmp/Copy.img.xz")
+            compare(app.jobTitle,title)
+            finishJob({backupCancelled:true,whole:true})
+            verify(child("statusBanner").text.includes(qsTranslate("Workspace","Disk image cloning was cancelled")))
+            app.drives = [Object.assign({},disk,{file:""})]
+            compare(backup(menu).text,qsTranslate("Operations","Create Disk Image..."))
+        }
+        function test_image_partition_manual_mount() {
+            const button = child("primaryVolumeAction")
+            for (const encrypted of [false, true]) {
+                for (const mounted of [false, true]) {
+                    const disk = fixture(1,2)[0]
+                    disk.file = "/tmp/Projects.img"
+                    const v = disk.volumes[0]
+                    Object.assign(v, {mount:mounted ? "/mnt/Projects" : "", busy:mounted})
+                    if (encrypted) {
+                        const inner = Object.assign({}, v, {id:"mapped",key:"fs",token:"cleartext",dev:"/dev/dm-1"})
+                        Object.assign(v, {encrypted:true,unlocked:true,filesystem:false,
+                            fs:"crypto_LUKS",mount:"",cleartext:inner})
+                    }
+                    const dialog = openSettingsFor(disk)
+                    verify(!dialog.tools.some(tool => tool.op === "fstab"))
+                    verify(dialog.pages.some(page => page.title === "Filesystem"))
+                    dialog.close()
+                    tryCompare(dialog,"visible",false)
+                    verify(button.visible && button.enabled)
+                    compare(button.hint, mounted ? "Unmount" : "Mount")
+                    mouseClick(button)
+                    if (mounted && !encrypted) {
+                        tryCompare(dialog,"opened",true)
+                        child("apply").click()
+                        tryCompare(dialog,"visible",false)
+                    }
+                    compare(fake.last.op, mounted ? "unmount" : "mount")
+                    compare(fake.last.disk, encrypted && !mounted ? "mapped" : disk.id)
+                    if (mounted && encrypted) compare(fake.last.mappingId, "mapped")
+                    finishJob({ok:true})
+                }
+            }
+            const physical = openSettingsFor(fixture(1,2)[0])
+            verify(physical.tools.some(tool => tool.op === "fstab"))
+        }
         function test_root_mount_tab() {
             const before = fake.operations
             for (const [attrs,visible,mapped] of [

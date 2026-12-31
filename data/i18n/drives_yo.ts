@@ -1063,6 +1063,10 @@ Tó o bá ṣí disiki náà sí kọ́mpù mìíràn tàbí tó o bá tún fi �
         <translation>Ṣẹ́ àwòrán kan tó ń ṣòfò, kó o sì fi í wé. Yan orúkọ àfikún.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Ṣẹ̀dà</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Ṣẹ̀dá</translation>
     </message>
@@ -1652,6 +1656,10 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
     <message>
         <source>Check</source>
         <translation>Ṣayẹwo</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Ṣẹ̀dà àwòrán disiki...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A ti fagilé ṣíṣẹ̀dà àwòrán disiki</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

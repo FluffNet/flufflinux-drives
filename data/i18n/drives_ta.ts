@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ஒரு அரிதான மூல படத்தை உருவாக்கி இணைக்கவும். புதிய கோப்பு பெயரைத் தேர்ந்தெடுக்கவும்.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>நகலெடு</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>உருவாக்கு</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>சரிபார்த்து</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>வட்டுப் படிமத்தை நகலெடு...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>வட்டுப் படிமத்தை நகலெடுப்பது ரத்து செய்யப்பட்டது</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

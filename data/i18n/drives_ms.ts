@@ -1063,6 +1063,10 @@ Jika anda memindahkan cakera ke komputer lain atau menetapkan semula cip TPM, ma
         <translation>Buat dan melekat gambar mentah yang jarang berlaku. Pilih nama fail baru.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Cipta</translation>
     </message>
@@ -1652,6 +1656,10 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
     <message>
         <source>Check</source>
         <translation>Periksa</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klon imej cakera...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Pengklonan imej cakera dibatalkan</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

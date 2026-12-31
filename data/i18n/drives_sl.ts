@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Ustvarite in prilepite redko surovo sliko. Izberite novo ime datoteke.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloniraj</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Ustvari</translation>
     </message>
@@ -1652,6 +1656,10 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
     <message>
         <source>Check</source>
         <translation>Preverite</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloniraj sliko diska...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloniranje slike diska je bilo preklicano</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

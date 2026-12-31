@@ -1063,6 +1063,10 @@ Chay disqeta huk computadorman rakinaykipaq otaq TPM chipta kutichinaykipaq, kut
         <translation>Chaypi rikch'aq rikch'a rikch'ata rikch'ay. Huk sutita ajllay.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kikinchay</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Kamay</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>Qhapaq</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disku rikchʼayta kikinchay...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disku rikchʼaypa kikinchaynin sayachisqa</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

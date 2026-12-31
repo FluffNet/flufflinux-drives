@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>បង្កើត និង ដាក់ រូបភាព មិន ទាន់ មាន ភាព ច្បាស់លាស់ ជ្រើសរើសឈ្មោះឯកសារថ្មី។</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ចម្លង</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>បង្កើត</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>ត្រួតពិនិត្យ</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ចម្លងរូបភាពថាស...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ការចម្លងរូបភាពថាសត្រូវបានបោះបង់</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

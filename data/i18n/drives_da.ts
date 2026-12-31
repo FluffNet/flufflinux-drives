@@ -1063,6 +1063,10 @@ Hvis du flytter disken til en anden computer eller genindstiger TPM-chippen, ska
         <translation>Skriv og tilslut en sparsom rå billede. Vælg et nyt filnavn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Opret</translation>
     </message>
@@ -1652,6 +1656,10 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
     <message>
         <source>Check</source>
         <translation>Kontrol</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klon diskaftryk...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloning af diskaftrykket blev annulleret</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

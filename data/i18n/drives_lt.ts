@@ -1063,6 +1063,10 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
         <translation>Sukurkite ir pritvirtinkite retą žalią vaizdą. Pasirinkite naują failų pavadinimą.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonuoti</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Sukurti</translation>
     </message>
@@ -1652,6 +1656,10 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską, kol �
     <message>
         <source>Check</source>
         <translation>Įrašas</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonuoti disko atvaizdį...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską, kol �
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disko atvaizdžio klonavimas atšauktas</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

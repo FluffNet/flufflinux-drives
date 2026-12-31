@@ -1063,6 +1063,10 @@ Disk'i başka bir bilgisayara taşıyorsanız veya TPM çipini yeniden ayarlarsa
         <translation>Kırmızı bir görüntü oluşturup takın. Yeni bir dosya adı seçin.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonla</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Oluştur</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>Kontrol</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk kalıbını klonla...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disk kalıbını klonlama iptal edildi</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

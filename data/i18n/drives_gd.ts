@@ -1063,6 +1063,10 @@ Ma ghluais thu an diosc gu coimpiutair eile no ath-shuidheachadh an t-ciop TPM, 
         <translation>Cruthaich agus cuir dealbh amh gann. Tagh ainm-faidhle ùr.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clònaich</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Cruthaich</translation>
     </message>
@@ -1652,6 +1656,10 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
     <message>
         <source>Check</source>
         <translation>Dèan sgrùdadh</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clònaich ìomhaigh diosga...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Chaidh clònadh ìomhaigh an diosga a chur dheth</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

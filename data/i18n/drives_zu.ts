@@ -1063,6 +1063,10 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
         <translation>Dala bese unamathisela isithombe esincane esingenalutho. Khetha igama elisha lefayela.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kopisha</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Dala</translation>
     </message>
@@ -1652,6 +1656,10 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha nediski ixhunyiwe kuze kube yil
     <message>
         <source>Check</source>
         <translation>Hlola</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kopisha isithombe sediski...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha nediski ixhunyiwe kuze kube yil
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Ukukopisha isithombe sediski kukhanseliwe</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

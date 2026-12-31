@@ -1063,6 +1063,10 @@ Jekk tpoġġi d-disk għal kompjuter ieħor jew tirreseta l-chip TPM, allura ser
         <translation>Iġġib u jgħaqqad immaġni mhux maħduma. Agħżel isem ġdid tal-fajl.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Ikklona</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Oħloq</translation>
     </message>
@@ -1652,6 +1656,10 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
     <message>
         <source>Check</source>
         <translation>Iċċekkja</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Ikklona l-immaġni tad-diska...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Il-klonazzjoni tal-immaġni tad-diska ġiet ikkanċellata</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

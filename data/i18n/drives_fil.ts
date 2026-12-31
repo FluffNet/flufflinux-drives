@@ -1063,6 +1063,10 @@ Kung ilipat mo ang disk sa ibang computer o i-reset ang TPM chip, kailangan mo n
         <translation>Gumawa at mag-attach ng isang di-nakamit na raw na imahe. Pumili ng bagong pangalan ng file.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>I-clone</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Gumawa</translation>
     </message>
@@ -1652,6 +1656,10 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
     <message>
         <source>Check</source>
         <translation>Mag-check</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>I-clone ang disk image...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kinansela ang pag-clone ng disk image</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

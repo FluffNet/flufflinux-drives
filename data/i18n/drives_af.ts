@@ -1063,6 +1063,10 @@ As jy die skyf na 'n ander rekenaar te skuif of die TPM chip reset, dan sal jy j
         <translation>Skep en heg 'n skaars rou beeld. Kies 'n nuwe lêernaam.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Skep</translation>
     </message>
@@ -1652,6 +1656,10 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
     <message>
         <source>Check</source>
         <translation>Kontroleer</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloon skyfbeeld...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Die kloning van die skyfbeeld is gekanselleer</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

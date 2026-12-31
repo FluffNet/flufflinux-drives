@@ -1063,6 +1063,10 @@ Má ghluais tú an diosc chuig ríomhaire eile nó má athshlánódh tú an pío
         <translation>Cruthaigh agus cuir pictiúr amh íseal. Roghnaigh ainm nua comhad.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clónáil</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Cruthaigh</translation>
     </message>
@@ -1652,6 +1656,10 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
     <message>
         <source>Check</source>
         <translation>Déan seiceáil</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clónáil íomhá diosca...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Cuireadh clónáil íomhá an diosca ar ceal</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

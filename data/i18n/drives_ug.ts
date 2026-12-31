@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>بىر پارچە خام رەسىم ياساپ، ئۇنىڭغا قوشۇپ قويۇڭ. يېڭى ھۆججەت نامىنى تاللاڭ.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>كلونلا</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>قۇر</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>تەكشۈرۈش</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>دىسكا تەسۋىرىنى كلونلا...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>دىسكا تەسۋىرىنى كلونلاش بىكار قىلىندى</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

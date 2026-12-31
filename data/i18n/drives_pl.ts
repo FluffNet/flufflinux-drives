@@ -1063,6 +1063,10 @@ Jeśli przeniesiesz dysk do innego komputera lub resetujesz chip TPM, będziesz 
         <translation>Tworzyć i przyczepić rzadkie surowe obrazy. Wybierz nową nazwę pliku.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonuj</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Utwórz</translation>
     </message>
@@ -1652,6 +1656,10 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, a�
     <message>
         <source>Check</source>
         <translation>Sprawdź</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonuj obraz dysku...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, a�
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Anulowano klonowanie obrazu dysku</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

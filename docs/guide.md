@@ -99,7 +99,9 @@ Drives recognizes the stock Fluff Linux systemd and mkinitcpio layout with GRUB,
 Use the **+** menu in the sidebar to work with an image as a drive.
 
 - **New Disk Image** (Ctrl+N) creates and attaches a blank sparse file. Choose a save path to enable the size controls. The slider and numeric field use the free space on the filesystem containing that folder. The image grows as you write to it, so the space is not reserved in advance.
-- **Attach Disk Image** (Ctrl+O) opens an existing raw image read-only by default. Clear **Attach read-only** to allow changes to the original file.
+- **Attach Disk Image** (Ctrl+O) opens an existing raw image read-only by default. Clear **Attach read-only** to allow changes to the original file. Use **Mount** and **Unmount** in the drive overview for partitions inside the image. Their Partition Settings omit the **Mount** tab for startup configuration.
+
+Use **Clone Disk Image** on an attached image to save a separate compressed copy of its contents.
 
 **Create Disk Image** saves a mounted or unmounted drive, including the running system drive, as an XZ-compressed backup (`.img.xz`). **Apply Disk Image** accepts raw and XZ-compressed images. For a single partition, choose **Create Partition Image** or **Apply Partition Image** directly above **Format Partition** in the partition menu.
 

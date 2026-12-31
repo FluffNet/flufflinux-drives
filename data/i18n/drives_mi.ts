@@ -1063,6 +1063,10 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
         <translation>Hangaia me te whakapiri i te whakaahua matomato. Kōwhiria he ingoa kōnae hou.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Tāruatia</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Waihanga</translation>
     </message>
@@ -1652,6 +1656,10 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
     <message>
         <source>Check</source>
         <translation>Tirohia</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Tāruatia te atahanga kōpae...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kua whakakorea te tāruatanga o te atahanga kōpae</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

@@ -1063,6 +1063,10 @@ Idan ka motsa faifai zuwa wani kwamfuta ko sake saita guntu TPM, to, za ka bukat
         <translation>Ƙirƙiri kuma a haɗa da wani rare raw image. Zaɓi sabon sunan fayil.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kwafi</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Ƙirƙira</translation>
     </message>
@@ -1652,6 +1656,10 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
     <message>
         <source>Check</source>
         <translation>Duba</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kwafi hoton faifai...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>An soke kwafin hoton faifai</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

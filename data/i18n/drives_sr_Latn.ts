@@ -1063,6 +1063,10 @@ Ako prenesete disk na drugi računar ili restartirate čip TPM, onda ćete treba
         <translation>Stvariti i priključiti retku siru sliku. Izaberite novo ime datoteke.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloniraj</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Napravi</translation>
     </message>
@@ -1652,6 +1656,10 @@ Prvo, kopirajte svoje datoteke. Držite računar uključen i disk povezan dok se
     <message>
         <source>Check</source>
         <translation>Proverite</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloniraj sliku diska...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Prvo, kopirajte svoje datoteke. Držite računar uključen i disk povezan dok se
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloniranje slike diska je otkazano</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

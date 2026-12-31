@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ಅಪರೂಪದ ಕಚ್ಚಾ ಚಿತ್ರವನ್ನು ರಚಿಸಿ ಮತ್ತು ಲಗತ್ತಿಸಿ. ಹೊಸ ಫೈಲ್ ಹೆಸರನ್ನು ಆರಿಸಿ.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ಕ್ಲೋನ್ ಮಾಡಿ</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ರಚಿಸಿ</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>ಚೆಕ್</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ಡಿಸ್ಕ್ ಇಮೇಜ್ ಕ್ಲೋನ್ ಮಾಡಿ...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ಡಿಸ್ಕ್ ಇಮೇಜ್ ಕ್ಲೋನ್ ಮಾಡುವುದನ್ನು ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

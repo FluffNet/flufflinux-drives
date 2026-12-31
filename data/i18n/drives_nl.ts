@@ -1063,6 +1063,10 @@ Als u de schijf naar een andere computer verplaatst of de TPM-chip opnieuw inste
         <translation>Maak en bevestig een schaarse ruwe afbeelding. Kies een nieuwe bestandsnaam.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Aanmaken</translation>
     </message>
@@ -1652,6 +1656,10 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
     <message>
         <source>Check</source>
         <translation>Controleer</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Schijfkopie klonen...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Het klonen van de schijfkopie is geannuleerd</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

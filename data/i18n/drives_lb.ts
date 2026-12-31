@@ -1063,6 +1063,10 @@ Wann Dir de Disk op en anere Computer verschiebt oder den TPM Chip reset, da bra
         <translation>Erstellt a fëllt e knappem roht Bild. Wielt e neie Dateinamen.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Erstellen</translation>
     </message>
@@ -1652,6 +1656,10 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
     <message>
         <source>Check</source>
         <translation>Kontrolléiert</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk-Ofbild klonen...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>D’Klone vum Disk-Ofbild gouf ofgebrach</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

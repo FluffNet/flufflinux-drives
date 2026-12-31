@@ -1063,6 +1063,10 @@ Eger hûn diskê veguherînin komputera din an jî çipê TPMê ji nû ve saz bi
         <translation>Bi wêneyeke raw kêm çêke û girê bide. Naveke nû ya pelê hilbijêre.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon bike</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Biafirîne</translation>
     </message>
@@ -1652,6 +1656,10 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
     <message>
         <source>Check</source>
         <translation>Çek</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Wêneya dîskê klon bike...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Klonkirina wêneya dîskê hat betalkirin</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

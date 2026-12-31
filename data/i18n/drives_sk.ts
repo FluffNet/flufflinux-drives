@@ -1063,6 +1063,10 @@ Ak presunete disk na iný počítač alebo resetujete čip TPM, potom budete pot
         <translation>Vytvorte a prilepte si vzácny surový obraz. Vyberte si nové meno súboru.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonovať</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Vytvoriť</translation>
     </message>
@@ -1652,6 +1656,10 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
     <message>
         <source>Check</source>
         <translation>Skontrolujte</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonovať obraz disku...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Klonovanie obrazu disku bolo zrušené</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

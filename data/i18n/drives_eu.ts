@@ -1063,6 +1063,10 @@ Diskoa beste ordenagailu batera mugitzen baduzu edo TPM txipa berreskuratzen bad
         <translation>Irudi gordin bat sortu eta itsatsi. Aukeratu fitxategi-izena.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonatu</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Sortu</translation>
     </message>
@@ -1652,6 +1656,10 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
     <message>
         <source>Check</source>
         <translation>Begiratu</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonatu disko-irudia...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disko-irudia klonatzea bertan behera utzi da</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

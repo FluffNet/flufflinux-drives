@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Създавайте и прикрепете малко сурово изображение. Изберете ново име на файла.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Клониране</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Създаване</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>Проверка</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Клониране на дисков образ...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Клонирането на дисковия образ е отменено</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

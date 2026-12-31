@@ -1063,6 +1063,10 @@ Ukuba uhambisa idiski kwenye ikhompyutha okanye useta kwakhona i-chip ye-TPM, uy
         <translation>Yenza uze uncamathisele umfanekiso ongenasiphelo. Khetha igama elitsha lefayile.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Khuphela</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Yenza</translation>
     </message>
@@ -1652,6 +1656,10 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
     <message>
         <source>Check</source>
         <translation>Ukujonga</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Khuphela umfanekiso wediski...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Ukukhuphela umfanekiso wediski kurhoxisiwe</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

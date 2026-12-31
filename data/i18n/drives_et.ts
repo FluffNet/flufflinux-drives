@@ -1063,6 +1063,10 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
         <translation>Looda ja liita harva toor kujutis. Vali uus faili nimi.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klooni</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Loo</translation>
     </message>
@@ -1652,6 +1656,10 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud kuni krüpteerimine on
     <message>
         <source>Check</source>
         <translation>Kontrolli</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klooni kettatõmmis...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud kuni krüpteerimine on
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kettatõmmise kloonimine katkestati</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

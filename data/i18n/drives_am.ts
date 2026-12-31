@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>አንድ ጥሬ ምስል ያጣሉ. አዲስ የፋይል ስም ምረጥ።</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ቅዳ</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ፍጠር</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>ቼክ</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>የዲስክ ምስል ቅዳ...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>የዲስክ ምስሉን መቅዳት ተሰርዟል</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

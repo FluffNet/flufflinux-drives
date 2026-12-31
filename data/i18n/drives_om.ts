@@ -1063,6 +1063,10 @@ Diskicha kompiitara bira yoo darbatte ykn chip TPM deebitee yoo deebiste, furtuu
         <translation>Bifa mata duree hin qabne uumuufi walitti hidhu. Maqaa faayilii haaraa filadhu.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Garagalchi</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Uumi</translation>
     </message>
@@ -1652,6 +1656,10 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
     <message>
         <source>Check</source>
         <translation>Ragaa</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Fakkii diskii garagalchi...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Garagalchuun fakkii diskii haqame</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

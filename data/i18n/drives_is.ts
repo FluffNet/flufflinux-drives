@@ -1063,6 +1063,10 @@ Ef þú færðir diskan í annan tölvu eða endursetja TPM-síma, þá verður 
         <translation>Búðu til og festðu í skortur hrá mynd. Veldu nýtt skránafn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klóna</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Búa til</translation>
     </message>
@@ -1652,6 +1656,10 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskann tengd þar ti
     <message>
         <source>Check</source>
         <translation>Skildu</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klóna diskmynd...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskann tengd þar ti
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Hætt var við klónun diskmyndar</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

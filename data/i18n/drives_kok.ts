@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>विरळ कच्च्या प्रतिमेची निर्मिती करून ती जोडात . नव्या फायल नांवाची निवड करात .</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>क्लोन करात</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>तयार करात</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>तपास</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>डिस्क इमेज क्लोन करात...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>डिस्क इमेज क्लोन करप रद्द केलें</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

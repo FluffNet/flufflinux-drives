@@ -1063,6 +1063,10 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
         <translation>Luota ja liitä harvinainen raaka kuva. Valitse uusi tiedostonimi.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloonaa</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Luo</translation>
     </message>
@@ -1652,6 +1656,10 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
     <message>
         <source>Check</source>
         <translation>Tarkista</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloonaa levykuva...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Levykuvan kloonaus peruttiin</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

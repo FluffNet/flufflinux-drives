@@ -1063,6 +1063,10 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
         <translation>Creu a chodi llun crw lleiaf. Dewiswch enw ffeil newydd.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clonio</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Creu</translation>
     </message>
@@ -1652,6 +1656,10 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
     <message>
         <source>Check</source>
         <translation>Gweler</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clonio delwedd disg...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Cafodd clonio delwedd y ddisg ei ganslo</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

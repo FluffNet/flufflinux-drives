@@ -1063,6 +1063,10 @@ Om du flyttar disken till en annan dator eller återställer TPM-chipet, behöve
         <translation>Skapa och fäst en sparsam rå bild. Välj ett nytt filnamn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klona</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Skapa</translation>
     </message>
@@ -1652,6 +1656,10 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
     <message>
         <source>Check</source>
         <translation>Kontrollera</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klona diskavbild...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloning av diskavbilden avbröts</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

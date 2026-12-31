@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Mepụta ma tinye ihe oyiyi dị obere. Họrọ aha faịlụ ọhụrụ.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Detuo</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Mepụta</translation>
     </message>
@@ -1652,6 +1656,10 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
     <message>
         <source>Check</source>
         <translation>Nlele</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Mepụta otu onyonyo diski ahụ...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A kagburu idetu onyonyo diski</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

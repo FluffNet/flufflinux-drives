@@ -1063,6 +1063,10 @@ Ja diska pārvietot uz citu datoru vai atceļot TPM čipu, tad jums būs nepieci
         <translation>Izveidojiet un pievienojiet nelielu neapstrādātā attēlu. Izvēli jaunu failu nosaukumu.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonēt</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Izveidot</translation>
     </message>
@@ -1652,6 +1656,10 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
     <message>
         <source>Check</source>
         <translation>Pārbaudi</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonēt diska attēlu...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Diska attēla klonēšana tika atcelta</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

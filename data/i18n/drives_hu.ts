@@ -1063,6 +1063,10 @@ Ha a lemez más számítógépre kerül, vagy visszaállítja a TPM-csípet, akk
         <translation>Készítsen és csatolja a ritka nyers képet. Válassz egy új fájlnevet.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klónozás</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Létrehozás</translation>
     </message>
@@ -1652,6 +1656,10 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
     <message>
         <source>Check</source>
         <translation>Ellenőrzés</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Lemezkép klónozása...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A lemezkép klónozása megszakítva</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

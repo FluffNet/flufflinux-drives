@@ -1063,6 +1063,10 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
         <translation>Krijoni dhe lidhni një imazh të rrallë të papërpunuar. Zgjidhni një emër të ri të skedarit.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klono</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Krijo</translation>
     </message>
@@ -1652,6 +1656,10 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
     <message>
         <source>Check</source>
         <translation>Kontrollo</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klono imazhin e diskut...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Klonimi i imazhit të diskut u anulua</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

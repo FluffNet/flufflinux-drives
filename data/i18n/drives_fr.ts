@@ -1063,6 +1063,10 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
         <translation>Créer et joindre une image brève. Choisissez un nouveau nom de fichier.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Cloner</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Créer</translation>
     </message>
@@ -1652,6 +1656,10 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
     <message>
         <source>Check</source>
         <translation>Vérifiez</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Cloner l’image disque...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Le clonage de l’image disque a été annulé</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

@@ -1063,6 +1063,10 @@ Om du flyttar diskken til ein annan datamaskin eller tilbakestilar TPM-chipen, t
         <translation>Skapa og fest ein sjarre råt bilde. Velg eit nytt filenavn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Opprett</translation>
     </message>
@@ -1652,6 +1656,10 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
     <message>
         <source>Check</source>
         <translation>Kontroller</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klon diskbilete...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloninga av diskbiletet vart avbroten</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

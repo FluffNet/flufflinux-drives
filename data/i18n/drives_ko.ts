@@ -1063,6 +1063,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>희귀한 원료 이미지를 만들고 붙여넣으십시오. 새로운 파일 이름을 선택하세요.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>복제</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>만들기</translation>
     </message>
@@ -1652,6 +1656,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Check</source>
         <translation>확인</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>디스크 이미지 복제...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>디스크 이미지 복제가 취소되었습니다</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

@@ -49,7 +49,7 @@ Menu {
         {op:"ownership", group:qsTr("Filesystem"), label:qsTr("Ownership"),
             show:fs.filesystem, enabled:fsWritable},
         {op:"fstab", group:qsTr("Mount"), label:qsTr("Mount Options"),
-            show:fs.filesystem && !rootFilesystem, enabled:fsWritable},
+            show:fs.filesystem && !d.file && !rootFilesystem, enabled:fsWritable},
         {op:"encrypt", group:qsTr("Encryption"), label:qsTr("Encrypt"),
             show:v.filesystem && !v.encrypted && !v.container && (!v.backing || v.backing === "/")
                 && (!d.backing || d.backing === "/") && (["btrfs","ext4","ext3","ext2","xfs"].includes(v.fs)
@@ -74,7 +74,8 @@ Menu {
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata && !d.optical && Object.keys(d.settings || {}).length > 0,true],
         ["standby",qsTr("Standby"),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up"),"media-playback-start",canCheckPower && d.sleeping === true,true],
-        ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),
+        ["backup",!whole ? qsTr("Create Partition Image...")
+            : d.file ? qsTr("Clone Disk Image...") : qsTr("Create Disk Image..."),
             "document-save-as",imageTarget,!!v.size],
         ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),
             "document-open",imageTarget,offline],

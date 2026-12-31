@@ -1313,6 +1313,7 @@ DriveDialog {
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
                 : form.settingsMode ? qsTr("Apply")
                 : form.attaching ? qsTranslate("Workspace", "Attach Disk Image")
+                : form.op === "backup" && form.whole && form.d.file ? qsTr("Clone")
                 : form.creating || form.saving ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
             enabled: !(form.loopImage ? form.app.globalJob : form.app.working) && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.settingsMode || (!form.blocked && !form.inputIssue && !form.unchanged))

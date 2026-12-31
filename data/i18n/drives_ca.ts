@@ -1063,6 +1063,10 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
         <translation>Crear i coŀlocar una imatge greva escassada. Seleccioneu un nou nom de fitxer.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clona</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Crea</translation>
     </message>
@@ -1652,6 +1656,10 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
     <message>
         <source>Check</source>
         <translation>Verificació</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clona la imatge de disc...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>S’ha interromput la clonació de la imatge de disc</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

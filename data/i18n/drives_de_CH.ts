@@ -1063,6 +1063,10 @@ Nach einem Wechsel des Computers oder Zurücksetzen des TPM benötigen Sie den W
         <translation>Ein dünn belegtes Rohabbild erstellen und einbinden. Wählen Sie einen neuen Dateinamen.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Erstellen</translation>
     </message>
@@ -1652,6 +1656,10 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
     <message>
         <source>Check</source>
         <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Datenträgerabbild klonen...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -2314,6 +2322,10 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Das Klonen des Datenträgerabbilds wurde abgebrochen</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>
