@@ -37,6 +37,10 @@ fn shared(drives: &[Json], v: &Json, source: &str) -> bool {
 }
 
 impl Cleanup {
+    pub fn changes_config(&self) -> bool {
+        self.tear_down || !self.exact.is_empty()
+    }
+
     pub fn plan(
         data: &ManagedObjects,
         drives: &[Json],

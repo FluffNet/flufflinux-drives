@@ -4,6 +4,25 @@ fn send(q: Json) -> Result<Json> {
     run(&q.to_string(), &AtomicBool::new(false), |_| {})
 }
 
+// The disposable images live in the same directory. Serialize only setup
+// on that host filesystem, then exercise the actual per-device scheduler.
+fn new_test_disk(path: &std::path::Path, mib: u64) -> Result<Json> {
+    static SETUP: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = SETUP.lock().unwrap();
+    send(json!({"op":"newImage","file":path,"mib":mib}))
+}
+
+#[test]
+#[ignore = "VM only: UDisks, fresh DRIVES_TEST_DIR, DRIVES_TEST_FS=ext4 or btrfs"]
+fn parallel_mixed_operations() {
+    std::thread::scope(|scope| {
+        scope.spawn(|| resize_round_trip().unwrap());
+        scope.spawn(|| eject_format_and_delete_mounted_partitions().unwrap());
+        scope.spawn(|| benchmark_temporary_partition().unwrap());
+        stress_inventory();
+    });
+}
+
 // Requires a freshly created 200 MiB LUKS2 test partition with a single
 // ext4 filesystem, a unique outer UUID and a disposable test passphrase.
 #[test]
@@ -1139,7 +1158,10 @@ fn loop_round_trip() -> Result<()> {
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let image = dir.join("device.img");
     let backup = dir.join("backup.img.xz");
+    assert!(send(json!({"op":"newImage","file":image,"mib":0})).is_err());
+    assert!(!image.exists());
     let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
+    assert_eq!(fs::metadata(&image)?.len(), 256 * MIB);
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let action = |op: &str, whole: bool, extra: Json| -> Result<Json> {
@@ -1297,8 +1319,13 @@ fn loop_round_trip() -> Result<()> {
     let detached = action("detach", true, json!({}));
     result?;
     detached?;
+    assert!(send(json!({"op":"attach","file":image,"imageIdentity":"outdated"})).is_err());
+    assert!(send(json!({"op":"attach","file":backup,"readOnly":true})).is_err());
     for _ in 0..16 {
-        let ro = send(json!({"op":"attach","file":image,"readOnly":true}))?;
+        let info = transfer::inspect(image.to_str().unwrap())?;
+        let ro = send(
+            json!({"op":"attach","file":image,"readOnly":true,"imageIdentity":info["identity"]}),
+        )?;
         let scan = send(json!({"op":"scan"}))?;
         let d = scan["drives"]
             .as_array()
@@ -1522,7 +1549,7 @@ fn benchmark_live_mounts() -> Result<()> {
 #[ignore = "needs UDisks2 privileges and a fresh test directory for a disposable loop image"]
 fn benchmark_temporary_partition() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("benchmark.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":384}))?;
+    let created = new_test_disk(&image, 384)?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let current = || -> Result<Json> {
@@ -1641,7 +1668,7 @@ fn benchmark_temporary_partition() -> Result<()> {
 #[ignore = "needs UDisks2 privileges and a fresh directory for a disposable loop image"]
 fn eject_format_and_delete_mounted_partitions() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("eject.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
+    let created = new_test_disk(&image, 256)?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let c = Connection::system()?;
@@ -1770,7 +1797,7 @@ fn resize_round_trip() -> Result<()> {
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let kind = std::env::var("DRIVES_TEST_FS")?;
     let image = dir.join("resize.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":1540}))?;
+    let created = new_test_disk(&image, 1540)?;
     let id = s(&created, "select");
     let c = Connection::system()?;
     let current = || -> Result<Json> {

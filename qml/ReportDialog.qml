@@ -28,14 +28,14 @@ DriveDialog {
         open()
     }
     readonly property bool testing: d.testStatus === "inprogress"
-    readonly property bool requesting: app.jobTool === result
+    readonly property bool requesting: app.jobFor(drive)?.tool === result
     readonly property string badSectorCount: view.hasSmartData && !d.nvme && Number.isInteger(d.badSectors)
         && d.badSectors >= 0 ? number(d.badSectors) : ""
     readonly property int badSectorLevel: badSectorCount && d.badSectors > 0 ? d.badSectorLevel || 0 : 0
     readonly property string tolerance: view.hasLife ? qsTr("%1% left").arg(d.lifeRemaining) : ""
     property string testMessage: ""
     function requestTest() {
-        if (app.working) return
+        if (app.busyFor(result.drive)) return
         const op = testing ? "abortTest" : "selftest"
         if (app.deferUntilScanned(result, () => {
             if (result.d.smartEnabled && result.testing === (op === "abortTest"))
@@ -365,7 +365,7 @@ DriveDialog {
                     objectName: "selfTestType"
                     Accessible.name: qsTr("Self-test type")
                     visible: !result.testing
-                    enabled: !result.app.working
+                    enabled: !result.app.busyFor(result.drive)
                     model: [qsTr("Short"), qsTr("Extended")]
                     Layout.fillWidth: result.narrow
                     Layout.minimumWidth: 0
@@ -376,7 +376,7 @@ DriveDialog {
                     Layout.alignment: Qt.AlignRight
                     text: result.testing ? qsTr("Stop Test") : qsTr("Start Test")
                     icon.name: result.testing ? "media-playback-stop" : "media-playback-start"
-                    enabled: !result.app.working
+                    enabled: !result.app.busyFor(result.drive)
                     onClicked: result.requestTest()
                 }
             }

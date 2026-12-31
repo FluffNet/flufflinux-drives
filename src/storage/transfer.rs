@@ -1,4 +1,4 @@
-mod live;
+pub(super) mod live;
 use super::*;
 use std::{
     io::{self, Read, Seek, Write},
@@ -111,6 +111,23 @@ fn identity(meta: &fs::Metadata) -> String {
         meta.ctime(),
         meta.ctime_nsec()
     )
+}
+
+// Check the opened descriptor again before handing it to UDisks.
+pub(super) fn check_attachment(file: &File, expected: &str) -> Result<()> {
+    let meta = file.metadata()?;
+    if !expected.is_empty() && identity(&meta) != expected {
+        return Err("The selected image changed. Select it again.".into());
+    }
+    if meta.len() < 512 {
+        return Err("The image does not contain a whole number of sectors.".into());
+    }
+    let mut header = [0; 6];
+    file.read_exact_at(&mut header, 0)?;
+    if header == XZ_MAGIC {
+        return Err("Choose a regular image file.".into());
+    }
+    Ok(())
 }
 
 // Read the XZ index for the dialog. The actual operation also verifies the data.
@@ -706,6 +723,188 @@ mod tests {
         assert!(result.unwrap_err().is::<ImageCancelled>());
         assert_eq!(target.metadata()?.len(), CHUNK as u64);
         Ok(())
+    }
+
+    #[test]
+    fn parallel_image_writes_are_independent() -> Result<()> {
+        let dir = Scratch::new("fanout");
+        let data: Vec<_> = (0..CHUNK * 2 + 512)
+            .map(|n| (n.wrapping_mul(1337) >> 8) as u8)
+            .collect();
+        let input = dir.0.join("shared.img");
+        let path = input.to_str().unwrap();
+        for packed in [false, true] {
+            if packed {
+                fs::write(path, compressed(&data, &dir))?;
+            } else {
+                fs::write(path, &data)?;
+            }
+            let info = inspect(path)?;
+            let id = s(&info, "identity");
+            let gate = std::sync::Barrier::new(6);
+            std::thread::scope(|scope| {
+                for index in 0..6 {
+                    let out = dir.0.join(format!("target{index}"));
+                    let data = &data;
+                    let gate = &gate;
+                    scope.spawn(move || {
+                        let cancel = AtomicBool::new(false);
+                        gate.wait();
+                        let image =
+                            Image::open(path, id, data.len() as u64, 512, &cancel, &drop).unwrap();
+                        let result = image.apply(File::create(&out).unwrap(), &cancel, &|event| {
+                            if index == 2 && event["progress"] == 0.0 {
+                                cancel.store(true, Ordering::Release);
+                            }
+                        });
+                        if index == 2 {
+                            assert!(result.unwrap_err().is::<ImageCancelled>());
+                            assert_eq!(fs::metadata(&out).unwrap().len(), 0);
+                        } else {
+                            result.unwrap();
+                            assert!(fs::read(out).unwrap() == *data);
+                        }
+                    });
+                }
+            });
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires UDisks permission to create disposable loop devices"]
+    fn parallel_loop_writes() -> Result<()> {
+        use std::sync::{Arc, atomic::AtomicUsize};
+        use std::time::Duration;
+        let dir = Scratch::new("parallel-loops");
+        let archive = dir.0.join("shared.img.xz");
+        let data = vec![0x5a; 3 * CHUNK + 512];
+        fs::write(&archive, compressed(&data, &dir))?;
+        let info = inspect(archive.to_str().unwrap())?;
+        let send = |q: &Json| run_request(q, &AtomicBool::new(false), drop);
+        let mut devices = vec![];
+        let find = |id: &str, path: &std::path::Path| -> Result<Json> {
+            let c = Connection::system()?;
+            scan(&objects(&c)?)
+                .into_iter()
+                .find(|d| {
+                    s(d, "id") == id
+                        && s(d, "file") == path.to_str().unwrap()
+                        && s(d, "dev").starts_with("/dev/loop")
+                        && n(d, "size") == 16 * MIB
+                })
+                .ok_or_else(|| "Missing disposable loop device".into())
+        };
+        let result = (|| -> Result<()> {
+            for i in 0..5 {
+                let path = dir.0.join(format!("device{i}.img"));
+                let created = send(&json!({"op":"newImage","file":path,"mib":16}))?;
+                devices.push((s(&created, "select").to_owned(), path));
+            }
+            std::thread::sleep(Duration::from_millis(500));
+            let mut requests = vec![];
+            for (id, path) in &devices {
+                let disk = find(id, path)?;
+                requests.push(
+                    json!({"op":"restore","disk":id,"whole":true,"token":disk["token"],
+                    "confirm":disk["dev"],"file":archive,"imageIdentity":info["identity"]}),
+                );
+            }
+            let benchmark = |i: usize| {
+                json!({"op":"benchmark","whole":true,
+                "disk":requests[i]["disk"],"token":requests[i]["token"],"runs":1,
+                "mode":"read","rangeMiB":16,"test":"seq1","preset":"flash"})
+            };
+            // Hold all targets open together before cancelling just one. The
+            // timeout lets other workers finish even if one open fails.
+            let ready = Arc::new(AtomicUsize::new(0));
+            let release = Arc::new(AtomicBool::new(false));
+            let cancels = [
+                AtomicBool::new(false),
+                AtomicBool::new(false),
+                AtomicBool::new(false),
+            ];
+            std::thread::scope(|scope| -> Result<()> {
+                let mut workers = vec![];
+                for (q, cancel) in requests.iter().zip(&cancels) {
+                    let (counter, gate) = (ready.clone(), release.clone());
+                    workers.push(scope.spawn(move || {
+                        run_request(q, cancel, move |event| {
+                            if event["progress"] == 0.0 && !b(&event, "checkingImage") {
+                                counter.fetch_add(1, Ordering::Release);
+                                let start = Instant::now();
+                                while !gate.load(Ordering::Acquire)
+                                    && start.elapsed() < Duration::from_secs(20)
+                                {
+                                    std::thread::sleep(Duration::from_millis(5));
+                                }
+                            }
+                        })
+                        .map_err(|e| e.to_string())
+                    }));
+                }
+                let start = Instant::now();
+                while ready.load(Ordering::Acquire) < 3
+                    && start.elapsed() < Duration::from_secs(15)
+                    && !workers.iter().any(|w| w.is_finished())
+                {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                let overlap = ready.load(Ordering::Acquire) == 3;
+                let blocked = overlap
+                    && matches!(send(&requests[0]),Err(e) if e.to_string()=="Device is busy.");
+                let inventory = send(&json!({"op":"scan"}));
+                // A benchmark on a fourth disk can run during imaging.
+                // A fifth disk must wait for that benchmark to finish.
+                let second = benchmark(4);
+                let rejected = Arc::new(AtomicBool::new(false));
+                let seen = rejected.clone();
+                let scores = run_request(&benchmark(3), &AtomicBool::new(false), move |_| {
+                    if !seen.load(Ordering::Acquire) {
+                        seen.store(
+                            matches!(send(&second),Err(e) if e.to_string()=="Device is busy."),
+                            Ordering::Release,
+                        );
+                    }
+                });
+                cancels[1].store(true, Ordering::Release);
+                release.store(true, Ordering::Release);
+                for (i, worker) in workers.into_iter().enumerate() {
+                    let result = worker.join().unwrap()?;
+                    if (i == 1 && !b(&result, "applyCancelled")) || (i != 1 && !b(&result, "ok")) {
+                        return Err(format!("Unexpected job {i}: {result}").into());
+                    }
+                }
+                inventory?;
+                if !rejected.load(Ordering::Acquire)
+                    || !scores?["scores"]["seq1"]["read"].is_object()
+                {
+                    return Err("Benchmark isolation failed".into());
+                }
+                if !blocked {
+                    return Err("Expected concurrent writes with duplicate target excluded".into());
+                }
+                Ok(())
+            })?;
+            for (i, (_, path)) in devices.iter().enumerate() {
+                let bytes = fs::read(path)?;
+                let end = if matches!(i, 0 | 2) { data.len() } else { 0 };
+                if bytes[..end] != data[..end] || bytes[end..].iter().any(|v| *v != 0) {
+                    return Err("Unexpected loop contents".into());
+                }
+            }
+            Ok(())
+        })();
+        let mut cleanup = Ok(());
+        for (id, path) in &devices {
+            let detach = find(id, path).and_then(|disk| {
+                send(&json!({"op":"detach","whole":true,"disk":id,"token":disk["token"]}))
+            });
+            if let Err(err) = detach {
+                cleanup = Err(err);
+            }
+        }
+        result.and(cleanup)
     }
 
     #[test]

@@ -1,7 +1,8 @@
 use crate::storage;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QUrl};
-use serde_json::json;
+use serde_json::{Value as Json, json};
+use std::collections::{HashMap, VecDeque};
 use std::{
     pin::Pin,
     sync::{
@@ -29,7 +30,7 @@ mod ffi {
         #[qinvokable]
         fn poll(self: &Storage) -> QString;
         #[qinvokable]
-        fn cancel(self: &Storage);
+        fn cancel(self: &Storage, id: &QString);
         #[qinvokable]
         #[cxx_name = "inspectImage"]
         fn inspect_image(self: Pin<&mut Storage>, path: &QString, request: i32);
@@ -37,8 +38,8 @@ mod ffi {
         #[cxx_name = "imageInspected"]
         fn image_inspected(self: Pin<&mut Storage>, request: i32, result: QString);
         #[qinvokable]
-        #[cxx_name = "discardIncompleteImage"]
-        fn discard_incomplete_image(&self) -> QString;
+        #[cxx_name = "resolveIncompleteImage"]
+        fn resolve_incomplete_image(&self, id: &QString, discard: bool) -> QString;
         #[qinvokable]
         #[cxx_name = "tpmAvailable"]
         fn tpm_available(&self) -> bool;
@@ -57,14 +58,71 @@ mod ffi {
     impl cxx_qt::Threading for Storage {}
 }
 
+enum JobEvent {
+    Update(Json),
+    Complete(Json),
+}
+
+struct Job {
+    id: String,
+    cancel: Arc<AtomicBool>,
+    events: mpsc::Receiver<JobEvent>,
+}
+
+#[derive(Default)]
+struct Jobs(VecDeque<Job>);
+
+impl Jobs {
+    fn start(&mut self, id: String) -> Option<(Arc<AtomicBool>, mpsc::Sender<JobEvent>)> {
+        if id.is_empty() || self.0.iter().any(|job| job.id == id) {
+            return None;
+        }
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (tx, events) = mpsc::channel();
+        self.0.push_back(Job {
+            id,
+            cancel: cancel.clone(),
+            events,
+        });
+        Some((cancel, tx))
+    }
+
+    // Round robin prevents a fast transfer from starving other drives. Drop
+    // the receiver on completion so a late preview cannot reach the next job.
+    fn poll(&mut self) -> Option<Json> {
+        for _ in 0..self.0.len() {
+            let job = self.0.pop_front()?;
+            let (done, mut event) = match job.events.try_recv() {
+                Ok(JobEvent::Update(value)) => (false, value),
+                Ok(JobEvent::Complete(value)) => (true, value),
+                Err(mpsc::TryRecvError::Empty) => {
+                    self.0.push_back(job);
+                    continue;
+                }
+                Err(_) => (true, json!({"error":"Storage worker stopped unexpectedly"})),
+            };
+            event["jobId"] = json!(job.id);
+            if !done {
+                self.0.push_back(job);
+            }
+            return Some(event);
+        }
+        None
+    }
+
+    fn cancel(&self, id: &str) {
+        if let Some(job) = self.0.iter().find(|job| job.id == id) {
+            job.cancel.store(true, Ordering::Release);
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct StorageRust {
-    running: AtomicBool,
-    cancel: Arc<AtomicBool>,
+    jobs: Mutex<Jobs>,
     tests: Arc<Mutex<storage::self_tests::History>>,
     trays: Arc<Mutex<storage::optical::Trays>>,
-    results: Mutex<Option<mpsc::Receiver<(bool, String)>>>,
-    incomplete: Arc<Mutex<Option<(String, String)>>>,
+    incomplete: Arc<Mutex<HashMap<String, (String, String)>>>,
 }
 
 impl cxx_qt::Initialize for ffi::Storage {
@@ -95,10 +153,19 @@ impl ffi::Storage {
         });
     }
 
-    fn discard_incomplete_image(&self) -> QString {
-        let Some((path, tag)) = self.rust().incomplete.lock().unwrap().take() else {
+    fn resolve_incomplete_image(&self, id: &QString, discard: bool) -> QString {
+        let Some((path, tag)) = self
+            .rust()
+            .incomplete
+            .lock()
+            .unwrap()
+            .remove(&id.to_string())
+        else {
             return QString::from("The incomplete image is no longer available.");
         };
+        if !discard {
+            return QString::default();
+        }
         match storage::transfer::discard(&path, &tag) {
             Ok(()) => QString::default(),
             Err(e) => QString::from(&e.to_string()),
@@ -127,69 +194,103 @@ impl ffi::Storage {
 
     fn submit(self: Pin<&mut Self>, request: &QString) -> bool {
         let state = self.rust();
-        if state.running.swap(true, Ordering::AcqRel) {
+        let request = request.to_string();
+        let Ok(q) = serde_json::from_str::<Json>(&request) else {
             return false;
-        }
-        state.cancel.store(false, Ordering::Release);
-        let cancel = state.cancel.clone();
+        };
+        let Some(id) = q["jobId"].as_str().map(str::to_owned) else {
+            return false;
+        };
+        let Some((cancel, tx)) = state.jobs.lock().unwrap().start(id.clone()) else {
+            return false;
+        };
         let tests = state.tests.clone();
         let trays = state.trays.clone();
         let incomplete = state.incomplete.clone();
-        let (tx, rx) = mpsc::channel();
-        *state.results.lock().unwrap() = Some(rx);
-        let request = request.to_string();
-        std::thread::spawn(move || {
-            let events = tx.clone();
-            let result = storage::run(&request, &cancel, move |event| {
-                let _ = events.send((false, event.to_string()));
-            });
-            let message = match result {
-                Ok(mut value) => {
-                    if let Some(image) = value.get_mut("incompleteImage") {
-                        let image = image.take();
-                        if let (Some(path), Some(tag)) =
-                            (image["path"].as_str(), image["tag"].as_str())
-                        {
-                            *incomplete.lock().unwrap() = Some((path.to_owned(), tag.to_owned()));
-                            value["imagePath"] = image["path"].clone();
+        // On thread creation failure the sender drops and poll reports a
+        // disconnected job, just as it does for a worker that stops early.
+        let _ = std::thread::Builder::new()
+            .name(format!("drive-job-{id}"))
+            .spawn(move || {
+                let events = tx.clone();
+                let result = storage::run_request(&q, &cancel, move |event| {
+                    let _ = events.send(JobEvent::Update(event));
+                });
+                let message = match result {
+                    Ok(mut value) => {
+                        if let Some(image) = value.get_mut("incompleteImage") {
+                            let image = image.take();
+                            if let (Some(path), Some(tag)) =
+                                (image["path"].as_str(), image["tag"].as_str())
+                            {
+                                incomplete
+                                    .lock()
+                                    .unwrap()
+                                    .insert(id, (path.to_owned(), tag.to_owned()));
+                                value["imagePath"] = image["path"].clone();
+                            }
                         }
+                        trays.lock().unwrap().observe(&mut value);
+                        if let Some(drives) = value.get_mut("drives").and_then(|v| v.as_array_mut())
+                        {
+                            tests.lock().unwrap().observe(drives);
+                        }
+                        value
                     }
-                    trays.lock().unwrap().observe(&mut value);
-                    if let Some(drives) = value.get_mut("drives").and_then(|v| v.as_array_mut()) {
-                        tests.lock().unwrap().observe(drives);
-                    }
-                    value
-                }
-                Err(e) if e.is::<storage::StaleTarget>() => json!({"staleTarget":true}),
-                Err(e) => json!({"error":e.to_string()}),
-            };
-            let _ = tx.send((true, message.to_string()));
-        });
+                    Err(e) if e.is::<storage::StaleTarget>() => json!({"staleTarget":true}),
+                    Err(e) => json!({"error":e.to_string()}),
+                };
+                let _ = tx.send(JobEvent::Complete(message));
+            });
         true
     }
 
     fn poll(&self) -> QString {
-        let state = self.rust();
-        let mut lock = state.results.lock().unwrap();
-        let Some(rx) = lock.as_ref() else {
-            return QString::default();
-        };
-        let (done, s) = match rx.try_recv() {
-            Ok(s) => s,
-            Err(mpsc::TryRecvError::Empty) => return QString::default(),
-            Err(_) => (
-                true,
-                json!({"error":"Storage worker stopped unexpectedly"}).to_string(),
-            ),
-        };
-        if done {
-            *lock = None;
-            state.running.store(false, Ordering::Release);
-        }
-        QString::from(s.as_str())
+        self.rust()
+            .jobs
+            .lock()
+            .unwrap()
+            .poll()
+            .map(|v| QString::from(&v.to_string()))
+            .unwrap_or_default()
     }
 
-    fn cancel(&self) {
-        self.rust().cancel.store(true, Ordering::Release);
+    fn cancel(&self, id: &QString) {
+        self.rust().jobs.lock().unwrap().cancel(&id.to_string());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jobs_route_progress_cancel_disconnect_and_late_previews() {
+        let mut jobs = Jobs::default();
+        for _ in 0..100 {
+            let (a, tx) = jobs.start("a".into()).unwrap();
+            let (b, other) = jobs.start("b".into()).unwrap();
+            assert!(jobs.start("a".into()).is_none());
+            jobs.cancel("b");
+            assert!(!a.load(Ordering::Acquire) && b.load(Ordering::Acquire));
+            for i in 0..10 {
+                tx.send(JobEvent::Update(json!({"progress":i}))).unwrap();
+            }
+            drop(other);
+            assert_eq!(jobs.poll().unwrap()["jobId"], "a");
+            let err = jobs.poll().unwrap();
+            assert_eq!(err["jobId"], "b");
+            assert!(err["error"].is_string());
+            tx.send(JobEvent::Complete(json!({"ok":true}))).unwrap();
+            for _ in 0..9 {
+                assert_eq!(jobs.poll().unwrap()["jobId"], "a");
+            }
+            assert_eq!(jobs.poll().unwrap()["ok"], true);
+            assert!(
+                tx.send(JobEvent::Update(json!({"imagePreview":[]})))
+                    .is_err()
+            );
+            assert!(jobs.poll().is_none());
+        }
     }
 }

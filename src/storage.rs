@@ -19,6 +19,7 @@ mod health;
 mod hybrid;
 mod image_preview;
 mod inventory;
+mod jobs;
 mod maintenance;
 pub(crate) mod optical;
 mod power;
@@ -212,16 +213,24 @@ pub fn watch_inventory(notify: impl Fn() -> bool) -> zbus::Result<()> {
     Ok(())
 }
 
-pub fn run(
+#[cfg(test)]
+fn run(
     request: &str,
     cancel: &AtomicBool,
     progress: impl Fn(Json) + Clone + Send + 'static,
 ) -> Result<Json> {
+    run_request(&serde_json::from_str(request)?, cancel, progress)
+}
+
+pub fn run_request(
+    q: &Json,
+    cancel: &AtomicBool,
+    progress: impl Fn(Json) + Clone + Send + 'static,
+) -> Result<Json> {
     let c = Connection::system()?;
-    let q: Json = serde_json::from_str(request)?;
     let data = objects(&c)?;
     let drives = scan(&data);
-    if s(&q, "op") == "scan" {
+    if s(q, "op") == "scan" {
         let mut drives = drives;
         inventory::prepare_drive_list(&mut drives);
         for drive in &mut drives {
@@ -239,19 +248,30 @@ pub fn run(
         formats.extend(["swap", "empty"]);
         return Ok(json!({"drives":drives,"formats":formats,"mountNames":automount::reserved()}));
     }
-    match execute(&c, &data, &drives, &q, cancel, progress) {
+    let _job = jobs::Reservation::reserve(&drives, q)?;
+    let _config;
+    let (data, drives) = if jobs::edits_config(&data, &drives, q)? {
+        _config = jobs::CONFIG.lock().unwrap_or_else(|e| e.into_inner());
+        let data = objects(&c)?;
+        let drives = scan(&data);
+        target(&drives, q)?;
+        (data, drives)
+    } else {
+        (data, drives)
+    };
+    match execute(&c, &data, &drives, q, cancel, progress) {
         Err(error)
-            if s(&q, "op") == "unmount"
+            if s(q, "op") == "unmount"
                 && matches!(error.downcast_ref::<zbus::Error>(),
                 Some(zbus::Error::MethodError(name, _, _)) if name.as_str() == "org.freedesktop.UDisks2.Error.DeviceBusy") =>
         {
             Ok(json!({"unmountBusy":true}))
         }
-        Err(error) if s(&q, "op") == "backup" && error.is::<transfer::ImageCancelled>() => {
-            Ok(json!({"backupCancelled": true, "whole": b(&q, "whole")}))
+        Err(error) if s(q, "op") == "backup" && error.is::<transfer::ImageCancelled>() => {
+            Ok(json!({"backupCancelled": true, "whole": b(q, "whole")}))
         }
         Err(error) if error.is::<transfer::ImageCancelled>() => {
-            Ok(json!({"applyCancelled": true, "whole": b(&q, "whole")}))
+            Ok(json!({"applyCancelled": true, "whole": b(q, "whole")}))
         }
         result => result,
     }
@@ -336,6 +356,7 @@ fn execute(
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
         let ro = op == "attach" && b(q, "readOnly");
+        let size = (op == "newImage").then(|| request_size(q)).transpose()?;
         let f = OpenOptions::new()
             .read(true)
             .write(!ro)
@@ -346,11 +367,10 @@ fn execute(
         if !f.metadata()?.is_file() {
             return Err("Choose a regular image file.".into());
         }
-        if op == "newImage" {
-            f.set_len(request_size(q)?)?
-        }
-        if f.metadata()?.len() == 0 {
-            return Err("This image is empty.".into());
+        if let Some(bytes) = size {
+            f.set_len(bytes)?;
+        } else {
+            transfer::check_attachment(&f, s(q, "imageIdentity"))?;
         }
         opts.insert("read-only", ro.into());
         let id: OwnedObjectPath = call!(

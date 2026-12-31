@@ -118,9 +118,14 @@ DriveDialog {
     readonly property bool formatting: formattingPartition || creating
     readonly property bool formattingPartition: op === "format"
     readonly property bool resizing: op === "resize"
-    readonly property bool sizing: creating || resizing
+    readonly property bool newImage: op === "newImage"
+    readonly property bool attaching: op === "attach"
+    readonly property bool loopImage: newImage || attaching
+    readonly property string imageName: loopImage ? backupPath(filePath.text).split("/").pop() : ""
+    readonly property bool inspecting: applyingImage || attaching
+    readonly property bool sizing: creating || resizing || newImage
     readonly property real minimumMiB: resizing ? v.resize?.min || 1 : 1
-    readonly property real maximumMiB: resizing ? v.resize?.max || 0 : Math.floor((v.size || 0) / 1048576)
+    readonly property real maximumMiB: newImage ? 999999999999 : resizing ? v.resize?.max || 0 : Math.floor((v.size || 0) / 1048576)
     readonly property real partitionBytes: sizing ? createSize.mib * 1048576 : v.size || 0
     readonly property bool validSize: !sizing || (createSize.mib >= minimumMiB && createSize.mib <= maximumMiB)
     readonly property var resizeParts: {
@@ -159,13 +164,14 @@ DriveDialog {
     readonly property bool imageReady: !!imageInfo?.identity && !imageIssue && !!path && !!v.size
         && !v.busy && !v.free && !v.container && !v.ro && !d.ro && !v.system
     function backupPath(path) {
-        if (op !== "backup" || !path.startsWith("/") || path.endsWith("/")) return path
+        if (!saving || !path.startsWith("/") || path.endsWith("/")) return path
         if (path.toLowerCase().endsWith(".xz")) return path
         const base = path.substring(path.lastIndexOf("/") + 1)
         if (base.lastIndexOf(".") <= 0) path += ".img"
-        return path + ".xz"
+        return newImage ? path : path + ".xz"
     }
     function backupFilename(date) {
+        if (newImage) return qsTranslate("Workspace", "Disk image") + " - " + Qt.formatDate(date, "yyyy-MM-dd") + ".img"
         // The GPT name is not a filesystem label. Keep unlabeled images date-only.
         const label = (v.cleartext?.label || "").trim() || (v.label || "").trim()
         const source = whole ? app.driveModel(d) : label
@@ -187,9 +193,13 @@ DriveDialog {
     property int imageRequest: 0
     property var imageInfo: null
     readonly property string imageIssue: {
-        if (!applyingImage || !imageInfo) return ""
+        if (!inspecting || !imageInfo) return ""
         if (imageInfo.error) return app.storageMessage(imageInfo.error)
         if (!imageInfo.bytes) return qsTr("The image is empty.")
+        if (attaching) {
+            if (imageInfo.compressed) return qsTr("Attach a raw disk image as a loop device.")
+            return imageInfo.bytes < 512 ? qsTr("The image does not contain a whole number of sectors.") : ""
+        }
         if (imageInfo.bytes > v.size) {
             const message = whole ? qsTr("This image is %1 too large for this drive.")
                                   : qsTr("This image is %1 too large for this partition.")
@@ -202,21 +212,21 @@ DriveDialog {
     Timer {
         id: inspectDelay
         interval: 200
-        onTriggered: if (form.visible && form.applyingImage)
+        onTriggered: if (form.visible && form.inspecting)
             form.app.backend.inspectImage(filePath.text, form.imageRequest)
     }
     Connections {
         target: form.app.backend
         ignoreUnknownSignals: true
         function onImageInspected(request, result) {
-            if (form.visible && form.applyingImage && request === form.imageRequest)
+            if (form.visible && form.inspecting && request === form.imageRequest)
                 form.imageInfo = JSON.parse(result)
         }
     }
     readonly property bool imaging: applyingImage || op === "backup"
     readonly property bool tracksPartition: resizing || decrypting || settingsMode || unmounting || (imaging && !whole)
     readonly property bool partitionTarget: tracksPartition || deleting || formattingPartition || unlocking || converting
-    readonly property bool targetHeader: initializing || partitionTarget || creating || imaging
+    readonly property bool targetHeader: loopImage || initializing || partitionTarget || creating || imaging
     readonly property bool inlineConfirmation: {
         if (blocked) return false
         if (op === "label") return mount.labelAutoMount && !unchanged
@@ -233,15 +243,15 @@ DriveDialog {
     }
     readonly property bool portable: isPortable(d)
     readonly property alias encryptionDialog: encryption
-    readonly property bool picking: imaging || op === "attach" || op === "newImage"
+    readonly property bool picking: imaging || loopImage
     readonly property bool saving: ["newImage","backup"].includes(op)
     readonly property string partitionWarning: qsTr("All files on this partition will be removed.")
     readonly property string formatIssue: {
-        if (!formatting && !resizing) return ""
+        if (!formatting && !sizing) return ""
         if (!validSize) return qsTr("Enter a size between %1 and %2.")
             .arg(app.ltr(createSize.sizeText(minimumMiB) + " " + sizeUnit.currentText))
             .arg(app.ltr(createSize.sizeText(maximumMiB) + " " + sizeUnit.currentText))
-        if (resizing) return ""
+        if (resizing || newImage) return ""
         const fs = kind.currentValue
         if (!fs) return qsTr("Choose a filesystem.")
         if (encrypting) {
@@ -266,8 +276,6 @@ DriveDialog {
             : v.fs === "xfs" ? qsTr("Encryption may need to shrink XFS. Shrinking is experimental and requires free space in the last allocation group.") : "",
         label: qsTr("This is the name shown in the file manager when you mount the partition."),
         check: qsTr("Scan the filesystem for errors without changing any files."),
-        newImage: qsTr("Create and attach a sparse raw image. Choose a new filename."),
-        attach: qsTr("Attach a raw disk image as a loop device."),
         crypttab: qsTr("This changes /etc/crypttab. The system will prompt for the passphrase at startup."),
         type: qsTr("This changes how the partition is identified. The filesystem stays the same."),
         ownership: qsTr("Set your account as the owner of the filesystem’s top-level folder."),
@@ -381,8 +389,8 @@ DriveDialog {
         autoDetach.checked = !!d.autoclear
         chosenFormat = ""
         if (sizing) {
-            sizeUnit.currentIndex = 0
-            createSize.showMiB(resizing ? Math.floor(v.size / 1048576) : maximumMiB)
+            sizeUnit.currentIndex = newImage ? 1 : 0
+            createSize.showMiB(newImage ? 1024 : resizing ? Math.floor(v.size / 1048576) : maximumMiB)
         }
         setupFormats()
         gpt.checked = true
@@ -393,13 +401,13 @@ DriveDialog {
         options.text = op === "crypttab" ? (v.crypttab?.options ?? "luks,nofail") : ""
         if (op === "fstab" || op === "label" || creating) mount.reset()
         if (op === "type" || op === "flags") metadata.reset()
-        amount.text = op === "newImage" ? "1024" : String(Math.floor((v.size || 0)/1048576))
         scroll.contentY = 0
     }
     onOpened: {
         if (initializing) gpt.forceActiveFocus()
         else if (unlocking || askKey) password.forceActiveFocus()
         else if (converting && !needsRecoverySession) encryptionOption.forceActiveFocus()
+        else if (loopImage) filePath.forceActiveFocus()
         else if (sizing) sizeSlider.forceActiveFocus()
         else if (formattingPartition) kind.forceActiveFocus()
         else if (deleting) confirmNo.forceActiveFocus()
@@ -444,11 +452,17 @@ DriveDialog {
                 close()
             return
         }
+        if (loopImage) {
+            const request = {op, file:backupPath(filePath.text)}
+            if (newImage) request.mib = createSize.mib
+            else Object.assign(request, {imageIdentity:imageInfo.identity, readOnly:readonlyBox.checked})
+            if (app.submit(request, actionTitle)) close()
+            return
+        }
         let payload = {op:op,disk:d.id,key:v.key,whole:whole,token:d.token,
             confirm:inlineConfirmation || creating || ["fstab","label","repair"].includes(op) ? path : confirmation.text,
             file:backupPath(filePath.text),kind:initializing ? tableGroup.checkedButton.scheme : kind.currentValue,
-            label:label.visible || op === "type" ? label.text : "",mib:sizing ? createSize.mib : Number(amount.text),
-            readOnly:readonlyBox.checked,
+            label:label.visible || op === "type" ? label.text : "",mib:sizing ? createSize.mib : Math.floor((v.size || 0) / 1048576),
             password:password.text,newPassword:encrypting ? encryption.key : replacement.text,
             repeat:encrypting ? encryption.key : repeated.text,encrypt:encrypting,encryptionMode:encryption.mode,
             recursive:recursive.checked,options:options.text,remove:remove.checked,enabled:autoDetach.checked}
@@ -488,6 +502,7 @@ DriveDialog {
         nameFilters: form.op === "backup"
             ? [form.whole ? qsTr("Compressed disk image (*.img.xz)") : qsTr("Compressed partition image (*.img.xz)")]
             : form.op === "newImage" ? [qsTr("Disk image (*.img)")]
+            : form.attaching ? [qsTr("Disk image (*.img)").replace("*.img", "*.img *.iso *.raw"), qsTr("All files (*)")]
             : form.applyingImage ? [qsTr("Disk images (*.img *.iso *.raw *.xz *.XZ)"), qsTr("All files (*)")] : []
         onAccepted: {
             const url = selectedFile.toString()
@@ -551,7 +566,7 @@ DriveDialog {
     contentItem: PaneScroll {
         id: scroll
         objectName: "dialogScroll"
-        enabled: form.app.queuedAction?.owner !== form
+        enabled: !form.app.queued(form)
         implicitWidth: 420
         implicitHeight: form.settingsMode ? form.app.scaled(form.settingsBodyHeight) + 6 : contentHeight
         contentHeight: fields.implicitHeight + 6
@@ -568,26 +583,34 @@ DriveDialog {
                 DiskIcon {
                     objectName: "operationIcon"
                     inDialog: true
-                    drive: form.app.currentDrive(form.physicalDrive)
+                    drive: form.loopImage ? ({file:true}) : form.app.currentDrive(form.physicalDrive)
                 }
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 2
                     Prompt {
                         objectName: "targetTitle"
-                        text: form.partitionTarget ? form.app.partitionTitle(form.v) : form.app.title(form.d)
+                        text: form.loopImage ? (form.imageName ? form.app.ltr(form.imageName) : qsTranslate("Workspace", "Disk image"))
+                            : form.partitionTarget ? form.app.partitionTitle(form.v) : form.app.title(form.d)
+                        maximumLineCount: form.loopImage ? 1 : 2147483647
+                        elide: form.loopImage ? Text.ElideMiddle : Text.ElideNone
+                        wrapMode: form.loopImage ? Text.NoWrap : Text.Wrap
                         font.bold: true
                         font.pixelSize: 17 + form.app.textGrowth
                     }
                     Prompt {
                         objectName: "targetSummary"
-                        text: form.creating ? qsTr("%1 free").arg(form.app.ltr(form.app.size(form.v.size)))
+                        text: form.newImage ? form.app.ltr(form.app.size(form.partitionBytes))
+                            : form.attaching ? form.app.ltr(form.imageInfo?.bytes && !form.imageIssue
+                                ? form.app.size(form.imageInfo.bytes) : ".img, .iso, .raw")
+                            : form.creating ? qsTr("%1 free").arg(form.app.ltr(form.app.size(form.v.size)))
                             : form.partitionTarget ? form.app.partitionSummary(form.v) : form.app.subtitle(form.d)
                         visible: !!text && (!form.partitionTarget || !!form.app.partitionLabel(form.v))
                         opacity: 0.9
                     }
                     Prompt {
                         objectName: "targetDevice"
+                        visible: !form.loopImage
                         text: form.app.ltr(form.path)
                         opacity: 0.72
                     }
@@ -675,7 +698,7 @@ DriveDialog {
                 }
             }
             Prompt {
-                visible: !form.targetHeader && !["newImage","attach"].includes(form.op)
+                visible: !form.targetHeader
                 text: [form.app.ltr(form.path), form.app.ltr(form.app.size(form.v.size)), form.v.label].filter(Boolean).join(", ")
                 font.bold: true
             }
@@ -728,7 +751,7 @@ DriveDialog {
                 }
                 Prompt {
                     id: imageLabel
-                    visible: form.imaging
+                    visible: form.picking
                     font.bold: true
                     text: form.saving ? qsTr("Save image to:") : qsTr("Image file:")
                 }
@@ -740,17 +763,17 @@ DriveDialog {
                         id: filePath
                         objectName: "imagePath"
                         Layout.minimumWidth: 0
-                        placeholderText: !form.imaging ? qsTr("Absolute image path")
+                        placeholderText: form.attaching ? qsTr("Open Disk Image")
                             : form.saving ? qsTr("Choose a new image file")
                             : form.whole ? qsTr("Choose an image to apply to the drive")
                                          : qsTr("Choose an image to apply to the partition")
-                        Accessible.name: form.imaging ? imageLabel.text : placeholderText
-                        onEditingFinished: if (form.op === "backup") text = form.backupPath(text)
+                        Accessible.name: imageLabel.text
+                        onEditingFinished: if (form.saving) text = form.backupPath(text)
                         onTextChanged: {
                             inspectDelay.stop()
                             ++form.imageRequest
                             form.imageInfo = null
-                            if (!form.applyingImage) return
+                            if (!form.inspecting) return
                             form.resetAnswer()
                             if (text.startsWith("/") && !text.endsWith("/")) inspectDelay.restart()
                         }
@@ -760,7 +783,7 @@ DriveDialog {
                         icon.name: "folder-open"
                         text: qsTr("Browse...")
                         onClicked: {
-                            if (form.op === "backup") chooser.selectedFile = form.backupUrl(filePath.text)
+                            if (form.saving) chooser.selectedFile = form.backupUrl(filePath.text)
                             chooser.open()
                         }
                     }
@@ -776,7 +799,7 @@ DriveDialog {
                 }
                 Prompt {
                     objectName: "imageSize"
-                    visible: form.applyingImage && filePath.text.startsWith("/") && !filePath.text.endsWith("/")
+                    visible: form.inspecting && filePath.text.startsWith("/") && !filePath.text.endsWith("/")
                         && !form.imageInfo && !inspectDelay.running
                     opacity: 0.8
                     text: qsTr("Checking image size...")
@@ -787,20 +810,11 @@ DriveDialog {
                     color: form.app.ink.negative
                     text: form.imageIssue
                 }
-                CheckBox { id: readonlyBox; visible: form.op === "attach"; text: qsTr("Attach read-only") }
+                CheckBox { id: readonlyBox; objectName: "attachReadOnly"; visible: form.attaching; text: qsTr("Attach read-only") }
                 CheckBox {
                     id: autoDetach
                     visible: form.op === "autoclear"
                     text: qsTr("Detach when no longer in use")
-                }
-                RowLayout {
-                    visible: form.op === "newImage"
-                    Label { text: qsTr("Size (MiB):") }
-                    Field { id: amount; objectName: "newImageMiB"; onTextChanged: form.resetAnswer(); Layout.minimumWidth: 70; validator: RegularExpressionValidator { regularExpression: /[1-9][0-9]{0,11}/ } }
-                    Label {
-                        text: amount.acceptableInput ? form.app.size(Number(amount.text) * 1048576) : ""
-                        opacity: 0.8
-                    }
                 }
                 CheckBox { id: remove; objectName: "removeConfiguration"; onCheckedChanged: form.resetAnswer(); visible: form.config && !!form.v[form.op]; text: qsTr("Remove this configuration") }
                 Prompt { visible: form.resizing; text: qsTr("Drive overview:"); font.bold: true }
@@ -820,10 +834,10 @@ DriveDialog {
                 }
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: form.formatting || form.resizing ? 2 : 1
+                    columns: form.formatting || form.sizing ? 2 : 1
                     columnSpacing: 14
                     rowSpacing: 8
-                    visible: form.resizing || form.formatting || ["label","crypttab"].includes(form.op)
+                    visible: form.sizing || form.formatting || ["label","crypttab"].includes(form.op)
                         || (form.op === "type" && metadata.customType) || (form.op === "flags" && metadata.rawFlags)
                     Prompt {
                         visible: form.config || form.op === "type" || form.op === "flags"
@@ -840,24 +854,30 @@ DriveDialog {
                             id: sizeSlider
                             objectName: "partitionSlider"
                             Layout.fillWidth: true
-                            from: form.minimumMiB
-                            to: Math.max(from, form.maximumMiB)
+                            // Blank images have no target drive to supply a maximum.
+                            // Each tick doubles the size up to 16 TiB. Larger exact values remain editable.
+                            from: form.newImage ? 0 : form.minimumMiB
+                            to: form.newImage ? 24 : Math.max(from, form.maximumMiB)
+                            readonly property int intervals: form.newImage ? 24 : 20
                             enabled: to > from
                             stepSize: 1
                             // The scale below supplies the ticks independently of the MiB step.
                             Kirigami.StyleHints.tickMarkStepSize: -1
                             snapMode: Slider.SnapAlways
-                            value: Math.max(from, Math.min(to, createSize.mib))
-                            Accessible.name: qsTr("Partition size in MiB")
-                            onMoved: createSize.showMiB(Math.round(value))
-                            // Follow the handle's travel, keeping the exact 1 MiB step.
+                            value: Math.max(from, Math.min(to, form.newImage ? Math.log2(Math.max(1, createSize.mib)) : createSize.mib))
+                            Accessible.name: form.newImage ? qsTr("Size:") + " " + form.app.size(form.partitionBytes)
+                                                           : qsTr("Partition size in MiB")
+                            onMoved: {
+                                if (form.newImage) sizeUnit.currentIndex = Math.floor(value / 10)
+                                createSize.showMiB(form.newImage ? 2 ** Math.round(value) : Math.round(value))
+                            }
                             Repeater {
-                                model: sizeSlider.enabled ? 21 : 0
+                                model: sizeSlider.enabled ? sizeSlider.intervals + 1 : 0
                                 delegate: Rectangle {
                                     required property int index
-                                    readonly property bool major: index % 5 === 0
+                                    readonly property bool major: index % (form.newImage ? 4 : 5) === 0
                                     x: Math.round(sizeSlider.leftPadding + sizeSlider.handle.width / 2
-                                        + (sizeSlider.availableWidth - sizeSlider.handle.width) * index / 20)
+                                        + (sizeSlider.availableWidth - sizeSlider.handle.width) * index / sizeSlider.intervals)
                                     y: Math.round(sizeSlider.handle.y + sizeSlider.handle.height + 1)
                                     width: 1
                                     height: major ? 7 : 4
@@ -913,7 +933,7 @@ DriveDialog {
                                 return Math.max(85, sizeMetrics.advanceWidth(widest) + 24)
                             }
                             horizontalAlignment: TextInput.AlignRight
-                            Accessible.name: qsTr("Partition size in %1").arg(sizeUnit.currentText)
+                            Accessible.name: form.newImage ? qsTr("Size:") + " " + sizeUnit.currentText : qsTr("Partition size in %1").arg(sizeUnit.currentText)
                             inputMethodHints: Qt.ImhFormattedNumbersOnly
                             validator: DoubleValidator {
                                 bottom: 0
@@ -926,7 +946,7 @@ DriveDialog {
                             id: sizeUnit
                             objectName: "partitionUnit"
                             Layout.preferredWidth: Math.max(76, sizeMetrics.advanceWidth("MiB") + 48)
-                            Accessible.name: qsTr("Partition size unit")
+                            Accessible.name: form.newImage ? qsTr("Size:") : qsTr("Partition size unit")
                             model: form.maximumMiB >= 1048576 ? ["MiB", "GiB", "TiB"]
                                  : form.maximumMiB >= 1024 ? ["MiB", "GiB"] : ["MiB"]
                             enabled: count > 1
@@ -934,13 +954,13 @@ DriveDialog {
                             onCurrentIndexChanged: if (currentIndex >= 0) createSize.showMiB(createSize.mib)
                         }
                     }
-                    Item { visible: form.sizing }
+                    Item { visible: form.sizing && !form.newImage }
                     Prompt {
                         objectName: "allocationPreview"
-                        visible: form.sizing
+                        visible: form.sizing && !form.newImage
                         opacity: 0.85
                         text: {
-                            if (!form.sizing || !form.validSize) return ""
+                            if (!visible || !form.validSize) return ""
                             const selected = form.app.ltr(form.app.size(form.partitionBytes))
                             if (form.resizing) return qsTr("Current size: %1").arg(form.app.ltr(form.app.size(form.v.size)))
                             if (form.partitionBytes === form.v.size) return qsTr("%1 selected").arg(selected)
@@ -1052,7 +1072,7 @@ DriveDialog {
                         objectName: "volumeLabel"
                         // Names follow the interface. Paths and numeric fields keep their LTR alignment.
                         LayoutMirroring.enabled: form.app.rtl && (form.formatting || form.op === "label")
-                        visible: !form.resizing && (!form.formatting || kind.currentValue !== "empty")
+                        visible: !form.newImage && !form.resizing && (!form.formatting || kind.currentValue !== "empty")
                         enabled: !remove.checked
                         placeholderText: form.formatting ? qsTr("Optional")
                             : form.op === "crypttab" ? qsTr("Mapping name")
@@ -1259,7 +1279,8 @@ DriveDialog {
             visible: !form.needsRecoverySession && !form.blocked
             width: visible ? implicitWidth : 0
             height: cancelButton.height
-            icon.name: form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
+            icon.name: form.loopImage ? (form.newImage ? "document-new" : "document-open")
+                : form.imaging ? (form.saving ? "document-save-as" : "dialog-ok-apply")
                 : form.decrypting ? "document-decrypt"
                 : form.settingsMode && !form.converting ? "dialog-ok-apply"
                 : form.resizing ? "transform-scale"
@@ -1270,8 +1291,9 @@ DriveDialog {
                 : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Check and Repair")
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
                 : form.settingsMode ? qsTr("Apply")
-                : form.creating || form.op === "backup" ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
-            enabled: !form.app.working && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
+                : form.attaching ? qsTranslate("Workspace", "Attach Disk Image")
+                : form.creating || form.saving ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
+            enabled: !(form.loopImage ? form.app.globalJob : form.app.working) && !encryption.visible && (!form.typedConfirmation || confirmation.text === form.path)
                 && (!form.settingsMode || (!form.blocked && !form.inputIssue && !form.unchanged))
                 && (!form.converting || (form.encrypting && !form.needsRecoverySession && !form.v.ro && !form.d.ro && !form.v.encrypted))
                 && (form.op !== "repair" || !!form.path)
@@ -1288,7 +1310,9 @@ DriveDialog {
                 && (!form.applyingImage || form.imageReady)
                 && (form.op !== "backup" || (!!form.v.size && !form.v.free && !form.v.container))
                 && (!form.passwords || (replacement.length > 0 && replacement.text === repeated.text))
-                && (!amount.visible || amount.acceptableInput) && (!password.visible || password.length > 0)
+                && (!form.newImage || form.validSize)
+                && (!form.attaching || (!!form.imageInfo?.identity && !form.imageIssue))
+                && (!password.visible || password.length > 0)
             DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
             onClicked: form.perform()
         }

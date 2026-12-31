@@ -96,7 +96,12 @@ Drives recognizes the stock Fluff Linux systemd and mkinitcpio layout with GRUB,
 
 ## Disk and partition images
 
-- **Disk images** - Use the **+** menu in the sidebar to create a blank sparse image (Ctrl+N) or attach a raw image (Ctrl+O). Existing images attach read-only by default. **Create Disk Image** saves a mounted or unmounted drive, including the running system drive, as an XZ-compressed backup (`.img.xz`). **Apply Disk Image** accepts raw and XZ-compressed images. For a single partition, choose **Create Partition Image** or **Apply Partition Image** directly above **Format Partition** in the partition menu.
+Use the **+** menu in the sidebar to work with an image as a drive.
+
+- **New Disk Image** (Ctrl+N) creates and attaches a blank sparse file. Choose a filename and use the slider or enter an exact size in MiB, GiB or TiB. The file uses more space as you write to it.
+- **Attach Disk Image** (Ctrl+O) opens an existing raw image read-only by default. Clear **Attach read-only** to allow changes to the original file.
+
+**Create Disk Image** saves a mounted or unmounted drive, including the running system drive, as an XZ-compressed backup (`.img.xz`). **Apply Disk Image** accepts raw and XZ-compressed images. For a single partition, choose **Create Partition Image** or **Apply Partition Image** directly above **Format Partition** in the partition menu.
 
 **Create** reads the source without unmounting it and streams all sectors into an XZ file. Drives then decodes the saved image to check the XZ checksums and original byte count. Neither step needs an uncompressed temporary file. Encrypted or already compressed content may take up about as much space as the original.
 
@@ -107,6 +112,10 @@ For a consistent backup, start your computer in a recovery environment or a Fluf
 Drives retries failed reads down to the logical sector size. Unreadable sectors become zeros at their original offsets. The final warning reports the affected sector count, bytes and percentage. You can keep or delete the incomplete image. Other errors and cancellation stop the copy and trigger cleanup of the new file. Existing backup files are never overwritten.
 
 ### Applying an image
+
+To write the same image to several drives, start **Apply Disk Image** on each destination and confirm each one separately. The writes run in parallel. Select a drive to see its progress or cancel just that write. Keep the source image available until all writes finish.
+
+Drives runs one operation at a time per physical drive, including all its partitions and unlocked volumes. Operations on separate drives can overlap. Benchmarks run one at a time across all drives. Changes to shared startup mount settings may also wait for each other.
 
 **Apply** keeps **Yes**, **No** and **Apply** disabled until the selected image passes the size and alignment checks. If it is too large, the dialog shows how much it exceeds the capacity. Selecting a different file resets confirmation. For XZ files, Drives uses the size after decompression. It verifies the entire XZ stream before opening the target for writing, then streams the image directly to the device. This takes two passes and requires no extracted temporary file. Decoder memory is limited to 512 MiB. Images must end on a logical sector boundary. Applying an image replaces the first image-sized region and leaves trailing bytes unchanged.
 

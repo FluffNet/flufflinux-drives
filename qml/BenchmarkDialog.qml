@@ -44,7 +44,8 @@ DriveDialog {
     property bool mixed: false
     property bool zero: false
     property int mixWrite: 30
-    readonly property bool running: app.jobTool === bench
+    readonly property var job: app.jobFor(drive)
+    readonly property bool running: job?.tool === bench
     readonly property bool compact: width < 510
     readonly property bool tightSetup: compact && shortView
     readonly property bool shortView: report ? height < 570 : height < 330
@@ -52,7 +53,7 @@ DriveDialog {
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
         && ["gpt","dos"].includes(drive.table)
         && !!drive.volumes?.some(v => v.free && v.size >= (mib + Math.max(128,mib/8))*1048576)
-    readonly property bool canStart: !app.working && !!drive.dev && !!drive.size && !!size.currentText
+    readonly property bool canStart: !app.benchmarking && !app.busyFor(drive) && !!drive.dev && !!drive.size && !!size.currentText
     readonly property int runs: count.currentIndex + 1
     readonly property int mib: 16 * Math.pow(2, size.currentIndex)
     readonly property int duration: preset === "flash" ? 1 : 5
@@ -149,7 +150,7 @@ DriveDialog {
         if (!running || stopping) return
         stopping = true
         status = qsTr("Stopping…")
-        app.backend.cancel()
+        job.cancel()
     }
     function merge(event) {
         if (event.scratch !== undefined) rawRead = !event.scratch
@@ -291,7 +292,7 @@ DriveDialog {
     contentItem: PaneScroll {
         id: scroll
         objectName: "benchmarkScroll"
-        enabled: bench.app.queuedAction?.owner !== bench
+        enabled: !bench.app.queued(bench)
         contentHeight: body.implicitHeight + 4
         ColumnLayout {
             id: body
@@ -625,7 +626,7 @@ DriveDialog {
             Layout.fillWidth: true
             Layout.leftMargin: 14; Layout.rightMargin: 14
             visible: bench.running
-            value: Math.max(0,bench.app.progress)
+            value: Math.max(0,bench.job?.progress ?? 0)
         }
         RowLayout {
             Layout.fillWidth: true

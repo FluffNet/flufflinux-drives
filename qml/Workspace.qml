@@ -59,20 +59,30 @@ Rectangle {
     readonly property color line: Qt.alpha(palette.text, 0.14)
     readonly property color surface: Qt.tint(palette.window, Qt.alpha(palette.text, 0.045))
     readonly property ReadableColors ink: ReadableColors { background: root.palette.window }
-    property string pending: ""
-    property var queuedAction: null
-    readonly property bool jobActive: pending !== "" && pending !== "scan"
-    readonly property bool working: !!queuedAction || jobActive
-    property real progress: -1
+    // Jobs outlive the selected drive and any tool window that started them.
+    // Never retain the request here - it can contain passwords.
+    property int nextJob: 0
+    property var jobs: []
+    property var queuedActions: []
+    readonly property bool scanning: jobs.some(j => j.op === "scan")
+    readonly property bool benchmarking: jobs.some(j => j.op === "benchmark")
+        || queuedActions.some(a => a.owner instanceof BenchmarkDialog)
+    readonly property bool anyWorking: queuedActions.length > 0 || jobs.some(j => j.op !== "scan")
+    readonly property var globalJob: jobs.find(j => !j.driveId && j.op !== "scan") || null
+    readonly property var currentJob: jobFor(disk) || globalJob
+    readonly property string pending: currentJob?.op || (scanning ? "scan" : "")
+    readonly property bool jobActive: !!currentJob
+    readonly property bool working: !!globalJob || busyFor(disk)
+    readonly property real progress: currentJob?.progress ?? -1
     readonly property bool imaging: pending === "backup" || pending === "restore"
     readonly property bool measuredTransfer: imaging || pending === "encrypt" || pending === "decrypt"
     readonly property bool finishingEncryption: (pending === "encrypt" || pending === "decrypt") && progress >= 1
-    property bool checkingImage: false
-    property bool finishingImage: false
-    property bool cancelRequested: false
-    property bool waitingForDrive: false
-    property real bytesPerSecond: 0
-    property real secondsLeft: 0
+    readonly property bool checkingImage: !!currentJob?.checkingImage
+    readonly property bool finishingImage: !!currentJob?.finishingImage
+    readonly property bool cancelRequested: !!currentJob?.cancelRequested
+    readonly property bool waitingForDrive: !!currentJob?.waitingForDrive
+    readonly property real bytesPerSecond: currentJob?.bytesPerSecond || 0
+    readonly property real secondsLeft: currentJob?.secondsLeft || 0
     readonly property bool showSpeed: measuredTransfer && !finishingEncryption && !waitingForDrive && !cancelRequested
         && !finishingImage && bytesPerSecond > 0
     function timeLeft(seconds) {
@@ -81,16 +91,57 @@ Rectangle {
         if (seconds >= 60) return qsTr("%1 min %2 s left").arg(number(Math.floor(seconds/60))).arg(number(seconds%60))
         return qsTr("%1 s left").arg(number(seconds))
     }
-    Timer {
-        id: transferDelay
-        interval: 4000
-        onTriggered: if (root.measuredTransfer && !root.finishingEncryption && !root.finishingImage && !root.cancelRequested) root.waitingForDrive = true
+    readonly property real unreadableSectors: currentJob?.unreadableSectors || 0
+    Component {
+        id: jobFactory
+        QtObject {
+            id: task
+            required property string jobId
+            required property string op
+            required property string driveId
+            required property string device
+            required property string hardware
+            required property string title
+            required property bool applying
+            property var tool: null
+            property var preview: null
+            property real progress: -1
+            property bool checkingImage: false
+            property bool finishingImage: false
+            property bool cancelRequested: false
+            property bool waitingForDrive: false
+            property real bytesPerSecond: 0
+            property real secondsLeft: 0
+            property real unreadableSectors: 0
+            property Timer delay: Timer {
+                interval: 4000
+                onTriggered: task.waitingForDrive = true
+            }
+            function update(msg) {
+                progress = msg.progress
+                checkingImage = !!msg.checkingImage
+                waitingForDrive = false
+                finishingImage = !!msg.finishingImage
+                bytesPerSecond = msg.bytesPerSecond || 0
+                secondsLeft = msg.secondsLeft || 0
+                unreadableSectors = msg.unreadableSectors || 0
+                if (op === "benchmark") tool?.update(msg)
+                if (["restore","backup","encrypt","decrypt"].includes(op)
+                        && !finishingImage && progress < 1 && !cancelRequested) delay.restart()
+                else delay.stop()
+            }
+            function cancel() {
+                if (cancelRequested) return
+                cancelRequested = true
+                delay.stop()
+                root.backend.cancel(jobId)
+            }
+        }
     }
-    property real unreadableSectors: 0
     property bool loaded: false
     property string errorText: ""
     property var activeMenu: null
-    property string jobTitle: ""
+    readonly property string jobTitle: currentJob?.title || ""
     // Match FluffInstall's active step indicator.
     readonly property Component busySpinner: Canvas {
         id: spinner
@@ -116,11 +167,10 @@ Rectangle {
             running: spinner.visible
         }
     }
-    property string jobDriveId: ""
-    property var jobTool: null
-    property bool applyingDisk: false
+    readonly property string jobDriveId: currentJob?.driveId || ""
+    readonly property bool applyingDisk: !!currentJob?.applying
     // null while probing, [] when no reliable layout could be read.
-    property var imagePreview: null
+    readonly property var imagePreview: currentJob?.preview ?? null
     property string preferred: ""
     property var createdSelection: null
 
@@ -214,18 +264,31 @@ Rectangle {
         const summary = driveSummary(d)
         return summary === title(d) ? "" : summary
     }
-    function notice(message, failure) {
+    // Keep results from separate drives distinguishable even when the workers
+    // finish in the same poll. A later success must not hide an earlier error.
+    property var notices: []
+    function nextNotice() {
+        if (banner.visible || !notices.length) return
+        const item = notices.shift()
+        notice(item.message, item.failure, item.device, item.type)
+    }
+    function notice(message, failure, device = "", type = undefined) {
         if (!failure && !disk.id) return
+        if (device && banner.visible && banner.device && banner.device !== device) {
+            notices.push({message, failure, device, type})
+            return
+        }
+        banner.device = device
         // Escape device-provided text before adding explicit line breaks.
         const escapeText = text => text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
         banner.text = Array.isArray(message) ? message.map(escapeText).join("<br>") : escapeText(message)
-        banner.type = failure ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive
+        banner.type = type ?? (failure ? Kirigami.MessageType.Error : Kirigami.MessageType.Positive)
         banner.visible = true
         if (!failure) dismiss.restart()
         else dismiss.stop()
     }
     function singlePartitionKey(d) {
-        if (applyingDisk && jobDriveId === d.id) return ""
+        if (jobFor(d)?.applying) return ""
         const parts = d.volumes
         return parts?.length === 1 && !parts[0].free ? parts[0].key : ""
     }
@@ -252,45 +315,63 @@ Rectangle {
         const part = volumes.find(v => !v.free && v.id === target.volume)
         if (part) selectVolume(part.key)
     }
+    function physicalDrive(id) {
+        return drives.find(d => d.id === id || d.volumes?.some(v => v.cleartext?.id === id))
+    }
+    function jobFor(d) {
+        if (!d?.id) return null
+        return jobs.find(j => j.driveId === d.id || (j.hardware && j.hardware === d.drive)) || null
+    }
+    function busyFor(d) {
+        return !!jobFor(d) || queuedActions.some(a => a.driveId === d?.id)
+    }
     function submit(q, title, tool = null) {
-        if (pending !== "" || !backend.submit(JSON.stringify(q))) return false
-        if (q.op !== "scan") {
-            createdSelection = q.op === "create" && q.disk === disk.id
-                ? {id:disk.id, sequence:disk.sequence, serial:disk.serial, mediaDetected:disk.mediaDetected}
-                : null
-        }
-        // An unlocked partition may have its own UDisks ID. Keep its job on
-        // the physical drive even when the user changes the selection.
-        jobDriveId = q.disk && q.op !== "newImage" && q.op !== "attach"
-            ? (drives.find(d => d.id === q.disk || d.volumes?.some(v => v.cleartext?.id === q.disk))?.id || q.disk)
-            : ""
-        jobTool = tool
-        pending = q.op
-        applyingDisk = q.op === "restore" && !!q.whole
-        if (applyingDisk && jobDriveId === disk.id) volumeKey = ""
-        progress = -1
-        checkingImage = false
-        finishingImage = cancelRequested = waitingForDrive = false
-        bytesPerSecond = secondsLeft = 0
-        unreadableSectors = 0
-        jobTitle = title || ""
-        if (working) banner.visible = false
+        const drive = ["attach","newImage","scan"].includes(q.op) ? null : physicalDrive(q.disk)
+        if (q.op === "scan" ? scanning : (drive ? busyFor(drive) : !!globalJob)) return false
+        if (q.op === "benchmark" && benchmarking) return false
+        const jobId = String(++nextJob)
+        if (!backend.submit(JSON.stringify(Object.assign({}, q, {jobId})))) return false
+        registerJob(jobId, q, title, tool, drive)
         return true
+    }
+    function registerJob(jobId, q, title, tool, drive) {
+        const driveId = drive?.id || (["attach","newImage","scan"].includes(q.op) ? "" : q.disk || "")
+        const job = jobFactory.createObject(root, {
+            jobId, op:q.op, driveId, tool, title:title || "",
+            device:drive?.dev || "",
+            hardware:drive?.drive && drive.drive !== "/" ? drive.drive : "",
+            applying:q.op === "restore" && !!q.whole
+        })
+        jobs = [...jobs, job]
+        if (q.op === "scan") return
+        if (driveId === disk.id) {
+            createdSelection = q.op === "create"
+                ? {jobId, id:disk.id, sequence:disk.sequence, serial:disk.serial, mediaDetected:disk.mediaDetected}
+                : null
+            if (job.applying) volumeKey = ""
+        }
+        if (!banner.device || banner.device === job.device) banner.visible = false
     }
     property bool scanQueued: false
     function refresh() {
-        scanQueued = false
-        submit({op:"scan"}, "")
+        scanQueued = scanning
+        if (!scanning) submit({op:"scan"}, "")
     }
-    // The worker handles one request at a time. Only a user's click should
-    // block other actions while an inventory scan is in flight.
+    function queued(owner) {
+        return queuedActions.some(a => a.owner === owner)
+    }
+    // A scan can invalidate several open windows. Revalidate each click
+    // independently and discard only those whose owner closed or changed.
     function deferUntilScanned(owner, resume) {
-        if (pending !== "scan") return false
-        if (!queuedAction) queuedAction = {owner, resume}
+        if (!scanning) return false
+        const d = owner === root ? disk : (owner.drive || owner.d || disk)
+        const driveId = physicalDrive(d.id)?.id || d.id || ""
+        if (!queuedActions.some(a => a.driveId === driveId))
+            queuedActions = [...queuedActions, {owner, driveId, resume}]
         return true
     }
     function cancelDeferred(owner) {
-        if (queuedAction?.owner === owner) queuedAction = null
+        queuedActions = queuedActions.filter(a => a.owner !== owner)
     }
     function supportsPowerControl(d) {
         return !!d?.ata && !!d.pmSupported && !!d.rotational && !d.optical
@@ -336,7 +417,7 @@ Rectangle {
     }
     function ask(op, title, whole = false) {
         if (op === "smart" || op === "benchmark") return openTool(op)
-        if (working || (op === "format" && unknownVolume(vol))) return
+        if (["attach", "newImage"].includes(op) ? globalJob : working || (op === "format" && unknownVolume(vol))) return
         if (op === "standby" || op === "wake") {
             if (whole) requestPower(op, title, disk)
         } else if ((op === "unmount" || op === "stopSwap") && vol.encrypted && vol.cleartext) {
@@ -397,48 +478,36 @@ Rectangle {
         return message
     }
     function finish(msg) {
-        if (!pending) return
+        const job = jobs.find(j => j.jobId === msg.jobId)
+        if (!job) return
         if (msg.imagePreview !== undefined) {
-            if (applyingDisk) imagePreview = msg.imagePreview || []
+            if (job.applying) job.preview = msg.imagePreview || []
             return
         }
         if (msg.progress !== undefined) {
-            progress = msg.progress
-            checkingImage = !!msg.checkingImage
-            if (measuredTransfer) {
-                waitingForDrive = false
-                finishingImage = !!msg.finishingImage
-                bytesPerSecond = msg.bytesPerSecond || 0
-                secondsLeft = msg.secondsLeft || 0
-                if (!finishingImage && !finishingEncryption && !cancelRequested) transferDelay.restart()
-                else transferDelay.stop()
-            }
-            unreadableSectors = msg.unreadableSectors || 0
-            if (pending === "benchmark") jobTool?.update(msg)
+            job.update(msg)
             return
         }
         if (msg.error) msg.error = storageMessage(msg.error)
         if (msg.message) msg.message = storageMessage(msg.message)
         if (msg.mountWarning) msg.mountWarning = storageMessage(msg.mountWarning)
-        let was = pending
-        const tool = jobTool
-        jobTool = null
-        if (was === "create" && createdSelection) {
+        const was = job.op
+        const tool = job.tool
+        const title = job.title
+        const device = job.device
+        jobs = jobs.filter(j => j !== job)
+        job.destroy()
+        if (was === "create" && createdSelection?.jobId === msg.jobId) {
             // UDisks can publish the new partition a scan after returning its object path.
             createdSelection = msg.volume && !msg.error && !msg.staleTarget
                 ? Object.assign({}, createdSelection, {volume:msg.volume, expires:Date.now() + 15000})
                 : null
         }
-        transferDelay.stop()
-        pending = ""
-        applyingDisk = false
-        imagePreview = null
-        jobDriveId = ""
         if (was === "scan") {
             loaded = true
             errorText = msg.error || ""
             if (msg.error) {
-                queuedAction = null
+                queuedActions = []
                 if (drives.length) notice(msg.error, true)
                 return
             }
@@ -467,10 +536,15 @@ Rectangle {
             selectCreatedPartition()
             if (!diskId && banner.type === Kirigami.MessageType.Positive) banner.visible = false
             // Obsolete dialogs have closed and discarded their queued click.
-            const action = queuedAction
-            queuedAction = null
-            if (action) action.resume()
+            const actions = queuedActions
+            queuedActions = []
+            for (const action of actions) action.resume()
             return
+        }
+        const resultNotice = (message, failure, type) => {
+            const identify = device && !Array.isArray(message)
+                && (device !== disk.dev || anyWorking || (banner.visible && banner.device !== device))
+            notice(identify ? [ltr(device)].concat(message) : message, failure, device, type)
         }
         if (was === "benchmark" && tool) {
             if (msg.staleTarget) tool.close()
@@ -483,7 +557,7 @@ Rectangle {
             else {
                 const text = msg.error || (was === "selftest" ? qsTr("Self-test requested.") : qsTr("Stop requested."))
                 if (tool?.visible) tool.testMessage = text
-                else notice(text, !!msg.error)
+                else resultNotice(text, !!msg.error)
             }
             refresh()
             return
@@ -493,26 +567,26 @@ Rectangle {
             return
         }
         if (was === "unmount" && msg.unmountBusy) {
-            notice(qsTr("This partition is in use. Close any files or apps using it and try again."), true)
+            resultNotice(qsTr("This partition is in use. Close any files or apps using it and try again."), true)
             refresh()
             return
         }
         if (was === "decrypt" && msg.passwordRequired) {
-            if (disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
+            if (!editor.visible && disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
                     && vol.encrypted && (vol.cleartext?.token || "") === (msg.mappingToken || "")) {
                 editor.requestDecryptKey(!!msg.incorrectPassphrase)
             } else refresh()
             return
         }
         if (was === "mount" && msg.passwordRequired) {
-            if (disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
+            if (!editor.visible && disk.id === msg.disk && disk.token === msg.token && vol.key === msg.key
                     && vol.encrypted && !vol.unlocked)
                 editor.begin("mount",qsTr("Mount Partition"),false)
             else refresh()
             return
         }
         if (was === "mount" && (msg.mountCancelled || msg.mountDenied)) {
-            if (msg.mountDenied) notice(qsTr("You don’t have permission to mount this partition."), true)
+            if (msg.mountDenied) resultNotice(qsTr("You don’t have permission to mount this partition."), true)
             refresh()
             return
         }
@@ -524,7 +598,7 @@ Rectangle {
             const label = partitionLabel(part)
             const details = [label && "\u2068" + label + "\u2069", ltr(part.dev), ltr(size(part.size)), type]
                 .filter(Boolean).join(qsTr(", "))
-            notice([
+            resultNotice([
                 qsTr("Unable to mount encrypted partition."),
                 model && "\u2068" + model + "\u2069",
                 details,
@@ -534,23 +608,19 @@ Rectangle {
             return
         }
         if (was === "backup" && msg.backupCancelled) {
-            notice(msg.whole ? qsTr("Create disk image was cancelled") : qsTr("Create partition image was cancelled"), false)
-            banner.type = Kirigami.MessageType.Information
+            resultNotice(msg.whole ? qsTr("Create disk image was cancelled") : qsTr("Create partition image was cancelled"), false, Kirigami.MessageType.Information)
         } else if (was === "restore" && msg.applyCancelled) {
-            notice(msg.whole ? qsTr("Apply disk image was cancelled") : qsTr("Apply partition image was cancelled"), false)
-            banner.type = Kirigami.MessageType.Information
+            resultNotice(msg.whole ? qsTr("Apply disk image was cancelled") : qsTr("Apply partition image was cancelled"), false, Kirigami.MessageType.Information)
         } else if (was === "backup" && msg.unreadableSectors > 0 && !msg.error) {
-            recovery.report = msg
-            recovery.open()
+            recovery.enqueue(msg)
         } else if (was === "backup" && msg.sourceChanged && !msg.error) {
-            notice(qsTr("Image saved, but the source changed during the copy. For a consistent backup, repeat with the source offline."), true)
-            banner.type = Kirigami.MessageType.Warning
-        } else if (msg.mountWarning) notice(msg.mountWarning, true)
-        else if (msg.error) notice(msg.error, true)
+            resultNotice(qsTr("Image saved, but the source changed during the copy. For a consistent backup, repeat with the source offline."), true, Kirigami.MessageType.Warning)
+        } else if (msg.mountWarning) resultNotice(msg.mountWarning, true)
+        else if (msg.error) resultNotice(msg.error, true)
         else {
-            preferred = msg.select || ""
+            if (msg.select) preferred = msg.select
             if (!["eject", "closeTray", "standby", "wake"].includes(was))
-                notice(msg.message || qsTr("%1 completed.").arg(jobTitle), false)
+                resultNotice(msg.message || qsTr("%1 completed.").arg(title), false)
         }
         refresh()
     }
@@ -563,7 +633,7 @@ Rectangle {
     // Batch related signals and retain changes arriving during a scan or an operation.
     Timer {
         interval: 120
-        running: root.scanQueued && !root.pending
+        running: root.scanQueued && !root.scanning
         onTriggered: root.refresh()
     }
     // Refresh the visible drive view even when UDisks sends no change signal.
@@ -577,7 +647,7 @@ Rectangle {
         onTriggered: root.scanQueued = true
     }
     Timer {
-        interval: 40; repeat: true; running: !!root.pending
+        interval: 40; repeat: true; running: root.jobs.length > 0
         onTriggered: {
             for (let i = 0; i < 128; ++i) {
                 let packet = root.backend.poll()
@@ -618,7 +688,7 @@ Rectangle {
                     ActionButton {
                         objectName: "imageMenuButton"
                         flat: true
-                        symbol: "list-add"; hint: qsTr("Disk images"); enabled: !root.working
+                        symbol: "list-add"; hint: qsTr("Disk images"); enabled: !root.globalJob
                         onClicked: imageMenu.popup(root.rtl ? 0 : width - imageMenu.width, height)
                         Menu {
                             id: imageMenu
@@ -662,11 +732,12 @@ Rectangle {
                         leftPadding: leftInset + 9
                         rightPadding: rightInset + 9
                         readonly property string device: root.ltr(modelData.display || modelData.dev)
-                        readonly property bool busy: root.working && root.jobDriveId === modelData.id
+                        readonly property var job: root.jobFor(modelData)
+                        readonly property bool busy: !!job
                         height: Math.max(68, labels.implicitHeight + 20)
                         highlighted: modelData.id === root.disk.id
                         Accessible.name: [modelLabel.text, summaryLabel.text, device, entryIcon.statusText,
-                                          busy ? root.jobTitle : ""].filter(Boolean).join(", ")
+                                          busy ? job.title : ""].filter(Boolean).join(", ")
                         onClicked: root.selectDrive(modelData)
                         background: Rectangle {
                             color: entry.highlighted ? Qt.alpha(root.palette.highlight,0.2)
@@ -920,6 +991,8 @@ Rectangle {
         Kirigami.InlineMessage {
             id: banner
             objectName: "statusBanner"
+            property string device: ""
+            onVisibleChanged: if (!visible && root.notices.length) Qt.callLater(root.nextNotice)
             width: parent.width
             showCloseButton: true
             visible: false
@@ -1044,10 +1117,7 @@ Rectangle {
                     enabled: !root.cancelRequested
                     icon.name: "dialog-cancel"
                     text: root.cancelRequested ? qsTr("Canceling...") : qsTr("Cancel")
-                    onClicked: {
-                        root.cancelRequested = true
-                        root.backend.cancel()
-                    }
+                    onClicked: root.currentJob?.cancel()
                 }
             }
         }
@@ -1055,6 +1125,34 @@ Rectangle {
     DriveDialog {
         id: recovery
         objectName: "imageRecovery"
+        property var waiting: []
+        function enqueue(msg) {
+            if (report.jobId || visible) waiting.push(msg)
+            else {
+                report = msg
+                open()
+            }
+        }
+        function resolve(discard) {
+            const error = root.backend.resolveIncompleteImage(report.jobId, discard)
+            if (waiting.length) report = waiting.shift()
+            else {
+                report = {}
+                close()
+            }
+            if (error) root.notice(root.storageMessage(error),true)
+        }
+        onClosed: {
+            // The window close button keeps only the image just shown.
+            if (report.jobId) root.backend.resolveIncompleteImage(report.jobId, false)
+            report = {}
+            if (waiting.length) showNext.restart()
+        }
+        property Timer showNext: Timer {
+            interval: 1
+            onTriggered: if (recovery.waiting.length && !recovery.visible)
+                recovery.enqueue(recovery.waiting.shift())
+        }
         property var report: ({})
         owner: root
         font.pixelSize: root.bodyPixels
@@ -1106,19 +1204,15 @@ Rectangle {
                 objectName: "keepImage"
                 text: qsTr("Keep Image")
                 icon.name: "dialog-ok"
-                DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
-                onClicked: recovery.close()
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: recovery.resolve(false)
             }
             Button {
                 objectName: "discardImage"
                 text: qsTr("Delete Image")
                 icon.name: "user-trash"
-                DialogButtonBox.buttonRole: DialogButtonBox.DestructiveRole
-                onClicked: {
-                    const error = root.backend.discardIncompleteImage()
-                    recovery.close()
-                    if (error) root.notice(root.storageMessage(error),true)
-                }
+                DialogButtonBox.buttonRole: DialogButtonBox.ActionRole
+                onClicked: recovery.resolve(true)
             }
         }
     }
@@ -1206,7 +1300,7 @@ Rectangle {
         if (!panel) return null
         toolWindows = [...toolWindows, panel]
         panel.closed.connect(() => {
-            if (jobTool === panel) jobTool = null
+            for (const job of jobs) if (job.tool === panel) job.tool = null
             toolWindows = toolWindows.filter(p => p !== panel)
             panel.destroy()
         })

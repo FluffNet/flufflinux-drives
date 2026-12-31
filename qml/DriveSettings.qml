@@ -30,7 +30,7 @@ DriveDialog {
         }
         return patch
     }
-    readonly property bool queued: app.queuedAction?.owner === form
+    readonly property bool queued: app.queued(form)
     readonly property bool changed: Object.keys(changes).length > 0
     property real tallestPage: 0
     readonly property bool stale: visible && JSON.stringify(app.currentDrive(drive).settings) !== JSON.stringify(original)
@@ -68,7 +68,7 @@ DriveDialog {
         open()
     }
     function apply() {
-        if (!opened || stale || !changed || app.working) return
+        if (!opened || stale || !changed || app.busyFor(form.drive)) return
         if (app.deferUntilScanned(form, () => form.apply())) return
         if (app.submit({op:"settings", disk:drive.id, token:drive.token, whole:true,
                         original:original, changes:changes}, title)) close()
@@ -292,7 +292,7 @@ DriveDialog {
             icon.name: "dialog-ok-apply"
             Layout.rightMargin: 12
             Layout.bottomMargin: 12
-            enabled: form.changed && !form.stale && !form.app.working
+            enabled: form.changed && !form.stale && !form.app.busyFor(form.drive)
             onClicked: form.apply()
         }
     }
