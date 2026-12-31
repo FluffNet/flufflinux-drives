@@ -80,7 +80,7 @@ pub(super) fn run(
         "key":q["newPassword"]});
     // A busy filesystem must stop cleanly. Never force, detach or format it.
     if b(v, "busy") {
-        release::prepare(c, drives, d, v, release::Mode::Eject)?;
+        release::prepare(c, drives, d, v, release::Mode::Graceful)?;
     }
     invoke(None, &request, &progress)
 }
@@ -202,7 +202,7 @@ pub(super) fn decrypt(
     }
     let fresh = scan(&objects(c)?);
     decrypt_target(&fresh, q)?;
-    release::prepare(c, &fresh, disk, v, release::Mode::Eject)?;
+    release::prepare(c, &fresh, disk, v, release::Mode::Graceful)?;
     let latest = scan(&objects(c)?);
     let part = release::refresh(&latest, disk, v)?;
     if b(part, "busy") || b(part, "system") || b(part, "ro") {

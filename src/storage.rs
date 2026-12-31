@@ -428,7 +428,7 @@ fn execute(
             {
                 return Err(StaleTarget.into());
             }
-            release::prepare(c, drives, disk, v, release::Mode::Lock)?;
+            release::prepare(c, drives, disk, v, release::Mode::Graceful)?;
         }
         "unmount" => {
             call!(id, "Filesystem", "Unmount", opts);
@@ -446,7 +446,7 @@ fn execute(
                 return Err(StaleTarget.into());
             }
             // Release only the selected mapping, without forcing busy mounts.
-            release::prepare(c, drives, disk, v, release::Mode::Lock)?;
+            release::prepare(c, drives, disk, v, release::Mode::Graceful)?;
         }
         "passphrase" => {
             check_password(q)?;
@@ -487,6 +487,7 @@ fn execute(
             }
         }
         "detach" => {
+            release::prepare(c, drives, disk, disk, release::Mode::Eject)?;
             call!(id, "Loop", "Delete", opts);
             attachment::forget(disk);
         }
@@ -1167,10 +1168,19 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if op == "closeTray" && !optical::empty_tray(disk) {
         return Err(StaleTarget.into());
     }
+    // A forged detach request must never release a physical disk.
+    if op == "detach" && s(disk, "file").is_empty() {
+        return Err(StaleTarget.into());
+    }
     if op == "eject" && (!(b(disk, "eject") || b(disk, "power")) || s(disk, "drive").len() <= 1) {
         return Err("This drive does not support ejecting media.".into());
     }
-    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject" | "closeTray") {
+    if b(v, "system")
+        && matches!(
+            op,
+            "unmount" | "lock" | "standby" | "eject" | "detach" | "closeTray"
+        )
+    {
         return Err("System partition in use.".into());
     }
     if !s(v, "mount").is_empty() {
@@ -1185,7 +1195,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if b(v, "busy")
         && matches!(
             op,
-            "restore" | "check" | "repair" | "detach" | "standby" | "type" | "flags" | "startSwap"
+            "restore" | "check" | "repair" | "standby" | "type" | "flags" | "startSwap"
         )
     {
         return Err(

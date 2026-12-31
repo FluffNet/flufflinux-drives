@@ -58,12 +58,9 @@ DriveDialog {
         if (op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
         if ((op === "type" || op === "flags") && v.mount && !v.unlocked)
             return qsTr("Unmount this partition to make changes.")
-        return usageHint(v)
-    }
-    function usageHint(volume) {
-        if (volume.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
-        if (volume.active) return qsTr("Turn off swap before using this tool.")
-        if (volume.mount) return qsTr("Unmount this partition before using this tool.")
+        if (v.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
+        if (v.active) return qsTr("Turn off swap before using this tool.")
+        if (v.mount) return qsTr("Unmount this partition before using this tool.")
         return qsTr("This partition is in use.")
     }
     readonly property var questions: ({
@@ -126,14 +123,6 @@ DriveDialog {
     readonly property bool loopImage: newImage || attaching
     readonly property bool detaching: op === "detach"
     readonly property bool imageHeader: loopImage || detaching
-    readonly property string detachIssue: {
-        if (!detaching) return ""
-        const image = app.currentDrive(d)
-        if (!image.busy) return ""
-        const busy = image.volumes.filter(volume => volume.busy)
-        if (!busy.length) return usageHint(image)
-        return busy.map(volume => app.ltr(volume.dev) + "  " + usageHint(volume)).join("\n")
-    }
     readonly property string imageName: loopImage ? backupPath(filePath.text).split("/").pop() : ""
     readonly property bool inspecting: applyingImage || loopImage
     readonly property bool sizing: creating || resizing || newImage
@@ -807,12 +796,6 @@ DriveDialog {
                     visible: form.detaching
                     text: form.detaching ? form.app.ltr(form.d.archive || form.d.file) : ""
                 }
-                Prompt {
-                    objectName: "detachInUse"
-                    visible: !!text
-                    text: form.detachIssue
-                    opacity: 0.84
-                }
                 RowLayout {
                     visible: form.picking
                     Layout.fillWidth: true
@@ -1364,7 +1347,7 @@ DriveDialog {
                 && (form.op !== "repair" || !!form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
-                && (!form.detaching || (form.whole && !!form.d.file && !form.detachIssue))
+                && (!form.detaching || (form.whole && !!form.d.file && !form.d.system))
                 && (!form.unmounting || (!form.whole && !!form.v.mount && !form.v.system))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
                 && (!form.resizing || (!form.whole && !!form.v.resize && form.validSize && !form.unchanged

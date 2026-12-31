@@ -16,6 +16,8 @@ fn new_test_disk(path: &std::path::Path, mib: u64) -> Result<Json> {
 #[ignore = "Disposable VM with UDisks, LUKS2 and a fresh DRIVES_TEST_DIR"]
 fn writable_encrypted_image() -> Result<()> {
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let kind = std::env::var("DRIVES_TEST_FS").unwrap_or_else(|_| "ext4".into());
+    assert!(matches!(kind.as_str(), "ext4" | "btrfs"));
     let image = dir.join("vault.img");
     let archive = dir.join("vault.img.xz");
     let mut expected = String::new();
@@ -60,7 +62,7 @@ fn writable_encrypted_image() -> Result<()> {
                 action("initialize", json!({"kind":"gpt"}))?;
                 action(
                     "create",
-                    json!({"kind":"ext4","mib":200,"encrypt":true,"newPassword":"test1","repeat":"test1"}),
+                    json!({"kind":kind,"mib":200,"encrypt":true,"newPassword":"test1","repeat":"test1"}),
                 )?;
                 action("lock", json!({}))?;
             }
@@ -79,7 +81,29 @@ fn writable_encrypted_image() -> Result<()> {
             }
             expected.push_str(&format!("edit {cycle}\n"));
             fs::write(path, &expected)?;
-            action("unmount", json!({}))?;
+            if cycle % 2 == 1 {
+                // Reproduce an external unmount that left the LUKS device unlocked.
+                let c = Connection::system()?;
+                let drives = scan(&objects(&c)?);
+                let disk = drives
+                    .iter()
+                    .find(|d| d["id"] == *id && d["file"] == json!(image))
+                    .ok_or(StaleTarget)?;
+                let inner = encryption::mapping(&drives, &disk["volumes"][0]).ok_or(StaleTarget)?;
+                c.call_method(
+                    Some(SERVICE),
+                    s(inner, "id"),
+                    Some("org.freedesktop.UDisks2.Filesystem"),
+                    "Unmount",
+                    &Options::new(),
+                )?;
+                let fresh = scan(&objects(&c)?);
+                let clear = fresh
+                    .iter()
+                    .find(|d| d["id"] == inner["id"])
+                    .ok_or(StaleTarget)?;
+                assert!(s(clear, "mount").is_empty());
+            }
             Ok(())
         })();
         if result.is_err() {
@@ -90,7 +114,7 @@ fn writable_encrypted_image() -> Result<()> {
         result?;
         detached?;
         assert!(image.exists() && !archive.exists());
-        println!("Encrypted write and detach {}", cycle + 1);
+        println!("{kind} encrypted write and detach {}", cycle + 1);
     }
     fs::remove_file(image)?;
     Ok(())
@@ -1808,12 +1832,20 @@ fn eject_format_and_delete_mounted_partitions() -> Result<()> {
             let parts = &d["volumes"];
             assert!(!s(&parts[1], "mount").is_empty());
             let held = File::open(s(&parts[0], "mount"))?;
-            let err = prepare().unwrap_err();
-            println!("Open directory prevented release: {err}");
+            // A normal release must fail. Eject retries that busy mount with force.
+            let err = release::prepare(
+                &c,
+                std::slice::from_ref(&d),
+                &d,
+                &d,
+                release::Mode::Graceful,
+            )
+            .unwrap_err();
+            println!("Open directory prevented normal release: {err}");
             assert!(b(&current()?["volumes"][0], "busy"));
-            drop(held);
             prepare()?;
             assert!(!b(&current()?, "busy"));
+            drop(held);
         }
         mount_both()?;
         let d = current()?;

@@ -927,6 +927,7 @@ Rectangle {
                     ActionButton {
                         objectName: "detachImage"
                         visible: !!root.disk.file
+                        enabled: !root.working && !root.disk.system
                         flat: true
                         symbol: "media-eject"
                         hint: qsTr("Detach Disk Image")

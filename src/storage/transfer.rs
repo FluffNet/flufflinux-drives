@@ -1488,9 +1488,7 @@ mod tests {
                     std::path::Path::new(path).join("proof.txt"),
                     format!("partition {i}"),
                 );
-                let mounted = disk(id)?;
-                assert!(detach(&mounted).is_err());
-                send(request(&mounted, i, "unmount"))?;
+                // Leave both filesystems mounted for Detach Disk Image.
                 result?;
             }
             Ok(())
@@ -1531,7 +1529,9 @@ mod tests {
                         .strip_prefix("Mounted at ")
                         .ok_or("mount failed")?;
                     let content = fs::read_to_string(std::path::Path::new(path).join("proof.txt"));
-                    send(request(&disk(id)?, index, "unmount"))?;
+                    if i % 2 == 0 {
+                        send(request(&disk(id)?, index, "unmount"))?;
+                    }
                     assert_eq!(content?, format!("partition {index}"));
                 }
                 Ok(())

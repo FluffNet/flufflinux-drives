@@ -4389,7 +4389,7 @@ Item {
             compare(child("targetDevice").text,app.ltr(disk.dev))
             compare(child("detachPath").text,app.ltr(disk.file))
             verify(child("detachPath").visible && !child("imagePath").visible)
-            verify(action.enabled && action.visible && !child("detachInUse").visible)
+            verify(action.enabled && action.visible)
             compare(action.icon.name,"media-eject")
             compare(action.text,qsTranslate("OperationDialog","Detach"))
             verify(action.width >= action.implicitWidth - 1)
@@ -4411,12 +4411,7 @@ Item {
             const path = child("detachPath")
             compare(path.text,app.ltr(archive))
             tryVerify(() => path.lineCount > 1 && path.contentWidth <= path.width + 1)
-            verify(!action.enabled && child("detachInUse").visible)
-            verify(child("detachInUse").text.includes("/dev/loop0p1"))
-            form.perform()
-            compare(fake.operations,start)
-            app.drives = [Object.assign({}, packed, {busy:false, volumes:disk.volumes})]
-            tryVerify(() => action.enabled && !child("detachInUse").visible)
+            verify(action.enabled && !findChild(form,"detachInUse"))
             mouseClick(action)
             tryCompare(form,"visible",false)
             compare(fake.operations,start+1)
@@ -4425,6 +4420,30 @@ Item {
             compare(fake.last.token,packed.token)
             verify(fake.last.whole && !fake.last.file)
             finishJob({ok:true})
+        }
+        function test_detach_unlocked_image() {
+            const disk = Object.assign(fixture(1,1)[0], {dev:"/dev/loop0", file:"/tmp/vault.img", busy:true})
+            Object.assign(disk.volumes[0], {dev:"/dev/loop0p1", busy:true, encrypted:true,
+                unlocked:true, mount:"", cleartext:{id:"mapped", mount:"", fs:"btrfs"}})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const button = child("detachImage")
+            waitForRendering(button)
+            mouseClick(button)
+            const form = child("operation")
+            tryCompare(form,"opened",true)
+            verify(!findChild(form,"detachInUse") && !child("toolUnavailable").visible)
+            verify(child("apply").enabled)
+            mouseClick(child("apply"))
+            tryCompare(form,"visible",false)
+            compare(fake.last.op,"detach")
+            compare(fake.last.disk,disk.id)
+            verify(fake.last.whole)
+            finishJob({ok:true})
+            const system = Object.assign({},disk,{system:true})
+            app.drives = [system]
+            app.selectDrive(system)
+            verify(!button.enabled)
         }
         function test_unselected_partition_map() {
             scene.width = app.implicitWidth
