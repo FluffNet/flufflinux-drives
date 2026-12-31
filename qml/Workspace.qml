@@ -343,7 +343,7 @@ Rectangle {
             const target = filesystemTarget(op)
             const device = target || disk
             submitDriveAction({op:op, disk:device.id, token:device.token, key:(target || vol).key, whole:false}, title)
-        } else if (op === "smart") results.open()
+        } else if (op === "smart") results.begin()
         else if (op === "benchmark") benchmark.begin()
         else if (op === "settings") driveSettings.begin()
         else editor.begin(op,op === "unmount" ? qsTr("Unmount Partition") : title,whole)
@@ -443,13 +443,16 @@ Rectangle {
                 (d.id === previous.id && d.token === previous.token)
                 || d.volumes?.some(v => v.cleartext && v.cleartext.id === previous.id && v.cleartext.token === previous.token))
             // Dismiss controls for an obsolete target before replacing the selection.
-            if (results.visible && !stillCurrent(disk)) results.close()
+            if (results.visible && !stillCurrent(results.drive)) results.close()
             if (activeMenu && !stillCurrent(disk)) activeMenu.close()
             if (editor.visible && !["attach", "newImage"].includes(editor.op)
                     && (!stillCurrent(editor.d) || (editor.tracksPartition && !editor.matchesSelection(msg.drives))))
                 editor.close()
             if (driveSettings.visible && !stillCurrent(driveSettings.drive)) driveSettings.close()
-            if (benchmark.visible && !benchmark.report && !stillCurrent(benchmark.drive)) benchmark.close()
+            if (benchmark.visible && !benchmark.report) {
+                if (!stillCurrent(benchmark.drive)) benchmark.close()
+                else benchmark.drive = msg.drives.find(d => d.id === benchmark.drive.id)
+            }
             if (msg.formats) formats = msg.formats
             mountNames = msg.mountNames || []
             if (JSON.stringify(drives) !== JSON.stringify(msg.drives || [])) drives = msg.drives || []
@@ -579,8 +582,8 @@ Rectangle {
         }
     }
     Timer { id: dismiss; interval: 4500; onTriggered: banner.visible = false }
-    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !driveSettings.visible && !benchmark.visible && !results.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
-    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !driveSettings.visible && !benchmark.visible && !results.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
+    Shortcut { sequences: [StandardKey.Open]; enabled: !editor.visible && !driveSettings.visible; onActivated: root.ask("attach", qsTr("Attach Disk Image")) }
+    Shortcut { sequences: [StandardKey.New]; enabled: !editor.visible && !driveSettings.visible; onActivated: root.ask("newImage", qsTr("New Disk Image")) }
 
     RowLayout {
         anchors.fill: parent
@@ -930,7 +933,7 @@ Rectangle {
         Pane {
             id: jobPanel
             objectName: "jobPanel"
-            visible: root.jobActive && !benchmark.visible && (!root.jobDriveId || root.jobDriveId === root.disk.id)
+            visible: root.jobActive && root.pending !== "benchmark" && (!root.jobDriveId || root.jobDriveId === root.disk.id)
             Layout.fillWidth: true
             background: Rectangle { radius: 10; color: root.palette.base; border.color: root.line }
             contentItem: RowLayout {
@@ -1182,5 +1185,9 @@ Rectangle {
     DriveSettings { id: driveSettings; objectName: "driveSettings"; app: root }
     OperationDialog { id: editor; objectName: "operation"; app: root }
     BenchmarkDialog { id: benchmark; objectName: "benchmark"; app: root }
-    ReportDialog { id: results; objectName: "results"; app: root; view: body }
+    ReportDialog { id: results; objectName: "results"; app: root; driveView: body }
+    function closeTools() {
+        results.close()
+        benchmark.close()
+    }
 }

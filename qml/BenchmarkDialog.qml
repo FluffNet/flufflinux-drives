@@ -8,6 +8,7 @@ DriveDialog {
     id: bench
     required property var app
     owner: app
+    independent: true
     property var drive: ({})
     property var scores: ({})
     property var chart: null
@@ -46,7 +47,7 @@ DriveDialog {
     readonly property bool running: app.pending === "benchmark"
     readonly property bool compact: width < 510
     readonly property bool tightSetup: compact && shortView
-    readonly property bool shortView: app.height < 590
+    readonly property bool shortView: report ? height < 570 : height < 330
     readonly property bool temporary: mode !== "read" && !drive.ro && !drive.busy && !drive.system && !drive.optical && !drive.autoclear
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
         && ["gpt","dos"].includes(drive.table)
@@ -75,15 +76,31 @@ DriveDialog {
     readonly property int columnWidth: Math.max(longLabel ? (compact ? 56 : 68) : (compact ? 44 : 54),
                                                 Math.ceil(testHeading.implicitWidth))
     readonly property int columnGap: compact ? 9 : 12
-    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : app.scaled(66)
+    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((height - 259)/4))) : app.scaled(66)
 
     title: qsTr("Benchmark Drive")
     font.pixelSize: app.bodyPixels
-    width: Math.min(app.scaled(chart ? 880 : report ? 744 : 544), app.width - (compactWindow ? 12 : 24))
-    readonly property bool compactWindow: app.width < 540 || shortView
-    height: Math.min(app.height - (compactWindow ? 12 : 24),
-                     chart ? Math.min(app.scaled(810), app.scaled(450) + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
-                     + scroll.contentHeight + 18 + hiddenSetupHeight)
+    width: dialogWindow.width
+    height: dialogWindow.height
+    readonly property bool compactWindow: width < 516 || shortView
+    property size automaticSize
+    // Give results and graphs more room by default, but respect a manual resize.
+    function fitPage() {
+        if (visible && (dialogWindow.visibility !== Window.Windowed ||
+                        width !== automaticSize.width || height !== automaticSize.height)) return
+        const margin = app.width < 540 || app.height < 590 ? 12 : 24
+        const w = Math.min(app.scaled(chart ? 880 : report ? 744 : 544), app.width - margin)
+        dialogWindow.width = w
+        const desired = chart ? Math.min(app.scaled(810), app.scaled(450) + w * 0.43)
+            : report ? app.scaled(590)
+            : pageHeight(body) + hiddenSetupHeight + pageHeight(footer) + 50
+        const h = Math.ceil(Math.min(app.height - margin, desired))
+        dialogWindow.height = h
+        // Window geometry changes are delivered asynchronously on Wayland.
+        automaticSize = Qt.size(w, h)
+    }
+    onReportChanged: if (visible) Qt.callLater(fitPage)
+    onChartChanged: if (visible) Qt.callLater(fitPage)
     readonly property real hiddenSetupHeight: report || advanced.checked ? 0
         : presets.implicitHeight + extras.implicitHeight + 2 * setup.spacing
     topPadding: shortView ? 4 : 16
@@ -96,6 +113,10 @@ DriveDialog {
     onAboutToHide: app.cancelDeferred(bench)
 
     function begin() {
+        if (visible && drive.id === app.disk.id && drive.token === app.disk.token) {
+            bringForward()
+            return
+        }
         report = false
         chart = null
         drive = app.disk
@@ -103,7 +124,11 @@ DriveDialog {
         workload.currentIndex = 0
         clearResults()
         scroll.contentY = 0
-        open()
+        if (visible) bringForward()
+        else {
+            fitPage()
+            open()
+        }
     }
     function clearResults() {
         failed = false

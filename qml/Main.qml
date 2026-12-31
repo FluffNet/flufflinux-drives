@@ -25,6 +25,6 @@ ApplicationWindow {
         if (workspace.working) {
             event.accepted = false
             workspace.notice(qsTr("Wait for the operation to finish before closing."), false)
-        }
+        } else workspace.closeTools()
     }
 }

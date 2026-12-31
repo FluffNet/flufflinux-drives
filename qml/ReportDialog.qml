@@ -7,21 +7,35 @@ DriveDialog {
     id: result
     required property var app
     owner: app
-    required property var view
-    readonly property var d: view.d
+    independent: true
+    required property var driveView
+    property var drive: ({})
+    readonly property var d: app.currentDrive(drive)
+    readonly property var view: driveView.healthFor(d)
     readonly property var stats: d.nvmeStats || {}
     readonly property var issues: d.healthIssues || []
     readonly property bool narrow: width < 700
     title: qsTr("Drive Health Status")
     font.pixelSize: app.bodyPixels
-    width: Math.min(app.scaled(850), app.width - 24)
-    height: Math.min(app.scaled(730), app.height - 28)
+    width: dialogWindow.width
+    height: dialogWindow.height
     standardButtons: Dialog.Close
     onAboutToHide: app.cancelDeferred(result)
-    onAboutToShow: {
+    function begin() {
+        if (visible && drive.id === app.disk.id && drive.token === app.disk.token) {
+            bringForward()
+            return
+        }
+        drive = app.disk
         scroll.contentY = 0
         testType.currentIndex = 0
         testMessage = ""
+        if (visible) bringForward()
+        else {
+            dialogWindow.width = Math.min(app.scaled(850), app.width - 24)
+            dialogWindow.height = Math.min(app.scaled(730), app.height - 28)
+            open()
+        }
     }
     readonly property bool testing: d.testStatus === "inprogress"
     readonly property bool requesting: app.pending === "selftest" || app.pending === "abortTest"
@@ -301,7 +315,7 @@ DriveDialog {
                         [qsTr("Serial number:"), result.d.serial],
                         [qsTr("Power cycles:"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
                         [qsTr("WWN:"), result.d.wwn],
-                        [qsTr("Interface:"), result.view.interfaceText],
+                        [qsTr("Interface:"), result.driveView.interfaceFor(result.d)],
                         [qsTr("Host reads:"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
                         [qsTr("Host writes:"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
                         [qsTr("Bad sectors:"), result.badSectorCount, result.badSectorLevel]

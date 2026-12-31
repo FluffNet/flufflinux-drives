@@ -309,6 +309,55 @@ Item {
             app.finish({ok:true})
             child("statusBanner").visible = false
         }
+        function test_independent_tools() {
+            const [a,b] = fixture(2,2)
+            Object.assign(a,{smart:true,smartEnabled:true,updated:1,healthLevel:1,ata:true,badSectors:2})
+            app.drives = [a,b]
+            const report = child("results"), bench = child("benchmark")
+            app.ask("smart","",true)
+            tryCompare(report,"opened",true)
+            app.ask("benchmark","",true)
+            tryCompare(bench,"opened",true)
+            for (const tool of [report,bench]) {
+                const win = tool.dialogWindow
+                verify(win.minimumWidth < win.width && win.maximumWidth > win.width)
+                verify(win.minimumHeight < win.height && win.maximumHeight > win.height)
+                for (const [w,h] of [[480,370],[960,740],[825,622]]) {
+                    win.width = w
+                    win.height = h
+                    tryCompare(tool, "width", w)
+                    tryCompare(tool, "height", h)
+                    tryVerify(() => tool.contentItem.width > w - 80 && tool.contentItem.height > h - 140)
+                }
+            }
+            scene.Window.window.requestActivate()
+            tryCompare(scene.Window.window,"active",true)
+            mouseClick(child("drive1"))
+            compare(app.disk.id,b.id)
+            verify(report.visible && bench.visible)
+            compare(report.d.id,a.id)
+            compare(bench.drive.id,a.id)
+            compare(report.view.status,"Warning")
+            app.pending = "scan"
+            app.finish({drives:[Object.assign({},a,{badSectors:5}),b]})
+            compare(report.badSectorCount,"5")
+            report.requestTest()
+            compare(fake.last.disk,a.id)
+            app.finish({ok:true})
+            bench.start("seq1")
+            compare(fake.last.op,"benchmark")
+            compare(fake.last.disk,a.id)
+            app.finish({cancelled:true})
+            wait(100)
+            compare(bench.width,825)
+            compare(bench.height,622)
+            app.pending = "scan"
+            app.finish({drives:[b]})
+            tryCompare(report,"visible",false)
+            verify(bench.visible && bench.report)
+            app.closeTools()
+            tryCompare(bench,"visible",false)
+        }
         function test_benchmark_and_smart_during_refresh() {
             const drive = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1})
             app.drives = [drive]
@@ -1110,22 +1159,23 @@ Item {
                 const win = dialog.dialogWindow
                 verify(win.visible && win !== scene.Window.window)
                 compare(dialog.contentItem.Window.window, win)
-                compare(win.transientParent, dialog === encryption ? operation.dialogWindow : scene.Window.window)
-                compare(win.modality, Qt.WindowModal)
-                verify((win.flags & Qt.WindowType_Mask) === Qt.Dialog && !(win.flags & Qt.FramelessWindowHint))
+                const tool = name === "results" || name === "benchmark"
+                compare(win.transientParent, tool ? null : dialog === encryption ? operation.dialogWindow : scene.Window.window)
+                compare(win.modality, tool ? Qt.NonModal : Qt.WindowModal)
+                compare(win.flags & Qt.WindowType_Mask, tool ? Qt.Window : Qt.Dialog)
+                verify(!(win.flags & (Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)))
                 compare(win.title, dialog.windowTitle)
                 const smallWidth = dialog.width
                 for (const [w,h] of [[1920,1080],[2560,1440],[1280,800],[1024,768],[960,540],normal]) {
                     scene.width=w; scene.height=h
                     wait(100)
-                    verify(dialog.width <= w && dialog.height <= h, name)
+                    if (!tool) verify(dialog.width <= w && dialog.height <= h, name)
                     tryCompare(win, "width", Math.ceil(dialog.width))
                     tryCompare(win, "height", Math.ceil(dialog.height))
                     compare(dialog.font.pixelSize, child("headerSummary").font.pixelSize)
                     compare(dialog.font.pixelSize, app.basePixels + (w >= 1920 ? 3 : w >= 1280 ? 2 : w >= 1024 ? 1 : 0))
-                    if (w >= 1920) {
-                        verify(dialog.width > smallWidth, name)
-                    }
+                    if (tool) compare(dialog.width,smallWidth)
+                    else if (w >= 1920) verify(dialog.width > smallWidth, name)
                 }
                 compare(dialog.width,smallWidth)
                 win.close()
@@ -3114,10 +3164,10 @@ Item {
             }
             checkReadings(0)
             const fullHeight = plot.innerHeight
-            scene.height=590
+            d.dialogWindow.height=566
             tryVerify(()=>plot.innerHeight < fullHeight && plot.innerHeight > 100)
             tryVerify(fits)
-            scene.width=390; scene.height=420
+            d.dialogWindow.width=378; d.dialogWindow.height=408
             wait(120)
             tryVerify(fits)
             verify(plot.innerHeight >= 55 && plot.span >= 260 && plot.span < 350)
@@ -3208,7 +3258,7 @@ Item {
             keyClick(Qt.Key_Return)
             tryCompare(size.popup,"visible",false)
             compare(d.mib,2048)
-            scene.width=390; scene.height=420
+            d.dialogWindow.width=378; d.dialogWindow.height=408
             wait(160)
             checkMenu()
             const before = list.contentY
@@ -3221,6 +3271,7 @@ Item {
             advanced.forceActiveFocus()
             keyClick(Qt.Key_Space)
             tryVerify(()=>item("Preset").visible)
+            tryVerify(() => d.contentItem.contentHeight >= item("Mixed").mapToItem(d.contentItem.contentItem,0,item("Mixed").height).y)
             const choose = (name,index) => {
                 const picker = item(name)
                 picker.currentIndex=index
