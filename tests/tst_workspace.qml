@@ -4054,6 +4054,8 @@ Item {
             if (app.rtl) {
                 const usage = child("usageCaption").text
                 verify(usage.startsWith("(") && usage.includes(app.ltr(app.compactSize(v.available))))
+                if (lang === "he")
+                    verify(usage.startsWith("(פנויים " + app.ltr(app.compactSize(v.available)) + ") "))
                 verify(usage.endsWith(") " + app.ltr(app.compactSize(v.fsUsed) + " / " + app.compactSize(v.size))))
                 verify(app.driveSummary({nvme:true,size:1024}).endsWith("NVMe SSD"))
                 verify(app.driveSummary({mediaType:"ssd",size:1024}).endsWith("SSD"))
