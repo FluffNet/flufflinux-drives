@@ -164,8 +164,8 @@
         <translation>Izidki kopirane</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Rezultati</translation>
+        <source>Back</source>
+        <translation>Nazaj</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

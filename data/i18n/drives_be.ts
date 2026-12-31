@@ -164,8 +164,8 @@
         <translation>Вынікі скапіяваны</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Вынікі</translation>
+        <source>Back</source>
+        <translation>Назад</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

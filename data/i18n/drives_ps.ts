@@ -164,8 +164,8 @@
         <translation>د پایلې کاپي کول</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>د پایلې</translation>
+        <source>Back</source>
+        <translation>شاته</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

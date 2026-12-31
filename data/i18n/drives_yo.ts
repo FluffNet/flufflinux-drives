@@ -164,8 +164,8 @@
         <translation>Àwọn àbájáde náà ni a yà sí</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Àwọn Àbájáde</translation>
+        <source>Back</source>
+        <translation>Padà</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

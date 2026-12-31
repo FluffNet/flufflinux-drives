@@ -164,8 +164,8 @@
         <translation>Үр дүнг хуулбарлан</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Үр дүн</translation>
+        <source>Back</source>
+        <translation>Буцах</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

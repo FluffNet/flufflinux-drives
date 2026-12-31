@@ -164,8 +164,8 @@
         <translation>ප් රතිඵල පිටපත් කර ඇත</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ප් රතිඵල</translation>
+        <source>Back</source>
+        <translation>ආපසු</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

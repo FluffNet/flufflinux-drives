@@ -164,8 +164,8 @@
         <translation>Bu'aan isaa ni kopheeffama</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Bu'aan</translation>
+        <source>Back</source>
+        <translation>Duubatti</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

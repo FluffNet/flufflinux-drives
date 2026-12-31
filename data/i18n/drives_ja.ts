@@ -164,8 +164,8 @@
         <translation>結果をコピーしました</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>結果</translation>
+        <source>Back</source>
+        <translation>戻る</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

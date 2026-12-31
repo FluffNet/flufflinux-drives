@@ -164,8 +164,8 @@
         <translation>Αντικαπογραφή των αποτελεσμάτων</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Συμπτώματα</translation>
+        <source>Back</source>
+        <translation>Πίσω</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

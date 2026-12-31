@@ -164,8 +164,8 @@
         <translation>परिणाम कॉपी केले</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>परिणाम</translation>
+        <source>Back</source>
+        <translation>मागे</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

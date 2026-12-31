@@ -164,8 +164,8 @@
         <translation>ফলাফল কপি কৰা হৈছে</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ফলাফল</translation>
+        <source>Back</source>
+        <translation>পিছলৈ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

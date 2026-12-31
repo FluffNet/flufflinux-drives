@@ -164,8 +164,8 @@
         <translation>Ang mga resulta ay na-copy</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Mga Resulta</translation>
+        <source>Back</source>
+        <translation>Bumalik</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

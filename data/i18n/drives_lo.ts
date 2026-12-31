@@ -164,8 +164,8 @@
         <translation>ຜົນ ສໍາ ເນົາ</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ຜົນການ</translation>
+        <source>Back</source>
+        <translation>ກັບຄືນ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

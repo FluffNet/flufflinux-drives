@@ -164,8 +164,8 @@
         <translation>نتایج کپی شده</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>نتایج</translation>
+        <source>Back</source>
+        <translation>بازگشت</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

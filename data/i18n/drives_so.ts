@@ -164,8 +164,8 @@
         <translation>Natiijooyinka la nuqul</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Natiijooyinka</translation>
+        <source>Back</source>
+        <translation>Dib u noqo</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

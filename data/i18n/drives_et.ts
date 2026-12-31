@@ -164,8 +164,8 @@
         <translation>Koopiatud tulemused</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Tulemused</translation>
+        <source>Back</source>
+        <translation>Tagasi</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

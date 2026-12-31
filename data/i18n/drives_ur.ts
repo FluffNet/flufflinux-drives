@@ -164,8 +164,8 @@
         <translation>نتائج کاپی</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>نتائج</translation>
+        <source>Back</source>
+        <translation>واپس</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

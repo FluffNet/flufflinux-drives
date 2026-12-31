@@ -164,8 +164,8 @@
         <translation>Kopírované výsledky</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Výsledky</translation>
+        <source>Back</source>
+        <translation>Zpět</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

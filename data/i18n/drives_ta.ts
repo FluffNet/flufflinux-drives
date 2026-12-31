@@ -164,8 +164,8 @@
         <translation>பதிவேற்றம் செய்யப்பட்ட முடிவுகள்</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>முடிவுகள்</translation>
+        <source>Back</source>
+        <translation>பின்செல்</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

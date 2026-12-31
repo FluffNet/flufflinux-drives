@@ -3644,6 +3644,7 @@ Item {
                 verify(plot.yPos(value) > plot.plotTop && plot.yPos(value) < plot.plotBottom)
             }
             compare(d.unitIndex,0)
+            compare(item("graphBack").text, "Back")
             mouseClick(item("graphBack"))
             tryVerify(()=>!d.chart)
             wait(120)
@@ -4105,8 +4106,20 @@ Item {
                     popup.scores = {seq8:{read:score,write:score}}
                     popup.report = true
                     check("results",popup)
+                    const closeButton = findChild(popup, "benchmarkClose")
+                    const back = findChild(popup, "graphBack")
+                    const closeOnLeft = () => closeButton.x < closeButton.parent.width / 2
+                    compare(closeOnLeft(), app.rtl)
                     popup.showGraph(popup.rows[0])
                     check("graph",popup)
+                    verify(back.visible && back.x + back.width <= closeButton.x)
+                    compare(closeOnLeft(), false)
+                    compare(back.mirrored, false)
+                    compare(back.icon.name, "go-previous")
+                    compare(back.text, qsTranslate("BenchmarkDialog", "Back"))
+                    verify(back.text.length > 0 && back.text !== "Back")
+                    back.click()
+                    tryVerify(() => !popup.chart && !back.visible && closeOnLeft() === app.rtl)
                 }
                 if (op === "settings") {
                     const tabs = child("settingsTabs")

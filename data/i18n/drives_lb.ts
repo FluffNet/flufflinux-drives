@@ -164,8 +164,8 @@
         <translation>D'Resultater goufen kopiéiert</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Resultater</translation>
+        <source>Back</source>
+        <translation>Zeréck</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

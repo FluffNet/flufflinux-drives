@@ -164,8 +164,8 @@
         <translation>نتیجے کاپی کیتے گاے</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>نتیجے</translation>
+        <source>Back</source>
+        <translation>پچھے</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

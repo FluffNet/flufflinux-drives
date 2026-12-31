@@ -164,8 +164,8 @@
         <translation>نەتىجە كۆچۈرۈلدى</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>نەتىجىلەر</translation>
+        <source>Back</source>
+        <translation>كەينىگە</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

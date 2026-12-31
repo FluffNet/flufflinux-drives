@@ -164,8 +164,8 @@
         <translation>Нәтиҗәләр күчерелгән</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Нәтиҗәләр</translation>
+        <source>Back</source>
+        <translation>Артка</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

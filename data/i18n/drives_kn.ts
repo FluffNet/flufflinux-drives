@@ -164,8 +164,8 @@
         <translation>ಫಲಿತಾಂಶಗಳನ್ನು ನಕಲಿಸಲಾಗಿದೆ</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>ಫಲಿತಾಂಶಗಳು</translation>
+        <source>Back</source>
+        <translation>ಹಿಂದೆ</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

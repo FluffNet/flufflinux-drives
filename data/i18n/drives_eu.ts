@@ -164,8 +164,8 @@
         <translation>Emaitzak kopiatu</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Emaitzak</translation>
+        <source>Back</source>
+        <translation>Atzera</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

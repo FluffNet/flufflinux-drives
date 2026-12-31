@@ -164,8 +164,8 @@
         <translation>प्रतिलिपि गरिएको परिणाम</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>परिणामहरू</translation>
+        <source>Back</source>
+        <translation>पछाडि</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>

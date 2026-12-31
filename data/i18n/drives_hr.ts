@@ -164,8 +164,8 @@
         <translation>Rezultati kopirani</translation>
     </message>
     <message>
-        <source>Results</source>
-        <translation>Rezultati</translation>
+        <source>Back</source>
+        <translation>Natrag</translation>
     </message>
     <message>
         <source>Run %1 of %2</source>
