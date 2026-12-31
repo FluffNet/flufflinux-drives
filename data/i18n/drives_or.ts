@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ନାମପଟି: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ଯଦି ଆପଣ ଡିସ୍କର ମାଲିକାନା ଛାଡନ୍ତି କିମ୍ବା ହସ୍ତାନ୍ତର କରନ୍ତି ତେବେ ଏହା ଆପଣଙ୍କ ଗୋପନୀୟତାକୁ ସୁରକ୍ଷା ଦେବ ।
-ଏହି ପ୍ରକ୍ରିୟା ବହୁତ ସମୟ ନେଇପାରେ ।</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ଯଦି ଆପଣ ଡିସ୍କର ମାଲିକାନା ଛାଡନ୍ତି କିମ୍ବା ହସ୍ତାନ୍ତର କରନ୍ତି ତେବେ ଏହା ଆପଣଙ୍କ ଗୋପନୀୟତାକୁ ସୁରକ୍ଷା ଦେବ । ଏହି ପ୍ରକ୍ରିୟା ବହୁତ ସମୟ ନେଇପାରେ ।</translation>
     </message>
     <message>
         <source>Image file:</source>

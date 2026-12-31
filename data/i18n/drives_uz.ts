@@ -1243,10 +1243,8 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
         <translation>GPT Yorliq: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Diskga egalik qilish huquqini tashlab qo'ysa yoki o'tkazsa, shaxsiy hayoti saqlanishiga yordam beradi.
-Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Diskga egalik qilish huquqini tashlab qo'ysa yoki o'tkazsa, shaxsiy hayoti saqlanishiga yordam beradi. Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     </message>
     <message>
         <source>Image file:</source>

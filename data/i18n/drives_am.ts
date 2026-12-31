@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT መለያ፦: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>የዲስክን ባለቤትነት ካጣችሁ ወይም ካስተላለፋችሁ ግላዊነትዎን ለመጠበቅ ይረዳል።
-ይህ ሂደት ረጅም ጊዜ ሊወስድ ይችላል።</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>የዲስክን ባለቤትነት ካጣችሁ ወይም ካስተላለፋችሁ ግላዊነትዎን ለመጠበቅ ይረዳል። ይህ ሂደት ረጅም ጊዜ ሊወስድ ይችላል።</translation>
     </message>
     <message>
         <source>Image file:</source>

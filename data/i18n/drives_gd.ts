@@ -1243,10 +1243,8 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
         <translation>GPT Leubail: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Cuidichidh e a 'dìon do phrìobhaideachd ma chuireas tu às no a' gluasad sealbhartas air an diosc.
-Faodaidh an pròiseas seo ùine mhòr a ghabhail.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Cuidichidh e a 'dìon do phrìobhaideachd ma chuireas tu às no a' gluasad sealbhartas air an diosc. Faodaidh an pròiseas seo ùine mhòr a ghabhail.</translation>
     </message>
     <message>
         <source>Image file:</source>

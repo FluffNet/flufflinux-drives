@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ເຄື່ອງຫມາຍ: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ຊ່ວຍປົກປ້ອງຄວາມເປັນສ່ວນຕົວຂອງທ່ານຖ້າທ່ານຖິ້ມຫຼືໂອນຄວາມເປັນເຈົ້າຂອງຂອງແຜ່ນ.
-ຂະບວນການນີ້ອາດຈະໃຊ້ເວລາຫຼາຍ.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ຊ່ວຍປົກປ້ອງຄວາມເປັນສ່ວນຕົວຂອງທ່ານຖ້າທ່ານຖິ້ມຫຼືໂອນຄວາມເປັນເຈົ້າຂອງຂອງແຜ່ນ. ຂະບວນການນີ້ອາດຈະໃຊ້ເວລາຫຼາຍ.</translation>
     </message>
     <message>
         <source>Image file:</source>

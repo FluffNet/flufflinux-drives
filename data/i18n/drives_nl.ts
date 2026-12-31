@@ -1243,10 +1243,8 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Helpt je privacy te beschermen als je de eigendom van de schijf weggooit of overdraagt.
-Dit proces kan lang duren.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Helpt je privacy te beschermen als je de eigendom van de schijf weggooit of overdraagt. Dit proces kan lang duren.</translation>
     </message>
     <message>
         <source>Image file:</source>

@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Адмеціна: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Гэта дапамагае абараніць вашу прыватнасць, калі вы адкідаеце або перадаеце ўласнасць дыска.
-Гэты працэс можа заняць шмат часу.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Гэта дапамагае абараніць вашу прыватнасць, калі вы адкідаеце або перадаеце ўласнасць дыска. Гэты працэс можа заняць шмат часу.</translation>
     </message>
     <message>
         <source>Image file:</source>

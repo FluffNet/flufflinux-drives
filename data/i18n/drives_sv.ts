@@ -1243,10 +1243,8 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
         <translation>GPT Etikett: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Det skyddar din integritet om du avstår från eller överlåter äganderätten till disken.
-Denna process kan ta lång tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Det skyddar din integritet om du avstår från eller överlåter äganderätten till disken. Denna process kan ta lång tid.</translation>
     </message>
     <message>
         <source>Image file:</source>

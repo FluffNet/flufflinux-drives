@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ලේබලය: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ඔයා ඩිස්ක් එකේ අයිතිය අතහරින එක හරි, නැත්නම් ඒකේ අයිතිය මාරු කරන එක හරි ඔයාගේ පෞද්ගලිකත්වය ආරක්ෂා කරගන්න උදව් කරනවා.
-මේ ක් රියාවලිය සෑහෙන කාලයක් ගතවෙනවා.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ඔයා ඩිස්ක් එකේ අයිතිය අතහරින එක හරි, නැත්නම් ඒකේ අයිතිය මාරු කරන එක හරි ඔයාගේ පෞද්ගලිකත්වය ආරක්ෂා කරගන්න උදව් කරනවා. මේ ක් රියාවලිය සෑහෙන කාලයක් ගතවෙනවා.</translation>
     </message>
     <message>
         <source>Image file:</source>

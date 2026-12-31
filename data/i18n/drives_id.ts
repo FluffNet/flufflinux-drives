@@ -1243,10 +1243,8 @@ Memasuki filemu dulu. Tetap menghidupkan komputer dan disknya sampai encryption 
         <translation>GPT Label: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Membantu melindungi privasi Anda jika Anda membuang atau mentransfer kepemilikan disk.
-Proses ini bisa memakan waktu lama.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Membantu melindungi privasi Anda jika Anda membuang atau mentransfer kepemilikan disk. Proses ini bisa memakan waktu lama.</translation>
     </message>
     <message>
         <source>Image file:</source>

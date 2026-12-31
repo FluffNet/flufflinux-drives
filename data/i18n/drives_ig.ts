@@ -1243,10 +1243,8 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
         <translation>GPT Ihe e ji mara ya: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ọ na-enyere aka ichebe nzuzo gị ma ọ bụrụ na ị hapụ ma ọ bụ nyefee ikike nwe diski ahụ.
-Nke a pụrụ iwe ogologo oge.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ọ na-enyere aka ichebe nzuzo gị ma ọ bụrụ na ị hapụ ma ọ bụ nyefee ikike nwe diski ahụ. Nke a pụrụ iwe ogologo oge.</translation>
     </message>
     <message>
         <source>Image file:</source>

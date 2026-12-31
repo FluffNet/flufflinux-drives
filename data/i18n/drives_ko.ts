@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT 레이블: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>디스크의 소유권을 포기하거나 이전하면 개인 정보를 보호할 수 있습니다.
-이 과정은 시간이 오래 걸릴 수 있습니다.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>디스크의 소유권을 포기하거나 이전하면 개인 정보를 보호할 수 있습니다. 이 과정은 시간이 오래 걸릴 수 있습니다.</translation>
     </message>
     <message>
         <source>Image file:</source>

@@ -1243,10 +1243,8 @@ Faça backup dos seus ficheiros primeiro. Mantenha o computador ligado e o disco
         <translation>GPT Rótulo: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ajuda a proteger a sua privacidade se você descartar ou transferir a propriedade do disco.
-Este processo pode demorar muito tempo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ajuda a proteger a sua privacidade se você descartar ou transferir a propriedade do disco. Este processo pode demorar muito tempo.</translation>
     </message>
     <message>
         <source>Image file:</source>

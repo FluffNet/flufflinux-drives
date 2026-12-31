@@ -1243,10 +1243,8 @@ Prima fai il backup dei tuoi file. Tieni acceso il computer e il disco connesso 
         <translation>GPT Etichetta: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Aiuta a proteggere la tua privacy se scarti o trasferisci la proprietà del disco.
-Questo processo può richiedere molto tempo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Aiuta a proteggere la tua privacy se scarti o trasferisci la proprietà del disco. Questo processo può richiedere molto tempo.</translation>
     </message>
     <message>
         <source>Image file:</source>

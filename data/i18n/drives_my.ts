@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT aအညွှန်း -: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ဒီဆစ်ပိုင်ခွင့်ကို ပစ်ချလိုက်ရင် (သို့) လွှဲပြောင်းလိုက်ရင် သင့်ရဲ့ ပရဝတီကို ကာကွယ်ပေးပါတယ်။
-ဒီဖြစ်စဉ်က အချိန်ကြာနိုင်ပါတယ်။</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ဒီဆစ်ပိုင်ခွင့်ကို ပစ်ချလိုက်ရင် (သို့) လွှဲပြောင်းလိုက်ရင် သင့်ရဲ့ ပရဝတီကို ကာကွယ်ပေးပါတယ်။ ဒီဖြစ်စဉ်က အချိန်ကြာနိုင်ပါတယ်။</translation>
     </message>
     <message>
         <source>Image file:</source>

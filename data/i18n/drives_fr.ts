@@ -1243,10 +1243,8 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
         <translation>GPT Étiquette: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Cela protège votre vie privée si vous abandonnez ou transférez la propriété du disque.
-Ce processus peut prendre beaucoup de temps.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Cela protège votre vie privée si vous abandonnez ou transférez la propriété du disque. Ce processus peut prendre beaucoup de temps.</translation>
     </message>
     <message>
         <source>Image file:</source>

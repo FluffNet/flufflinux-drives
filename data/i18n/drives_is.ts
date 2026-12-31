@@ -1243,10 +1243,8 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskann tengd þar ti
         <translation>GPT Merking: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Hjálpar til að vernda persónuvernd þína ef þú losnar eða færir eignarhald á diskinn.
-Þetta getur tekið langan tíma.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Hjálpar til að vernda persónuvernd þína ef þú losnar eða færir eignarhald á diskinn. Þetta getur tekið langan tíma.</translation>
     </message>
     <message>
         <source>Image file:</source>

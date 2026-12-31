@@ -1243,10 +1243,8 @@ Prvo, kopirajte svoje datoteke. Držite računar uključen i disk povezan dok se
         <translation>GPT Etiketka: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomaga zaštiti privatnosti ako se bavite ili preuzmete vlasništvo diska.
-Ovaj proces može trajati dugo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomaga zaštiti privatnosti ako se bavite ili preuzmete vlasništvo diska. Ovaj proces može trajati dugo.</translation>
     </message>
     <message>
         <source>Image file:</source>

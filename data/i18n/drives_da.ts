@@ -1243,10 +1243,8 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Det beskytter dit privatliv, hvis du kaster eller overfører ejerskab til disken.
-Denne proces kan tage lang tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Det beskytter dit privatliv, hvis du kaster eller overfører ejerskab til disken. Denne proces kan tage lang tid.</translation>
     </message>
     <message>
         <source>Image file:</source>

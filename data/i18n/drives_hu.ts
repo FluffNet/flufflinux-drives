@@ -1243,10 +1243,8 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
         <translation>GPT Címke: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Segít védenie az adatvédelmi adatait, ha eldobja vagy átadja a tulajdonjogot a lemezre.
-Ez a folyamat sokáig tarthat.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Segít védenie az adatvédelmi adatait, ha eldobja vagy átadja a tulajdonjogot a lemezre. Ez a folyamat sokáig tarthat.</translation>
     </message>
     <message>
         <source>Image file:</source>

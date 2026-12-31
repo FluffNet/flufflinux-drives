@@ -1243,10 +1243,8 @@ Primeiro, fai unha copia de seguridade dos teus ficheiros. Mantén o ordenador e
         <translation>GPT Etiqueta: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Axuda a protexer a súa privacidade se deseña ou transfiere a propiedade do disco.
-Este proceso pode levar moito tempo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Axuda a protexer a súa privacidade se deseña ou transfiere a propiedade do disco. Este proceso pode levar moito tempo.</translation>
     </message>
     <message>
         <source>Image file:</source>

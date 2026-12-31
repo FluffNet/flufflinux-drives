@@ -1243,10 +1243,8 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
         <translation>GPT Calaamadda: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Waxay kaa caawineysaa inaad ilaaliso asturnaantaada haddii aad iska tuurto ama aad u wareejiso lahaanshaha diskka.
-Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Waxay kaa caawineysaa inaad ilaaliso asturnaantaada haddii aad iska tuurto ama aad u wareejiso lahaanshaha diskka. Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
     </message>
     <message>
         <source>Image file:</source>

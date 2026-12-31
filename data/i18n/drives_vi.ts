@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Nhãn: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Giúp bảo vệ quyền riêng tư của bạn nếu bạn loại bỏ hoặc chuyển quyền sở hữu của đĩa.
-Quá trình này có thể mất nhiều thời gian.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Giúp bảo vệ quyền riêng tư của bạn nếu bạn loại bỏ hoặc chuyển quyền sở hữu của đĩa. Quá trình này có thể mất nhiều thời gian.</translation>
     </message>
     <message>
         <source>Image file:</source>

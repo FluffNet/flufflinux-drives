@@ -1243,10 +1243,8 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
         <translation>GPT-Label: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Schützt Ihre Privatsphäre bei der Entsorgung oder Weitergabe des Laufwerks.
-Dieser Vorgang kann lange dauern.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Schützt Ihre Privatsphäre bei der Entsorgung oder Weitergabe des Laufwerks. Dieser Vorgang kann lange dauern.</translation>
     </message>
     <message>
         <source>Image file:</source>

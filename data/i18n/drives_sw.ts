@@ -1243,10 +1243,8 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
         <translation>GPT Lebo: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Inasaidia kulinda faragha yako ikiwa utaacha au kuhamisha umiliki wa diski.
-Huenda mchakato huo ukachukua muda mrefu.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Inasaidia kulinda faragha yako ikiwa utaacha au kuhamisha umiliki wa diski. Huenda mchakato huo ukachukua muda mrefu.</translation>
     </message>
     <message>
         <source>Image file:</source>

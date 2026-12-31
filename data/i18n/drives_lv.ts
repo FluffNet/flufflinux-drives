@@ -1243,10 +1243,8 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
         <translation>GPT Etiķete: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Tas palīdz aizsargāt jūsu privātumu, ja jūs izņemat vai pārdodat īpašumtiesību diska.
-Šis process var būt ilgts.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Tas palīdz aizsargāt jūsu privātumu, ja jūs izņemat vai pārdodat īpašumtiesību diska. Šis process var būt ilgts.</translation>
     </message>
     <message>
         <source>Image file:</source>

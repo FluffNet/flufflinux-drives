@@ -1243,10 +1243,8 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
         <translation>GPT Etiketë: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ndihmon të mbrojë privatësinë tuaj nëse e hedhni ose transferoni pronësinë e diskut.
-Ky proces mund të marrë kohë të gjatë.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ndihmon të mbrojë privatësinë tuaj nëse e hedhni ose transferoni pronësinë e diskut. Ky proces mund të marrë kohë të gjatë.</translation>
     </message>
     <message>
         <source>Image file:</source>

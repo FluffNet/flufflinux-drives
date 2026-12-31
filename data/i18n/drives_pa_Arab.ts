@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT لیبل: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>تہاڈی گوپنییتا دی رّکھِآ کرن وچ مدد کردا اے جے تُسی ڈسک دی مالکی نوں چھّڈ دِندے ہو جاں تبدیل کردے ہو.
-ایس پرکِرِآ وچ بہُت سماں لّگ سکدا اے۔</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>تہاڈی گوپنییتا دی رّکھِآ کرن وچ مدد کردا اے جے تُسی ڈسک دی مالکی نوں چھّڈ دِندے ہو جاں تبدیل کردے ہو. ایس پرکِرِآ وچ بہُت سماں لّگ سکدا اے۔</translation>
     </message>
     <message>
         <source>Image file:</source>

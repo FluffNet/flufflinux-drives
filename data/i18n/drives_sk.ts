@@ -1243,10 +1243,8 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
         <translation>GPT Menovka: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomáha chrániť vaše súkromie, ak sa zbavíte alebo prevezmete vlastníctvo disku.
-Tento proces môže trvať dlho.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomáha chrániť vaše súkromie, ak sa zbavíte alebo prevezmete vlastníctvo disku. Tento proces môže trvať dlho.</translation>
     </message>
     <message>
         <source>Image file:</source>

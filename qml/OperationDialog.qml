@@ -1177,7 +1177,7 @@ DriveDialog {
                         id: eraseHelp
                         objectName: "zeroDriveHelp"
                         Layout.leftMargin: 24
-                        text: qsTr("Helps protect your privacy if you discard or transfer ownership of the drive.\nThis process can take a long time.")
+                        text: qsTr("Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.")
                         opacity: 0.8
                     }
                 }

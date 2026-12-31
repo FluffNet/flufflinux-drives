@@ -1243,10 +1243,8 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud kuni krüpteerimine on
         <translation>GPT Pealdis: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>See aitab kaitsta teie privaatsust, kui te disk'i omandi ära visate või ületeete.
-See protsess võib võtta kaua aega.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>See aitab kaitsta teie privaatsust, kui te disk'i omandi ära visate või ületeete. See protsess võib võtta kaua aega.</translation>
     </message>
     <message>
         <source>Image file:</source>

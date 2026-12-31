@@ -1243,10 +1243,8 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
         <translation>GPT Ilebheli: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ikunceda ukukhusela ubumfihlo bakho ukuba uyayilahla okanye udlulisela ubunikazi be disk.
-Le nkqubo inokuthatha ixesha elide.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ikunceda ukukhusela ubumfihlo bakho ukuba uyayilahla okanye udlulisela ubunikazi be disk. Le nkqubo inokuthatha ixesha elide.</translation>
     </message>
     <message>
         <source>Image file:</source>

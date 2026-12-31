@@ -1243,10 +1243,8 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
         <translation>GPT Lipéad: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Cabhraíonn sé le do phríobháideacht a chosaint má dhiúltaíonn tú nó máistríonn tú úinéireacht ar an diosc.
-D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Cabhraíonn sé le do phríobháideacht a chosaint má dhiúltaíonn tú nó máistríonn tú úinéireacht ar an diosc. D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
     </message>
     <message>
         <source>Image file:</source>

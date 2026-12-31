@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Этикет: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Дискны ташлаганда яки аны башка кешегә тапшырганда, шәхси мәгълүматны сакларга ярдәм итә.
-Бу процесс озакка сузылырга мөмкин.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Дискны ташлаганда яки аны башка кешегә тапшырганда, шәхси мәгълүматны сакларга ярдәм итә. Бу процесс озакка сузылырга мөмкин.</translation>
     </message>
     <message>
         <source>Image file:</source>

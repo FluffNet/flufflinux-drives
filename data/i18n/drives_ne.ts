@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT लेबुल: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>तपाईँले डिस्कको स्वामित्व त्यागेर वा हस्तान्तरण गर्दा तपाईँको गोपनीयता सुरक्षित राख्न मद्दत गर्छ।
-यो प्रक्रिया लामो समय लाग्न सक्छ।</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>तपाईँले डिस्कको स्वामित्व त्यागेर वा हस्तान्तरण गर्दा तपाईँको गोपनीयता सुरक्षित राख्न मद्दत गर्छ। यो प्रक्रिया लामो समय लाग्न सक्छ।</translation>
     </message>
     <message>
         <source>Image file:</source>

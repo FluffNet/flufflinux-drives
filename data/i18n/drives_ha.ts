@@ -1243,10 +1243,8 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
         <translation>GPT Alamar: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Yana taimaka wajen kāre sirrinka idan ka watsar ko ka canja wurin mallakar faifan.
-Wannan zai ɗauki lokaci mai tsawo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Yana taimaka wajen kāre sirrinka idan ka watsar ko ka canja wurin mallakar faifan. Wannan zai ɗauki lokaci mai tsawo.</translation>
     </message>
     <message>
         <source>Image file:</source>

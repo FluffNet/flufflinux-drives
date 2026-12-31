@@ -1243,10 +1243,8 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
         <translation>GPT Àmì ọ̀pá: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ó ń dáàbò bo ìhùwàlára rẹ tó o bá fi ohun ìní disiki náà sílẹ̀ tàbí tó o bá ti fi í sípò mìíràn.
-Ó lè gba àkókò gígùn gan-an kí irú nǹkan bẹ́ẹ̀ lè ṣẹlẹ̀.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ó ń dáàbò bo ìhùwàlára rẹ tó o bá fi ohun ìní disiki náà sílẹ̀ tàbí tó o bá ti fi í sípò mìíràn. Ó lè gba àkókò gígùn gan-an kí irú nǹkan bẹ́ẹ̀ lè ṣẹlẹ̀.</translation>
     </message>
     <message>
         <source>Image file:</source>

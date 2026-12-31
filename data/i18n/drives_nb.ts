@@ -1243,10 +1243,8 @@ Baksett opp filene dine først. Hold datamaskinen på og disken koblet til krypt
         <translation>GPT Etikett: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Hjelper til å beskytte ditt privatliv hvis du kaster bort eller overfører eierskap til disken.
-Denne prosessen kan ta lang tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Hjelper til å beskytte ditt privatliv hvis du kaster bort eller overfører eierskap til disken. Denne prosessen kan ta lang tid.</translation>
     </message>
     <message>
         <source>Image file:</source>

@@ -1243,10 +1243,8 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
         <translation>GPT Llabed: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Mae'n helpu i ddiogelu eich preifatrwydd os ydych yn gwario neu drosglwyddo perchnogaeth y disg.
-Gall y broses hon gymryd amser hir.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Mae'n helpu i ddiogelu eich preifatrwydd os ydych yn gwario neu drosglwyddo perchnogaeth y disg. Gall y broses hon gymryd amser hir.</translation>
     </message>
     <message>
         <source>Image file:</source>

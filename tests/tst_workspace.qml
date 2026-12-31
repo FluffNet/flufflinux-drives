@@ -4612,6 +4612,7 @@ Item {
             compare(findChild(dialog, "confirmWarning").text, "All partitions and files on this drive will be removed.")
             verify(help.visible && !help.truncated && !zero.checked)
             compare(zero.Accessible.description, help.text)
+            verify(!help.text.includes("\n"), "Let the overwrite hint wrap at the available width")
             const initialHeight = dialog.height
             mouseClick(yes)
             verify(yes.checked && apply.enabled)

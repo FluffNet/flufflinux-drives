@@ -1243,10 +1243,8 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
         <translation>GPT Nimike: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Se suojelee yksityisyyttänne, jos hylkäätte tai siirtätte omanne.
-Tämä voi kestää kauan.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Se suojelee yksityisyyttänne, jos hylkäätte tai siirtätte omanne. Tämä voi kestää kauan.</translation>
     </message>
     <message>
         <source>Image file:</source>

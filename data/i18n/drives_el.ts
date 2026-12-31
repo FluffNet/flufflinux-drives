@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Ετικέτα: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Βοηθά στην προστασία της ιδιωτικής σας ζωής αν απορρίψετε ή μεταφέρετε την ιδιοκτησία του δίσκου.
-Αυτή η διαδικασία μπορεί να πάρει πολύ χρόνο.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Βοηθά στην προστασία της ιδιωτικής σας ζωής αν απορρίψετε ή μεταφέρετε την ιδιοκτησία του δίσκου. Αυτή η διαδικασία μπορεί να πάρει πολύ χρόνο.</translation>
     </message>
     <message>
         <source>Image file:</source>

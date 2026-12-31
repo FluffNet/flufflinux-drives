@@ -1243,10 +1243,8 @@ Prvo se vrati u fajlove. Držite računalo uključeno i disk povezan dok šifrir
         <translation>GPT Naziv: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomaže zaštiti privatnosti ako odbacite ili prebacite vlasništvo nad diskom.
-Ovaj proces može potrajati dugo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomaže zaštiti privatnosti ako odbacite ili prebacite vlasništvo nad diskom. Ovaj proces može potrajati dugo.</translation>
     </message>
     <message>
         <source>Image file:</source>

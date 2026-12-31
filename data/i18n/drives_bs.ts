@@ -1243,10 +1243,8 @@ Prvo se spakiraj. Drži računar uključen i disk povezan dok se ne završi šif
         <translation>GPT Etiketa: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomaže da zaštite privatnost ako odbacite ili prebacite vlasništvo nad diskom.
-Ovaj proces može potrajati dugo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomaže da zaštite privatnost ako odbacite ili prebacite vlasništvo nad diskom. Ovaj proces može potrajati dugo.</translation>
     </message>
     <message>
         <source>Image file:</source>

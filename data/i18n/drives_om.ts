@@ -1243,10 +1243,8 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
         <translation>GPT Mallattoo: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Dhiskii kana yoo dhiiste ykn yoo deesse dhuunfaakee eeguuf gargaara.
-Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Dhiskii kana yoo dhiiste ykn yoo deesse dhuunfaakee eeguuf gargaara. Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     </message>
     <message>
         <source>Image file:</source>

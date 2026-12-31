@@ -1243,10 +1243,8 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ew alîkarî ji parastina taybetmendiya xwe eger tu ji bo destûr an jî veguhastina xwediyêya diskê.
-Ev pêvajo dikare demeke dirêj bigire.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ew alîkarî ji parastina taybetmendiya xwe eger tu ji bo destûr an jî veguhastina xwediyêya diskê. Ev pêvajo dikare demeke dirêj bigire.</translation>
     </message>
     <message>
         <source>Image file:</source>

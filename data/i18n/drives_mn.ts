@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Тэмцээ: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Дискт эзэмшигчдийг татан буулгах эсвэл шилжүүлэхэд хувийн нууцыг хамгаалах.
-Энэ үйл явц удаан хугацаагаар үргэлжилнэ.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Дискт эзэмшигчдийг татан буулгах эсвэл шилжүүлэхэд хувийн нууцыг хамгаалах. Энэ үйл явц удаан хугацаагаар үргэлжилнэ.</translation>
     </message>
     <message>
         <source>Image file:</source>

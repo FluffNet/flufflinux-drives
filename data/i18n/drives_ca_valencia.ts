@@ -1243,10 +1243,8 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
         <translation>GPT Etiqueta: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ajuda a protegir la seua privacitat si descartes o transferis la propietat del disc.
-Este procés pot prendre molt de temps.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ajuda a protegir la seua privacitat si descartes o transferis la propietat del disc. Este procés pot prendre molt de temps.</translation>
     </message>
     <message>
         <source>Image file:</source>

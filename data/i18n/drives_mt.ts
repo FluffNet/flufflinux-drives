@@ -1243,10 +1243,8 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
         <translation>GPT Tagħrif: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Jgħin jipproteġu l- privacy tiegħek jekk tirrekordja jew tittrasferixxi s- sjieda tad- disk.
-Dan il- proċess jistaʼ jieħu ħafna ħin.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Jgħin jipproteġu l- privacy tiegħek jekk tirrekordja jew tittrasferixxi s- sjieda tad- disk. Dan il- proċess jistaʼ jieħu ħafna ħin.</translation>
     </message>
     <message>
         <source>Image file:</source>

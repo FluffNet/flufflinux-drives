@@ -1243,10 +1243,8 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
         <translation>GPT Etiketa: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Zure pribatutasuna babesten du diskoaren jabetza baztertzen baduzu edo pasatzen baduzu.
-Prozesu honek denbora luzea behar du.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Zure pribatutasuna babesten du diskoaren jabetza baztertzen baduzu edo pasatzen baduzu. Prozesu honek denbora luzea behar du.</translation>
     </message>
     <message>
         <source>Image file:</source>

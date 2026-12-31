@@ -1243,10 +1243,8 @@ Nejdřív si zaplete složky. Držte počítač zapnutý a disku připojený, do
         <translation>GPT Návěští: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomáhá chránit vaše soukromí, pokud se zbavíte nebo přenesete vlastnictví disku.
-Tento proces může trvat dlouho.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomáhá chránit vaše soukromí, pokud se zbavíte nebo přenesete vlastnictví disku. Tento proces může trvat dlouho.</translation>
     </message>
     <message>
         <source>Image file:</source>

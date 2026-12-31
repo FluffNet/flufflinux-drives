@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>תווית GPT: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>מסייע בהגנה על הפרטיות בעת השלכת הכונן או העברת הבעלות עליו.
-התהליך עשוי להימשך זמן רב.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>מסייע בהגנה על הפרטיות בעת השלכת הכונן או העברת הבעלות עליו. התהליך עשוי להימשך זמן רב.</translation>
     </message>
     <message>
         <source>Image file:</source>

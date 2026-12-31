@@ -1243,10 +1243,8 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Help jou privaatheid te beskerm as jy die eienaarskap van die skyf verwerp of oordra.
-Hierdie proses kan lank duur.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Help jou privaatheid te beskerm as jy die eienaarskap van die skyf verwerp of oordra. Hierdie proses kan lank duur.</translation>
     </message>
     <message>
         <source>Image file:</source>

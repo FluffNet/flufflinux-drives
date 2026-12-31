@@ -1243,10 +1243,8 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
         <translation>GPT Te tohu: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ka āwhina ki te tiaki i tō tūmataiti mēnā ka whakakorehia, ka whakawhiti rānei i te mana o te kōpae.
-Ka roa pea te wā o tēnei tukanga.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ka āwhina ki te tiaki i tō tūmataiti mēnā ka whakakorehia, ka whakawhiti rānei i te mana o te kōpae. Ka roa pea te wā o tēnei tukanga.</translation>
     </message>
     <message>
         <source>Image file:</source>

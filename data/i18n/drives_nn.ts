@@ -1243,10 +1243,8 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
         <translation>GPT Merkelapp: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Det hjelper til med å verne ditt privatliv dersom du kaster av eller overfører eigarskap til disken.
-Denne prosessen kan ta lang tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Det hjelper til med å verne ditt privatliv dersom du kaster av eller overfører eigarskap til disken. Denne prosessen kan ta lang tid.</translation>
     </message>
     <message>
         <source>Image file:</source>

@@ -1243,10 +1243,8 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
         <translation>GPT Tag: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Makakatulong sa pagprotekta sa iyong privacy kung ibinalik mo o ilipat mo ang pagmamay-ari ng disk.
-Maaaring tumagal ng mahabang panahon ang proseso na ito.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Makakatulong sa pagprotekta sa iyong privacy kung ibinalik mo o ilipat mo ang pagmamay-ari ng disk. Maaaring tumagal ng mahabang panahon ang proseso na ito.</translation>
     </message>
     <message>
         <source>Image file:</source>

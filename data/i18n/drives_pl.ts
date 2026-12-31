@@ -1243,10 +1243,8 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, a�
         <translation>GPT Etykieta: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomaga chronić prywatność, jeśli wyrzucisz lub przeniesiesz własność dysku.
-Ten proces może potrwać długo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomaga chronić prywatność, jeśli wyrzucisz lub przeniesiesz własność dysku. Ten proces może potrwać długo.</translation>
     </message>
     <message>
         <source>Image file:</source>

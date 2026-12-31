@@ -1243,10 +1243,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT د لیبل: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ستاسو د محرمیت ساتنه کې مرسته کوي که تاسو د ډیسک مالکیت له لاسه ورکړئ یا انتقال کړئ.
-دا پروسه کولی شي ډیر وخت ونیسي.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ستاسو د محرمیت ساتنه کې مرسته کوي که تاسو د ډیسک مالکیت له لاسه ورکړئ یا انتقال کړئ. دا پروسه کولی شي ډیر وخت ونیسي.</translation>
     </message>
     <message>
         <source>Image file:</source>

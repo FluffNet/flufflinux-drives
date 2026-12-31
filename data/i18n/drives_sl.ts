@@ -1243,10 +1243,8 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
         <translation>GPT Oznaka: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomaga zaščititi vašo zasebnost, če zavrnete ali prenesete lastništvo na disk.
-Ta proces lahko traja dolgo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomaga zaščititi vašo zasebnost, če zavrnete ali prenesete lastništvo na disk. Ta proces lahko traja dolgo.</translation>
     </message>
     <message>
         <source>Image file:</source>
