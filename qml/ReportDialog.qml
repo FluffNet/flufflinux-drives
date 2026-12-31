@@ -3,20 +3,19 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 
-Dialog {
+DriveDialog {
     id: result
     required property var app
+    owner: app
     required property var view
     readonly property var d: view.d
     readonly property var stats: d.nvmeStats || {}
     readonly property var issues: d.healthIssues || []
     readonly property bool narrow: width < 700
     title: qsTr("Drive Health Status")
-    anchors.centerIn: parent
     font.pixelSize: app.bodyPixels
     width: Math.min(app.scaled(850), app.width - 24)
     height: Math.min(app.scaled(730), app.height - 28)
-    modal: true
     standardButtons: Dialog.Close
     onAboutToHide: app.cancelDeferred(result)
     onAboutToShow: {

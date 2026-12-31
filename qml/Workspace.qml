@@ -1044,17 +1044,14 @@ Rectangle {
             }
         }
     }
-    Dialog {
+    DriveDialog {
         id: recovery
         objectName: "imageRecovery"
         property var report: ({})
-        anchors.centerIn: parent
+        owner: root
         font.pixelSize: root.bodyPixels
         width: Math.min(root.scaled(520), root.width - 28)
         title: qsTr("Image Created with Read Errors")
-        modal: true
-        focus: true
-        closePolicy: Popup.CloseOnEscape
         contentItem: RowLayout {
             spacing: 12
             Kirigami.Icon {
@@ -1117,12 +1114,10 @@ Rectangle {
             }
         }
     }
-    Dialog {
+    DriveDialog {
         id: about
         objectName: "aboutDialog"
-        anchors.centerIn: parent
-        modal: true
-        focus: true
+        owner: root
         title: qsTr("About Drives")
         font.pixelSize: root.bodyPixels
         width: Math.min(root.scaled(420), root.width - 28)

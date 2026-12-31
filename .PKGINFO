@@ -1,7 +1,7 @@
 pkgname = flufflinux-drives
 pkgbase = flufflinux-drives
 xdata = pkgtype=pkg
-pkgver = 2027.1-1
+pkgver = 2027.1-2
 pkgdesc = Manage drives, partitions and encryption on Fluff Linux
 url = https://github.com/FluffNet/flufflinux-drives
 builddate = 0

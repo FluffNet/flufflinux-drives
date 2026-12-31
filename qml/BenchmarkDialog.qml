@@ -4,9 +4,10 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-Dialog {
+DriveDialog {
     id: bench
     required property var app
+    owner: app
     property var drive: ({})
     property var scores: ({})
     property var chart: null
@@ -77,10 +78,6 @@ Dialog {
     readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : app.scaled(66)
 
     title: qsTr("Benchmark Drive")
-    modal: true
-    focus: true
-    margins: 6
-    anchors.centerIn: parent
     font.pixelSize: app.bodyPixels
     width: Math.min(app.scaled(chart ? 880 : report ? 744 : 544), app.width - (compactWindow ? 12 : 24))
     readonly property bool compactWindow: app.width < 540 || shortView
@@ -92,13 +89,7 @@ Dialog {
     leftPadding: compactWindow ? 10 : 18
     rightPadding: leftPadding
     spacing: shortView ? 2 : 6
-    header: Label {
-        padding: bench.shortView ? 8 : 14
-        bottomPadding: bench.shortView ? 2 : 8
-        text: bench.chart ? qsTr("Performance Graph") : bench.report && !bench.running ? qsTr("Benchmark Results") : bench.title
-        font.pixelSize: 19 + bench.app.textGrowth
-        font.bold: true
-    }
+    windowTitle: chart ? qsTr("Performance Graph") : report && !running ? qsTr("Benchmark Results") : title
     closePolicy: running ? Popup.NoAutoClose : Popup.CloseOnEscape
     onAboutToHide: app.cancelDeferred(bench)
 
@@ -365,7 +356,7 @@ Dialog {
                         // Keep the popup attached below the field.
                         property real roomBelow: 0
                         function measurePopup() {
-                            roomBelow = bench.app.height - mapToItem(bench.app, 0, height).y - 8
+                            roomBelow = bench.dialogWindow.height - mapToItem(bench.dialogWindow.contentItem, 0, height).y - 8
                         }
                         popup.width: size.width
                         popup.focus: false
@@ -380,7 +371,7 @@ Dialog {
                         popup.onAboutToShow: size.measurePopup()
                         popup.onOpened: size.popup.contentItem.positionViewAtIndex(size.currentIndex, ListView.Center)
                         Connections {
-                            target: bench.app
+                            target: bench.dialogWindow
                             function onHeightChanged() {
                                 if (size.popup.visible) Qt.callLater(size.measurePopup)
                             }

@@ -6,12 +6,13 @@ import QtQuick.Dialogs as Dialogs
 import QtCore
 import org.kde.kirigami as Kirigami
 
-Dialog {
+DriveDialog {
     id: form
     palette.window: Kirigami.Theme.backgroundColor
     palette.windowText: Kirigami.Theme.textColor
     palette.text: Kirigami.Theme.textColor
     required property var app
+    owner: app
     property string op: ""
     property var tools: []
     property var partition: ({})
@@ -272,14 +273,10 @@ Dialog {
         repair: qsTr("Drives will check this partition for errors and try to fix any it finds."),
         passphrase: qsTr("Enter the current passphrase and a new one for this encrypted partition.")
     })
-    anchors.centerIn: parent
     font.pixelSize: app.bodyPixels
     width: Math.min(app.scaled(resizing ? 612 : settingsMode ? 564 : targetHeader ? 520 : 490), app.width - 28)
     readonly property real heightLimit: app.height - 32
     height: Math.min(heightLimit, implicitHeight)
-    modal: true
-    focus: true
-    closePolicy: Popup.CloseOnEscape
 
     function resetAnswer() {
         if ((inlineConfirmation || op === "label") && visible) confirmNo.checked = true
@@ -457,7 +454,8 @@ Dialog {
     }
     EncryptionDialog {
         id: encryption
-        parent: Overlay.overlay
+        owner: form.contentItem
+        sizeReference: form.app
         font.pixelSize: form.app.bodyPixels
         sizeFactor: form.app.bodyPixels / form.app.basePixels
         encryptionBackend: form.app.backend
@@ -469,6 +467,7 @@ Dialog {
     Dialogs.FileDialog {
         id: chooser
         objectName: "imageChooser"
+        parentWindow: form.dialogWindow
         title: form.imaging && !form.whole
             ? (form.saving ? qsTr("Save Partition Image") : qsTr("Open Partition Image"))
             : (form.saving ? qsTr("Save Disk Image") : qsTr("Open Disk Image"))
@@ -969,8 +968,7 @@ Dialog {
                             margins: 6
                             popupType: Popup.Item
                             focus: false // ComboBox handles the arrow keys.
-                            implicitHeight: Math.min(formatList.contentHeight + topPadding + bottomPadding,
-                                                     form.app.height - 2 * margins)
+                            implicitHeight: formatList.contentHeight + topPadding + bottomPadding
                             contentItem: ListView {
                                 id: formatList
                                 clip: true

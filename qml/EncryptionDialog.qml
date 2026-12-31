@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs as Dialogs
 import QtCore
 
-Dialog {
+DriveDialog {
     id: dialog
     readonly property ReadableColors ink: ReadableColors { background: dialog.palette.window }
     required property var encryptionBackend
@@ -18,14 +18,11 @@ Dialog {
     property bool replacing: false
 
     title: qsTr("Encryption")
-    anchors.centerIn: parent
+    property Item sizeReference: owner
     property real sizeFactor: 1
-    width: Math.min(Math.round((enabledBox.checked ? 680 : 560) * sizeFactor), parent ? parent.width - 24 : 680)
-    height: parent ? Math.min(implicitHeight, parent.height - 24) : implicitHeight
+    width: Math.min(Math.round((enabledBox.checked ? 680 : 560) * sizeFactor), sizeReference.width - 24)
+    height: Math.min(implicitHeight, sizeReference.height - 24)
     padding: 20
-    modal: true
-    focus: true
-    closePolicy: Popup.CloseOnEscape
 
     palette.window: Kirigami.Theme.backgroundColor
     palette.windowText: Kirigami.Theme.textColor
@@ -192,6 +189,7 @@ Dialog {
                         Dialogs.FileDialog {
                             id: saveDialog
                             objectName: "saveDialog"
+                            parentWindow: dialog.dialogWindow
                             title: qsTr("Save recovery key")
                             fileMode: Dialogs.FileDialog.SaveFile
                             onAccepted: {

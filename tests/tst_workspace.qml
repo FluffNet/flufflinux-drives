@@ -88,6 +88,8 @@ Item {
             verify(!app.vol.key && !child("partitionActions").visible && !child("volumeFacts").visible)
         }
         function init() {
+            scene.Window.window.requestActivate()
+            tryCompare(scene.Window.window, "active", true)
             tryVerify(()=>app.loaded && !app.pending)
             scene.width=1000; scene.height=700
             app.drives=fixture(3,3)
@@ -1090,7 +1092,7 @@ Item {
                 ["results", () => app.ask("smart","",true)],
                 ["benchmark", () => app.ask("benchmark","Benchmark Drive",true)],
                 ["encryption", () => {
-                    // The nested dialog needs its parent attached to the window overlay.
+                    // Open the parent before its transient encryption window.
                     openSettingsFor(drive)
                     choosePartitionTool("encrypt")
                     mouseClick(findChild(operation, "encrypt"))
@@ -1102,11 +1104,20 @@ Item {
                 const dialog = name === "encryption" ? encryption : child(name)
                 tryCompare(dialog, "opened", true)
                 wait(80)
+                const win = dialog.dialogWindow
+                verify(win.visible && win !== scene.Window.window)
+                compare(dialog.contentItem.Window.window, win)
+                compare(win.transientParent, dialog === encryption ? operation.dialogWindow : scene.Window.window)
+                compare(win.modality, Qt.WindowModal)
+                verify((win.flags & Qt.WindowType_Mask) === Qt.Dialog && !(win.flags & Qt.FramelessWindowHint))
+                compare(win.title, dialog.windowTitle)
                 const smallWidth = dialog.width
                 for (const [w,h] of [[1920,1080],[2560,1440],[1280,800],[1024,768],[960,540],normal]) {
                     scene.width=w; scene.height=h
                     wait(100)
                     verify(dialog.width <= w && dialog.height <= h, name)
+                    tryCompare(win, "width", Math.ceil(dialog.width))
+                    tryCompare(win, "height", Math.ceil(dialog.height))
                     compare(dialog.font.pixelSize, child("headerSummary").font.pixelSize)
                     compare(dialog.font.pixelSize, app.basePixels + (w >= 1920 ? 3 : w >= 1280 ? 2 : w >= 1024 ? 1 : 0))
                     if (w >= 1920) {
@@ -1114,7 +1125,8 @@ Item {
                     }
                 }
                 compare(dialog.width,smallWidth)
-                dialog.close()
+                win.close()
+                tryCompare(win,"visible",false)
                 tryCompare(dialog,"visible",false)
                 if (dialog === encryption) {
                     operation.close()
@@ -2708,6 +2720,7 @@ Item {
                 app.ask(op, "Disk Image")
                 tryCompare(form, "opened", true)
                 verify(child("browseImage").visible)
+                compare(picker.parentWindow, form.dialogWindow)
                 const save = op === "newImage" || op === "backup"
                 compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
                 compare(picker.defaultSuffix, op === "backup" ? "img.xz" : save ? "img" : "")
@@ -2722,7 +2735,7 @@ Item {
         function test_about() {
             const original=Qt.application.version
             const organization=Qt.application.organization
-            Qt.application.version="2027.1-1"
+            Qt.application.version="2027.1-2"
             Qt.application.organization="FluffNet LLC"
             app.drives = []
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
@@ -2733,7 +2746,7 @@ Item {
             let dialog=child("aboutDialog")
             tryCompare(dialog,"opened",true)
             compare(findChild(dialog,"aboutAppName").text, "Drives")
-            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))
+            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-2"))
             const copyright = findChild(dialog,"aboutCopyright")
             compare(copyright.text, "Copyright © 2027 " + app.ltr("FluffNet LLC"))
             verify(!copyright.truncated && dialog.height <= scene.height)
@@ -3131,6 +3144,8 @@ Item {
             compare(summary.text,"1 run, " + sizeText("512 MiB") + " sample size")
             keyClick(Qt.Key_Escape)
             verify(d.visible)
+            d.dialogWindow.close()
+            verify(d.dialogWindow.visible && d.visible)
             mouseClick(item("benchmarkClose"))
             verify(fake.cancelled)
             app.finish({cancelled:true})
@@ -3164,10 +3179,10 @@ Item {
                 mouseClick(size)
                 tryCompare(size.popup,"opened",true)
                 compare(size.popup.width,size.width)
-                const edge = size.mapToItem(scene,0,size.height).y
-                const top = list.mapToItem(scene,0,0).y - size.popup.topPadding
+                const edge = size.mapToItem(d.dialogWindow.contentItem,0,size.height).y
+                const top = list.mapToItem(d.dialogWindow.contentItem,0,0).y - size.popup.topPadding
                 verify(Math.abs(top-edge) <= 1, "Test size must open directly below the field")
-                verify(top+size.popup.height <= scene.height)
+                verify(top + size.popup.height <= d.dialogWindow.height)
                 verify(list.interactive && list.contentHeight>list.height)
                 const bar = list.ScrollBar.vertical
                 tryVerify(() => bar.visible && bar.contentItem.width === 8)
@@ -3377,7 +3392,8 @@ Item {
             tryVerify(()=>!app.pending)
             app.ask("delete","Delete Partition")
             let operation=child("operation")
-            tryCompare(operation,"visible",true)
+            tryCompare(operation,"opened",true)
+            tryCompare(operation.dialogWindow, "active", true)
             keyClick(Qt.Key_Escape)
             tryCompare(operation,"visible",false)
             compare(fake.last.op,"scan")
@@ -4365,6 +4381,7 @@ Item {
             const options = picker.popup.contentItem
             const option = i => findChild(options.itemAtIndex(i),"filesystemOption")
             for (const i of [3,0,9,7,5,3]) {
+                options.positionViewAtIndex(i,ListView.Contain)
                 mouseMove(option(i),option(i).width/2,option(i).height/2)
                 tryCompare(option(i),"highlighted",true)
                 compare(picker.highlightedIndex,i)
@@ -5074,9 +5091,10 @@ Item {
             // The original model can have every category even when the style
             // discards all of them. Inspect the rendered headings in row order.
             waitForRendering(list,500)
-            const image = grabImage(captureBounds)
+            captureBounds.parent = list.Window.window.contentItem
             const headings = []
             for (let i = 0; i < picker.count; ++i) {
+                list.positionViewAtIndex(i,ListView.Contain)
                 const row = list.itemAtIndex(i)
                 const label = findChild(row,"filesystemHeading")
                 if (!label.visible) continue
@@ -5084,7 +5102,9 @@ Item {
                 const pos = label.mapToItem(list,0,0)
                 verify(pos.y >= 0 && pos.y + label.height <= list.height, label.text)
                 // A blank space reserved for the heading must fail too.
-                const center = label.mapToItem(scene,0,label.height / 2)
+                waitForRendering(list,500)
+                const image = grabImage(captureBounds)
+                const center = label.mapToItem(captureBounds,0,label.height / 2)
                 const scale = scene.Screen.devicePixelRatio
                 const x = Math.round(center.x * scale)
                 const y = Math.round(center.y * scale)
@@ -5095,6 +5115,7 @@ Item {
                 verify(painted, "Blank heading: " + label.text)
                 headings.push(label.text)
             }
+            list.positionViewAtIndex(picker.highlightedIndex,ListView.Contain)
             compare(headings,expected)
         }
         function test_filesystem_groups() {

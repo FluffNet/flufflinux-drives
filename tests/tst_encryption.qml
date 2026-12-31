@@ -34,6 +34,7 @@ TestCase {
 
     EncryptionDialog {
         id: dialog
+        owner: suite
         encryptionBackend: mock
     }
 
@@ -61,8 +62,8 @@ TestCase {
                 wait(60)
                 verify(dialog.height <= h, dialog.height + " > " + h)
                 const apply = control("apply")
-                const y = apply.mapToItem(suite,0,0).y
-                verify(y >= 0 && y + apply.height <= h)
+                const y = apply.mapToItem(dialog.dialogWindow.contentItem,0,0).y
+                verify(y >= 0 && y + apply.height <= dialog.dialogWindow.height)
                 const scroll = control("encryptionFields")
                 if (h === 356) {
                     verify(scroll.contentHeight > scroll.height)
@@ -148,6 +149,7 @@ TestCase {
         control("enable").click()
         const save = control("saveKey")
         const picker = control("saveDialog")
+        compare(picker.parentWindow, dialog.dialogWindow)
         compare(picker.fileMode, Dialogs.FileDialog.SaveFile)
         verify(!(picker.options & Dialogs.FileDialog.DontUseNativeDialog))
         const status = control("saveStatus")
