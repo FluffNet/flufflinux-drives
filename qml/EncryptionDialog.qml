@@ -20,8 +20,7 @@ DriveDialog {
     title: qsTr("Encryption")
     property Item sizeReference: owner
     property real sizeFactor: 1
-    property real methodHeight: 0
-    readonly property real expandedWidth: Math.min(Math.round(680 * sizeFactor), sizeReference.width - 24)
+    readonly property real expandedWidth: Math.min(Math.round(736 * sizeFactor), sizeReference.width - 24)
     width: enabledBox.checked ? expandedWidth : Math.min(Math.round(560 * sizeFactor), sizeReference.width - 24)
     height: Math.min(implicitHeight, sizeReference.height - 24)
     padding: 20
@@ -46,9 +45,9 @@ DriveDialog {
         tpm.checked = tpmAvailable && (mode === "tpm" || (mode === "off" && !portable))
         password.checked = !tpm.checked
         replacing = mode === "password"
-        // Measure both methods without switching the selected one or creating a key.
-        methodHeight = Math.max(pageHeight(passwordFields),
-                                tpmAvailable ? pageHeight(tpmFields) : 0) / sizeFactor
+        // Lay out the hidden method too so switching methods keeps a stable window.
+        pageHeight(passwordFields)
+        if (tpmAvailable) pageHeight(tpmFields)
         scroll.contentY = 0
         open()
         enabledBox.forceActiveFocus()
@@ -84,8 +83,11 @@ DriveDialog {
             objectName: "encryptionFields"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            implicitHeight: choices.implicitHeight + (enabledBox.checked
-                            ? fields.spacing + Math.ceil(dialog.methodHeight * dialog.sizeFactor) : 0)
+            // Keep both methods the same height, including wrapped text and save feedback.
+            readonly property real methodHeight: Math.max(passwordFields.implicitHeight,
+                                                           dialog.tpmAvailable ? tpmFields.implicitHeight : 0)
+            implicitHeight: Math.ceil(choices.implicitHeight + (enabledBox.checked
+                                      ? fields.spacing + methodHeight : 0))
             contentHeight: fields.implicitHeight
 
             function revealFocus() {
@@ -152,6 +154,7 @@ DriveDialog {
                     Label {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
+                        objectName: "recoveryInstructions"
                         text: qsTr("The TPM chip on this computer will unlock this drive automatically during startup.\nIf you move the drive to another computer or reset the TPM chip, then you will need your recovery key.")
                     }
                     Label {

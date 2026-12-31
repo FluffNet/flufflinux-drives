@@ -48,6 +48,7 @@ Item {
         function cancel(id) { cancelledId = id; cancelled = true }
         property bool tpmPresent: true
         function tpmAvailable() { return tpmPresent }
+        function saveRecoveryKey(url, key) { return true }
         function newRecoveryKey() { return "0123-4567-89AB-CDEF-0123-4567-89AB-CDEF" }
         property string packet: ""
         property var last: ({})
@@ -3135,7 +3136,7 @@ Item {
         function test_about() {
             const original=Qt.application.version
             const organization=Qt.application.organization
-            Qt.application.version="2027.1-2"
+            Qt.application.version="2027.1-3"
             Qt.application.organization="FluffNet LLC"
             app.drives = []
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
@@ -3146,7 +3147,7 @@ Item {
             let dialog=child("aboutDialog")
             tryCompare(dialog,"opened",true)
             compare(findChild(dialog,"aboutAppName").text, "Drives")
-            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-2"))
+            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-3"))
             const copyright = findChild(dialog,"aboutCopyright")
             compare(copyright.text, "Copyright © 2027 " + app.ltr("FluffNet LLC"))
             verify(!copyright.truncated && dialog.height <= scene.height)
@@ -5845,6 +5846,46 @@ Item {
             compare(editor.mode,"password")
             compare(control("first").text, "")
             compare(control("second").text, "")
+        }
+        function test_encryption_recovery_layout() {
+            const dialog = child("operation").encryptionDialog
+            const field = name => findChild(dialog.contentItem, name)
+            function checkFit() {
+                const view = field("encryptionFields")
+                const saved = field("saved")
+                tryVerify(() => saved.visible && saved.height > 0
+                          && saved.mapToItem(view, 0, saved.height).y <= view.height
+                          && view.contentHeight <= view.height)
+                tryCompare(view, "gutter", 0)
+                compare(view.contentY, 0)
+                tryCompare(field("recoveryInstructions"), "lineCount", 2)
+                tryCompare(dialog.dialogWindow, "height", Math.ceil(dialog.height))
+            }
+            try {
+                for (const [w,h] of [[1280,800], [1280,730], [app.implicitWidth,app.implicitHeight]]) {
+                    scene.width = w
+                    scene.height = h
+                    wait(60)
+                    dialog.configure(false)
+                    tryCompare(dialog, "opened", true)
+                    field("enable").click()
+                    tryCompare(dialog.dialogWindow, "width", dialog.expandedWidth)
+                    checkFit()
+                    field("saved").click()
+                    field("apply").click()
+                    tryCompare(dialog, "visible", false)
+                    dialog.configure(false)
+                    tryCompare(dialog, "opened", true)
+                    field("saveDialog").accepted()
+                    tryVerify(() => field("saveStatus").visible)
+                    wait(60)
+                    checkFit()
+                    dialog.clearSettings()
+                    tryCompare(dialog, "visible", false)
+                }
+            } finally {
+                dialog.clearSettings()
+            }
         }
         function test_disk_image_encryption_default() {
             const disk = fixture(1,2)[0]
