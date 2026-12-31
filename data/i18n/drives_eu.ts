@@ -1101,6 +1101,10 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki desz
         <translation>Ezabatu</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Deskonektatu</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskoaren irudia (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Diskoaren irudia</translation>
+        <translation>Deskonektatu disko-irudia</translation>
     </message>
     <message>
         <source>Disk image</source>

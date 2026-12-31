@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>తొలగించు</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>వేరు చేయి</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>డిస్క్ చిత్రం (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>డిస్క్ చిత్రం</translation>
+        <translation>డిస్క్ ఇమేజ్‌ను వేరు చేయి</translation>
     </message>
     <message>
         <source>Disk image</source>

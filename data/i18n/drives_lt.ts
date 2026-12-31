@@ -1101,6 +1101,10 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską sujung
         <translation>Ištrinti</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Atjungti</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskų vaizdas (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską, kol �
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Atskirimo diskų vaizdas</translation>
+        <translation>Atjungti disko atvaizdį</translation>
     </message>
     <message>
         <source>Disk image</source>

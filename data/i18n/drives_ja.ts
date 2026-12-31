@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>削除</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>切断</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ディスクイメージ (*.img)</translation>
     </message>

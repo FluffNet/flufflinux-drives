@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Șterge</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Detașează</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imaginea de pe disc (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imaginea de pe disc</translation>
+        <translation>Detașează imaginea de disc</translation>
     </message>
     <message>
         <source>Disk image</source>

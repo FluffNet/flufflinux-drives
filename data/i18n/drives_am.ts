@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ሰርዝ</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>አላቅቅ</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>የዲስክ ምስል (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>የዲስክ ምስል</translation>
+        <translation>የዲስክ ምስሉን አላቅቅ</translation>
     </message>
     <message>
         <source>Disk image</source>

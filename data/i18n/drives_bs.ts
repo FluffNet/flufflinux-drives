@@ -1101,6 +1101,10 @@ Prvo se spakiraj. Drži računar uključen i disk povezan dok se ne završi dekr
         <translation>Izbriši</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Odvoji</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Slika na disku (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Prvo se spakiraj. Drži računar uključen i disk povezan dok se ne završi šif
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Slika sa disk-a</translation>
+        <translation>Odvoji sliku diska</translation>
     </message>
     <message>
         <source>Disk image</source>

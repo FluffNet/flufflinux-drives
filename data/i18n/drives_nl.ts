@@ -1101,6 +1101,10 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
         <translation>Verwijderen</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Loskoppelen</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Afbeelding van schijf (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Afzonderlijke schijfbeelden</translation>
+        <translation>Schijfkopie loskoppelen</translation>
     </message>
     <message>
         <source>Disk image</source>

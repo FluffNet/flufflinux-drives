@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Избриши</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Откачи</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Дисков слики (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Извор од дискот</translation>
+        <translation>Откачи слика на диск</translation>
     </message>
     <message>
         <source>Disk image</source>

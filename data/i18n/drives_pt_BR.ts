@@ -1101,6 +1101,10 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
         <translation>Excluir</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imagem de disco (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imagem de disco separado</translation>
+        <translation>Desconectar imagem de disco</translation>
     </message>
     <message>
         <source>Disk image</source>

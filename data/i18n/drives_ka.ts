@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>წაშლა</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>გათიშვა</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>დისკის სურათი (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>დისკის გამოსახულება</translation>
+        <translation>დისკის ასლის გათიშვა</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1101,6 +1101,10 @@ Memasuki filemu dulu. Jaga komputer dan disk terhubung sampai dekripsi selesai.<
         <translation>Hapus</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Lepaskan</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Gambar disk (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Memasuki filemu dulu. Tetap menghidupkan komputer dan disknya sampai encryption 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Gambar Disk Detach</translation>
+        <translation>Lepaskan citra diska</translation>
     </message>
     <message>
         <source>Disk image</source>

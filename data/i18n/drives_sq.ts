@@ -1101,6 +1101,10 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
         <translation>Fshi</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Shkëput</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imagen e diskut (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imagen e diskës së shkëputur</translation>
+        <translation>Shkëput imazhin e diskut</translation>
     </message>
     <message>
         <source>Disk image</source>

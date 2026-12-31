@@ -1101,6 +1101,10 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud, kuni dekodeerimine on
         <translation>Kustuta</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Haagi lahti</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskide pildistamine (*.img)</translation>
     </message>

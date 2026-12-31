@@ -1101,6 +1101,10 @@ Vispirms aizpildīt savus failus. Lai disks būtu savienots līdz dekripta pabei
         <translation>Dzēst</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Atvienot</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskas attēls (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Atdalīšanas diska attēls</translation>
+        <translation>Atvienot diska attēlu</translation>
     </message>
     <message>
         <source>Disk image</source>

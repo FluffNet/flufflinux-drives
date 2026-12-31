@@ -1101,6 +1101,10 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
         <translation>Slet</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Frakobl</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbillede (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Afskillediskbillede</translation>
+        <translation>Frakobl diskaftryk</translation>
     </message>
     <message>
         <source>Disk image</source>

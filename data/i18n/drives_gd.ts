@@ -1101,6 +1101,10 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
         <translation>Sguab às</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Dì-cheangail</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Dealbh disca (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Dèan cùl-taic air do bhìrean an toiseach. Cùm an coimpiutair air a chumail a
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dealbh Disc Fèin-chlàraichte</translation>
+        <translation>Dì-cheangail ìomhaigh diosga</translation>
     </message>
     <message>
         <source>Disk image</source>

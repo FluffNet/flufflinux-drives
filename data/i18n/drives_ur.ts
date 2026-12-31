@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>حذف کریں</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>الگ کریں</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ڈسک کی تصویر (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ڈسک کی تصویر</translation>
+        <translation>ڈسک امیج الگ کریں</translation>
     </message>
     <message>
         <source>Disk image</source>

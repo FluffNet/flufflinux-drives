@@ -1101,6 +1101,10 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirni sirreeffama xumu
         <translation>Haqi</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Addaan kuti</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Muuxannoo Diiskii (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Diskii Dhukkuba</translation>
+        <translation>Fakkii diskii addaan kuti</translation>
     </message>
     <message>
         <source>Disk image</source>

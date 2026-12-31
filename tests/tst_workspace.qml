@@ -4372,6 +4372,60 @@ Item {
             compare(detach.hint, "Detach Disk Image")
             verify(!child("ejectDrive").visible)
         }
+        function test_detach_image_dialog() {
+            const form = child("operation")
+            const action = child("apply")
+            const start = fake.operations
+            const disk = Object.assign(fixture(1,1)[0], {dev:"/dev/loop0", file:"/home/shy/Projects/e.img"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            waitForRendering(child("detachImage"))
+            mouseClick(child("detachImage"))
+            tryCompare(form,"opened",true)
+            compare(form.title, child("detachImage").hint)
+            verify(child("operationIcon").visible)
+            compare(child("targetTitle").text,app.ltr("e.img"))
+            compare(child("targetSummary").text,app.subtitle(disk))
+            compare(child("targetDevice").text,app.ltr(disk.dev))
+            compare(child("detachPath").text,app.ltr(disk.file))
+            verify(child("detachPath").visible && !child("imagePath").visible)
+            verify(action.enabled && action.visible && !child("detachInUse").visible)
+            compare(action.icon.name,"media-eject")
+            compare(action.text,qsTranslate("OperationDialog","Detach"))
+            verify(action.width >= action.implicitWidth - 1)
+            mouseClick(child("cancelOperation"))
+            tryCompare(form,"visible",false)
+            compare(fake.operations,start)
+
+            const name = "תמונה (USB).img.xz"
+            const archive = "/home/shy/" + "Work גיבוי/".repeat(10) + name
+            const packed = Object.assign({}, disk, {file:"/tmp/#123 (deleted)", archive, ro:true, busy:true})
+            packed.volumes = [Object.assign({}, disk.volumes[0], {dev:"/dev/loop0p1", busy:true, mount:"/mnt/data"})]
+            app.drives = [packed]
+            app.selectDrive(packed)
+            waitForRendering(child("detachImage"))
+            mouseClick(child("detachImage"))
+            tryCompare(form,"opened",true)
+            compare(child("targetTitle").text,app.ltr(name))
+            compare(child("targetSummary").text,app.subtitle(packed))
+            const path = child("detachPath")
+            compare(path.text,app.ltr(archive))
+            tryVerify(() => path.lineCount > 1 && path.contentWidth <= path.width + 1)
+            verify(!action.enabled && child("detachInUse").visible)
+            verify(child("detachInUse").text.includes("/dev/loop0p1"))
+            form.perform()
+            compare(fake.operations,start)
+            app.drives = [Object.assign({}, packed, {busy:false, volumes:disk.volumes})]
+            tryVerify(() => action.enabled && !child("detachInUse").visible)
+            mouseClick(action)
+            tryCompare(form,"visible",false)
+            compare(fake.operations,start+1)
+            compare(fake.last.op,"detach")
+            compare(fake.last.disk,packed.id)
+            compare(fake.last.token,packed.token)
+            verify(fake.last.whole && !fake.last.file)
+            finishJob({ok:true})
+        }
         function test_unselected_partition_map() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight

@@ -1101,6 +1101,10 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
         <translation>Slett</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Kopla frå</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Bild på disk (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Avdelingsdiskbilde</translation>
+        <translation>Kopla frå diskbilete</translation>
     </message>
     <message>
         <source>Disk image</source>

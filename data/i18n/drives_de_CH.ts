@@ -1101,6 +1101,10 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
         <translation>Löschen</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Laufwerksabbild (*.img)</translation>
     </message>

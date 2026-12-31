@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>કાઢી નાખો</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>અલગ કરો</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ડિસ્ક છબી (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ડિસ્ક છબી</translation>
+        <translation>ડિસ્ક ઇમેજ અલગ કરો</translation>
     </message>
     <message>
         <source>Disk image</source>

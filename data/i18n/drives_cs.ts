@@ -1101,6 +1101,10 @@ Nejdřív si zaplete složky. Držte počítač zapnutý a disku připojený, do
         <translation>Odstranit</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Odpojit</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Obraz disku (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Nejdřív si zaplete složky. Držte počítač zapnutý a disku připojený, do
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Snímky na disk</translation>
+        <translation>Odpojit obraz disku</translation>
     </message>
     <message>
         <source>Disk image</source>

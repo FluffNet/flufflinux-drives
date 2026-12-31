@@ -1101,6 +1101,10 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
         <translation>Dileu</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Datgysylltu</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Dysg llun (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dysg Disg Adran</translation>
+        <translation>Datgysylltu delwedd disg</translation>
     </message>
     <message>
         <source>Disk image</source>

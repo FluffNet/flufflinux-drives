@@ -1101,6 +1101,10 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
         <translation>Cima</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Qhawula</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Umfanekiso wediski (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Qala ngokwenza iifayile zakho kuqala. Gcina ikhompyutha kunye nediski ixhunyiwe 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Umfanekiso weDiski</translation>
+        <translation>Qhawula umfanekiso wediski</translation>
     </message>
     <message>
         <source>Disk image</source>

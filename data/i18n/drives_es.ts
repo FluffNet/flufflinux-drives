@@ -1101,6 +1101,10 @@ Haga una copia de seguridad de sus archivos primero. Mantenga el ordenador encen
         <translation>Eliminar</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Desconectar</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imagen del disco (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Haga una copia de seguridad de sus archivos primero. Mantenga el ordenador encen
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imagen de disco independiente</translation>
+        <translation>Desconectar imagen de disco</translation>
     </message>
     <message>
         <source>Disk image</source>

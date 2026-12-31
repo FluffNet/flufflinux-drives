@@ -1101,6 +1101,10 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
         <translation>Hichapụ</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Kewapụ</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Ihe oyiyi diski (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Foto Diski Dịpụrụ adịpụ</translation>
+        <translation>Kewapụ onyonyo diski</translation>
     </message>
     <message>
         <source>Disk image</source>

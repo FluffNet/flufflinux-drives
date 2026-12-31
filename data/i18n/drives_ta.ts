@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>நீக்கு</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>துண்டி</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>வட்டு படங்கள் (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>தனிமைப்படுத்தப்பட்ட வட்டு படம்</translation>
+        <translation>வட்டு பிம்பத்தைத் துண்டி</translation>
     </message>
     <message>
         <source>Disk image</source>

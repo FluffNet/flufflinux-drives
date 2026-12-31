@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ړنګول</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>جلا کول</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>د ډیسک انځور (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>د ډیسک د جلا کولو انځور</translation>
+        <translation>د ډیسک انځور جلا کول</translation>
     </message>
     <message>
         <source>Disk image</source>

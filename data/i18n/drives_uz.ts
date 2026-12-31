@@ -1101,6 +1101,10 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni chiqquncha uzib qo'ying.</tr
         <translation>Oʻchirish</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Ajratish</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Disk tasviri (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Diskni ajratish</translation>
+        <translation>Disk tasvirini ajratish</translation>
     </message>
     <message>
         <source>Disk image</source>

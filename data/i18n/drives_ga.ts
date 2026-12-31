@@ -1101,6 +1101,10 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
         <translation>Scrios</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Dícheangail</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Dealbh Disc (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dealbh Disc Fhaontaithe</translation>
+        <translation>Dícheangail íomhá diosca</translation>
     </message>
     <message>
         <source>Disk image</source>

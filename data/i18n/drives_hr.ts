@@ -1101,6 +1101,10 @@ Prvo se vrati u fajlove. Drži računalo uključeno i disk povezan dok se ne zav
         <translation>Izbriši</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Odvoji</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Slika na disku (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Prvo se vrati u fajlove. Držite računalo uključeno i disk povezan dok šifrir
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Slika na disk</translation>
+        <translation>Odvoji sliku diska</translation>
     </message>
     <message>
         <source>Disk image</source>

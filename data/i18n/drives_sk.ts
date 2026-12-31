@@ -1101,6 +1101,10 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
         <translation>Odstrániť</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Odpojiť</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Obrázok na disku (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Najprv si zálohovať svoje súbory. Držte počítač zapnutý a disky pripojen
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Obrázok na samostatný disk</translation>
+        <translation>Odpojiť obraz disku</translation>
     </message>
     <message>
         <source>Disk image</source>

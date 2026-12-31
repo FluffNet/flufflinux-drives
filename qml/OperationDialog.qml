@@ -58,9 +58,12 @@ DriveDialog {
         if (op !== "check" && (v.ro || d.ro)) return qsTr("This partition is read only.")
         if ((op === "type" || op === "flags") && v.mount && !v.unlocked)
             return qsTr("Unmount this partition to make changes.")
-        if (v.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
-        if (v.active) return qsTr("Turn off swap before using this tool.")
-        if (v.mount) return qsTr("Unmount this partition before using this tool.")
+        return usageHint(v)
+    }
+    function usageHint(volume) {
+        if (volume.unlocked) return qsTr("Unmount and lock this partition before using this tool.")
+        if (volume.active) return qsTr("Turn off swap before using this tool.")
+        if (volume.mount) return qsTr("Unmount this partition before using this tool.")
         return qsTr("This partition is in use.")
     }
     readonly property var questions: ({
@@ -121,6 +124,16 @@ DriveDialog {
     readonly property bool newImage: op === "newImage"
     readonly property bool attaching: op === "attach"
     readonly property bool loopImage: newImage || attaching
+    readonly property bool detaching: op === "detach"
+    readonly property bool imageHeader: loopImage || detaching
+    readonly property string detachIssue: {
+        if (!detaching) return ""
+        const image = app.currentDrive(d)
+        if (!image.busy) return ""
+        const busy = image.volumes.filter(volume => volume.busy)
+        if (!busy.length) return usageHint(image)
+        return busy.map(volume => app.ltr(volume.dev) + "  " + usageHint(volume)).join("\n")
+    }
     readonly property string imageName: loopImage ? backupPath(filePath.text).split("/").pop() : ""
     readonly property bool inspecting: applyingImage || loopImage
     readonly property bool sizing: creating || resizing || newImage
@@ -254,7 +267,7 @@ DriveDialog {
     readonly property bool imaging: applyingImage || op === "backup"
     readonly property bool tracksPartition: resizing || decrypting || settingsMode || unmounting || (imaging && !whole)
     readonly property bool partitionTarget: tracksPartition || deleting || formattingPartition || unlocking || converting
-    readonly property bool targetHeader: loopImage || initializing || partitionTarget || creating || imaging
+    readonly property bool targetHeader: imageHeader || initializing || partitionTarget || creating || imaging
     readonly property bool inlineConfirmation: {
         if (blocked) return false
         if (op === "label") return mount.labelAutoMount && !unchanged
@@ -481,6 +494,10 @@ DriveDialog {
                 close()
             return
         }
+        if (detaching) {
+            if (app.submit({op, disk:d.id, token:d.token, whole:true}, actionTitle)) close()
+            return
+        }
         if (loopImage) {
             const request = {op, file:backupPath(filePath.text)}
             if (newImage) request.mib = createSize.mib
@@ -619,10 +636,11 @@ DriveDialog {
                     Prompt {
                         objectName: "targetTitle"
                         text: form.loopImage ? (form.imageName ? form.app.ltr(form.imageName) : qsTranslate("Workspace", "Disk image"))
+                            : form.detaching ? form.app.ltr(form.app.title(form.d))
                             : form.partitionTarget ? form.app.partitionTitle(form.v) : form.app.title(form.d)
-                        maximumLineCount: form.loopImage ? 1 : 2147483647
-                        elide: form.loopImage ? Text.ElideMiddle : Text.ElideNone
-                        wrapMode: form.loopImage ? Text.NoWrap : Text.Wrap
+                        maximumLineCount: form.imageHeader ? 1 : 2147483647
+                        elide: form.imageHeader ? Text.ElideMiddle : Text.ElideNone
+                        wrapMode: form.imageHeader ? Text.NoWrap : Text.Wrap
                         font.bold: true
                         font.pixelSize: 17 + form.app.textGrowth
                     }
@@ -780,9 +798,20 @@ DriveDialog {
                 }
                 Prompt {
                     id: imageLabel
-                    visible: form.picking
+                    visible: form.picking || form.detaching
                     font.bold: true
                     text: form.saving ? qsTr("Save image to:") : qsTr("Image file:")
+                }
+                Prompt {
+                    objectName: "detachPath"
+                    visible: form.detaching
+                    text: form.detaching ? form.app.ltr(form.d.archive || form.d.file) : ""
+                }
+                Prompt {
+                    objectName: "detachInUse"
+                    visible: !!text
+                    text: form.detachIssue
+                    opacity: 0.84
                 }
                 RowLayout {
                     visible: form.picking
@@ -1317,6 +1346,7 @@ DriveDialog {
                 : form.decrypting ? "document-decrypt"
                 : form.settingsMode && !form.converting ? "dialog-ok-apply"
                 : form.resizing ? "transform-scale"
+                : form.detaching ? "media-eject"
                 : form.unmounting ? "media-playback-stop"
                 : form.unlocking ? "media-playback-start" : form.creating ? "list-add" : form.converting ? "document-encrypt" : form.deleting ? form.app.deleteIcon : form.inlineConfirmation ? "drive-harddisk" : ""
             icon.color: form.deleting ? form.app.deleteIconColor : "transparent"
@@ -1324,6 +1354,7 @@ DriveDialog {
                 : form.op === "check" ? qsTr("Check") : form.op === "repair" ? qsTr("Check and Repair")
                 : form.op === "resize" ? qsTr("Resize") : form.op === "ownership" ? qsTr("Take Ownership")
                 : form.settingsMode ? qsTr("Apply")
+                : form.detaching ? qsTr("Detach")
                 : form.attaching ? qsTranslate("Workspace", "Attach Disk Image")
                 : form.op === "backup" && form.whole && form.d.file ? qsTr("Clone")
                 : form.creating || form.saving ? qsTr("Create") : form.formatting || form.initializing ? qsTr("Format") : form.destructive ? qsTr("Apply") : qsTr("Continue")
@@ -1333,6 +1364,7 @@ DriveDialog {
                 && (form.op !== "repair" || !!form.path)
                 && (!form.inlineConfirmation || (!!form.path && confirmYes.checked))
                 && (!form.initializing || (form.whole && !!tableGroup.checkedButton))
+                && (!form.detaching || (form.whole && !!form.d.file && !form.detachIssue))
                 && (!form.unmounting || (!form.whole && !!form.v.mount && !form.v.system))
                 && (!form.deleting || (!form.whole && form.app.canDeletePartition(form.d, form.v)))
                 && (!form.resizing || (!form.whole && !!form.v.resize && form.validSize && !form.unchanged

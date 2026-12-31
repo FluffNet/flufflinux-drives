@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Sil</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Ayır</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Disk görüntüsü (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Disk şəkli</translation>
+        <translation>Disk surətini ayır</translation>
     </message>
     <message>
         <source>Disk image</source>

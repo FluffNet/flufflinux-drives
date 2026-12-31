@@ -1101,6 +1101,10 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
         <translation>Padam</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Tanggalkan</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imej cakera (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Gambar Disk Bebas</translation>
+        <translation>Tanggalkan imej cakera</translation>
     </message>
     <message>
         <source>Disk image</source>

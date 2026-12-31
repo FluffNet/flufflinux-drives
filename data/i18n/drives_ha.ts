@@ -1101,6 +1101,10 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
         <translation>Goge</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Cire</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Hoton faifai (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Hoton Diski na Dake</translation>
+        <translation>Cire hoton faifai</translation>
     </message>
     <message>
         <source>Disk image</source>

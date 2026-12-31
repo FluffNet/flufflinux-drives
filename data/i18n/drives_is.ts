@@ -1101,6 +1101,10 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskin tengd þar til
         <translation>Eyða</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Aftengja</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Mynd á diski (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskann tengd þar ti
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Skilmynd af diskinu</translation>
+        <translation>Aftengja diskmynd</translation>
     </message>
     <message>
         <source>Disk image</source>

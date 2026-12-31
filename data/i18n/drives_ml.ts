@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ഇല്ലാതാക്കുക</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>വേർപെടുത്തുക</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ഡിസ്ക് ചിത്രം (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ഡിസ്ക് ചിത്രം</translation>
+        <translation>ഡിസ്ക് ഇമേജ് വേർപെടുത്തുക</translation>
     </message>
     <message>
         <source>Disk image</source>

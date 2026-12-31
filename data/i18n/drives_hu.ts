@@ -1101,6 +1101,10 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
         <translation>Törlés</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Leválasztás</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskkép (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>A lemez kép</translation>
+        <translation>Lemezkép leválasztása</translation>
     </message>
     <message>
         <source>Disk image</source>

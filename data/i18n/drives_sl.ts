@@ -1101,6 +1101,10 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
         <translation>Izbriši</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Odklopi</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Slika na disku (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Izgled na ločen disk</translation>
+        <translation>Odklopi sliko diska</translation>
     </message>
     <message>
         <source>Disk image</source>

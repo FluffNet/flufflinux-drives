@@ -1101,6 +1101,10 @@ Prima fai il backup dei tuoi file. Tieni acceso il computer e il disco connesso 
         <translation>Elimina</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Scollega</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Immagine del disco (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Prima fai il backup dei tuoi file. Tieni acceso il computer e il disco connesso 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Immagine dischi separati</translation>
+        <translation>Scollega immagine disco</translation>
     </message>
     <message>
         <source>Disk image</source>

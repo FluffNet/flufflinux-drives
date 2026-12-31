@@ -1101,6 +1101,10 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
         <translation>Tanggalin</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Idiskonekta</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imahe sa disk (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Mag-backup muna ng iyong mga file. Panatilihin ang computer at ang disk na konek
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>I-download ang Disk Image</translation>
+        <translation>Idiskonekta ang disk image</translation>
     </message>
     <message>
         <source>Disk image</source>

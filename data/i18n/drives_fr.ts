@@ -1101,6 +1101,10 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
         <translation>Supprimer</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Détacher</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Image du disque (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Image du disque détaché</translation>
+        <translation>Détacher l’image disque</translation>
     </message>
     <message>
         <source>Disk image</source>

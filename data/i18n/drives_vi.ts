@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Xóa</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Ngắt kết nối</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Hình đĩa (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Chụp đĩa tách biệt</translation>
+        <translation>Ngắt kết nối ảnh đĩa</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ಅಳಿಸಿ</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>ಬೇರ್ಪಡಿಸಿ</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ಡಿಸ್ಕ್ ಚಿತ್ರ (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ಡಿಸ್ಕ್ ಇಮೇಜ್ ಡಿಸ್ಕ್</translation>
+        <translation>ಡಿಸ್ಕ್ ಇಮೇಜ್ ಬೇರ್ಪಡಿಸಿ</translation>
     </message>
     <message>
         <source>Disk image</source>

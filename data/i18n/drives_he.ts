@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>מחיקה</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>ניתוק</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>תמונת דיסק (*.img)</translation>
     </message>

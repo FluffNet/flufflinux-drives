@@ -1101,6 +1101,10 @@ Prvo, kopirajte svoje datoteke. Držite računar uključen i disk povezan dok de
         <translation>Obriši</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Otkači</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Izobraženie diska (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Prvo, kopirajte svoje datoteke. Držite računar uključen i disk povezan dok se
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Slika odvojena diska</translation>
+        <translation>Otkači sliku diska</translation>
     </message>
     <message>
         <source>Disk image</source>

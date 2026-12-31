@@ -1101,6 +1101,10 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa náà mọ́
         <translation>Pa rẹ́</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Yà sọ́tọ̀</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Àwòrán disiki (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Àwòrán Àkọsílẹ̀ Àkọsílẹ̀</translation>
+        <translation>Yà àwòrán dísíkì sọ́tọ̀</translation>
     </message>
     <message>
         <source>Disk image</source>

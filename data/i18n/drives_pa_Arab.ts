@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>مٹاؤ</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>وکھ کرو</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ڈسک چِّتر (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ڈسک چِّتر نوں وّکھ کرو</translation>
+        <translation>ڈسک امیج نوں وکھ کرو</translation>
     </message>
     <message>
         <source>Disk image</source>

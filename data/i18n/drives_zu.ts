@@ -1101,6 +1101,10 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha ne-disk ixhunyiwe kuze kube yil
         <translation>Susa</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Nqamula</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Isithombe sediski (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha nediski ixhunyiwe kuze kube yil
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Isithombe sediski ehlukanisiwe</translation>
+        <translation>Nqamula isithombe sediski</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1101,6 +1101,10 @@ Pêşî pelên xwe piştevaniya. Komputera xwe bi kar bînin û diskê girêday�
         <translation>Jê bibe</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Veqetîne</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Dîskê (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dîskê bêkêmahî</translation>
+        <translation>Wêneya dîskê veqetîne</translation>
     </message>
     <message>
         <source>Disk image</source>

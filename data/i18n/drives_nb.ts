@@ -1101,6 +1101,10 @@ Baksett opp filene dine først. Hold datamaskinen på og disken koblet til dekry
         <translation>Slett</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Koble fra</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbilde (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Baksett opp filene dine først. Hold datamaskinen på og disken koblet til krypt
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Avspilling av diskbilde</translation>
+        <translation>Koble fra diskbilde</translation>
     </message>
     <message>
         <source>Disk image</source>

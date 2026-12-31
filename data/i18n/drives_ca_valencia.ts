@@ -1101,6 +1101,10 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclosat i el disc conn
         <translation>Suprimeix</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Desconnecta</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Imatge de disc (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imatge de disc de separació</translation>
+        <translation>Desconnecta la imatge de disc</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1101,6 +1101,10 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka kufasiriwa
         <translation>Futa</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Tenganisha</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Picha ya diski (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Picha ya Diski ya Kujitenga</translation>
+        <translation>Tenganisha taswira ya diski</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1101,6 +1101,10 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
         <translation>Läschen</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Trennen</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbild (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Detach Disk Bild</translation>
+        <translation>Diskbild trennen</translation>
     </message>
     <message>
         <source>Disk image</source>

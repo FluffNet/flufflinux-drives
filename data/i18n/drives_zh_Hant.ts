@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>刪除</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>中斷連線</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>磁碟影象 (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>單獨盤影象</translation>
+        <translation>中斷磁碟映像檔連線</translation>
     </message>
     <message>
         <source>Disk image</source>

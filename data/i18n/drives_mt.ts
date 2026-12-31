@@ -1101,6 +1101,10 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
         <translation>Ħassar</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Skonnettja</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Immaġni tad-disk (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ L- ewwel backup il- fajls tiegħek. Żomm il- kompjuter fuq u d- disk konness sa
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Immaġni ta ' Disk Diski</translation>
+        <translation>Skonnettja l-immaġni tad-diska</translation>
     </message>
     <message>
         <source>Disk image</source>

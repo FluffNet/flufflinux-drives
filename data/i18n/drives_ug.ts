@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ئۆچۈر</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>ئايرىش</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>دىسكى رەسىم (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ئايرىم دىسكا سۈرىتى</translation>
+        <translation>دىسكا تەسۋىرىنى ئايرىش</translation>
     </message>
     <message>
         <source>Disk image</source>

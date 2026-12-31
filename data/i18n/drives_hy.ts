@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Ջնջել</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Անջատել</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Դիսքի պատկեր (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Հեռավոր սկավառակային պատկեր</translation>
+        <translation>Անջատել սկավառակի պատկերը</translation>
     </message>
     <message>
         <source>Disk image</source>

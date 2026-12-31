@@ -1101,6 +1101,10 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, do
         <translation>Usuń</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Odłącz</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Obraz dysku (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Najpierw zapisz swoje pliki. Trzymaj komputer włączony i dysk podłączony, a�
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Zdjęcie z dysku</translation>
+        <translation>Odłącz obraz dysku</translation>
     </message>
     <message>
         <source>Disk image</source>

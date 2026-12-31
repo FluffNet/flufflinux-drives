@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>លុប</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>ផ្ដាច់</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>រូបភាពដីស (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>រូបភាព Diski ដាច់</translation>
+        <translation>ផ្ដាច់រូបភាពថាស</translation>
     </message>
     <message>
         <source>Disk image</source>

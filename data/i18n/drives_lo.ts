@@ -1101,6 +1101,10 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ລຶບ</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>ຕັດການເຊື່ອມຕໍ່</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>ຮູບພາບແຜ່ນ (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Back up your files first. Keep the computer on and the drive connected until enc
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ຮູບພາບ Disk Detach</translation>
+        <translation>ຕັດການເຊື່ອມຕໍ່ອິມເມຈດິສກ໌</translation>
     </message>
     <message>
         <source>Disk image</source>

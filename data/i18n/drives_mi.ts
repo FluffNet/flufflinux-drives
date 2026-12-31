@@ -1101,6 +1101,10 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
         <translation>Muku</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Momotu</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Whakaahua kōpae (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Whakaahua Kōpae Whakawhiti</translation>
+        <translation>Momotu te atahanga kōpae</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1101,6 +1101,10 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die ontk
         <translation>Skrap</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Ontkoppel</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbeeld (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Afsonderlike skyf beeld</translation>
+        <translation>Ontkoppel skyfbeeld</translation>
     </message>
     <message>
         <source>Disk image</source>

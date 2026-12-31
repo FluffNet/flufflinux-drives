@@ -1101,6 +1101,10 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills dekryptionen �
         <translation>Ta bort</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Koppla loss</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskbilder (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Avslutningsdiskbilder</translation>
+        <translation>Koppla loss diskavbild</translation>
     </message>
     <message>
         <source>Disk image</source>

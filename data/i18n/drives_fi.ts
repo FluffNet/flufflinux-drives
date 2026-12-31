@@ -1101,6 +1101,10 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
         <translation>Poista</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Irrota</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Diskin kuva (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Yksinkertaiset levyä kuva</translation>
+        <translation>Irrota levykuva</translation>
     </message>
     <message>
         <source>Disk image</source>

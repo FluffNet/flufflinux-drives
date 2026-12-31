@@ -1101,6 +1101,10 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
         <translation>Tirtir</translation>
     </message>
     <message>
+        <source>Detach</source>
+        <translation>Ka goo</translation>
+    </message>
+    <message>
         <source>Disk image (*.img)</source>
         <translation>Sawirka diskka (*.img)</translation>
     </message>
@@ -2337,7 +2341,7 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Sawirka disk-ka ee go'doominta</translation>
+        <translation>Ka goo sawirka saxanka</translation>
     </message>
     <message>
         <source>Disk image</source>
