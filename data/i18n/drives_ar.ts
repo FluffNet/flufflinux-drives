@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ستُحذف جميع الملفات على هذا القسم.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ستُحذف جميع الأقسام والملفات من صورة القرص هذه.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ستُحذف جميع الأقسام والملفات على هذا القرص.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>ستحل صورة القرص محل جميع البيانات الموجودة على هذا القسم.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ضم صورة القرص الخام كجهاز حلقة.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>إخلق وصف صورة خامة نادرة. اختر اسم ملف جديد</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>استنساخ</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>إنشاء</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>حذف</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>إزالة عندما لا تستخدم بعد الآن</translation>
+        <source>Detach</source>
+        <translation>فصل</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>للأجهزة الكمبيوتر والجهازات القديمة</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>تهيئة صورة القرص (%1)؟</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>هل تريد تهيئة هذا القرص باستخدام %1؟</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>تسمية GPT: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>يساعد على حماية خصوصيتك عند التخلص من القرص أو نقل ملكيته.
-قد تستغرق هذه العملية وقتًا طويلًا.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>يساعد على حماية خصوصيتك عند التخلص من القرص أو نقل ملكيته. قد تستغرق هذه العملية وقتًا طويلًا.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>اكتب صورة القسم...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>التفريق الآلي...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>اختبار أداء القرص...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>تحقق</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>استنساخ صورة القرص...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>أعلام</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>تهيئة صورة القرص...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>أُلغي استنساخ صورة القرص</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>تم إلغاء إنشاء صورة القرص</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>صورة القرص المفصل</translation>
+        <translation>فصل صورة القرص</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ఈ విభజనలోని అన్ని ఫైళ్ళను తొలగించబడుతుంది.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ఈ డిస్క్ ఇమేజ్‌లోని అన్ని విభజనలు మరియు ఫైళ్లు తొలగించబడతాయి.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ఈ డిస్క్లోని అన్ని విభజనలను మరియు ఫైళ్ళను తొలగించబడుతుంది.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>ఈ డిస్క్ చిత్రాన్ని వ్రాయడం ఈ విభజనలోని అన్ని ప్రస్తుత డేటాను ఓవర్ రైట్ చేస్తుంది.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ముడి డిస్క్ చిత్రాన్ని లూప్ పరికరం వలె జోడించండి.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ఒక అరుదైన ముడి చిత్రం సృష్టించండి మరియు జోడించండి. కొత్త ఫైల్ పేరును ఎంచుకోండి.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>క్లోన్ చేయండి</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>సృష్టించు</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>తొలగించు</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ఇకపై ఉపయోగించనిప్పుడు విడదీయడం</translation>
+        <source>Detach</source>
+        <translation>వేరు చేయి</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>పాత కంప్యూటర్లు మరియు పరికరాల కోసం</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>డిస్క్ ఇమేజ్‌ను ఫార్మాట్ చేయండి (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1 ఉపయోగించి ఈ డిస్క్ ఫార్మాట్?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT లేబుల్: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>మీరు డిస్క్ యొక్క యాజమాన్యాన్ని విస్మరించినప్పుడు లేదా బదిలీ చేసినప్పుడు మీ గోప్యతను రక్షించడానికి సహాయపడుతుంది.
-ఈ ప్రక్రియ చాలా కాలం పట్టవచ్చు.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>మీరు డిస్క్ యొక్క యాజమాన్యాన్ని విస్మరించినప్పుడు లేదా బదిలీ చేసినప్పుడు మీ గోప్యతను రక్షించడానికి సహాయపడుతుంది. ఈ ప్రక్రియ చాలా కాలం పట్టవచ్చు.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>విభజన చిత్రాన్ని వ్రాయండి...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ఆటోమేటిక్ డిస్టాక్...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>డిస్క్ పనితీరు పరీక్ష...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>తనిఖీ</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>డిస్క్ ఇమేజ్‌ను క్లోన్ చేయండి...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>జెండాలు</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>డిస్క్ ఇమేజ్‌ను ఫార్మాట్ చేయండి...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>డిస్క్ ఇమేజ్‌ను క్లోన్ చేయడం రద్దయింది</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>డిస్క్ చిత్రాన్ని సృష్టించడం రద్దు చేయబడింది</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>డిస్క్ చిత్రం</translation>
+        <translation>డిస్క్ ఇమేజ్‌ను వేరు చేయి</translation>
     </message>
     <message>
         <source>Disk image</source>

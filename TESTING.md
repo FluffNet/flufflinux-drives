@@ -14,7 +14,7 @@ The exFAT resize test repeats four shrink and grow cycles (16 changes) and check
 
 ## Resize validation
 
-The opt-in `storage::tests::resize_round_trip` integration test needs a Linux test machine with UDisks privileges. Set `DRIVES_TEST_DIR` to a new, empty directory and `DRIVES_TEST_FS` to `ntfs`, `vfat`, `exfat`, `ext2`, `ext3`, `ext4`, `btrfs` or `xfs`. Place the release helpers beside the test executable. For exFAT and XFS the capability check also looks for the installed `drives-encrypt` helper. Run the test with `--ignored --exact storage::tests::resize_round_trip --nocapture`. It creates and detaches its own 1540 MiB loop image. Run loop tests one at a time so concurrent UDisks requests do not contend for the same loop device. The privileged test calls the checker directly. The installed desktop uses polkit.
+The opt-in `storage::tests::resize_round_trip` integration test needs a Linux test machine with UDisks privileges. Set `DRIVES_TEST_DIR` to a new, empty directory and `DRIVES_TEST_FS` to `ntfs`, `vfat`, `exfat`, `ext2`, `ext3`, `ext4`, `btrfs` or `xfs`. Place the release helpers beside the test executable. For exFAT and XFS the capability check also looks for the installed `drives-encrypt` helper. Run the test with `--ignored --exact storage::tests::resize_round_trip --nocapture`. It creates and detaches its own 1540 MiB loop image. Run standalone loop tests in separate empty directories. The privileged test calls the checker directly. The installed desktop uses polkit.
 
 The NTFS test checks the file contents after every resize, confirms that the next resize is allowed, and compares the volume ID, partition ID, flags, type, position and neighboring partition. It also schedules a check on purpose and tests a simulated hibernation file. A successful result does not certify a Windows boot. Test bootability on a disposable Windows installation with a verified backup, including the EFI and recovery partitions, before relying on a system resize.
 
@@ -34,7 +34,9 @@ The QML resize test clicks free space and the neighboring partition and checks t
 - 250 live inventory scans. The initial run took about 0.61 seconds on this VM.
 - GPT initialization, partition creation, confirmed filesystem label edits, read-only GPT labels and deletion checks on both GPT copies, ext4 checking and repair, growing and shrinking an ext4 volume, mounting, file I/O and unmounting.
 - Rejection of delete requests with a mismatched device path and legacy raw write benchmarks, plus refusal to overwrite an existing image.
-- Three eject preparation cycles on a disposable loop image with mounted ext4 and FAT partitions. An open directory blocked unmounting each time. After closing it, Drives released both partitions without forcing an unmount. This test does not issue a physical eject command.
+- Three eject preparation cycles on a disposable loop image with mounted ext4 and FAT partitions. An open directory blocked a normal unmount each time. Eject retried the busy filesystem with force and released both partitions while the directory was still open. This test does not issue a physical eject command.
+- Run `writable_encrypted_image` in a fresh `DRIVES_TEST_DIR` with `DRIVES_TEST_FS=ext4` or `DRIVES_TEST_FS=btrfs`. It alternates detaching a mounted encrypted volume and detaching an unlocked volume after an external unmount. Each reattachment checks that the partition is locked and reads back the previous edits after unlocking.
+- `compressed_loop_session` detaches a raw image with two mounted filesystems and checks its compressed clone across eight cycles, alternating manual unmounts with automatic release.
 - On the same disposable image, an invalid format request left both mounts intact. Formatting the mounted ext4 partition as FAT kept the other FAT partition mounted. After remounting the first partition, an incorrect deletion confirmation left both mounts intact. Confirming the correct partition unmounted and deleted it while the second partition stayed mounted with its test file readable. Formatting the drive then replaced GPT with an empty MBR table.
 - A full three-pass benchmark on a mounted Btrfs data volume. All four workloads returned read and write results and 25 samples per measured run.
 - Creation and removal of a temporary partition on disposable GPT and MBR images, including cancellation during I/O. Automatic mounting and release of existing ext4 and FAT volumes.
@@ -130,3 +132,12 @@ A VM-only test client exercised the application's challenge and retry logic thro
 - Real touchscreen, touchpad and mouse feel. Small synthesized deltas are only a proxy for touchpad input.
 - Interactive KDE Polkit prompts, changing the host's boot configuration, swap activation and ownership changes. The privileged loop test bypasses interactive polkit.
 - Power interruption and failing media. The tests do not establish crash recovery or backup integrity on damaged drives.
+
+
+## Concurrent operations
+
+Run the ignored tests below on a disposable Linux VM with UDisks privileges. Compare the attached loop devices before and after each run.
+
+- `parallel_loop_writes` applies one compressed image to separate loop devices, checks cancellation and byte boundaries, rejects a second writer and checks benchmark exclusivity.
+- `parallel_mixed_operations` runs inventory scans, resize, mounted partition operations and temporary benchmark partition tests together. Set `DRIVES_TEST_DIR` to a fresh empty directory per run and repeat with `DRIVES_TEST_FS=ext4` and `DRIVES_TEST_FS=btrfs`.
+- `storage::tests::loop_round_trip` uses a fresh `DRIVES_TEST_DIR` and checks the complete image lifecycle, including stale file rejection and 16 read-only attach/detach cycles.

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>A ga-ewepụ faịlụ nile dị na nkebi a.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>A ga-ehichapụ nkebi na faịlụ niile dị n’onyonyo diski a.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>A ga-ewepụ akụkụ na faịlụ nile dị na diski a.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Ọrụ a na-eji ihe oyiyi diski dochie data niile dị na nkebi a.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Tinye ihe oyiyi diski raw dị ka ngwaọrụ loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Mepụta ma tinye ihe oyiyi dị obere. Họrọ aha faịlụ ọhụrụ.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Detuo</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Mepụta</translation>
     </message>
@@ -1097,8 +1101,8 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
         <translation>Hichapụ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>E wepụ ya mgbe ọ na-anọghịzi n'ọrụ</translation>
+        <source>Detach</source>
+        <translation>Kewapụ</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
         <translation>Maka kọmputa na ngwaọrụ ndị okenye</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Hazie onyonyo diski (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Ị na-eme ka diski a dị na %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Buru ụzọ mee nkwado ndabere na mpaghara gị. Mee ka kọmputa ahụ na disk
         <translation>GPT Ihe e ji mara ya: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ọ na-enyere aka ichebe nzuzo gị ma ọ bụrụ na ị hapụ ma ọ bụ nyefee ikike nwe diski ahụ.
-Nke a pụrụ iwe ogologo oge.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ọ na-enyere aka ichebe nzuzo gị ma ọ bụrụ na ị hapụ ma ọ bụ nyefee ikike nwe diski ahụ. Nke a pụrụ iwe ogologo oge.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Nke a pụrụ iwe ogologo oge.</translation>
         <translation>Dee nkebi image...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ịkwụsị Ịkwụsị...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Nyocha arụmọrụ diski...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Nke a pụrụ iwe ogologo oge.</translation>
     <message>
         <source>Check</source>
         <translation>Nlele</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Mepụta otu onyonyo diski ahụ...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Nke a pụrụ iwe ogologo oge.</translation>
     <message>
         <source>Flags</source>
         <translation>Ụbọchi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Hazie onyonyo diski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Nke a pụrụ iwe ogologo oge.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A kagburu idetu onyonyo diski</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Ehichapụla ihe oyiyi diski</translation>
     </message>
@@ -2327,7 +2341,7 @@ Nke a pụrụ iwe ogologo oge.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Foto Diski Dịpụrụ adịpụ</translation>
+        <translation>Kewapụ onyonyo diski</translation>
     </message>
     <message>
         <source>Disk image</source>

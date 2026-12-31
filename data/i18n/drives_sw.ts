@@ -931,6 +931,10 @@ Kama wewe hoja diski kwenye kompyuta nyingine au kuweka upya chip TPM, basi utah
         <translation>Faili zote kwenye sehemu hii zitafutwa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Sehemu na faili zote katika taswira hii ya diski zitaondolewa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Sehemu zote na faili kwenye diski hii zitaondolewa.</translation>
     </message>
@@ -953,10 +957,6 @@ Kama wewe hoja diski kwenye kompyuta nyingine au kuweka upya chip TPM, basi utah
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Kuandika picha hii ya diski itaandika data zote zilizopo kwenye mgawanyiko huu.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Weka picha diski ghafi kama kifaa mzunguko.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Kama wewe hoja diski kwenye kompyuta nyingine au kuweka upya chip TPM, basi utah
         <translation>Unda na kuweka picha ya kina. Chagua jina jipya la faili.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Nakili</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Unda</translation>
     </message>
@@ -1097,8 +1101,8 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka kufasiriwa
         <translation>Futa</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Kuondoa wakati hautumiki tena</translation>
+        <source>Detach</source>
+        <translation>Tenganisha</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
         <translation>Kwa kompyuta na vifaa vya zamani</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fomati taswira ya diski (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Format diski hii kwa kutumia %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Chukua faili zako kwanza. Weka kompyuta na diski zimeunganishwa mpaka usimbuaji 
         <translation>GPT Lebo: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Inasaidia kulinda faragha yako ikiwa utaacha au kuhamisha umiliki wa diski.
-Huenda mchakato huo ukachukua muda mrefu.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Inasaidia kulinda faragha yako ikiwa utaacha au kuhamisha umiliki wa diski. Huenda mchakato huo ukachukua muda mrefu.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
         <translation>Andika picha ya mgawanyiko...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Kuondoka kwa Kiotomatiki...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Mtihani wa utendaji wa diski...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
     <message>
         <source>Check</source>
         <translation>Angalia</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Nakili taswira ya diski...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
     <message>
         <source>Flags</source>
         <translation>Bendera</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fomati taswira ya diski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kunakili taswira ya diski kumegairiwa</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Kujenga picha ya diski ilifutwa</translation>
     </message>
@@ -2327,7 +2341,7 @@ Huenda mchakato huo ukachukua muda mrefu.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Picha ya Diski ya Kujitenga</translation>
+        <translation>Tenganisha taswira ya diski</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -931,6 +931,10 @@ As jy die skyf na 'n ander rekenaar te skuif of die TPM chip reset, dan sal jy j
         <translation>Alle lêers op hierdie partisie sal verwyder word.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle partisies en lêers in hierdie skyfbeeld sal verwyder word.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle partisies en lêers op hierdie skyf sal verwyder word.</translation>
     </message>
@@ -953,10 +957,6 @@ As jy die skyf na 'n ander rekenaar te skuif of die TPM chip reset, dan sal jy j
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Skryf hierdie skyf beeld sal al die bestaande data op hierdie partisie oorskryf.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Voeg 'n rou skyf beeld as 'n lus toestel.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ As jy die skyf na 'n ander rekenaar te skuif of die TPM chip reset, dan sal jy j
         <translation>Skep en heg 'n skaars rou beeld. Kies 'n nuwe lêernaam.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Skep</translation>
     </message>
@@ -1097,8 +1101,8 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die ontk
         <translation>Skrap</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Afskeiding wanneer dit nie meer gebruik word nie</translation>
+        <source>Detach</source>
+        <translation>Ontkoppel</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
         <translation>Vir ouer rekenaars en toestelle</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formateer skyfbeeld (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Format hierdie skyf met %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Kry eers jou lêers op. Hou die rekenaar aan en die skyf verbind totdat die enkr
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Help jou privaatheid te beskerm as jy die eienaarskap van die skyf verwerp of oordra.
-Hierdie proses kan lank duur.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Help jou privaatheid te beskerm as jy die eienaarskap van die skyf verwerp of oordra. Hierdie proses kan lank duur.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Hierdie proses kan lank duur.</translation>
         <translation>Skryf partisie beeld...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Outomatiese afskeiding...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskprestasie toets...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Hierdie proses kan lank duur.</translation>
     <message>
         <source>Check</source>
         <translation>Kontroleer</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloon skyfbeeld...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Hierdie proses kan lank duur.</translation>
     <message>
         <source>Flags</source>
         <translation>VLAGGIES</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formateer skyfbeeld...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Hierdie proses kan lank duur.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Die kloning van die skyfbeeld is gekanselleer</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Skep skyf beeld is gekanselleer</translation>
     </message>
@@ -2327,7 +2341,7 @@ Hierdie proses kan lank duur.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Afsonderlike skyf beeld</translation>
+        <translation>Ontkoppel skyfbeeld</translation>
     </message>
     <message>
         <source>Disk image</source>

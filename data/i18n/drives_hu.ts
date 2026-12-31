@@ -931,6 +931,10 @@ Ha a lemez más számítógépre kerül, vagy visszaállítja a TPM-csípet, akk
         <translation>Minden fájlt a partícióból eltávolítjuk.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>A lemezkép összes partíciója és fájlja törlődik.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Minden partíciót és fájlt eltávolítunk.</translation>
     </message>
@@ -953,10 +957,6 @@ Ha a lemez más számítógépre kerül, vagy visszaállítja a TPM-csípet, akk
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>A lemez képének megírása átírja az összes meglévő adatot ezen a partícióon.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>A cső lemez képét csöppeszközként kell csatolni.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Ha a lemez más számítógépre kerül, vagy visszaállítja a TPM-csípet, akk
         <translation>Készítsen és csatolja a ritka nyers képet. Válassz egy új fájlnevet.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klónozás</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Létrehozás</translation>
     </message>
@@ -1097,8 +1101,8 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
         <translation>Törlés</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>A kivonás, ha már nem használható</translation>
+        <source>Detach</source>
+        <translation>Leválasztás</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
         <translation>Fejlesztett gépek</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Lemezkép formázása (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>A %1-es formátummal formázod ezt a lemezt?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Először a fájlokat fedezze fel. Tartsd a számítógépet és a lemezet kapcs
         <translation>GPT Címke: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Segít védenie az adatvédelmi adatait, ha eldobja vagy átadja a tulajdonjogot a lemezre.
-Ez a folyamat sokáig tarthat.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Segít védenie az adatvédelmi adatait, ha eldobja vagy átadja a tulajdonjogot a lemezre. Ez a folyamat sokáig tarthat.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Ez a folyamat sokáig tarthat.</translation>
         <translation>Írja fel a bontási képeket...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatikus kivonás...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk teljesítményteszt...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Ez a folyamat sokáig tarthat.</translation>
     <message>
         <source>Check</source>
         <translation>Ellenőrzés</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Lemezkép klónozása...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Ez a folyamat sokáig tarthat.</translation>
     <message>
         <source>Flags</source>
         <translation>Jelzők</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Lemezkép formázása...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Ez a folyamat sokáig tarthat.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A lemezkép klónozása megszakítva</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>A lemezkép létrehozása törölt</translation>
     </message>
@@ -2327,7 +2341,7 @@ Ez a folyamat sokáig tarthat.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>A lemez kép</translation>
+        <translation>Lemezkép leválasztása</translation>
     </message>
     <message>
         <source>Disk image</source>

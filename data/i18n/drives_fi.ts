@@ -931,6 +931,10 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
         <translation>Kaikki tämän jakelun tiedostot poistetaan.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Kaikki tämän levykuvan osiot ja tiedostot poistetaan.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Kaikki erittely ja tiedostot poistetaan.</translation>
     </message>
@@ -953,10 +957,6 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Tämän levyn kuvan kirjoittaminen ylittää kaikki tämän jakelun olemassa olevat tiedot.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Liittäkää raaka- levykuva liikkukoneena.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Jos siirtät levyä toiseen tietokoneeseen tai asetat TPM-kipin uudelleen, tarvi
         <translation>Luota ja liitä harvinainen raaka kuva. Valitse uusi tiedostonimi.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloonaa</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Luo</translation>
     </message>
@@ -1097,8 +1101,8 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
         <translation>Poista</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Vapautus, kun sitä ei enää käytetä</translation>
+        <source>Detach</source>
+        <translation>Irrota</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
         <translation>Vanhojen tietokoneiden ja laitteiden käyttö</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Alusta levykuva (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Muodostatko tämän levyä %1:llä?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Varmuista tiedostosi ensin. Pidä tietokone päällä ja levyt kiinni, kunnes sa
         <translation>GPT Nimike: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Se suojelee yksityisyyttänne, jos hylkäätte tai siirtätte omanne.
-Tämä voi kestää kauan.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Se suojelee yksityisyyttänne, jos hylkäätte tai siirtätte omanne. Tämä voi kestää kauan.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Tämä voi kestää kauan.</translation>
         <translation>Kirjoita jakauskuva...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automaattinen eristys...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskin suorituskyky testi...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Tämä voi kestää kauan.</translation>
     <message>
         <source>Check</source>
         <translation>Tarkista</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloonaa levykuva...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Tämä voi kestää kauan.</translation>
     <message>
         <source>Flags</source>
         <translation>Liput</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Alusta levykuva...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Tämä voi kestää kauan.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Levykuvan kloonaus peruttiin</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Diskin kuvaa luota peruutettiin</translation>
     </message>
@@ -2327,7 +2341,7 @@ Tämä voi kestää kauan.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Yksinkertaiset levyä kuva</translation>
+        <translation>Irrota levykuva</translation>
     </message>
     <message>
         <source>Disk image</source>

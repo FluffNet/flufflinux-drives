@@ -4,6 +4,133 @@ fn send(q: Json) -> Result<Json> {
     run(&q.to_string(), &AtomicBool::new(false), |_| {})
 }
 
+// The disposable images live in the same directory. Serialize only setup
+// on that host filesystem, then exercise the actual per-device scheduler.
+fn new_test_disk(path: &std::path::Path, mib: u64) -> Result<Json> {
+    static SETUP: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = SETUP.lock().unwrap();
+    send(json!({"op":"newImage","file":path,"mib":mib}))
+}
+
+#[test]
+#[ignore = "Disposable VM with UDisks, LUKS2 and a fresh DRIVES_TEST_DIR"]
+fn writable_encrypted_image() -> Result<()> {
+    let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+    let kind = std::env::var("DRIVES_TEST_FS").unwrap_or_else(|_| "ext4".into());
+    assert!(matches!(kind.as_str(), "ext4" | "btrfs"));
+    let image = dir.join("vault.img");
+    let archive = dir.join("vault.img.xz");
+    let mut expected = String::new();
+    for cycle in 0..6 {
+        let attached = if cycle == 0 {
+            new_test_disk(&image, 256)?
+        } else {
+            let info = transfer::inspect(image.to_str().unwrap())?;
+            send(
+                json!({"op":"attach","file":image,"readOnly":false,"imageIdentity":info["identity"]}),
+            )?
+        };
+        let id = &attached["select"];
+        let action = |op: &str, extra: Json| -> Result<Json> {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            let scan = send(json!({"op":"scan"}))?;
+            let d = scan["drives"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|d| {
+                    d["id"] == *id
+                        && s(d, "dev").starts_with("/dev/loop")
+                        && d["file"] == json!(image)
+                })
+                .ok_or("missing test image")?;
+            let whole = matches!(op, "initialize" | "detach");
+            let v = &d["volumes"][0];
+            let mut q = json!({"op":op,"disk":id,"whole":whole,"token":d["token"],"key":v["key"],
+                "confirm":if whole || b(v,"free") { &d["dev"] } else { &v["dev"] }});
+            if let Some(mapping) = v.get("cleartext").filter(|m| m.is_object()) {
+                q["mappingId"] = mapping["id"].clone();
+                q["mappingToken"] = mapping["token"].clone();
+            }
+            q.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            send(q)
+        };
+        let result = (|| -> Result<()> {
+            if cycle == 0 {
+                action("initialize", json!({"kind":"gpt"}))?;
+                action(
+                    "create",
+                    json!({"kind":kind,"mib":200,"encrypt":true,"newPassword":"test1","repeat":"test1"}),
+                )?;
+                action("lock", json!({}))?;
+            }
+            if !b(&action("mount", json!({}))?, "passwordRequired") {
+                return Err("Expected a locked partition".into());
+            }
+            let mounted = action("mount", json!({"password":"test1"}))?;
+            let path = std::path::Path::new(
+                s(&mounted, "message")
+                    .strip_prefix("Mounted at ")
+                    .ok_or("unlock failed")?,
+            )
+            .join("proof.txt");
+            if cycle > 0 && fs::read_to_string(&path)? != expected {
+                return Err("Encrypted image contents changed".into());
+            }
+            expected.push_str(&format!("edit {cycle}\n"));
+            fs::write(path, &expected)?;
+            if cycle % 2 == 1 {
+                // Reproduce an external unmount that left the LUKS device unlocked.
+                let c = Connection::system()?;
+                let drives = scan(&objects(&c)?);
+                let disk = drives
+                    .iter()
+                    .find(|d| d["id"] == *id && d["file"] == json!(image))
+                    .ok_or(StaleTarget)?;
+                let inner = encryption::mapping(&drives, &disk["volumes"][0]).ok_or(StaleTarget)?;
+                c.call_method(
+                    Some(SERVICE),
+                    s(inner, "id"),
+                    Some("org.freedesktop.UDisks2.Filesystem"),
+                    "Unmount",
+                    &Options::new(),
+                )?;
+                let fresh = scan(&objects(&c)?);
+                let clear = fresh
+                    .iter()
+                    .find(|d| d["id"] == inner["id"])
+                    .ok_or(StaleTarget)?;
+                assert!(s(clear, "mount").is_empty());
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = action("unmount", json!({}));
+            let _ = action("lock", json!({}));
+        }
+        let detached = action("detach", json!({}));
+        result?;
+        detached?;
+        assert!(image.exists() && !archive.exists());
+        println!("{kind} encrypted write and detach {}", cycle + 1);
+    }
+    fs::remove_file(image)?;
+    Ok(())
+}
+
+#[test]
+#[ignore = "VM only: UDisks, fresh DRIVES_TEST_DIR, DRIVES_TEST_FS=ext4 or btrfs"]
+fn parallel_mixed_operations() {
+    std::thread::scope(|scope| {
+        scope.spawn(|| resize_round_trip().unwrap());
+        scope.spawn(|| eject_format_and_delete_mounted_partitions().unwrap());
+        scope.spawn(|| benchmark_temporary_partition().unwrap());
+        stress_inventory();
+    });
+}
+
 // Requires a freshly created 200 MiB LUKS2 test partition with a single
 // ext4 filesystem, a unique outer UUID and a disposable test passphrase.
 #[test]
@@ -1139,7 +1266,10 @@ fn loop_round_trip() -> Result<()> {
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let image = dir.join("device.img");
     let backup = dir.join("backup.img.xz");
+    assert!(send(json!({"op":"newImage","file":image,"mib":0})).is_err());
+    assert!(!image.exists());
     let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
+    assert_eq!(fs::metadata(&image)?.len(), 256 * MIB);
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let action = |op: &str, whole: bool, extra: Json| -> Result<Json> {
@@ -1297,8 +1427,22 @@ fn loop_round_trip() -> Result<()> {
     let detached = action("detach", true, json!({}));
     result?;
     detached?;
+    assert!(send(json!({"op":"attach","file":image,"imageIdentity":"outdated"})).is_err());
+    let packed = send(json!({"op":"attach","file":backup,"readOnly":true}))?;
+    let scan = send(json!({"op":"scan"}))?;
+    let d = scan["drives"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|d| d["id"] == packed["select"])
+        .unwrap();
+    send(json!({"op":"detach","disk":d["id"],"token":d["token"],"whole":true}))?;
+    assert!(b(d, "ro") && d["archive"] == json!(backup));
     for _ in 0..16 {
-        let ro = send(json!({"op":"attach","file":image,"readOnly":true}))?;
+        let info = transfer::inspect(image.to_str().unwrap())?;
+        let ro = send(
+            json!({"op":"attach","file":image,"readOnly":true,"imageIdentity":info["identity"]}),
+        )?;
         let scan = send(json!({"op":"scan"}))?;
         let d = scan["drives"]
             .as_array()
@@ -1522,7 +1666,7 @@ fn benchmark_live_mounts() -> Result<()> {
 #[ignore = "needs UDisks2 privileges and a fresh test directory for a disposable loop image"]
 fn benchmark_temporary_partition() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("benchmark.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":384}))?;
+    let created = new_test_disk(&image, 384)?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let current = || -> Result<Json> {
@@ -1641,7 +1785,7 @@ fn benchmark_temporary_partition() -> Result<()> {
 #[ignore = "needs UDisks2 privileges and a fresh directory for a disposable loop image"]
 fn eject_format_and_delete_mounted_partitions() -> Result<()> {
     let image = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?.join("eject.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":256}))?;
+    let created = new_test_disk(&image, 256)?;
     let id = s(&created, "select");
     assert!(id.starts_with("/org/freedesktop/UDisks2/block_devices/loop"));
     let c = Connection::system()?;
@@ -1688,12 +1832,20 @@ fn eject_format_and_delete_mounted_partitions() -> Result<()> {
             let parts = &d["volumes"];
             assert!(!s(&parts[1], "mount").is_empty());
             let held = File::open(s(&parts[0], "mount"))?;
-            let err = prepare().unwrap_err();
-            println!("Open directory prevented release: {err}");
+            // A normal release must fail. Eject retries that busy mount with force.
+            let err = release::prepare(
+                &c,
+                std::slice::from_ref(&d),
+                &d,
+                &d,
+                release::Mode::Graceful,
+            )
+            .unwrap_err();
+            println!("Open directory prevented normal release: {err}");
             assert!(b(&current()?["volumes"][0], "busy"));
-            drop(held);
             prepare()?;
             assert!(!b(&current()?, "busy"));
+            drop(held);
         }
         mount_both()?;
         let d = current()?;
@@ -1770,7 +1922,7 @@ fn resize_round_trip() -> Result<()> {
     let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
     let kind = std::env::var("DRIVES_TEST_FS")?;
     let image = dir.join("resize.img");
-    let created = send(json!({"op":"newImage","file":image,"mib":1540}))?;
+    let created = new_test_disk(&image, 1540)?;
     let id = s(&created, "select");
     let c = Connection::system()?;
     let current = || -> Result<Json> {

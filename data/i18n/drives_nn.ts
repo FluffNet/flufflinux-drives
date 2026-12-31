@@ -931,6 +931,10 @@ Om du flyttar diskken til ein annan datamaskin eller tilbakestilar TPM-chipen, t
         <translation>Alle filer på denne partisjonen vert fjerna.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle partisjonar og filer i dette diskbiletet vert sletta.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle partisjonane og faileane på denne disken vert fjerna.</translation>
     </message>
@@ -953,10 +957,6 @@ Om du flyttar diskken til ein annan datamaskin eller tilbakestilar TPM-chipen, t
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Skriva dette diskbilda overskriver alle data som finst på denne partisjonen.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Legg ein rå diskbilde som ein løpp-enhet.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Om du flyttar diskken til ein annan datamaskin eller tilbakestilar TPM-chipen, t
         <translation>Skapa og fest ein sjarre råt bilde. Velg eit nytt filenavn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Opprett</translation>
     </message>
@@ -1097,8 +1101,8 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
         <translation>Slett</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Detaker når dei ikkje lenger er i bruk</translation>
+        <source>Detach</source>
+        <translation>Kopla frå</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
         <translation>For eldre datamaskiner og enheter</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formater diskbilete (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formater denne disken med %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Ta back-up på arkivane dine først. Legg datamaskina på og disken tilslutte ti
         <translation>GPT Merkelapp: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Det hjelper til med å verne ditt privatliv dersom du kaster av eller overfører eigarskap til disken.
-Denne prosessen kan ta lang tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Det hjelper til med å verne ditt privatliv dersom du kaster av eller overfører eigarskap til disken. Denne prosessen kan ta lang tid.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Denne prosessen kan ta lang tid.</translation>
         <translation>Skriv partisjon bilde...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatisk avleie...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskutest...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Denne prosessen kan ta lang tid.</translation>
     <message>
         <source>Check</source>
         <translation>Kontroller</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klon diskbilete...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Denne prosessen kan ta lang tid.</translation>
     <message>
         <source>Flags</source>
         <translation>Flagg</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formater diskbilete...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Denne prosessen kan ta lang tid.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloninga av diskbiletet vart avbroten</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Skapa diskbilde vart avlyst</translation>
     </message>
@@ -2327,7 +2341,7 @@ Denne prosessen kan ta lang tid.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Avdelingsdiskbilde</translation>
+        <translation>Kopla frå diskbilete</translation>
     </message>
     <message>
         <source>Disk image</source>

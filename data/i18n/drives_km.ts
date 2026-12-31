@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ឯកសារ ទាំងអស់ នៅលើ បែងចែក នេះ នឹង ត្រូវ លុបចោល។</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ភាគថាស និងឯកសារទាំងអស់ក្នុងរូបភាពថាសនេះនឹងត្រូវបានលុប។</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>គ្រប់ ផ្នែក និង ឯកសារ នៅ លើ ឌីសក នេះ នឹង ត្រូវ ដក ចេញ</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>ការសរសេររូបភាពដែកនេះនឹងសរសេរលើទិន្នន័យទាំងអស់ដែលមាននៅលើបែងចែកនេះ</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ដាក់រូបភាព disks raw ជាឧបករណ៍ loop</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>បង្កើត និង ដាក់ រូបភាព មិន ទាន់ មាន ភាព ច្បាស់លាស់ ជ្រើសរើសឈ្មោះឯកសារថ្មី។</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ចម្លង</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>បង្កើត</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>លុប</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ការ ដក ចេញ នៅពេល ដែល មិន ប្រើប្រាស់ ទៀត ទេ</translation>
+        <source>Detach</source>
+        <translation>ផ្ដាច់</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>សម្រាប់ កុំព្យូទ័រ និង ឧបករណ៍ ដែល ចាស់ ជាង មុន</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ធ្វើទ្រង់ទ្រាយរូបភាពថាស (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>ធ្វើ រូបភាព ឌីសកែ នេះ ដោយ ប្រើ %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ស្លាក: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>វា ជួយ ការពារ ឯកជន របស់ អ្នក ប្រសិនបើ អ្នក បោះបង់ចោល ឬ ផ្ទេរ កម្មសិទ្ធិ របស់ diski ។
-ដំណើរការ នេះ អាច ចំណាយ ពេល វេលា ជា ច្រើន។</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>វា ជួយ ការពារ ឯកជន របស់ អ្នក ប្រសិនបើ អ្នក បោះបង់ចោល ឬ ផ្ទេរ កម្មសិទ្ធិ របស់ diski ។ ដំណើរការ នេះ អាច ចំណាយ ពេល វេលា ជា ច្រើន។</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>សរសេររូបភាព partition...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ការ ដោះលែង ដោយ ស្វ័យប្រវត្តិ...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ការសាកល្បងភាពប្រកបដោយ disks...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>ត្រួតពិនិត្យ</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ចម្លងរូបភាពថាស...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ដោត​ទង់ជាតិ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ធ្វើទ្រង់ទ្រាយរូបភាពថាស...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ការចម្លងរូបភាពថាសត្រូវបានបោះបង់</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>បង្កើត រូបភាព disks ត្រូវបានលុបចោល</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>រូបភាព Diski ដាច់</translation>
+        <translation>ផ្ដាច់រូបភាពថាស</translation>
     </message>
     <message>
         <source>Disk image</source>

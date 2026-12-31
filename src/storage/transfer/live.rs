@@ -5,7 +5,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn number(dev: u64) -> String {
+pub(in crate::storage) fn number(dev: u64) -> String {
     format!("{}:{}", libc::major(dev), libc::minor(dev))
 }
 
@@ -30,7 +30,7 @@ fn collect(node: &Path, devices: &mut HashSet<String>) -> io::Result<()> {
 }
 
 // mountinfo can name any one device of a multi-device Btrfs filesystem.
-fn include_btrfs_members(devices: &mut HashSet<String>) -> io::Result<()> {
+pub(in crate::storage) fn include_btrfs_members(devices: &mut HashSet<String>) -> io::Result<()> {
     let root = Path::new("/sys/fs/btrfs");
     if !root.try_exists()? {
         return Ok(());
@@ -70,6 +70,26 @@ fn unescape(path: &str) -> String {
         .replace("\\134", "\\")
 }
 
+pub(in crate::storage) fn hosts(file: &File) -> Result<HashSet<String>> {
+    let mut hosts = HashSet::new();
+    let dev = number(file.metadata()?.dev());
+    if Path::new("/sys/dev/block").join(&dev).try_exists()? {
+        hosts.insert(dev);
+    } else {
+        let id = mount_id(file)?;
+        let mounts = fs::read_to_string("/proc/self/mountinfo")?;
+        let line = mounts
+            .lines()
+            .find(|line| line.split_whitespace().next() == Some(&id))
+            .ok_or("The destination is no longer mounted.")?;
+        if let Some(dev) = mount_source(line) {
+            hosts.insert(dev);
+        }
+    }
+    include_btrfs_members(&mut hosts)?;
+    Ok(hosts)
+}
+
 fn matches_device(line: &str, devices: &HashSet<String>) -> bool {
     if line
         .split_whitespace()
@@ -78,20 +98,16 @@ fn matches_device(line: &str, devices: &HashSet<String>) -> bool {
     {
         return true;
     }
-    // Btrfs subvolumes have anonymous st_dev numbers. mountinfo still
-    // identifies the underlying block device, also for bind mounts.
-    let Some((_, tail)) = line.split_once(" - ") else {
-        return false;
-    };
-    let Some(source) = tail
-        .split_whitespace()
-        .nth(1)
-        .filter(|p| p.starts_with("/dev/"))
-    else {
-        return false;
-    };
-    fs::metadata(unescape(source))
-        .is_ok_and(|m| m.file_type().is_block_device() && devices.contains(&number(m.rdev())))
+    mount_source(line).is_some_and(|dev| devices.contains(&dev))
+}
+
+fn mount_source(line: &str) -> Option<String> {
+    let (_, tail) = line.split_once(" - ")?;
+    let source = tail.split_whitespace().nth(1)?.strip_prefix("/dev/")?;
+    let meta = fs::metadata(Path::new("/dev").join(unescape(source))).ok()?;
+    meta.file_type()
+        .is_block_device()
+        .then(|| number(meta.rdev()))
 }
 
 pub(super) struct Destination {
@@ -111,7 +127,7 @@ fn counters(stat: &Path) -> Option<(u64, u64)> {
 }
 
 impl Destination {
-    pub(super) fn prepare(source: &File, path: &str) -> Result<Self> {
+    pub(super) fn open(path: &str) -> Result<Self> {
         let path = Path::new(path);
         let parent = path.parent().ok_or("Choose a destination folder.")?;
         let name = path.file_name().ok_or("Choose an image filename.")?;
@@ -126,12 +142,34 @@ impl Destination {
                 parent
             })?;
         let pinned = PathBuf::from(format!("/proc/self/fd/{}", directory.as_raw_fd())).join(name);
-        let mut dest = Self {
+        Ok(Self {
             directory,
             path: pinned,
             stat: None,
             before: None,
-        };
+        })
+    }
+
+    pub(super) fn available(&self) -> Result<u64> {
+        // Check the directory we pinned, including ACLs and reserved blocks.
+        // SAFETY: the fd stays open and the relative name is NUL terminated.
+        if unsafe {
+            libc::faccessat(
+                self.directory.as_raw_fd(),
+                c".".as_ptr(),
+                libc::W_OK | libc::X_OK,
+                0,
+            )
+        } != 0
+        {
+            return Err(io::Error::last_os_error().into());
+        }
+        inventory::directory_available(self.path.parent().and_then(Path::to_str).unwrap())
+            .ok_or_else(|| "Choose a destination folder.".into())
+    }
+
+    pub(super) fn prepare(source: &File, path: &str) -> Result<Self> {
+        let mut dest = Self::open(path)?;
         let meta = source.metadata()?;
         if !meta.file_type().is_block_device() {
             return Ok(dest);

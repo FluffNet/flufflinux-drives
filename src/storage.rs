@@ -19,6 +19,7 @@ mod health;
 mod hybrid;
 mod image_preview;
 mod inventory;
+mod jobs;
 mod maintenance;
 pub(crate) mod optical;
 mod power;
@@ -31,6 +32,7 @@ pub(crate) mod transfer;
 mod transport;
 use automount::collisions;
 use inventory::{config, get, properties, scan};
+use transfer::attachment;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Props = HashMap<String, OwnedValue>;
@@ -212,16 +214,24 @@ pub fn watch_inventory(notify: impl Fn() -> bool) -> zbus::Result<()> {
     Ok(())
 }
 
-pub fn run(
+#[cfg(test)]
+fn run(
     request: &str,
     cancel: &AtomicBool,
     progress: impl Fn(Json) + Clone + Send + 'static,
 ) -> Result<Json> {
+    run_request(&serde_json::from_str(request)?, cancel, progress)
+}
+
+pub fn run_request(
+    q: &Json,
+    cancel: &AtomicBool,
+    progress: impl Fn(Json) + Clone + Send + 'static,
+) -> Result<Json> {
     let c = Connection::system()?;
-    let q: Json = serde_json::from_str(request)?;
     let data = objects(&c)?;
     let drives = scan(&data);
-    if s(&q, "op") == "scan" {
+    if s(q, "op") == "scan" {
         let mut drives = drives;
         inventory::prepare_drive_list(&mut drives);
         for drive in &mut drives {
@@ -239,19 +249,33 @@ pub fn run(
         formats.extend(["swap", "empty"]);
         return Ok(json!({"drives":drives,"formats":formats,"mountNames":automount::reserved()}));
     }
-    match execute(&c, &data, &drives, &q, cancel, progress) {
+    let _job = jobs::Reservation::reserve(&drives, q)?;
+    let _config;
+    let (data, drives) = if jobs::edits_config(&data, &drives, q)? {
+        _config = jobs::CONFIG.lock().unwrap_or_else(|e| e.into_inner());
+        let data = objects(&c)?;
+        let drives = scan(&data);
+        target(&drives, q)?;
+        (data, drives)
+    } else {
+        (data, drives)
+    };
+    match execute(&c, &data, &drives, q, cancel, progress) {
         Err(error)
-            if s(&q, "op") == "unmount"
+            if s(q, "op") == "unmount"
                 && matches!(error.downcast_ref::<zbus::Error>(),
                 Some(zbus::Error::MethodError(name, _, _)) if name.as_str() == "org.freedesktop.UDisks2.Error.DeviceBusy") =>
         {
             Ok(json!({"unmountBusy":true}))
         }
-        Err(error) if s(&q, "op") == "backup" && error.is::<transfer::ImageCancelled>() => {
-            Ok(json!({"backupCancelled": true, "whole": b(&q, "whole")}))
+        Err(error) if s(q, "op") == "backup" && error.is::<transfer::ImageCancelled>() => {
+            Ok(json!({"backupCancelled": true, "whole": b(q, "whole")}))
+        }
+        Err(error) if s(q, "op") == "attach" && error.is::<transfer::ImageCancelled>() => {
+            Ok(json!({"attachCancelled":true}))
         }
         Err(error) if error.is::<transfer::ImageCancelled>() => {
-            Ok(json!({"applyCancelled": true, "whole": b(&q, "whole")}))
+            Ok(json!({"applyCancelled": true, "whole": b(q, "whole")}))
         }
         result => result,
     }
@@ -335,23 +359,18 @@ fn execute(
     let mut opts = session::options();
     let done = json!({"ok":true});
     if matches!(op, "attach" | "newImage") {
-        let ro = op == "attach" && b(q, "readOnly");
-        let f = OpenOptions::new()
-            .read(true)
-            .write(!ro)
-            .create_new(op == "newImage")
-            .mode(0o600)
-            .custom_flags(libc::O_NONBLOCK)
-            .open(file)?;
-        if !f.metadata()?.is_file() {
-            return Err("Choose a regular image file.".into());
-        }
-        if op == "newImage" {
-            f.set_len(request_size(q)?)?
-        }
-        if f.metadata()?.len() == 0 {
-            return Err("This image is empty.".into());
-        }
+        let (f, compressed) = if op == "newImage" {
+            (transfer::create_blank_image(file, request_size(q)?)?, false)
+        } else {
+            attachment::open(
+                file,
+                s(q, "imageIdentity"),
+                b(q, "readOnly"),
+                cancel,
+                &progress,
+            )?
+        };
+        let ro = compressed || (op == "attach" && b(q, "readOnly"));
         opts.insert("read-only", ro.into());
         let id: OwnedObjectPath = call!(
             "/org/freedesktop/UDisks2/Manager",
@@ -361,6 +380,10 @@ fn execute(
         )
         .body()
         .deserialize()?;
+        if compressed && let Err(e) = attachment::remember(id.as_str(), &f, file) {
+            let _ = call!(id.as_str(), "Loop", "Delete", session::options());
+            return Err(e);
+        }
         return Ok(json!({"select":id.as_str()}));
     }
     let (disk, v) = target(drives, q)?;
@@ -405,7 +428,7 @@ fn execute(
             {
                 return Err(StaleTarget.into());
             }
-            release::prepare(c, drives, disk, v, release::Mode::Lock)?;
+            release::prepare(c, drives, disk, v, release::Mode::Graceful)?;
         }
         "unmount" => {
             call!(id, "Filesystem", "Unmount", opts);
@@ -423,7 +446,7 @@ fn execute(
                 return Err(StaleTarget.into());
             }
             // Release only the selected mapping, without forcing busy mounts.
-            release::prepare(c, drives, disk, v, release::Mode::Lock)?;
+            release::prepare(c, drives, disk, v, release::Mode::Graceful)?;
         }
         "passphrase" => {
             check_password(q)?;
@@ -464,10 +487,9 @@ fn execute(
             }
         }
         "detach" => {
+            release::prepare(c, drives, disk, disk, release::Mode::Eject)?;
             call!(id, "Loop", "Delete", opts);
-        }
-        "autoclear" => {
-            call!(id, "Loop", "SetAutoclear", (b(q, "enabled"), opts));
+            attachment::forget(disk);
         }
         "label" => {
             let set = |name: &str| -> Result<()> {
@@ -1063,7 +1085,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "eject"
                 | "closeTray"
                 | "detach"
-                | "autoclear"
                 | "standby"
                 | "wake"
                 | "settings"
@@ -1110,7 +1131,6 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
                 | "eject"
                 | "closeTray"
                 | "detach"
-                | "autoclear"
                 | "standby"
                 | "wake"
                 | "selftest"
@@ -1148,10 +1168,19 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if op == "closeTray" && !optical::empty_tray(disk) {
         return Err(StaleTarget.into());
     }
+    // A forged detach request must never release a physical disk.
+    if op == "detach" && s(disk, "file").is_empty() {
+        return Err(StaleTarget.into());
+    }
     if op == "eject" && (!(b(disk, "eject") || b(disk, "power")) || s(disk, "drive").len() <= 1) {
         return Err("This drive does not support ejecting media.".into());
     }
-    if b(v, "system") && matches!(op, "unmount" | "lock" | "standby" | "eject" | "closeTray") {
+    if b(v, "system")
+        && matches!(
+            op,
+            "unmount" | "lock" | "standby" | "eject" | "detach" | "closeTray"
+        )
+    {
         return Err("System partition in use.".into());
     }
     if !s(v, "mount").is_empty() {
@@ -1166,7 +1195,7 @@ fn target<'a>(drives: &'a [Json], q: &Json) -> Result<(&'a Json, &'a Json)> {
     if b(v, "busy")
         && matches!(
             op,
-            "restore" | "check" | "repair" | "detach" | "standby" | "type" | "flags" | "startSwap"
+            "restore" | "check" | "repair" | "standby" | "type" | "flags" | "startSwap"
         )
     {
         return Err(

@@ -931,6 +931,10 @@ Hvis du flytter disken til en anden computer eller genindstiger TPM-chippen, ska
         <translation>Alle filer på denne partition vil blive fjernet.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle partitioner og filer i dette diskaftryk fjernes.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle partitioner og filer på denne disk vil blive fjernet.</translation>
     </message>
@@ -953,10 +957,6 @@ Hvis du flytter disken til en anden computer eller genindstiger TPM-chippen, ska
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Når du skriver dette diskbillede, overskribes alle eksisterende data på denne partition.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Legg et rådiskbillede ved som en sløjfeenhed.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Hvis du flytter disken til en anden computer eller genindstiger TPM-chippen, ska
         <translation>Skriv og tilslut en sparsom rå billede. Vælg et nyt filnavn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Opret</translation>
     </message>
@@ -1097,8 +1101,8 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
         <translation>Slet</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Afskærmning, når den ikke længere anvendes</translation>
+        <source>Detach</source>
+        <translation>Frakobl</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
         <translation>Til ældre computere og enheder</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatér diskaftryk (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formater denne disk med %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Du skal først tage dine filer tilbage. Hold computeren tændt og disken forbund
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Det beskytter dit privatliv, hvis du kaster eller overfører ejerskab til disken.
-Denne proces kan tage lang tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Det beskytter dit privatliv, hvis du kaster eller overfører ejerskab til disken. Denne proces kan tage lang tid.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Denne proces kan tage lang tid.</translation>
         <translation>Skriv partitionsbillede...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatisk afskedigelse...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskprøvning...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Denne proces kan tage lang tid.</translation>
     <message>
         <source>Check</source>
         <translation>Kontrol</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klon diskaftryk...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Denne proces kan tage lang tid.</translation>
     <message>
         <source>Flags</source>
         <translation>Flag</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatér diskaftryk...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Denne proces kan tage lang tid.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloning af diskaftrykket blev annulleret</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Skrive diskebillede blev aflyst</translation>
     </message>
@@ -2327,7 +2341,7 @@ Denne proces kan tage lang tid.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Afskillediskbillede</translation>
+        <translation>Frakobl diskaftryk</translation>
     </message>
     <message>
         <source>Disk image</source>

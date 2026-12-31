@@ -1,4 +1,5 @@
-mod live;
+pub(super) mod attachment;
+pub(super) mod live;
 use super::*;
 use std::{
     io::{self, Read, Seek, Write},
@@ -111,6 +112,41 @@ fn identity(meta: &fs::Metadata) -> String {
         meta.ctime(),
         meta.ctime_nsec()
     )
+}
+
+// Never create a file just to inspect a candidate save path.
+fn blank_image_destination(path: &str) -> Result<(live::Destination, u64)> {
+    if !path.starts_with('/') || path.ends_with('/') || path.to_ascii_lowercase().ends_with(".xz") {
+        return Err("Choose an image filename.".into());
+    }
+    let dest = live::Destination::open(path)?;
+    match dest.path.symlink_metadata() {
+        Ok(_) => return Err(io::Error::from(io::ErrorKind::AlreadyExists).into()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    let available = dest.available()? / MIB;
+    Ok((dest, available))
+}
+
+pub(crate) fn blank_image_space(path: &str) -> Result<u64> {
+    Ok(blank_image_destination(path)?.1)
+}
+
+pub(super) fn create_blank_image(path: &str, size: u64) -> Result<File> {
+    // Recheck at submission, then create through that same directory descriptor.
+    let (dir, available) = blank_image_destination(path)?;
+    if size > available * MIB {
+        return Err(io::Error::from_raw_os_error(libc::ENOSPC).into());
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&dir.path)?;
+    file.set_len(size)?;
+    Ok(file)
 }
 
 // Read the XZ index for the dialog. The actual operation also verifies the data.
@@ -386,7 +422,6 @@ pub(super) fn create(
         Ok(report)
     });
     let tag = identity(&output.metadata()?);
-    drop(output);
     match result {
         Ok(mut report) => {
             if n(&report, "unreadableSectors") > 0 {
@@ -563,6 +598,69 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore = "Linux VM with distinct writable project and /dev/shm mounts"]
+    fn blank_image_follows_destination_mount() -> Result<()> {
+        use std::os::unix::fs::symlink;
+        let temp = Scratch::new("switch-mounts");
+        let link = temp.0.join("selected");
+        let home = std::env::current_dir()?;
+        let ram = std::path::Path::new("/dev/shm");
+        assert_ne!(home.metadata()?.dev(), ram.metadata()?.dev());
+        let filename = format!("drives-space-test-{}.img", std::process::id());
+        for dir in [home.as_path(), ram, home.as_path()] {
+            symlink(dir, &link)?;
+            let file = link.join(&filename);
+            let actual = blank_image_space(file.to_str().unwrap())?;
+            let output = Command::new("df")
+                .args(["-B1", "--output=avail"])
+                .arg(dir)
+                .output()?;
+            assert!(output.status.success());
+            let expected = std::str::from_utf8(&output.stdout)?
+                .lines()
+                .last()
+                .unwrap()
+                .trim()
+                .parse::<u64>()?
+                / MIB;
+            println!(
+                "{} - slider max {actual} MiB, df {expected} MiB",
+                dir.display()
+            );
+            assert!(actual.abs_diff(expected) <= 1);
+            assert!(!file.exists());
+            fs::remove_file(&link)?;
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn blank_image_limit_uses_destination_and_never_overwrites() -> Result<()> {
+        let root = Scratch::new("capacity");
+        let folder = root.0.join("תמונות (USB)");
+        fs::create_dir(&folder)?;
+        let target = folder.join("Project.img");
+        let path = target.to_str().unwrap();
+        assert!(blank_image_space("relative.img").is_err());
+        assert!(blank_image_space(folder.to_str().unwrap()).is_err());
+        assert!(blank_image_space(&format!("{path}/absent.img")).is_err());
+        let mib = blank_image_space(path)?;
+        assert!(mib > 0);
+        assert!(!target.exists());
+        assert!(create_blank_image(path, (mib + 1024) * MIB).is_err());
+        assert!(!target.exists());
+        let file = create_blank_image(path, MIB)?;
+        assert_eq!(file.metadata()?.len(), MIB);
+        assert!(blank_image_space(path).is_err());
+        assert!(create_blank_image(path, 2 * MIB).is_err());
+        assert_eq!(file.metadata()?.len(), MIB);
+        fs::remove_file(&target)?;
+        std::os::unix::fs::symlink("missing", &target)?;
+        assert!(blank_image_space(path).is_err());
+        Ok(())
+    }
+
     fn compressed(bytes: &[u8], dir: &Scratch) -> Vec<u8> {
         let input = dir.0.join("xz-input");
         fs::write(&input, bytes).unwrap();
@@ -706,6 +804,188 @@ mod tests {
         assert!(result.unwrap_err().is::<ImageCancelled>());
         assert_eq!(target.metadata()?.len(), CHUNK as u64);
         Ok(())
+    }
+
+    #[test]
+    fn parallel_image_writes_are_independent() -> Result<()> {
+        let dir = Scratch::new("fanout");
+        let data: Vec<_> = (0..CHUNK * 2 + 512)
+            .map(|n| (n.wrapping_mul(1337) >> 8) as u8)
+            .collect();
+        let input = dir.0.join("shared.img");
+        let path = input.to_str().unwrap();
+        for packed in [false, true] {
+            if packed {
+                fs::write(path, compressed(&data, &dir))?;
+            } else {
+                fs::write(path, &data)?;
+            }
+            let info = inspect(path)?;
+            let id = s(&info, "identity");
+            let gate = std::sync::Barrier::new(6);
+            std::thread::scope(|scope| {
+                for index in 0..6 {
+                    let out = dir.0.join(format!("target{index}"));
+                    let data = &data;
+                    let gate = &gate;
+                    scope.spawn(move || {
+                        let cancel = AtomicBool::new(false);
+                        gate.wait();
+                        let image =
+                            Image::open(path, id, data.len() as u64, 512, &cancel, &drop).unwrap();
+                        let result = image.apply(File::create(&out).unwrap(), &cancel, &|event| {
+                            if index == 2 && event["progress"] == 0.0 {
+                                cancel.store(true, Ordering::Release);
+                            }
+                        });
+                        if index == 2 {
+                            assert!(result.unwrap_err().is::<ImageCancelled>());
+                            assert_eq!(fs::metadata(&out).unwrap().len(), 0);
+                        } else {
+                            result.unwrap();
+                            assert!(fs::read(out).unwrap() == *data);
+                        }
+                    });
+                }
+            });
+        }
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "requires UDisks permission to create disposable loop devices"]
+    fn parallel_loop_writes() -> Result<()> {
+        use std::sync::{Arc, atomic::AtomicUsize};
+        use std::time::Duration;
+        let dir = Scratch::new("parallel-loops");
+        let archive = dir.0.join("shared.img.xz");
+        let data = vec![0x5a; 3 * CHUNK + 512];
+        fs::write(&archive, compressed(&data, &dir))?;
+        let info = inspect(archive.to_str().unwrap())?;
+        let send = |q: &Json| run_request(q, &AtomicBool::new(false), drop);
+        let mut devices = vec![];
+        let find = |id: &str, path: &std::path::Path| -> Result<Json> {
+            let c = Connection::system()?;
+            scan(&objects(&c)?)
+                .into_iter()
+                .find(|d| {
+                    s(d, "id") == id
+                        && s(d, "file") == path.to_str().unwrap()
+                        && s(d, "dev").starts_with("/dev/loop")
+                        && n(d, "size") == 16 * MIB
+                })
+                .ok_or_else(|| "Missing disposable loop device".into())
+        };
+        let result = (|| -> Result<()> {
+            for i in 0..5 {
+                let path = dir.0.join(format!("device{i}.img"));
+                let created = send(&json!({"op":"newImage","file":path,"mib":16}))?;
+                devices.push((s(&created, "select").to_owned(), path));
+            }
+            std::thread::sleep(Duration::from_millis(500));
+            let mut requests = vec![];
+            for (id, path) in &devices {
+                let disk = find(id, path)?;
+                requests.push(
+                    json!({"op":"restore","disk":id,"whole":true,"token":disk["token"],
+                    "confirm":disk["dev"],"file":archive,"imageIdentity":info["identity"]}),
+                );
+            }
+            let benchmark = |i: usize| {
+                json!({"op":"benchmark","whole":true,
+                "disk":requests[i]["disk"],"token":requests[i]["token"],"runs":1,
+                "mode":"read","rangeMiB":16,"test":"seq1","preset":"flash"})
+            };
+            // Hold all targets open together before cancelling just one. The
+            // timeout lets other workers finish even if one open fails.
+            let ready = Arc::new(AtomicUsize::new(0));
+            let release = Arc::new(AtomicBool::new(false));
+            let cancels = [
+                AtomicBool::new(false),
+                AtomicBool::new(false),
+                AtomicBool::new(false),
+            ];
+            std::thread::scope(|scope| -> Result<()> {
+                let mut workers = vec![];
+                for (q, cancel) in requests.iter().zip(&cancels) {
+                    let (counter, gate) = (ready.clone(), release.clone());
+                    workers.push(scope.spawn(move || {
+                        run_request(q, cancel, move |event| {
+                            if event["progress"] == 0.0 && !b(&event, "checkingImage") {
+                                counter.fetch_add(1, Ordering::Release);
+                                let start = Instant::now();
+                                while !gate.load(Ordering::Acquire)
+                                    && start.elapsed() < Duration::from_secs(20)
+                                {
+                                    std::thread::sleep(Duration::from_millis(5));
+                                }
+                            }
+                        })
+                        .map_err(|e| e.to_string())
+                    }));
+                }
+                let start = Instant::now();
+                while ready.load(Ordering::Acquire) < 3
+                    && start.elapsed() < Duration::from_secs(15)
+                    && !workers.iter().any(|w| w.is_finished())
+                {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                let overlap = ready.load(Ordering::Acquire) == 3;
+                let blocked = overlap
+                    && matches!(send(&requests[0]),Err(e) if e.to_string()=="Device is busy.");
+                let inventory = send(&json!({"op":"scan"}));
+                // A benchmark on a fourth disk can run during imaging.
+                // A fifth disk must wait for that benchmark to finish.
+                let second = benchmark(4);
+                let rejected = Arc::new(AtomicBool::new(false));
+                let seen = rejected.clone();
+                let scores = run_request(&benchmark(3), &AtomicBool::new(false), move |_| {
+                    if !seen.load(Ordering::Acquire) {
+                        seen.store(
+                            matches!(send(&second),Err(e) if e.to_string()=="Device is busy."),
+                            Ordering::Release,
+                        );
+                    }
+                });
+                cancels[1].store(true, Ordering::Release);
+                release.store(true, Ordering::Release);
+                for (i, worker) in workers.into_iter().enumerate() {
+                    let result = worker.join().unwrap()?;
+                    if (i == 1 && !b(&result, "applyCancelled")) || (i != 1 && !b(&result, "ok")) {
+                        return Err(format!("Unexpected job {i}: {result}").into());
+                    }
+                }
+                inventory?;
+                if !rejected.load(Ordering::Acquire)
+                    || !scores?["scores"]["seq1"]["read"].is_object()
+                {
+                    return Err("Benchmark isolation failed".into());
+                }
+                if !blocked {
+                    return Err("Expected concurrent writes with duplicate target excluded".into());
+                }
+                Ok(())
+            })?;
+            for (i, (_, path)) in devices.iter().enumerate() {
+                let bytes = fs::read(path)?;
+                let end = if matches!(i, 0 | 2) { data.len() } else { 0 };
+                if bytes[..end] != data[..end] || bytes[end..].iter().any(|v| *v != 0) {
+                    return Err("Unexpected loop contents".into());
+                }
+            }
+            Ok(())
+        })();
+        let mut cleanup = Ok(());
+        for (id, path) in &devices {
+            let detach = find(id, path).and_then(|disk| {
+                send(&json!({"op":"detach","whole":true,"disk":id,"token":disk["token"]}))
+            });
+            if let Err(err) = detach {
+                cleanup = Err(err);
+            }
+        }
+        result.and(cleanup)
     }
 
     #[test]
@@ -1082,6 +1362,188 @@ mod tests {
         }
         discard(output, s(&result["incompleteImage"], "tag"))?;
         assert!(!dest.exists());
+        Ok(())
+    }
+    #[test]
+    fn compressed_attachment_faults() -> Result<()> {
+        let dir = Scratch::new("attach-invalid");
+        let path = dir.0.join("archive.img.xz");
+        let name = path.to_str().unwrap();
+        let data = vec![0x83; CHUNK + 512];
+        let mut packed = compressed(&data, &dir);
+        let cancel = AtomicBool::new(false);
+        let open = || attachment::open(name, "", false, &cancel, &drop);
+        for bad in [
+            vec![0; 512],
+            compressed(&[0; 513], &dir),
+            packed[..packed.len() - 1].to_vec(),
+        ] {
+            fs::write(&path, bad)?;
+            assert!(open().is_err());
+        }
+        fs::write(&path, &packed)?;
+        assert!(attachment::open(name, "stale", true, &cancel, &drop).is_err());
+        assert!(
+            attachment::open(name, "", true, &cancel, &|_| cancel
+                .store(true, Ordering::Release))
+            .unwrap_err()
+            .is::<ImageCancelled>()
+        );
+        cancel.store(false, Ordering::Release);
+        let (file, ro) = open()?;
+        assert!(ro && file.write_at(&[0], 0).is_err());
+        assert_eq!(file.metadata()?.nlink(), 0);
+        assert_eq!(file.metadata()?.len(), data.len() as u64);
+        let mut buf = vec![0; data.len()];
+        file.read_exact_at(&mut buf, 0)?;
+        assert!(buf == data);
+        assert_eq!(fs::read(&path)?, packed);
+        let middle = packed.len() / 2;
+        packed[middle] ^= 1;
+        fs::write(&path, &packed)?;
+        assert!(open().is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn writable_raw_reattachment() -> Result<()> {
+        let dir = Scratch::new("raw");
+        let raw = dir.0.join("test.img");
+        let name = raw.to_str().unwrap();
+        let archive = dir.0.join("test.img.xz");
+        let cancel = AtomicBool::new(false);
+        assert!(create_blank_image(archive.to_str().unwrap(), MIB).is_err());
+        assert!(!archive.exists());
+        fs::write(&archive, "keep me")?;
+        let file = create_blank_image(name, 64 * MIB)?;
+        let meta = file.metadata()?;
+        assert_eq!(meta.len(), 64 * MIB);
+        assert!(meta.blocks() * 512 < meta.len());
+        drop(file);
+        for i in 0..64u64 {
+            let (file, compressed) = attachment::open(name, "", false, &cancel, &|_| {})?;
+            assert!(!compressed);
+            assert_eq!(file.metadata()?.ino(), meta.ino());
+            file.write_all_at(&[i as u8 + 1; 512], i * MIB)?;
+            file.sync_data()?;
+            drop(file);
+            let (reader, _) = attachment::open(name, "", true, &cancel, &|_| {})?;
+            assert!(reader.write_all_at(&[0], 0).is_err());
+            for j in 0..=i {
+                let mut buf = [0; 512];
+                reader.read_exact_at(&mut buf, j * MIB)?;
+                assert_eq!(buf, [j as u8 + 1; 512]);
+            }
+        }
+        assert_eq!(fs::read_to_string(archive)?, "keep me");
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "Disposable VM with UDisks loop, mount and unmount privileges"]
+    fn compressed_loop_session() -> Result<()> {
+        let dir = fs::canonicalize(std::env::var("DRIVES_TEST_DIR")?)?;
+        let archive = dir.join("תמונה (Test).img.xz");
+        let raw = archive.with_extension("");
+        let send = |q: Json| run(&q.to_string(), &AtomicBool::new(false), |_| {});
+        let disk = |id: &Json| -> Result<Json> {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            let scan = send(json!({"op":"scan"}))?;
+            let d = scan["drives"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|d| d["id"] == *id)
+                .ok_or("missing loop")?;
+            assert!(s(d, "dev").starts_with("/dev/loop"));
+
+            Ok(d.clone())
+        };
+        let detach =
+            |d: &Json| send(json!({"op":"detach","disk":d["id"],"whole":true,"token":d["token"]}));
+        let new = send(json!({"op":"newImage","file":raw,"mib":160}))?;
+        let id = &new["select"];
+        let d = disk(id)?;
+        assert_eq!(d["file"], json!(raw));
+        let request = |d: &Json, index: usize, op: &str| {
+            json!({"op":op,"disk":d["id"],"token":d["token"],
+            "key":d["volumes"][index]["key"],"confirm":d["volumes"][index]["dev"]})
+        };
+        let fill = (|| -> Result<()> {
+            send(
+                json!({"op":"initialize","disk":id,"token":d["token"],"confirm":d["dev"],"whole":true,"kind":"gpt"}),
+            )?;
+            for (i, kind) in ["ext4", "vfat"].iter().enumerate() {
+                let d = disk(id)?;
+                let mut q = request(&d, i, "create");
+                q["kind"] = json!(kind);
+                q["mib"] = json!(64);
+                q["confirm"] = d["dev"].clone();
+                send(q)?;
+                let mount = send(request(&disk(id)?, i, "mount"))?;
+                let path = s(&mount, "message")
+                    .strip_prefix("Mounted at ")
+                    .ok_or("mount failed")?;
+                let result = fs::write(
+                    std::path::Path::new(path).join("proof.txt"),
+                    format!("partition {i}"),
+                );
+                // Leave both filesystems mounted for Detach Disk Image.
+                result?;
+            }
+            Ok(())
+        })();
+        let d = disk(id)?;
+        let inode = raw.metadata()?.ino();
+        let detached = detach(&d);
+        fill?;
+        detached?;
+        assert_eq!(raw.metadata()?.ino(), inode);
+        assert!(!archive.exists());
+        let attached = send(json!({"op":"attach","file":raw,"readOnly":false}))?;
+        let d = disk(&attached["select"])?;
+        assert!(!b(&d, "ro"));
+        let backup = send(json!({"op":"backup","file":archive,"disk":d["id"],
+            "token":d["token"],"whole":true,"confirm":d["dev"]}));
+        let detached = detach(&d);
+        backup?;
+        detached?;
+        assert_eq!(raw.metadata()?.ino(), inode);
+        let bytes = fs::read(&archive)?;
+        assert!(bytes.starts_with(XZ_MAGIC) && bytes.len() < MIB as usize);
+        for i in 0..8 {
+            let info = inspect(archive.to_str().unwrap())?;
+            let attached = send(
+                json!({"op":"attach","file":archive,"imageIdentity":info["identity"],"readOnly":i%2==0}),
+            )?;
+            let id = &attached["select"];
+            let result = (|| -> Result<()> {
+                for index in 0..2 {
+                    let d = disk(id)?;
+                    if !b(&d, "ro") || d["archive"] != json!(archive) || n(&d, "size") != 160 * MIB
+                    {
+                        return Err("Incorrect compressed loop".into());
+                    }
+                    let mount = send(request(&d, index, "mount"))?;
+                    let path = s(&mount, "message")
+                        .strip_prefix("Mounted at ")
+                        .ok_or("mount failed")?;
+                    let content = fs::read_to_string(std::path::Path::new(path).join("proof.txt"));
+                    if i % 2 == 0 {
+                        send(request(&disk(id)?, index, "unmount"))?;
+                    }
+                    assert_eq!(content?, format!("partition {index}"));
+                }
+                Ok(())
+            })();
+            let detached = detach(&disk(id)?);
+            result?;
+            detached?;
+            assert!(fs::read(&archive)? == bytes);
+            println!("cycle {}: both filesystems preserved", i + 1);
+        }
+        fs::remove_file(archive)?;
+        fs::remove_file(raw)?;
         Ok(())
     }
 }

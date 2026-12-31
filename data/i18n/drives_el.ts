@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Όλα τα αρχεία σε αυτό το διαχωρισμό θα αφαιρεθούν.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Όλα τα διαμερίσματα και τα αρχεία αυτής της εικόνας δίσκου θα διαγραφούν.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Όλα τα διαχωριστικά και τα αρχεία σε αυτό το δίσκο θα αφαιρεθούν.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Η γραφή αυτής της εικόνας δίσκου θα υπεργραφήσει όλα τα υπάρχοντα δεδομένα σε αυτό το διαχωρισμό.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Παρέστε μια εικόνα από ωμό δίσκο ως συσκευή κυκλώματος.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Δημιουργήστε και επισυνάψτε μια σπάνια πρώτη εικόνα. Επιλέξτε ένα νέο όνομα αρχείου.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Κλωνοποίηση</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Δημιουργία</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Διαγραφή</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Αποσυνδεδεμένο όταν δεν χρησιμοποιείται πλέον</translation>
+        <source>Detach</source>
+        <translation>Αποσύνδεση</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>Για παλαιότερους υπολογιστές και συσκευές</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Διαμόρφωση εικόνας δίσκου (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Φωτογραφημάτισε αυτό το δίσκο χρησιμοποιώντας το %1;?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Ετικέτα: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Βοηθά στην προστασία της ιδιωτικής σας ζωής αν απορρίψετε ή μεταφέρετε την ιδιοκτησία του δίσκου.
-Αυτή η διαδικασία μπορεί να πάρει πολύ χρόνο.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Βοηθά στην προστασία της ιδιωτικής σας ζωής αν απορρίψετε ή μεταφέρετε την ιδιοκτησία του δίσκου. Αυτή η διαδικασία μπορεί να πάρει πολύ χρόνο.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Γράψτε εικόνα διαχωρισμού...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Αυτομάτια απομάκρυνση...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Δοκιμασία απόδοσης δίσκου...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>Ελέγξτε</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Κλωνοποίηση εικόνας δίσκου...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Σημαίες</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Διαμόρφωση εικόνας δίσκου...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Η κλωνοποίηση της εικόνας δίσκου ακυρώθηκε</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Η δημιουργία εικόνας δίσκου ακυρώθηκε</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Εικόνα αποσυνδεδεμένου δίσκου</translation>
+        <translation>Αποσύνδεση εικόνας δίσκου</translation>
     </message>
     <message>
         <source>Disk image</source>

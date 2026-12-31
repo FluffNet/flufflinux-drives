@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>මේ කොටසේ තියෙන සියලුම ෆයිල්ස් ඉවත් වෙනවා.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>මෙම තැටි අනුරුවේ සියලුම කොටස් සහ ගොනු මැකෙනු ඇත.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>මේ තැටියේ තියෙන සියලුම කොටස් සහ ගොනු ඉවත් වෙනවා.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>මේ තැටි රූපය ලියනකොට මේ කොටසේ තියෙන සියලුම දත්ත උඩින් ලියනවා.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ලූප උපාංගයක් ලෙස අමු තැටි රූපයක් අමුණා ගන්න.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>අමු රූපයක් නිර්මාණය කරලා ඒක අමුණාගන්න. අලුත් ෆයිල් නමක් තෝරන්න.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>පිටපත් කරන්න</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>සාදන්න</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>මකන්න</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>තවදුරටත් භාවිතයට නොගත් විට අයින් කරන්න</translation>
+        <source>Detach</source>
+        <translation>විසන්ධි කරන්න</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>පැරණි පරිගණක සහ උපාංග සඳහා</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>තැටි අනුරුව ආකෘතිකරණය කරන්න (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1 පාවිච්චි කරලා මේ ඩිස්ක් එක ෆෝමැට් කරන්නද?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ලේබලය: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ඔයා ඩිස්ක් එකේ අයිතිය අතහරින එක හරි, නැත්නම් ඒකේ අයිතිය මාරු කරන එක හරි ඔයාගේ පෞද්ගලිකත්වය ආරක්ෂා කරගන්න උදව් කරනවා.
-මේ ක් රියාවලිය සෑහෙන කාලයක් ගතවෙනවා.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ඔයා ඩිස්ක් එකේ අයිතිය අතහරින එක හරි, නැත්නම් ඒකේ අයිතිය මාරු කරන එක හරි ඔයාගේ පෞද්ගලිකත්වය ආරක්ෂා කරගන්න උදව් කරනවා. මේ ක් රියාවලිය සෑහෙන කාලයක් ගතවෙනවා.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>කොටස් රූපය ලියන්න...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ස්වයංක් රීයව අතුරුදහන් කිරීම...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>තැටි කාර්ය සාධන පරීක්ෂණය...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>පරීක්ෂා කරන්න</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>තැටි අනුරුව පිටපත් කරන්න...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>කොඩි</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>තැටි අනුරුව ආකෘතිකරණය කරන්න...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>තැටි අනුරුව පිටපත් කිරීම අවලංගු කළා</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>නිර්මාණය කරන්න තැටි රූපය අවලංගු කරන ලදි</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>වෙන් කරන ලද තැටි රූපය</translation>
+        <translation>තැටි අනුරුව විසන්ධි කරන්න</translation>
     </message>
     <message>
         <source>Disk image</source>

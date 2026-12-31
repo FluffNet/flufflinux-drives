@@ -22,9 +22,9 @@ ApplicationWindow {
         onOpenFolder: url => Qt.openUrlExternally(url)
     }
     onClosing: event => {
-        if (workspace.working) {
+        if (workspace.anyWorking) {
             event.accepted = false
             workspace.notice(qsTr("Wait for the operation to finish before closing."), false)
-        }
+        } else workspace.closeTools()
     }
 }

@@ -931,6 +931,10 @@ Om du flyttar disken till en annan dator eller återställer TPM-chipet, behöve
         <translation>Alla filer på den här partitionen kommer att tas bort.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alla partitioner och filer i den här diskavbilden tas bort.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alla partitioner och filer på den här disken kommer att tas bort.</translation>
     </message>
@@ -953,10 +957,6 @@ Om du flyttar disken till en annan dator eller återställer TPM-chipet, behöve
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Skriv denna diskbild kommer att överskriva alla befintliga data på denna partition.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Lägga till en rå diskbild som en löpningsanordning.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Om du flyttar disken till en annan dator eller återställer TPM-chipet, behöve
         <translation>Skapa och fäst en sparsam rå bild. Välj ett nytt filnamn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klona</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Skapa</translation>
     </message>
@@ -1097,8 +1101,8 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills dekryptionen �
         <translation>Ta bort</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Avskärmning när den inte längre används</translation>
+        <source>Detach</source>
+        <translation>Koppla loss</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
         <translation>För äldre datorer och enheter</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatera diskavbild (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatera den här disken med %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Bekappa dina filer först. Håll datorn och disken anslutna tills krypteringen �
         <translation>GPT Etikett: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Det skyddar din integritet om du avstår från eller överlåter äganderätten till disken.
-Denna process kan ta lång tid.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Det skyddar din integritet om du avstår från eller överlåter äganderätten till disken. Denna process kan ta lång tid.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Denna process kan ta lång tid.</translation>
         <translation>Skriv bild av partition...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatisk avdelning...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prestandatest...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Denna process kan ta lång tid.</translation>
     <message>
         <source>Check</source>
         <translation>Kontrollera</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klona diskavbild...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Denna process kan ta lång tid.</translation>
     <message>
         <source>Flags</source>
         <translation>Flaggor</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatera diskavbild...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Denna process kan ta lång tid.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloning av diskavbilden avbröts</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Skapa diskbild avbokas</translation>
     </message>
@@ -2327,7 +2341,7 @@ Denna process kan ta lång tid.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Avslutningsdiskbilder</translation>
+        <translation>Koppla loss diskavbild</translation>
     </message>
     <message>
         <source>Disk image</source>

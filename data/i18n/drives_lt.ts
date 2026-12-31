@@ -931,6 +931,10 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
         <translation>Visi šios particijos failai bus pašalinti.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Visi šio disko atvaizdžio skaidiniai ir failai bus pašalinti.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Visi šios diskės particijos ir failų bus pašalinti.</translation>
     </message>
@@ -953,10 +957,6 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Rašydami šią diską vaizdas perrašys visus esamus duomenis šioje particijoje.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Prijungkite žalią diskinio vaizdo kaip sluoksnio įrenginį.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Jei persikeliate diską į kitą kompiuterį arba atstatysite TPM čipą, jums r
         <translation>Sukurkite ir pritvirtinkite retą žalią vaizdą. Pasirinkite naują failų pavadinimą.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonuoti</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Sukurti</translation>
     </message>
@@ -1097,8 +1101,8 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską sujung
         <translation>Ištrinti</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ištraukimas, kai jis nebegali būti naudojamas</translation>
+        <source>Detach</source>
+        <translation>Atjungti</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską, kol �
         <translation>Staroji kompiuterių ir įrenginių įranga</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatuoti disko atvaizdį (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formuoti šį diską naudojant %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Pirmiausia užrašyk savo failus. Laikyk kompiuterį užjungtas ir diską, kol �
         <translation>GPT Etiketė: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Padeda apsaugoti jūsų privatumą, jei atsisakysite arba perkeliausite diską.
-Šis procesas gali užtrukti ilgą laiką.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Padeda apsaugoti jūsų privatumą, jei atsisakysite arba perkeliausite diską. Šis procesas gali užtrukti ilgą laiką.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Rašykite skirstymo vaizdą...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatinė atskyrimas...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskų veikimo bandymas...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>Įrašas</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonuoti disko atvaizdį...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Požymiai</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatuoti disko atvaizdį...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disko atvaizdžio klonavimas atšauktas</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Diskų vaizdas sukūrimas buvo atšauktas</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Atskirimo diskų vaizdas</translation>
+        <translation>Atjungti disko atvaizdį</translation>
     </message>
     <message>
         <source>Disk image</source>

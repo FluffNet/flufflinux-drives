@@ -89,6 +89,12 @@ fn filesystem_space(mount: &str) -> Option<Space> {
     Some(space)
 }
 
+pub(super) fn directory_available(path: &str) -> Option<u64> {
+    filesystem_space(path)
+        .filter(|space| !space.read_only)
+        .map(|space| space.available)
+}
+
 fn mounted_space(part: &Json) -> Option<Space> {
     part["mounts"]
         .as_array()?
@@ -621,6 +627,11 @@ pub(super) fn prepare_drive_list(drives: &mut Vec<Json>) {
             .strip_prefix("/dev/zram")
             .is_some_and(|n| !n.is_empty() && n.bytes().all(|c| c.is_ascii_digit()))
     });
+    for drive in drives.iter_mut().filter(|d| !s(d, "file").is_empty()) {
+        if let Some(path) = attachment::lookup(drive) {
+            drive["archive"] = json!(path);
+        }
+    }
     fold_cleartext(drives);
     // Prefer the root filesystem over separate /boot and /home drives.
     drives.sort_by_key(|v| {

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>此分区上的所有文件都将被删除。</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>此磁盘映像中的所有分区和文件都将被删除。</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>此磁盘上的所有分区和文件都将被删除。</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>写入此镜像将覆盖分区上的现有数据。</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>添加原始磁盘图像作为循环设备。</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>创建和附加一个稀少的原始图像。选择一个新的文件名。</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>克隆</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>创建</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>删除</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>已不使用时放弃</translation>
+        <source>Detach</source>
+        <translation>断开连接</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>对于旧计算机和设备</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>格式化磁盘映像 (%1)？</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>使用 %1 格式化此磁盘？</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT 卷标: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>有助于在丢弃或转让磁盘时保护您的隐私。
-此过程可能需要很长时间。</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>有助于在丢弃或转让磁盘时保护您的隐私。此过程可能需要很长时间。</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>写入分区镜像...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>自动解散...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>磁盘性能测试...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>检查</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>克隆磁盘映像...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>标记</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>格式化磁盘映像...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>已取消克隆磁盘映像</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>创建磁盘图像被取消</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>单独盘图像</translation>
+        <translation>断开磁盘映像连接</translation>
     </message>
     <message>
         <source>Disk image</source>

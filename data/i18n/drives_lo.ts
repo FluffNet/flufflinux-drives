@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ໄຟລ໌ທັງຫມົດໃນ partition ນີ້ຈະຖືກລຶບອອກ.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ທຸກພາທິຊັນ ແລະ ໄຟລ໌ໃນອິມເມຈດິສກ໌ນີ້ຈະຖືກລຶບ.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ທຸກແບ່ງປັນແລະເອກະສານໃນແຜ່ນນີ້ຈະຖືກລົບ.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>ການປະຕິບັດນີ້ປ່ຽນແທນຂໍ້ມູນທັງ ຫມົດ ໃນແບ່ງປັນນີ້ດ້ວຍເນື້ອໃນຂອງຮູບດິດ.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ຕິດຮູບດິດ raw ເປັນອຸປະກອນ loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ສ້າງແລະຕິດຮູບພາບແປ້ງຊາກແຊບ. ເລືອກຊື່ເອກະສານ ໃຫມ່.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ສຳເນົາ</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ສ້າງ</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ລຶບ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ການຖອນຕົວເມື່ອບໍ່ໃຊ້ອີກຕໍ່ໄປ</translation>
+        <source>Detach</source>
+        <translation>ຕັດການເຊື່ອມຕໍ່</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>ສໍາ ລັບຄອມພິວເຕີແລະອຸປະກອນເກົ່າ</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ຟໍແມັດອິມເມຈດິສກ໌ (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Format ແຜ່ນນີ້ໂດຍໃຊ້ %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ເຄື່ອງຫມາຍ: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ຊ່ວຍປົກປ້ອງຄວາມເປັນສ່ວນຕົວຂອງທ່ານຖ້າທ່ານຖິ້ມຫຼືໂອນຄວາມເປັນເຈົ້າຂອງຂອງແຜ່ນ.
-ຂະບວນການນີ້ອາດຈະໃຊ້ເວລາຫຼາຍ.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ຊ່ວຍປົກປ້ອງຄວາມເປັນສ່ວນຕົວຂອງທ່ານຖ້າທ່ານຖິ້ມຫຼືໂອນຄວາມເປັນເຈົ້າຂອງຂອງແຜ່ນ. ຂະບວນການນີ້ອາດຈະໃຊ້ເວລາຫຼາຍ.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>ຂຽນຮູບພາບແບ່ງປັນ...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ການຖອນຕົວໂດຍອັດຕະໂນມັດ...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ການທົດສອບປະສິດທິພາບແຜ່ນ...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>ກວດສອບ</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ສຳເນົາອິມເມຈດິສກ໌...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ທຸງ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ຟໍແມັດອິມເມຈດິສກ໌...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ຍົກເລີກການສຳເນົາອິມເມຈດິສກ໌ແລ້ວ</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>ສ້າງຮູບພາບແຜ່ນຖືກຍົກເລີກ</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ຮູບພາບ Disk Detach</translation>
+        <translation>ຕັດການເຊື່ອມຕໍ່ອິມເມຈດິສກ໌</translation>
     </message>
     <message>
         <source>Disk image</source>

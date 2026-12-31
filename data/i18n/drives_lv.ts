@@ -931,6 +931,10 @@ Ja diska pārvietot uz citu datoru vai atceļot TPM čipu, tad jums būs nepieci
         <translation>Visas failās šajā sadaļā tiks izdzēstas.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Visi šī diska attēla nodalījumi un datnes tiks dzēstas.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Visas particijas un failus uz šo disku tiks izdzēstas.</translation>
     </message>
@@ -953,10 +957,6 @@ Ja diska pārvietot uz citu datoru vai atceļot TPM čipu, tad jums būs nepieci
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Rakstot šo diska attēlu, pārskats pārskats visus esošos datus šajā dalījumā.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Pievienojiet neapstrādātas diska attēlu kā lokuma ierīci.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Ja diska pārvietot uz citu datoru vai atceļot TPM čipu, tad jums būs nepieci
         <translation>Izveidojiet un pievienojiet nelielu neapstrādātā attēlu. Izvēli jaunu failu nosaukumu.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonēt</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Izveidot</translation>
     </message>
@@ -1097,8 +1101,8 @@ Vispirms aizpildīt savus failus. Lai disks būtu savienots līdz dekripta pabei
         <translation>Dzēst</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Izņemšana, ja vairs netiek izmantota</translation>
+        <source>Detach</source>
+        <translation>Atvienot</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
         <translation>Jautājumi par ērtām datoriem un ierīcēm</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatēt diska attēlu (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatējiet šo disku ar %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Vispirms aizpildīt savus failus. Lai kompjuteris un disks būtu savienoti līdz
         <translation>GPT Etiķete: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Tas palīdz aizsargāt jūsu privātumu, ja jūs izņemat vai pārdodat īpašumtiesību diska.
-Šis process var būt ilgts.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Tas palīdz aizsargāt jūsu privātumu, ja jūs izņemat vai pārdodat īpašumtiesību diska. Šis process var būt ilgts.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Rakst particionēšanas attēlu...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatiska atvaļinājuma sistēma...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskas darbības tests...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>Pārbaudi</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonēt diska attēlu...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Karodziņi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatēt diska attēlu...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Diska attēla klonēšana tika atcelta</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Diskas attēlu izveide ir atcelta</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Atdalīšanas diska attēls</translation>
+        <translation>Atvienot diska attēlu</translation>
     </message>
     <message>
         <source>Disk image</source>

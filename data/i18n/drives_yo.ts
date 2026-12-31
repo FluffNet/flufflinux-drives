@@ -931,6 +931,10 @@ Tó o bá ṣí disiki náà sí kọ́mpù mìíràn tàbí tó o bá tún fi �
         <translation>Gbogbo àwọn faili tó wà lórí ìdìpọ̀ yìí ni a ó yọ kúrò.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Gbogbo ìpín àti fáìlì nínú àwòrán disiki yìí ni a óò parẹ́.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Gbogbo ìdídídí àti àwọn faili tó wà lórí disiki yìí ni a ó yọ kúrò.</translation>
     </message>
@@ -953,10 +957,6 @@ Tó o bá ṣí disiki náà sí kọ́mpù mìíràn tàbí tó o bá tún fi �
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Fífi àwòrán disiki yìí kọ́ á túbọ̀ túbọ̀ kọ gbogbo àwọn data tó wà lórí ìdìdá yìí.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Fi aworan disiki ti ko ni ipilẹ kan si bi ẹrọ loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Tó o bá ṣí disiki náà sí kọ́mpù mìíràn tàbí tó o bá tún fi �
         <translation>Ṣẹ́ àwòrán kan tó ń ṣòfò, kó o sì fi í wé. Yan orúkọ àfikún.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Ṣẹ̀dà</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Ṣẹ̀dá</translation>
     </message>
@@ -1097,8 +1101,8 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa náà mọ́
         <translation>Pa rẹ́</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ẹ̀rọ tó ń gbéni lọ́wọ́ nígbà tí kò bá sílò mọ́</translation>
+        <source>Detach</source>
+        <translation>Yà sọ́tọ̀</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
         <translation>Fun awọn kọnputa ati awọn ẹrọ ti o ti dagba</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Ṣètò àwòrán disiki (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Ṣé wàá máa ṣe fọ́tò disiki yìí nípa lílo %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Kọ́kọ́ kọ́ àwọn àkọsílẹ̀ rẹ. Máa pa kọnputa àti disiki 
         <translation>GPT Àmì ọ̀pá: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ó ń dáàbò bo ìhùwàlára rẹ tó o bá fi ohun ìní disiki náà sílẹ̀ tàbí tó o bá ti fi í sípò mìíràn.
-Ó lè gba àkókò gígùn gan-an kí irú nǹkan bẹ́ẹ̀ lè ṣẹlẹ̀.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ó ń dáàbò bo ìhùwàlára rẹ tó o bá fi ohun ìní disiki náà sílẹ̀ tàbí tó o bá ti fi í sípò mìíràn. Ó lè gba àkókò gígùn gan-an kí irú nǹkan bẹ́ẹ̀ lè ṣẹlẹ̀.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Kọ àwòrán pínpín...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ìṣètò Àkànṣe...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ìdánwò iṣẹ́ disiki...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>Ṣayẹwo</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Ṣẹ̀dà àwòrán disiki...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Àmì ọ̀pá àṣẹ ilẹ̀</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Ṣètò àwòrán disiki...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A ti fagilé ṣíṣẹ̀dà àwòrán disiki</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Ṣiṣe aworan disiki ti fagile</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Àwòrán Àkọsílẹ̀ Àkọsílẹ̀</translation>
+        <translation>Yà àwòrán dísíkì sọ́tọ̀</translation>
     </message>
     <message>
         <source>Disk image</source>

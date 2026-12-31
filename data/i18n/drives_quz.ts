@@ -931,6 +931,10 @@ Chay disqeta huk computadorman rakinaykipaq otaq TPM chipta kutichinaykipaq, kut
         <translation>Kay particionpi tukuy archivosqa chinkachisqa kanqa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Kay disku rikchʼaypi llapan tʼaqakuna hinallataq willañiqikuna pichasqa kanqa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Kay diskopi tukuy particionkuna, archivos ima chinkachisqa kanqa.</translation>
     </message>
@@ -953,10 +957,6 @@ Chay disqeta huk computadorman rakinaykipaq otaq TPM chipta kutichinaykipaq, kut
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Kay diskpi imachus qillqasqa kashan chaymantaqa, kay particionpi tukuy imachus kashan chaymantapas qillqasqa kanqa.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Runasimi diskpi huk rikch'aq rikch'a rikch'ayta huk hukninman churay.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Chay disqeta huk computadorman rakinaykipaq otaq TPM chipta kutichinaykipaq, kut
         <translation>Chaypi rikch'aq rikch'a rikch'ata rikch'ay. Huk sutita ajllay.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kikinchay</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Kamay</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Pichay</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Q'ipisqa kaspanqa</translation>
+        <source>Detach</source>
+        <translation>T'aqay</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>Ñawpaq computadorkuna</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disku rikchʼayta formatay (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>¿Kay disketa %1 nisqawanchu?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Qhapaq: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Chayqa, diskopi kaqkunata saqespayki, imapas mana allin kasqanta rikuchin.
-Kay ruwasqaqa unay tiempota qhawarichin.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Chayqa, diskopi kaqkunata saqespayki, imapas mana allin kasqanta rikuchin. Kay ruwasqaqa unay tiempota qhawarichin.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
         <translation>Partiyachiy imachaq qillqay...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatos de despachos...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskunapa ruwasqan...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
     <message>
         <source>Check</source>
         <translation>Qhapaq</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disku rikchʼayta kikinchay...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
     <message>
         <source>Flags</source>
         <translation>P'ampaykuna</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disku rikchʼayta formatay...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disku rikchʼaypa kikinchaynin sayachisqa</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Diskopi imachus ruwasqa kasqanta mana rikusqachu</translation>
     </message>
@@ -2327,7 +2341,7 @@ Kay ruwasqaqa unay tiempota qhawarichin.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Disco separado nisqa</translation>
+        <translation>Diskupa rikch'ayninta t'aqay</translation>
     </message>
     <message>
         <source>Disk image</source>

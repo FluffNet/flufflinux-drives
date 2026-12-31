@@ -931,6 +931,10 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
         <translation>Bydd pob ffeiliau ar y partisiwn hwn yn cael eu dileu.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bydd pob rhaniad a ffeil yn y ddelwedd disg hon yn cael eu dileu.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Bydd pob partisiynau a ffeiliau ar y disc hwn yn cael eu dileu.</translation>
     </message>
@@ -953,10 +957,6 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Ysgrifennu'r ddelwedd ddisg hwn bydd drosysgrifennu'ch holl ddata presennol ar y partisiwn hwn.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Pasglu delwedd disg amh fel ddyfais cylch.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Os ydych yn symud y disg i gyfrifiadur arall neu ail-ddangos y chip TPM, yna byd
         <translation>Creu a chodi llun crw lleiaf. Dewiswch enw ffeil newydd.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clonio</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Creu</translation>
     </message>
@@ -1097,8 +1101,8 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
         <translation>Dileu</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Disgysylltu pan nad yw'n cael ei ddefnyddio bellach</translation>
+        <source>Detach</source>
+        <translation>Datgysylltu</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
         <translation>Ar gyfer cyfrifiaduron a dyfeisiau hen</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fformatio delwedd disg (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Fformateir y disc hwn gan ddefnyddio %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Cefnogi eich ffeiliau yn gyntaf. Cadwch y cyfrifiadur ar y cyd a'r disg hyd nes 
         <translation>GPT Llabed: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Mae'n helpu i ddiogelu eich preifatrwydd os ydych yn gwario neu drosglwyddo perchnogaeth y disg.
-Gall y broses hon gymryd amser hir.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Mae'n helpu i ddiogelu eich preifatrwydd os ydych yn gwario neu drosglwyddo perchnogaeth y disg. Gall y broses hon gymryd amser hir.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Gall y broses hon gymryd amser hir.</translation>
         <translation>Ysgrifennu llun y partisiwn...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Disgodi'r Awdref...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>prawf perfformiad disg...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Gall y broses hon gymryd amser hir.</translation>
     <message>
         <source>Check</source>
         <translation>Gweler</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clonio delwedd disg...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Gall y broses hon gymryd amser hir.</translation>
     <message>
         <source>Flags</source>
         <translation>OPSIYNAU</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fformatio delwedd disg...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Gall y broses hon gymryd amser hir.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Cafodd clonio delwedd y ddisg ei ganslo</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Cancelowyd creu delwedd disg</translation>
     </message>
@@ -2327,7 +2341,7 @@ Gall y broses hon gymryd amser hir.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dysg Disg Adran</translation>
+        <translation>Datgysylltu delwedd disg</translation>
     </message>
     <message>
         <source>Disk image</source>

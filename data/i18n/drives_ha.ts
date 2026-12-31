@@ -931,6 +931,10 @@ Idan ka motsa faifai zuwa wani kwamfuta ko sake saita guntu TPM, to, za ka bukat
         <translation>Za a cire duk fayiloli a wannan bangare.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Za a goge duk ɓangarori da fayilolin da ke cikin wannan hoton faifai.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Za a cire dukan bangarorin da fayilolin da ke wannan faifan.</translation>
     </message>
@@ -953,10 +957,6 @@ Idan ka motsa faifai zuwa wani kwamfuta ko sake saita guntu TPM, to, za ka bukat
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Wannan aiki maye gurbin duk bayanai a kan wannan bangare da abun ciki na faifai image.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Haɗa hoto na diski a matsayin na'urar madauki.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Idan ka motsa faifai zuwa wani kwamfuta ko sake saita guntu TPM, to, za ka bukat
         <translation>Ƙirƙiri kuma a haɗa da wani rare raw image. Zaɓi sabon sunan fayil.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kwafi</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Ƙirƙira</translation>
     </message>
@@ -1097,8 +1101,8 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
         <translation>Goge</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>A cire shi idan ba a amfani da shi ba</translation>
+        <source>Detach</source>
+        <translation>Cire</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
         <translation>Don tsofaffin kwamfutoci da na'urori</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Tsara hoton faifai (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Ka tsara wannan faifai ta amfani da %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Ka fara ajiye fayilolin ka. Ka sa kwamfutar ta kunna kuma ka haɗa faifan har sa
         <translation>GPT Alamar: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Yana taimaka wajen kāre sirrinka idan ka watsar ko ka canja wurin mallakar faifan.
-Wannan zai ɗauki lokaci mai tsawo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Yana taimaka wajen kāre sirrinka idan ka watsar ko ka canja wurin mallakar faifan. Wannan zai ɗauki lokaci mai tsawo.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
         <translation>Rubuta hoton bangare...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Kashewa ta atomatik...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Gwajin aikin faifai...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
     <message>
         <source>Check</source>
         <translation>Duba</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kwafi hoton faifai...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
     <message>
         <source>Flags</source>
         <translation>Fandarin</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Tsara hoton faifai...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>An soke kwafin hoton faifai</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>An soke ƙirƙirar hoton faifai</translation>
     </message>
@@ -2327,7 +2341,7 @@ Wannan zai ɗauki lokaci mai tsawo.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Hoton Diski na Dake</translation>
+        <translation>Cire hoton faifai</translation>
     </message>
     <message>
         <source>Disk image</source>

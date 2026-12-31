@@ -931,6 +931,10 @@ Má ghluais tú an diosc chuig ríomhaire eile nó má athshlánódh tú an pío
         <translation>Déanfar na comhaid ar an gcathrú seo a bhaint.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bainfear gach deighilt agus comhad den íomhá diosca seo.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Déanfar gach partition agus comhaid ar an diosc seo a bhaint.</translation>
     </message>
@@ -953,10 +957,6 @@ Má ghluais tú an diosc chuig ríomhaire eile nó má athshlánódh tú an pío
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Cuirtear an t-oibre seo in ionad gach sonraí ar an roinn seo le ábhar an íomhá diosc.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Cuir íomhá diosc amh le chéile mar ghléas loinge.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Má ghluais tú an diosc chuig ríomhaire eile nó má athshlánódh tú an pío
         <translation>Cruthaigh agus cuir pictiúr amh íseal. Roghnaigh ainm nua comhad.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clónáil</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Cruthaigh</translation>
     </message>
@@ -1097,8 +1101,8 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
         <translation>Scrios</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Freastalaí nuair nach bhfuil siad in úsáid níos mó</translation>
+        <source>Detach</source>
+        <translation>Dícheangail</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
         <translation>Le haghaidh ríomhaire agus feistí níos sine</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formáidigh íomhá diosca (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formáilt an diosc seo ag úsáid %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Déan do chuid comhaid a chúlchruinniú ar dtús. Coinnigh an ríomhaire agus a
         <translation>GPT Lipéad: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Cabhraíonn sé le do phríobháideacht a chosaint má dhiúltaíonn tú nó máistríonn tú úinéireacht ar an diosc.
-D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Cabhraíonn sé le do phríobháideacht a chosaint má dhiúltaíonn tú nó máistríonn tú úinéireacht ar an diosc. D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
         <translation>Scríobh pictiúr roinn...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Freastalaíocht Uathoibríoch...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Teastáil feidhmíochta diosca...</translation>
     </message>
@@ -1654,6 +1656,10 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
     <message>
         <source>Check</source>
         <translation>Déan seiceáil</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clónáil íomhá diosca...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
     <message>
         <source>Flags</source>
         <translation>BRATACHA</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formáidigh íomhá diosca...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Cuireadh clónáil íomhá an diosca ar ceal</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Creat image disk a dhíchur</translation>
     </message>
@@ -2327,7 +2341,7 @@ D'fhéadfadh sé go dtógfadh an próiseas seo fada.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dealbh Disc Fhaontaithe</translation>
+        <translation>Dícheangail íomhá diosca</translation>
     </message>
     <message>
         <source>Disk image</source>

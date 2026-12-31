@@ -931,6 +931,10 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
         <translation>Tots els arxius d'aquesta partition s'eliminarà.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Se suprimiran totes les particions i els fitxers d’aquesta imatge de disc.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Totes les particions i arxius d'aquest disc seran eliminats.</translation>
     </message>
@@ -953,10 +957,6 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Escriure aquesta imatge de disc superescriurà totes les dades existents en aquesta partició.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Anexeu una imatge de disc brut com a dispositiu de bucle.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Si trasllades el disc a un altre ordinador o reinicies el chip TPM, necessitarà
         <translation>Crear i coŀlocar una imatge greva escassada. Seleccioneu un nou nom de fitxer.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clona</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Crea</translation>
     </message>
@@ -1097,8 +1101,8 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclosat i el disc conn
         <translation>Suprimeix</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Descargar quan ja no s'utilitza</translation>
+        <source>Detach</source>
+        <translation>Desconnecta</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
         <translation>Per a ordinadors i dispositius antics</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formata la imatge de disc (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatar aquest disc utilitzant %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Primer, respaldi els seus arxius. Mantingueu l'ordinador enclos i el disc connec
         <translation>GPT Etiqueta: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ajuda a protegir la seva privacitat si descartes o transferis la propietat del disc.
-Aquest procés pot prendre molt de temps.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ajuda a protegir la seva privacitat si descartes o transferis la propietat del disc. Aquest procés pot prendre molt de temps.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Aquest procés pot prendre molt de temps.</translation>
         <translation>Escriure imatge de partició...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Despartiment automàtic...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prova de rendiment...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Aquest procés pot prendre molt de temps.</translation>
     <message>
         <source>Check</source>
         <translation>Verificació</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clona la imatge de disc...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Aquest procés pot prendre molt de temps.</translation>
     <message>
         <source>Flags</source>
         <translation>Indicadors</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formata la imatge de disc...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Aquest procés pot prendre molt de temps.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>S’ha interromput la clonació de la imatge de disc</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Crear imatge de disc va ser canceŀlat</translation>
     </message>
@@ -2327,7 +2341,7 @@ Aquest procés pot prendre molt de temps.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imatge de disc de separació</translation>
+        <translation>Desconnecta la imatge de disc</translation>
     </message>
     <message>
         <source>Disk image</source>

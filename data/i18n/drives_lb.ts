@@ -931,6 +931,10 @@ Wann Dir de Disk op en anere Computer verschiebt oder den TPM Chip reset, da bra
         <translation>All Dateien op dëser Partitioun ginn geläscht.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>All Partitionen a Fichieren an dësem Disk-Ofbild gi geläscht.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>All Partitiounen an Dateien op dëser Disk ginn geläscht.</translation>
     </message>
@@ -953,10 +957,6 @@ Wann Dir de Disk op en anere Computer verschiebt oder den TPM Chip reset, da bra
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Wann Dir dëst Diskbild schreift, gëtt all existent Daten op dëser Partitioun iwwerschriwwen.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Eng Raw Disk Bild als Loop Apparat bäigefügen.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Wann Dir de Disk op en anere Computer verschiebt oder den TPM Chip reset, da bra
         <translation>Erstellt a fëllt e knappem roht Bild. Wielt e neie Dateinamen.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Erstellen</translation>
     </message>
@@ -1097,8 +1101,8 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
         <translation>Läschen</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Detachéiert wann et net méi benotzt gëtt</translation>
+        <source>Detach</source>
+        <translation>Trennen</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
         <translation>Fir méi al Computeren a Geräter</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk-Ofbild formatéieren (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatéiert dëse Disk mat %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Gitt Är Dateien als éischt zréck. Halt de Computer ugeschalt an de Disk verbo
         <translation>GPT Etikett: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Hëlleft Är Privatsphär ze schützen wann Dir d'Besëtz op d'Disc verdrängt oder iwwerdroen.
-Dëst kann laang daueren.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Hëlleft Är Privatsphär ze schützen wann Dir d'Besëtz op d'Disc verdrängt oder iwwerdroen. Dëst kann laang daueren.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Dëst kann laang daueren.</translation>
         <translation>Schreift d'Bild vun der Partitioun...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatesch Detach...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk Performance Test...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Dëst kann laang daueren.</translation>
     <message>
         <source>Check</source>
         <translation>Kontrolléiert</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk-Ofbild klonen...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Dëst kann laang daueren.</translation>
     <message>
         <source>Flags</source>
         <translation>Flags</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk-Ofbild formatéieren...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Dëst kann laang daueren.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>D’Klone vum Disk-Ofbild gouf ofgebrach</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Erstellt Diskbild gouf annuléiert</translation>
     </message>
@@ -2327,7 +2341,7 @@ Dëst kann laang daueren.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Detach Disk Bild</translation>
+        <translation>Diskbild trennen</translation>
     </message>
     <message>
         <source>Disk image</source>

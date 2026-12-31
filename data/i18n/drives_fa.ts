@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>تمام فایل های این پارتیشن حذف می شوند.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>همهٔ پارتیشن‌ها و پرونده‌های این تصویر دیسک حذف خواهند شد.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>تمام پارتیشن ها و فایل های این دیسک حذف خواهند شد.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>نوشتن این تصویر دیسک تمام داده های موجود در این پارتیشن را بیش از حد می نویسد.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>یک تصویر دیسک خام را به عنوان یک دستگاه حلقه متصل کنید.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>یک تصویر خام کمیاب ایجاد کنید و آن را وصل کنید. نام فایل جدیدی را انتخاب کنید.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>شبیه‌سازی</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ایجاد</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>حذف</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>وقتی دیگر استفاده نمی شود، جداسازی</translation>
+        <source>Detach</source>
+        <translation>جدا کردن</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>برای کامپیوترها و دستگاه های قدیمی تر</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>قالب‌بندی تصویر دیسک (%1)؟</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>از طریق %1 این دیسک رو فرمت میکنی؟</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT برچسب: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>به محافظت از حریم خصوصی شما کمک می کند اگر شما از دیسک دست بردارید یا مالکیت خود را انتقال دهید.
-این فرآیند می تواند زمان زیادی طول بکشد.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>به محافظت از حریم خصوصی شما کمک می کند اگر شما از دیسک دست بردارید یا مالکیت خود را انتقال دهید. این فرآیند می تواند زمان زیادی طول بکشد.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>تصویر پارتیشن را بنویسید...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>قطع اتوماتیک...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>آزمون کارایی دیسک...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>چک</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>شبیه‌سازی تصویر دیسک...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>پرچم‌ها</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>قالب‌بندی تصویر دیسک...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>شبیه‌سازی تصویر دیسک لغو شد</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>ایجاد تصویر دیسک لغو شد</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>تصویر دیسک جدا</translation>
+        <translation>جدا کردن تصویر دیسک</translation>
     </message>
     <message>
         <source>Disk image</source>

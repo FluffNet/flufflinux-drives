@@ -931,6 +931,10 @@ Haddii aad u guurto diskka kombiyuutar kale ama dib u dejiso chip TPM, ka dibna 
         <translation>Dhammaan faylasha ku jira qaybtaas waa la tirtiri doonaa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Dhammaan qaybaha iyo faylasha sawirkan diskiga ku jira waa la tirtiri doonaa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Dhammaan qaybaha iyo faylasha diskkan waa la tirtiri doonaa.</translation>
     </message>
@@ -953,10 +957,6 @@ Haddii aad u guurto diskka kombiyuutar kale ama dib u dejiso chip TPM, ka dibna 
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Howlgalkan wuxuu beddelaa dhammaan xogta ku saabsan qaybtaas waxa ku jira sawirka disk.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Ku lifaaq sawirka disk-ka ceeriin sida qalab loop ah.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Haddii aad u guurto diskka kombiyuutar kale ama dib u dejiso chip TPM, ka dibna 
         <translation>Abuur sawir cayriin oo ku lifaaq. Dooro magaca faylka cusub.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Nuqul ka samee</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Abuur</translation>
     </message>
@@ -1097,8 +1101,8 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
         <translation>Tirtir</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ka saar marka aan la isticmaalin</translation>
+        <source>Detach</source>
+        <translation>Ka goo</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
         <translation>Kombuyuutarada iyo qalabka jirka ah</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Habee sawirka diskiga (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Qaabaynta diskkan adigoo isticmaalaya %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Marka hore dib u eeg faylashaada. Kombuyuutarka iyo diskka ku xir ilaa ay dhamma
         <translation>GPT Calaamadda: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Waxay kaa caawineysaa inaad ilaaliso asturnaantaada haddii aad iska tuurto ama aad u wareejiso lahaanshaha diskka.
-Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Waxay kaa caawineysaa inaad ilaaliso asturnaantaada haddii aad iska tuurto ama aad u wareejiso lahaanshaha diskka. Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
         <translation>Qora sawirka qeybinta...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Isku-xirka otomaatiga ah...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Imtixaanka waxqabadka disk...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
     <message>
         <source>Check</source>
         <translation>Hubi</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Nuqul ka samee sawirka diskiga...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
     <message>
         <source>Flags</source>
         <translation>Calanka</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Habee sawirka diskiga...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Samaynta nuqulka sawirka diskiga waa la joojiyay</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Abuur sawirka disk ayaa la joojiyay</translation>
     </message>
@@ -2327,7 +2341,7 @@ Nidaamkani wuxuu qaadan karaa waqti dheer.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Sawirka disk-ka ee go'doominta</translation>
+        <translation>Ka goo sawirka saxanka</translation>
     </message>
     <message>
         <source>Disk image</source>

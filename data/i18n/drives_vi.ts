@@ -931,6 +931,10 @@ Nếu bạn di chuyển đĩa sang một máy tính khác hoặc đặt lại ch
         <translation>Tất cả các tập tin trên phân vùng này sẽ được xóa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Tất cả phân vùng và tệp trong ảnh đĩa này sẽ bị xóa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Tất cả các phân vùng và các tệp trên đĩa này sẽ được xóa.</translation>
     </message>
@@ -953,10 +957,6 @@ Nếu bạn di chuyển đĩa sang một máy tính khác hoặc đặt lại ch
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Viết hình ảnh đĩa này sẽ ghi lại tất cả dữ liệu hiện có trên phân vùng này.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Thêm một hình ảnh đĩa nguyên liệu như một thiết bị vòng lặp.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Nếu bạn di chuyển đĩa sang một máy tính khác hoặc đặt lại ch
         <translation>Tạo và gắn một hình ảnh thô hiếm. Chọn tên tập tin mới.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Nhân bản</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Tạo</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Xóa</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Tự ly khi không còn sử dụng</translation>
+        <source>Detach</source>
+        <translation>Ngắt kết nối</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>Đối với máy tính và thiết bị cũ hơn</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Định dạng ảnh đĩa (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>định dạng đĩa này bằng cách sử dụng %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Nhãn: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Giúp bảo vệ quyền riêng tư của bạn nếu bạn loại bỏ hoặc chuyển quyền sở hữu của đĩa.
-Quá trình này có thể mất nhiều thời gian.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Giúp bảo vệ quyền riêng tư của bạn nếu bạn loại bỏ hoặc chuyển quyền sở hữu của đĩa. Quá trình này có thể mất nhiều thời gian.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Quá trình này có thể mất nhiều thời gian.</translation>
         <translation>Tạo hình ảnh phân vùng...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Tự động giải phóng...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Kiểm tra hiệu suất đĩa...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Quá trình này có thể mất nhiều thời gian.</translation>
     <message>
         <source>Check</source>
         <translation>Kiểm tra</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Nhân bản ảnh đĩa...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Quá trình này có thể mất nhiều thời gian.</translation>
     <message>
         <source>Flags</source>
         <translation>Cờ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Định dạng ảnh đĩa...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Quá trình này có thể mất nhiều thời gian.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Đã hủy nhân bản ảnh đĩa</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Tạo hình ảnh đĩa đã bị hủy</translation>
     </message>
@@ -2327,7 +2341,7 @@ Quá trình này có thể mất nhiều thời gian.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Chụp đĩa tách biệt</translation>
+        <translation>Ngắt kết nối ảnh đĩa</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ทุกไฟล์ในแบ่งแยกนี้จะถูกลบ</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>พาร์ติชันและไฟล์ทั้งหมดในอิมเมจดิสก์นี้จะถูกลบ</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ทุกส่วนแบ่งและไฟล์บนแผ่นนี้จะถอด</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>การเขียนภาพดิสกนี้ จะเขียนข้อมูลทั้งหมดที่มีอยู่บนแบ่งแยกนี้</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ติดภาพดิสกสดเป็นอุปกรณ์ลุป</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>สร้างและติดตั้งภาพสดที่ไม่ค่อยมี เลือกชื่อไฟล์ใหม่</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>โคลน</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>สร้าง</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ลบ</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ถอดเมื่อไม่ใช้อีกแล้ว</translation>
+        <source>Detach</source>
+        <translation>ปลดการเชื่อมต่อ</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>สําหรับคอมพิวเตอร์และอุปกรณ์เก่า</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ฟอร์แมตอิมเมจดิสก์ (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>กรอกแบบดิสค์นี้ด้วย %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ป้ายชื่อ: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ช่วยปกป้องความเป็นส่วนตัวของคุณ หากคุณทิ้งหรือย้ายสิทธิ์เป็นเจ้าของของดิสค์
-ระบบนี้อาจใช้เวลานาน</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ช่วยปกป้องความเป็นส่วนตัวของคุณ หากคุณทิ้งหรือย้ายสิทธิ์เป็นเจ้าของของดิสค์ ระบบนี้อาจใช้เวลานาน</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>เขียนภาพแยกแยก...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>การออกตัวอัตโนมัติ...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>การทดสอบความสามารถของดิสค์...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>เช็ค</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>โคลนอิมเมจดิสก์...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>แฟล็ก</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ฟอร์แมตอิมเมจดิสก์...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ยกเลิกการโคลนอิมเมจดิสก์แล้ว</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>การสร้างภาพจอจอถูกยกเลิก</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>รูปภาพ Disk Detach</translation>
+        <translation>ปลดการเชื่อมต่ออิมเมจดิสก์</translation>
     </message>
     <message>
         <source>Disk image</source>

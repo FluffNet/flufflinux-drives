@@ -931,6 +931,10 @@ Als u de schijf naar een andere computer verplaatst of de TPM-chip opnieuw inste
         <translation>Alle bestanden op deze partitie worden verwijderd.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle partities en bestanden in deze schijfkopie worden verwijderd.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle partities en bestanden op deze schijf worden verwijderd.</translation>
     </message>
@@ -953,10 +957,6 @@ Als u de schijf naar een andere computer verplaatst of de TPM-chip opnieuw inste
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Als je deze schijfbeeld schrijft, worden alle bestaande gegevens op deze partitie overschreven.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Een ruwe schijfbeeld aanhangig maken als een lusapparaat.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Als u de schijf naar een andere computer verplaatst of de TPM-chip opnieuw inste
         <translation>Maak en bevestig een schaarse ruwe afbeelding. Kies een nieuwe bestandsnaam.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Aanmaken</translation>
     </message>
@@ -1097,8 +1101,8 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
         <translation>Verwijderen</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Afscheid wanneer deze niet meer in gebruik is</translation>
+        <source>Detach</source>
+        <translation>Loskoppelen</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
         <translation>Voor oudere computers en apparaten</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Schijfkopie formatteren (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formateren deze schijf met %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Maak eerst een back-up van je bestanden. Hou de computer aan en de schijf aanges
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Helpt je privacy te beschermen als je de eigendom van de schijf weggooit of overdraagt.
-Dit proces kan lang duren.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Helpt je privacy te beschermen als je de eigendom van de schijf weggooit of overdraagt. Dit proces kan lang duren.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Dit proces kan lang duren.</translation>
         <translation>Schrijf afbeelding van de partitie...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatische afzondering...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Prestatietest...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Dit proces kan lang duren.</translation>
     <message>
         <source>Check</source>
         <translation>Controleer</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Schijfkopie klonen...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Dit proces kan lang duren.</translation>
     <message>
         <source>Flags</source>
         <translation>Opties</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Schijfkopie formatteren...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Dit proces kan lang duren.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Het klonen van de schijfkopie is geannuleerd</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Creëren van schijf afbeelding is geannuleerd</translation>
     </message>
@@ -2327,7 +2341,7 @@ Dit proces kan lang duren.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Afzonderlijke schijfbeelden</translation>
+        <translation>Schijfkopie loskoppelen</translation>
     </message>
     <message>
         <source>Disk image</source>

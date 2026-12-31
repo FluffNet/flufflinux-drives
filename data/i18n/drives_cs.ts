@@ -931,6 +931,10 @@ Pokud přepnete disk na jiný počítač nebo resetujete čip TPM, budete potře
         <translation>Všechny soubory na této partition budou odstraněny.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Všechny oddíly a soubory v tomto obrazu disku budou odstraněny.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Všechny partície a soubory na tomto disku budou odstraněny.</translation>
     </message>
@@ -953,10 +957,6 @@ Pokud přepnete disk na jiný počítač nebo resetujete čip TPM, budete potře
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Psaní tohoto obrázku disku přepíše všechny existující údaje na této partíci.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Přidělejte surový diskový obrázek jako zařízení na obvod.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Pokud přepnete disk na jiný počítač nebo resetujete čip TPM, budete potře
         <translation>Vytvořte a připevněte vzácný surový obraz. Vyberte si nové jméno souboru.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonovat</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Vytvořit</translation>
     </message>
@@ -1097,8 +1101,8 @@ Nejdřív si zaplete složky. Držte počítač zapnutý a disku připojený, do
         <translation>Odstranit</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Oddělení, pokud již není používáno</translation>
+        <source>Detach</source>
+        <translation>Odpojit</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Nejdřív si zaplete složky. Držte počítač zapnutý a disku připojený, do
         <translation>Pro starší počítače a zařízení</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formátovat obraz disku (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formátovat tento disk pomocí %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Nejdřív si zaplete složky. Držte počítač zapnutý a disku připojený, do
         <translation>GPT Návěští: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomáhá chránit vaše soukromí, pokud se zbavíte nebo přenesete vlastnictví disku.
-Tento proces může trvat dlouho.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomáhá chránit vaše soukromí, pokud se zbavíte nebo přenesete vlastnictví disku. Tento proces může trvat dlouho.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Tento proces může trvat dlouho.</translation>
         <translation>Napíšejte obrázek partíze...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatické oddělení...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Zkouška výkonu disku...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Tento proces může trvat dlouho.</translation>
     <message>
         <source>Check</source>
         <translation>Zkontrolujte</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonovat obraz disku...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Tento proces může trvat dlouho.</translation>
     <message>
         <source>Flags</source>
         <translation>Příznaky</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formátovat obraz disku...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Tento proces může trvat dlouho.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Klonování obrazu disku bylo zrušeno</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Vytvoření obrazu disku bylo zrušeno</translation>
     </message>
@@ -2327,7 +2341,7 @@ Tento proces může trvat dlouho.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Snímky na disk</translation>
+        <translation>Odpojit obraz disku</translation>
     </message>
     <message>
         <source>Disk image</source>

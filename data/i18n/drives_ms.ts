@@ -931,6 +931,10 @@ Jika anda memindahkan cakera ke komputer lain atau menetapkan semula cip TPM, ma
         <translation>Semua fail pada partisi ini akan dikeluarkan.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Semua petak dan fail dalam imej cakera ini akan dipadamkan.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Semua partisi dan fail pada cakera ini akan dikeluarkan.</translation>
     </message>
@@ -953,10 +957,6 @@ Jika anda memindahkan cakera ke komputer lain atau menetapkan semula cip TPM, ma
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Menulis imej cakera ini akan menulis semula semua data yang ada pada partisi ini.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Pasangkan imej cakera mentah sebagai peranti loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Jika anda memindahkan cakera ke komputer lain atau menetapkan semula cip TPM, ma
         <translation>Buat dan melekat gambar mentah yang jarang berlaku. Pilih nama fail baru.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Cipta</translation>
     </message>
@@ -1097,8 +1101,8 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
         <translation>Padam</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Putus apabila tidak lagi digunakan</translation>
+        <source>Detach</source>
+        <translation>Tanggalkan</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
         <translation>Untuk komputer dan peranti yang lebih lama</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Format imej cakera (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Format cakera ini menggunakan %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Simpan balik fail anda terlebih dahulu. Pastikan komputer dan cakera disambungka
         <translation>GPT Label: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Membantu melindungi privasi anda jika anda membuang atau memindahkan pemilikan cakera.
-Proses ini boleh memakan masa yang lama.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Membantu melindungi privasi anda jika anda membuang atau memindahkan pemilikan cakera. Proses ini boleh memakan masa yang lama.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Proses ini boleh memakan masa yang lama.</translation>
         <translation>Tulis imej partisi...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Pengekalan automatik...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ujian prestasi cakera...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Proses ini boleh memakan masa yang lama.</translation>
     <message>
         <source>Check</source>
         <translation>Periksa</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klon imej cakera...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Proses ini boleh memakan masa yang lama.</translation>
     <message>
         <source>Flags</source>
         <translation>Bendera</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Format imej cakera...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Proses ini boleh memakan masa yang lama.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Pengklonan imej cakera dibatalkan</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Buat imej cakera dibatalkan</translation>
     </message>
@@ -2327,7 +2341,7 @@ Proses ini boleh memakan masa yang lama.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Gambar Disk Bebas</translation>
+        <translation>Tanggalkan imej cakera</translation>
     </message>
     <message>
         <source>Disk image</source>

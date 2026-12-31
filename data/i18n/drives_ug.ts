@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>بۇ پارتىسىيەدىكى بارلىق ھۆججەتلەر ئۆچۈرۈلىدۇ.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>بۇ دىسكا تەسۋىرىدىكى بارلىق رايون ۋە ھۆججەتلەر ئۆچۈرۈلىدۇ.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>بۇ دىسكىدىكى بارلىق پارتىسىيە ۋە ھۆججەتلەر ئۆچۈرۈلىدۇ.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>بۇ دىسكا سۈرىتىنى يېزىش بۇ پارتىسىيەدىكى بارلىق مەۋجۇت ئۇچۇرلارنى قايتا يېزىپ قويىدۇ.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>بىر تاللاش ئۈسكۈنىسى سۈپىتىدە خام دىسكا سۈرىتىنى قوشۇڭ.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>بىر پارچە خام رەسىم ياساپ، ئۇنىڭغا قوشۇپ قويۇڭ. يېڭى ھۆججەت نامىنى تاللاڭ.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>كلونلا</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>قۇر</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ئۆچۈر</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ئىشلىتىلمىگەن ۋاقىتتا، ئۇنى ئايرىۋېتىش</translation>
+        <source>Detach</source>
+        <translation>ئايرىش</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>كونى كومپيۇتېر ۋە ئۈسكۈنە</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>دىسكا تەسۋىرىنى فورماتلا (%1)؟</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1 نى ئىشلىتىپ، دېسكىنى فورماتلاش كېرەكمۇ؟</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ئەن: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ئەگەر سىز دېسكىڭىزگە ئىگە بولۇش ھوقۇقىنى تاشلاپ قويساڭىز، سىزنىڭ مەخپىيلىكىڭىزنى قوغداشقا ياردەم بېرىدۇ.
-بۇ جەريان ئۇزۇن ۋاقىتنى ساقلاپ قالالايدۇ.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ئەگەر سىز دېسكىڭىزگە ئىگە بولۇش ھوقۇقىنى تاشلاپ قويساڭىز، سىزنىڭ مەخپىيلىكىڭىزنى قوغداشقا ياردەم بېرىدۇ. بۇ جەريان ئۇزۇن ۋاقىتنى ساقلاپ قالالايدۇ.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>پارتىسىيە سۈرەتىنى ياز...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ئاپتوماتىك بۆلۈنۈش...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>دىسكا سۈرئەت سىنىقى...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>تەكشۈرۈش</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>دىسكا تەسۋىرىنى كلونلا...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>بايراق</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>دىسكا تەسۋىرىنى فورماتلا...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>دىسكا تەسۋىرىنى كلونلاش بىكار قىلىندى</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>دىسكى سۈرەتلىرىنى ياساش بىكار قىلىندى</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ئايرىم دىسكا سۈرىتى</translation>
+        <translation>دىسكا تەسۋىرىنى ئايرىش</translation>
     </message>
     <message>
         <source>Disk image</source>

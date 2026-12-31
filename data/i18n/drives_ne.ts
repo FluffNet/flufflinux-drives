@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>यस विभाजनमा रहेका सबै फाइलहरू हटाइनेछ।</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>यस डिस्क इमेजका सबै विभाजन र फाइलहरू हटाइनेछन्।</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>यस डिस्कमा सबै विभाजन र फाइलहरू हटाइनेछ।</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>यो डिस्क छवि लेख्दा यो विभाजनमा रहेका सबै डाटा ओभरस्क्रिप्ट हुनेछ।</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>एक कच्चा डिस्क छवि लूप उपकरणको रूपमा संलग्न गर्नुहोस्।</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>एउटा दुर्लभ कच्चा छवि सिर्जना गर्नुहोस् र संलग्न गर्नुहोस्। नयाँ फाइल नाम चयन गर्नुहोस्।</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>क्लोन गर्नुहोस्</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>सिर्जना गर्नुहोस्</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>मेट्नुहोस्</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>प्रयोगमा नहुँदा छुट्याउने</translation>
+        <source>Detach</source>
+        <translation>छुट्याउनुहोस्</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>पुरानो कम्प्युटर र यन्त्रहरूका लागि</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>डिस्क इमेज ढाँचा गर्नुहोस् (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>यो डिस्कलाई %1 प्रयोग गरेर ढाँचा बनाउनुहुन्छ ?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT लेबुल: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>तपाईँले डिस्कको स्वामित्व त्यागेर वा हस्तान्तरण गर्दा तपाईँको गोपनीयता सुरक्षित राख्न मद्दत गर्छ।
-यो प्रक्रिया लामो समय लाग्न सक्छ।</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>तपाईँले डिस्कको स्वामित्व त्यागेर वा हस्तान्तरण गर्दा तपाईँको गोपनीयता सुरक्षित राख्न मद्दत गर्छ। यो प्रक्रिया लामो समय लाग्न सक्छ।</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>विभाजन छवि लेख्नुहोस्...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>स्वचालित डिटेक...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>डिस्क प्रदर्शन परीक्षण...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>जाँच गर्नुहोस्</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>डिस्क इमेज क्लोन गर्नुहोस्...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>झन्डा</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>डिस्क इमेज ढाँचा गर्नुहोस्...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>डिस्क इमेज क्लोन गर्ने कार्य रद्द गरियो</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>डिस्क छवि सिर्जना रद्द गरियो</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>डिस्क छवि</translation>
+        <translation>डिस्क छवि छुट्याउनुहोस्</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Vse datoteke na tej razdelitvi bodo odstranjene.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Vsi razdelki in datoteke v tej sliki diska bodo odstranjeni.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Vse delnice in datoteke na tem disku bodo odstranjene.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Napisanje slike na disku bo prekrivalo vse obstoječe podatke na tej delnici.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Priložite surovo sliko na disku kot napravo za vez.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Ustvarite in prilepite redko surovo sliko. Izberite novo ime datoteke.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloniraj</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Ustvari</translation>
     </message>
@@ -1097,8 +1101,8 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
         <translation>Izbriši</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Odprtje, ko ni več v uporabi</translation>
+        <source>Detach</source>
+        <translation>Odklopi</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
         <translation>Za starejše računalnike in naprave</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatiraj sliko diska (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatirati ta disk z %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Najprej se vpiši v datoteke. Pripravite računalnik in disk, dokler se ne konč
         <translation>GPT Oznaka: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Pomaga zaščititi vašo zasebnost, če zavrnete ali prenesete lastništvo na disk.
-Ta proces lahko traja dolgo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Pomaga zaščititi vašo zasebnost, če zavrnete ali prenesete lastništvo na disk. Ta proces lahko traja dolgo.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Ta proces lahko traja dolgo.</translation>
         <translation>Napisati sliko razdelitve...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatsko odvoz...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Preskus zmogljivosti diska...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Ta proces lahko traja dolgo.</translation>
     <message>
         <source>Check</source>
         <translation>Preverite</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloniraj sliko diska...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Ta proces lahko traja dolgo.</translation>
     <message>
         <source>Flags</source>
         <translation>Zastavice</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatiraj sliko diska...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Ta proces lahko traja dolgo.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloniranje slike diska je bilo preklicano</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Ustvarjanje slike na disku je bilo preklicano</translation>
     </message>
@@ -2327,7 +2341,7 @@ Ta proces lahko traja dolgo.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Izgled na ločen disk</translation>
+        <translation>Odklopi sliko diska</translation>
     </message>
     <message>
         <source>Disk image</source>

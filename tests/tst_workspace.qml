@@ -23,8 +23,20 @@ Item {
         signal inventoryChanged()
         signal imageInspected(int request, string result)
         property int discarded: 0
-        function discardIncompleteImage() { ++discarded; return "" }
-        function inspectImage(path,request) {
+        property string discardedId: ""
+        function resolveIncompleteImage(id, discard) {
+            if (discard) { ++discarded; discardedId = id }
+            return ""
+        }
+        property real availableMiB: 8192
+        property string inspectedPath: ""
+        function inspectImage(path,request,destination) {
+            inspectedPath = path
+            if (destination) {
+                imageInspected(request, JSON.stringify(availableMiB < 0
+                    ? {error:"Invalid destination"} : {availableMiB}))
+                return
+            }
             imageInspected(request, JSON.stringify({compressed:path.endsWith(".xz"),bytes:1024**3,identity:"fixture"}))
         }
         property var snapshot: null
@@ -32,18 +44,20 @@ Item {
         property int operations: 0
         property bool hold: false
         property bool cancelled: false
-        function cancel() { cancelled = true }
+        property string cancelledId: ""
+        function cancel(id) { cancelledId = id; cancelled = true }
         property bool tpmPresent: true
         function tpmAvailable() { return tpmPresent }
         function newRecoveryKey() { return "0123-4567-89AB-CDEF-0123-4567-89AB-CDEF" }
         property string packet: ""
         property var last: ({})
         function submit(raw) {
-            last = JSON.parse(raw)
+            const request = JSON.parse(raw)
+            if (request.op === "scan" && workspace.loaded && !snapshot) return false
+            last = request
             if (last.op === "scan") {
-                if (workspace.loaded && !snapshot) return false
                 ++scans
-                packet = JSON.stringify({drives:snapshot || fixture(3,3)})
+                packet = JSON.stringify({jobId:last.jobId,drives:snapshot || fixture(3,3)})
             } else {
                 ++operations
             }
@@ -87,7 +101,16 @@ Item {
             tryVerify(() => app.loaded && !app.pending)
             verify(!app.vol.key && !child("partitionActions").visible && !child("volumeFacts").visible)
         }
+        function finishJob(msg) {
+            compare(app.jobs.length, 1)
+            app.finish(Object.assign({jobId:app.jobs[0].jobId},msg))
+        }
+        function simulate(op) {
+            app.registerJob(String(++app.nextJob), {op}, "", null, op === "scan" ? null : app.disk)
+        }
         function init() {
+            scene.Window.window.requestActivate()
+            tryCompare(scene.Window.window, "active", true)
             tryVerify(()=>app.loaded && !app.pending)
             scene.width=1000; scene.height=700
             app.drives=fixture(3,3)
@@ -96,11 +119,13 @@ Item {
             wait(70)
         }
         function cleanup(){
+            app.notices = []
+            child("statusBanner").visible = false
             fake.hold = false
             fake.snapshot = null
-            child("results").close()
+            fake.availableMiB = 8192
+            app.closeTools()
             child("operation").close()
-            child("benchmark").close()
             child("driveSettings").close()
             wait(300)
         }
@@ -123,7 +148,7 @@ Item {
                 compare(app.ink.readable(adjusted, light), adjusted)
             }
             compare(app.ink.readable(dark, light), dark)
-            const report = child("results")
+            const report = app.ask("smart","",true)
             compare(report.tone(1), scene.kdeWarning)
             if (app.palette.window.hslLightness >= 0.5) {
                 compare(app.palette.highlight, scene.kdeAccent)
@@ -194,7 +219,8 @@ Item {
             tryCompare(message, "visible", true)
             compare(list.count, 0)
             verify(list.visible && !child("details").visible && !child("headerModel").visible)
-            app.finish({drives:[]})
+            simulate("scan")
+            finishJob({drives:[]})
             verify(!child("statusBanner").visible && !child("noMediaMessage").visible)
             verify(child("imageMenuButton").enabled && child("imageMenuButton").visible)
             compare(caption.text, "No Drives were found")
@@ -211,8 +237,8 @@ Item {
                 verify(Math.abs(center.y - h/2) <= 1)
                 verify(icon.visible && !caption.truncated)
             }
-            app.pending = "scan"
-            app.finish({error:"Could not scan drives"})
+            simulate("scan")
+            finishJob({error:"Could not scan drives"})
             verify(!icon.visible)
             compare(caption.text, "Could not scan drives")
             for (const type of ["usb", "ssd"]) {
@@ -268,14 +294,14 @@ Item {
                 compare(fake.last.op,op)
                 compare(fake.last.disk,usb.id)
                 if (op === "mount") compare(fake.last.key,usb.volumes[0].key)
-                app.finish({ok:true})
+                finishJob({ok:true})
                 child("statusBanner").visible = false
                 verify(play.enabled && eject.enabled)
             }
             const before = fake.operations
             scan(drives)
             mouseClick(play)
-            fake.packet = JSON.stringify({error:"Inventory unavailable"})
+            fake.packet = JSON.stringify({jobId:fake.last.jobId,error:"Inventory unavailable"})
             release()
             verify(!app.working)
             child("statusBanner").visible = false
@@ -304,8 +330,172 @@ Item {
             release()
             compare(fake.last.op,"unmount")
             compare(fake.last.mappingToken,"new-mapping")
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible = false
+        }
+        function test_multiple_drive_tools() {
+            const disks = fixture(4,2).map((d,i) => Object.assign(d, {
+                ata:true, smart:true, smartEnabled:true, updated:1, badSectors:i
+            }))
+            app.drives = disks
+            const health = [], benches = []
+            for (const d of disks) {
+                app.selectDrive(d)
+                health.push(app.ask("smart","",true))
+                benches.push(app.ask("benchmark","",true))
+            }
+            compare(app.toolWindows.length,8)
+            for (const panel of app.toolWindows) {
+                tryCompare(panel,"opened",true)
+                verify(panel.dialogWindow.title.includes(panel.drive.dev))
+            }
+            app.selectDrive(disks[1])
+            compare(app.ask("smart","",true),health[1])
+            compare(app.ask("benchmark","",true),benches[1])
+            compare(app.toolWindows.length,8)
+            health[2].requestTest()
+            verify(health[2].requesting && !health[0].requesting)
+            compare(fake.last.disk,disks[2].id)
+            finishJob({error:"Test unavailable"})
+            compare(health[2].testMessage,"Test unavailable")
+            compare(health[0].testMessage,"")
+            for (let i=0; i<4; ++i) {
+                const bench = benches[i]
+                bench.start("seq1")
+                compare(fake.last.disk,disks[i].id)
+                verify(bench.running && !benches[(i+1)%4].running)
+                verify(child("driveOptionsButton").enabled)
+                const other = benches[(i+1)%4]
+                const before = fake.operations
+                other.start("seq1")
+                compare(fake.operations,before)
+                verify(!other.canStart)
+                fake.cancelled = false
+                other.stop()
+                verify(!fake.cancelled)
+                finishJob({progress:0.5,test:"seq1",mode:"read",pass:1})
+                compare(bench.current,"seq1read")
+                compare(other.current,"")
+                finishJob({scores:{seq1:{read:{bytesPerSecond:1000+i,iops:100,micros:12}}}})
+            }
+            for (let i=0; i<4; ++i) compare(benches[i].scores.seq1.read.bytesPerSecond,1000+i)
+            health[0].requestTest()
+            health[0].close()
+            tryVerify(() => app.toolWindows.length === 7)
+            finishJob({ok:true})
+            compare(health[1].testMessage,"")
+            simulate("scan")
+            finishJob({drives:disks.slice(0,3)})
+            tryVerify(() => app.toolWindows.length === 6)
+            verify(benches[3].visible && health[1].visible)
+            app.closeTools()
+            tryVerify(() => !app.toolWindows.length)
+        }
+        function test_tool_resize_layouts() {
+            const drive = Object.assign({},app.disk,{smart:true,smartEnabled:true,ata:true,updated:1,
+                model:"TOSHIBA DT01ACA200",badSectors:12,temperature:312,serial:"SAMPLE0429221",
+                healthLevel:1,healthIssues:["pending"],pendingSectors:4,
+                ataRows:Array.from({length:12},(_,i)=>({id:String(i+1),name:"reallocated-sector-ct",
+                    current:100,worst:99,threshold:5,value:"12",unit:3,level:0}))})
+            app.drives = [drive]
+            const report = app.ask("smart","",true)
+            const bench = app.ask("benchmark","",true)
+            tryCompare(report,"opened",true)
+            tryCompare(bench,"opened",true)
+            const issues = []
+            function inspect(node, win, tag) {
+                if (!node.visible || !node.opacity) return
+                if (node instanceof Text && node.text && node.width > 0) {
+                    const x = node.mapToItem(win.contentItem,0,0).x
+                    if (x < -1 || x + node.width > win.width+1 || node.truncated ||
+                        node.contentWidth > node.width+2 || node.contentHeight > node.height+2)
+                        issues.push([tag,node.text,Math.round(x),node.width,node.contentWidth].join(" "))
+                }
+                for (const child of node.children) inspect(child,win,tag)
+            }
+            function sweep(panel,stage) {
+                const win = panel.dialogWindow
+                const sizes = [370,410,509,510,516,600,699,700,950,1600].map(w=>[w,540])
+                for (const h of [300,329,330,400,569,570,780,1040]) sizes.push([544,h])
+                sizes.push([370,300],[370,1050],[1600,300],[1280,900])
+                for (const [w,h] of sizes) {
+                    win.width = w
+                    win.height = h
+                    tryCompare(panel,"width",w)
+                    tryCompare(panel,"height",h)
+                    wait(40)
+                    const tag = stage+" "+w+"x"+h
+                    inspect(panel.contentItem,win,tag)
+                    inspect(panel.footer,win,tag)
+                    verify(panel.contentItem.height>0 && panel.footer.y+panel.footer.height<=h+1,tag)
+                    const scroll = panel.contentItem
+                    if (scroll.contentHeight > scroll.height) {
+                        scroll.contentY = scroll.contentHeight-scroll.height
+                        verify(scroll.contentY>0,tag)
+                        scroll.contentY = 0
+                    }
+                }
+            }
+            sweep(report,"health")
+            findChild(bench,"benchmarkAdvanced").click()
+            bench.mixed = true
+            sweep(bench,"setup")
+            const sample = {bytesPerSecond:2345678900,iops:224000,micros:450}
+            const score = Object.assign({},sample,{runs:Array(9).fill({samples:Array(25).fill(sample)})})
+            bench.scores = {seq8:{read:score,write:score,mix:score}}
+            bench.report = true
+            sweep(bench,"scores")
+            bench.showGraph(bench.rows[0])
+            sweep(bench,"graph")
+            verify(!issues.length,issues.slice(0,25).join("\n"))
+        }
+        function test_independent_tools() {
+            const [a,b] = fixture(2,2)
+            Object.assign(a,{smart:true,smartEnabled:true,updated:1,healthLevel:1,ata:true,badSectors:2})
+            app.drives = [a,b]
+            const report = app.ask("smart","",true)
+            tryCompare(report,"opened",true)
+            const bench = app.ask("benchmark","",true)
+            tryCompare(bench,"opened",true)
+            for (const tool of [report,bench]) {
+                const win = tool.dialogWindow
+                verify(win.minimumWidth < win.width && win.maximumWidth > win.width)
+                verify(win.minimumHeight < win.height && win.maximumHeight > win.height)
+                for (const [w,h] of [[480,370],[960,740],[825,622]]) {
+                    win.width = w
+                    win.height = h
+                    tryCompare(tool, "width", w)
+                    tryCompare(tool, "height", h)
+                    tryVerify(() => tool.contentItem.width > w - 80 && tool.contentItem.height > h - 140)
+                }
+            }
+            scene.Window.window.requestActivate()
+            tryCompare(scene.Window.window,"active",true)
+            mouseClick(child("drive1"))
+            compare(app.disk.id,b.id)
+            verify(report.visible && bench.visible)
+            compare(report.d.id,a.id)
+            compare(bench.drive.id,a.id)
+            compare(report.view.status,"Warning")
+            simulate("scan")
+            finishJob({drives:[Object.assign({},a,{badSectors:5}),b]})
+            compare(report.badSectorCount,"5")
+            report.requestTest()
+            compare(fake.last.disk,a.id)
+            finishJob({ok:true})
+            bench.start("seq1")
+            compare(fake.last.op,"benchmark")
+            compare(fake.last.disk,a.id)
+            finishJob({cancelled:true})
+            wait(100)
+            compare(bench.width,825)
+            compare(bench.height,622)
+            simulate("scan")
+            finishJob({drives:[b]})
+            tryVerify(() => !report?.visible)
+            verify(bench.visible && bench.report)
+            app.closeTools()
+            tryVerify(() => !bench?.visible)
         }
         function test_benchmark_and_smart_during_refresh() {
             const drive = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1})
@@ -325,8 +515,7 @@ Item {
                 fake.hold = false
                 tryVerify(() => app.pending !== "scan")
             }
-            const report = child("results")
-            app.ask("smart","",true)
+            const report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
             const test = child("selfTestButton")
             clickDuringScan(test, Object.assign({},drive,{testStatus:"inprogress"}))
@@ -336,25 +525,24 @@ Item {
             clickDuringScan(test, app.disk)
             release()
             compare(fake.last.op,"abortTest")
-            app.finish({ok:true})
+            finishJob({ok:true})
             report.close()
-            tryCompare(report,"visible",false)
-            const bench = child("benchmark")
-            app.ask("benchmark","Benchmark Drive",true)
+            tryVerify(() => !report?.visible)
+            let bench = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(bench,"opened",true)
             clickDuringScan(child("benchmarkStart"), app.disk)
             bench.close()
             release()
             compare(fake.operations,before + 1)
-            tryCompare(bench,"visible",false)
-            app.ask("benchmark","Benchmark Drive",true)
+            tryVerify(() => !bench?.visible)
+            bench = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(bench,"opened",true)
             clickDuringScan(child("benchmarkStart"), app.disk)
             release()
             compare(fake.last.op,"benchmark")
             compare(fake.operations,before + 2)
             verify(bench.running && bench.report)
-            app.finish({cancelled:true})
+            finishJob({cancelled:true})
         }
         function test_eject_mounted_drive() {
             const usb = fixture(1, 2)[0]
@@ -384,7 +572,7 @@ Item {
             verify(fake.last.whole && fake.last.disk === usb.id && fake.last.token === usb.token)
             verify(!eject.enabled && !child("operation").visible)
             fake.snapshot = []
-            app.finish({ok:true})
+            finishJob({ok:true})
             verify(!child("statusBanner").visible)
             tryCompare(child("driveList"), "count", 0)
         }
@@ -418,7 +606,7 @@ Item {
                 compare(fake.last.op,opened ? "eject" : "closeTray")
                 verify(fake.last.whole && fake.last.disk === tray.id && fake.last.token === tray.token)
                 verify(!button.enabled)
-                app.finish({ok:true})
+                finishJob({ok:true})
                 tryCompare(button,"hint",opened ? "Close Tray" : "Open Tray")
                 child("statusBanner").visible = false
             }
@@ -485,8 +673,8 @@ Item {
             fake.snapshot = fixture(1, 2)
             fake.snapshot[0].token = "replacement"
             const before = fake.scans
-            app.pending = "delete"
-            app.finish({staleTarget:true})
+            simulate("delete")
+            finishJob({staleTarget:true})
             tryCompare(app, "pending", "")
             compare(fake.scans, before + 1)
             compare(fake.last.op, "scan")
@@ -610,7 +798,7 @@ Item {
             compare(fake.last.changes,{standby:null})
             compare(fake.last.original,drive.settings)
             verify(fake.last.whole)
-            app.finish({ok:true})
+            finishJob({ok:true})
             tryCompare(app,"pending","")
         }
         function test_drive_settings_stale_and_sizes() {
@@ -623,9 +811,12 @@ Item {
             const tabs=findChild(dialog,"settingsTabs"), scroll=findChild(dialog,"settingsScroll")
             for (const [w,h] of [[1000,724],[840,500],[540,354],[1440,900]]) {
                 scene.width=w; scene.height=h
+                wait(60)
+                const initial = dialog.dialogWindow.height
                 for(let i=0;i<4;i++) {
                     tabs.currentIndex=i
                     wait(35)
+                    compare(dialog.dialogWindow.height, initial)
                     verify(dialog.width<=w && dialog.height<=h)
                     verify(scroll.width>0 && scroll.height>0)
                     if(h>=500) verify(scroll.contentHeight<=scroll.height+1,"unnecessary scrolling "+w+" "+i)
@@ -696,9 +887,9 @@ Item {
                 tryCompare(menu,"visible",false)
                 verify(!child("operation").visible)
                 compare(fake.operations,before+1)
-                compare(fake.last,{op,disk:drive.id,token:drive.token,whole:true})
+                compare(fake.last,{op,disk:drive.id,token:drive.token,whole:true,jobId:app.currentJob.jobId})
                 fake.snapshot = [Object.assign({},drive,{sleeping:op === "standby"})]
-                app.finish({ok:true})
+                finishJob({ok:true})
                 tryCompare(app,"pending","")
                 compare(app.disk.sleeping,op === "standby")
                 verify(!child("statusBanner").visible)
@@ -718,9 +909,9 @@ Item {
                 compare(app.pending,"wake")
                 if (drive === drives[0]) {
                     fake.snapshot = [Object.assign({},drive,{sleeping:false}),drives[1]]
-                    app.finish({ok:true})
+                    finishJob({ok:true})
                 } else {
-                    app.finish({error:"Unable to wake the drive."})
+                    finishJob({error:"Unable to wake the drive."})
                 }
                 tryCompare(app,"pending","")
             }
@@ -753,7 +944,7 @@ Item {
                     if (change && !Object.keys(change).length) {
                         compare(fake.operations,before+1)
                         compare(fake.last.op,op)
-                        app.finish({ok:true})
+                        finishJob({ok:true})
                     } else compare(fake.operations,before)
                 }
             }
@@ -834,7 +1025,7 @@ Item {
                 app.drives = [Object.assign({},disk,{healthLevel:0})]
                 checkStatus(icon,true,0)
                 dialog.close()
-                tryCompare(dialog,"visible",false)
+                tryVerify(() => !dialog?.visible)
                 app.drives = [disk]
             }
         }
@@ -905,8 +1096,8 @@ Item {
             verify(list.atYEnd)
             const last = child("drive11")
             verify(last.mapToItem(list,0,last.height).y <= list.height + 1)
-            app.pending = "scan"
-            app.finish({drives:[disks[0],disks[2],disks[1]]})
+            simulate("scan")
+            finishJob({drives:[disks[0],disks[2],disks[1]]})
             tryCompare(list,"currentIndex",2)
             compare(app.disk.id,disks[1].id)
             tryCompare(list,"gutter",0)
@@ -1090,7 +1281,7 @@ Item {
                 ["results", () => app.ask("smart","",true)],
                 ["benchmark", () => app.ask("benchmark","Benchmark Drive",true)],
                 ["encryption", () => {
-                    // The nested dialog needs its parent attached to the window overlay.
+                    // Open the parent before its transient encryption window.
                     openSettingsFor(drive)
                     choosePartitionTool("encrypt")
                     mouseClick(findChild(operation, "encrypt"))
@@ -1102,20 +1293,31 @@ Item {
                 const dialog = name === "encryption" ? encryption : child(name)
                 tryCompare(dialog, "opened", true)
                 wait(80)
+                const win = dialog.dialogWindow
+                verify(win.visible && win !== scene.Window.window)
+                compare(dialog.contentItem.Window.window, win)
+                const tool = name === "results" || name === "benchmark"
+                compare(win.transientParent, tool ? null : dialog === encryption ? operation.dialogWindow : scene.Window.window)
+                compare(win.modality, tool ? Qt.NonModal : Qt.WindowModal)
+                compare(win.flags & Qt.WindowType_Mask, tool ? Qt.Window : Qt.Dialog)
+                verify(!(win.flags & (Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint)))
+                compare(win.title, dialog.windowTitle)
                 const smallWidth = dialog.width
                 for (const [w,h] of [[1920,1080],[2560,1440],[1280,800],[1024,768],[960,540],normal]) {
                     scene.width=w; scene.height=h
                     wait(100)
-                    verify(dialog.width <= w && dialog.height <= h, name)
+                    if (!tool) verify(dialog.width <= w && dialog.height <= h, name)
+                    tryCompare(win, "width", Math.ceil(dialog.width))
+                    tryCompare(win, "height", Math.ceil(dialog.height))
                     compare(dialog.font.pixelSize, child("headerSummary").font.pixelSize)
                     compare(dialog.font.pixelSize, app.basePixels + (w >= 1920 ? 3 : w >= 1280 ? 2 : w >= 1024 ? 1 : 0))
-                    if (w >= 1920) {
-                        verify(dialog.width > smallWidth, name)
-                    }
+                    if (tool) compare(dialog.width,smallWidth)
+                    else if (w >= 1920) verify(dialog.width > smallWidth, name)
                 }
                 compare(dialog.width,smallWidth)
-                dialog.close()
-                tryCompare(dialog,"visible",false)
+                win.close()
+                tryVerify(() => !win?.visible)
+                tryVerify(() => !dialog?.visible)
                 if (dialog === encryption) {
                     operation.close()
                     tryCompare(operation, "visible", false)
@@ -1565,7 +1767,7 @@ Item {
             compare(fake.last.key,v.key)
             compare(fake.last.mib,768)
             compare(fake.last.confirm,v.dev)
-            app.finish({ok:true})
+            finishJob({ok:true})
             tryCompare(dialog,"visible",false)
         }
         function test_partition_settings() {
@@ -1660,7 +1862,7 @@ Item {
             compare(fake.last.flagChanges,{"2":true})
             verify(!fake.last.file && !fake.last.password && !fake.last.recursive)
             compare(fake.operations,start+1)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_decrypt_partition() {
@@ -1691,7 +1893,7 @@ Item {
                 compare(fake.last.mappingToken,unlocked ? inner.token : undefined)
                 tryCompare(dialog,"visible",false)
                 const reply={passwordRequired:true,disk:d.id,token:d.token,key:v.key,mappingToken:inner.token}
-                app.finish(Object.assign({},reply,{mappingToken:unlocked ? inner.token : null}))
+                finishJob(Object.assign({},reply,{mappingToken:unlocked ? inner.token : null}))
                 tryCompare(dialog,"opened",true)
                 verify(key.visible && !apply.enabled && !key.text)
                 key.text="saved recovery key"
@@ -1700,11 +1902,11 @@ Item {
                 compare(fake.last.op,"decrypt")
                 tryCompare(dialog,"visible",false)
                 verify(!key.text)
-                app.finish({progress:0.25,bytesPerSecond:10000000,secondsLeft:10})
+                finishJob({progress:0.25,bytesPerSecond:10000000,secondsLeft:10})
                 verify(child("jobPercent").visible && child("jobTimeLeft").visible && !child("cancelJob").visible)
-                app.finish({progress:1})
+                finishJob({progress:1})
                 compare(child("jobLabel").text,"Finishing decryption...")
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 fake.tpmPresent=false
                 try {
                     openSettingsFor(d)
@@ -1727,7 +1929,7 @@ Item {
                     compare(fake.last.password,"password")
                     compare(fake.last.mappingToken,unlocked ? inner.token : undefined)
                     compare(fake.last.confirm,v.dev)
-                    app.finish(reply)
+                    finishJob(reply)
                     if (!unlocked) verify(!dialog.visible)
                     else {tryCompare(dialog,"opened",true);verify(!key.text);dialog.close();tryCompare(dialog,"visible",false)}
                 } finally { fake.tpmPresent=true }
@@ -1757,7 +1959,7 @@ Item {
             compare(fake.last.key,mapping.key)
             compare(fake.last.token,mapping.token)
             verify(!fake.last.password)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             openSettingsFor(d)
             choosePartitionTool("label")
@@ -1765,6 +1967,71 @@ Item {
             fake.snapshot[0].volumes[0].cleartext.token = "replaced"
             app.refresh()
             tryCompare(dialog,"visible",false)
+        }
+        function test_clone_disk_image() {
+            const disk = fixture(1,2)[0]
+            Object.assign(disk,{file:"/tmp/Projects.img",ro:true})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            app.selectVolume(disk.volumes[0].key)
+            const menu = child("driveMenu")
+            function backup(menu) {
+                return menu.itemAt(menu.items.findIndex(item => item[0] === "backup"))
+            }
+            compare(backup(child("volumeMenu")).text, qsTranslate("Operations","Create Partition Image..."))
+            const title = qsTranslate("Operations","Clone Disk Image...").slice(0,-3)
+            compare(backup(menu).text, title + "...")
+            backup(menu).click()
+            const dialog = child("operation")
+            tryCompare(dialog, "opened", true)
+            compare(dialog.title, title)
+            compare(child("apply").text, qsTranslate("OperationDialog","Clone"))
+            child("imagePath").text = "/tmp/Copy"
+            child("apply").click()
+            tryCompare(dialog, "visible", false)
+            compare(fake.last.op,"backup")
+            verify(fake.last.whole)
+            compare(fake.last.file,"/tmp/Copy.img.xz")
+            compare(app.jobTitle,title)
+            finishJob({backupCancelled:true,whole:true})
+            verify(child("statusBanner").text.includes(qsTranslate("Workspace","Disk image cloning was cancelled")))
+            app.drives = [Object.assign({},disk,{file:""})]
+            compare(backup(menu).text,qsTranslate("Operations","Create Disk Image..."))
+        }
+        function test_image_partition_manual_mount() {
+            const button = child("primaryVolumeAction")
+            for (const encrypted of [false, true]) {
+                for (const mounted of [false, true]) {
+                    const disk = fixture(1,2)[0]
+                    disk.file = "/tmp/Projects.img"
+                    const v = disk.volumes[0]
+                    Object.assign(v, {mount:mounted ? "/mnt/Projects" : "", busy:mounted})
+                    if (encrypted) {
+                        const inner = Object.assign({}, v, {id:"mapped",key:"fs",token:"cleartext",dev:"/dev/dm-1"})
+                        Object.assign(v, {encrypted:true,unlocked:true,filesystem:false,
+                            fs:"crypto_LUKS",mount:"",cleartext:inner})
+                    }
+                    const dialog = openSettingsFor(disk)
+                    verify(!dialog.tools.some(tool => tool.op === "fstab"))
+                    verify(dialog.pages.some(page => page.title === "Filesystem"))
+                    dialog.close()
+                    tryCompare(dialog,"visible",false)
+                    verify(button.visible && button.enabled)
+                    compare(button.hint, mounted ? "Unmount" : "Mount")
+                    mouseClick(button)
+                    if (mounted && !encrypted) {
+                        tryCompare(dialog,"opened",true)
+                        child("apply").click()
+                        tryCompare(dialog,"visible",false)
+                    }
+                    compare(fake.last.op, mounted ? "unmount" : "mount")
+                    compare(fake.last.disk, encrypted && !mounted ? "mapped" : disk.id)
+                    if (mounted && encrypted) compare(fake.last.mappingId, "mapped")
+                    finishJob({ok:true})
+                }
+            }
+            const physical = openSettingsFor(fixture(1,2)[0])
+            verify(physical.tools.some(tool => tool.op === "fstab"))
         }
         function test_root_mount_tab() {
             const before = fake.operations
@@ -1897,7 +2164,7 @@ Item {
                 compare(fake.last.confirm,mapped ? inner.dev : v.dev)
                 compare(fake.last.key,mapped ? inner.key : v.key)
                 compare(fake.last.token,mapped ? inner.token : d.token)
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
         }
@@ -1995,7 +2262,7 @@ Item {
             fake.hold = true
             app.refresh()
             mouseClick(child("apply"))
-            verify(!!app.queuedAction)
+            verify(app.queuedActions.length > 0)
             fake.hold = false
             tryCompare(dialog,"visible",false)
             compare(fake.operations,start)
@@ -2015,7 +2282,7 @@ Item {
             mouseClick(child("apply"))
             compare(fake.last.op,"type")
             compare(fake.last.label,"0x07")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_partition_settings_stress() {
@@ -2027,16 +2294,18 @@ Item {
             for (const [w,h] of [[app.implicitWidth,app.implicitHeight],[1200,900],[1536,960],[1920,1080],[550,420]]) {
                 scene.width = w
                 scene.height = h
+                wait(60)
+                const initial = dialog.dialogWindow.height
                 for (let pass=0; pass<3; ++pass) {
                     for (const item of dialog.tools) {
                         choosePartitionTool(item.op)
                         verify(dialog.width < w && dialog.height < h)
-                        // Leave no unused viewport below a short tab when the dialog grows wider.
-                        verify(scroll.height <= scroll.contentHeight + 1, item.op + " at " + w + "x" + h)
+                        compare(dialog.dialogWindow.height, initial, item.op + " at " + w + "x" + h)
                         verify(dialog.visible && child("toolTitle").visible && !child("toolTitle").truncated)
                         verify(!child("confirmation").visible)
                         if (dialog.inlineConfirmation) verify(child("confirmNo").checked)
-                        if (h > 600) verify(scroll.contentHeight <= scroll.height + 1,item.op)
+                        if (h > 600) verify(scroll.contentHeight <= scroll.height + 1,
+                            item.op + " needs " + scroll.contentHeight + " px, available " + scroll.height)
                     }
                 }
             }
@@ -2087,7 +2356,7 @@ Item {
             compare(fake.last.newPassword,"example")
             compare(fake.last.key,v.key)
             verify(!fake.last.erase && !fake.last.kind)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             compare(editor.key,"")
             Object.assign(v,{system:true,mount:"/"})
@@ -2132,7 +2401,7 @@ Item {
             mouseClick(primary)
             compare(fake.last.op,"mount")
             verify(!fake.last.password && !dialog.visible)
-            app.finish(challenge)
+            finishJob(challenge)
             tryCompare(dialog,"opened",true)
             compare(app.vol.key,part.key)
             compare(dialog.path,part.dev)
@@ -2173,7 +2442,7 @@ Item {
             Object.assign(part.cleartext,{mount:"/media/Projects",mounts:["/media/Projects"],
                 fsTotal:1000,fsUsed:400,available:600,busy:true})
             fake.snapshot = [disk]
-            app.finish({message:"Mounted"})
+            finishJob({message:"Mounted"})
             tryCompare(primary,"symbol","media-playback-stop")
             tryCompare(dialog,"visible",false)
             compare(password.text,"")
@@ -2213,14 +2482,14 @@ Item {
             delete part.cleartext
             part.unlocked = false
             part.busy = false
-            app.finish({ok:true})
+            finishJob({ok:true})
             tryVerify(()=>!app.pending && primary.visible && !indicator().unlocked)
             verify(!findChild(app,"factLink"))
             compare(app.vol.key,part.key)
             compare(primary.hint,"Mount")
             mouseClick(primary)
             verify(!fake.last.password)
-            app.finish(challenge)
+            finishJob(challenge)
             tryCompare(dialog,"opened",true)
             compare(password.text,"")
             dialog.close()
@@ -2240,9 +2509,9 @@ Item {
             for (const name of ["", "פרויקטים <USB>"]) {
                 part.name = name
                 if (name) part.dev = "/dev/mapper/very-long-encrypted-partition-path"
-                app.pending = "mount"
+                simulate("mount")
                 app.selectDrive(app.drives[1])
-                app.finish({incorrectPassphrase:true,drive:{vendor:"SanDisk",model:"Cruzer Blade"},partition:part})
+                finishJob({incorrectPassphrase:true,drive:{vendor:"SanDisk",model:"Cruzer Blade"},partition:part})
                 tryVerify(() => banner.visible && banner.height > 0)
                 const lines = banner.text.split("<br>")
                 compare(lines.length,4)
@@ -2266,7 +2535,7 @@ Item {
             const part = app.vol
             app.ask("mount","Mount")
             app.volumeKey = disk.volumes[1].key
-            app.finish({passwordRequired:true,disk:disk.id,key:part.key,token:disk.token})
+            finishJob({passwordRequired:true,disk:disk.id,key:part.key,token:disk.token})
             verify(!child("operation").visible)
         }
         function test_unmount_dialog() {
@@ -2302,7 +2571,7 @@ Item {
             compare(fake.last.op,"unmount")
             compare(fake.last.key,v.key)
             verify(!fake.last.whole)
-            app.finish({unmountBusy:true})
+            finishJob({unmountBusy:true})
             tryCompare(dialog,"visible",false)
             verify(child("statusBanner").text.includes("in use"))
             child("statusBanner").visible = false
@@ -2325,11 +2594,11 @@ Item {
             compare(fake.last.token,app.disk.token)
             verify(!fake.last.whole && !child("operation").visible)
             verify(!button.enabled)
-            app.finish({mountCancelled:true})
+            finishJob({mountCancelled:true})
             verify(!child("statusBanner").visible && !child("operation").visible)
             mouseClick(button)
             compare(app.pending,"mount")
-            app.finish({mountDenied:true})
+            finishJob({mountDenied:true})
             verify(!child("operation").visible)
             verify(child("statusBanner").text.includes("permission"))
             compare(child("statusBanner").actions.length,0)
@@ -2339,7 +2608,7 @@ Item {
             const devices = fixture(3,3)
             devices[0].volumes[1].mount = "/mounted"
             fake.snapshot = devices
-            app.finish({message:"Mounted at /mounted"})
+            finishJob({message:"Mounted at /mounted"})
             tryCompare(button,"symbol","media-playback-stop")
             verify(!child("operation").visible)
             child("statusBanner").visible = false
@@ -2407,9 +2676,9 @@ Item {
                 compare(fake.last.whole,whole)
                 compare(fake.last.file,"/media/other/Backup.img.xz")
                 if (!whole) compare(fake.last.key,disk.volumes[1].key)
-                app.finish({progress:0.5,checkingImage:true})
+                finishJob({progress:0.5,checkingImage:true})
                 verify(app.checkingImage)
-                app.finish({ok:true,sourceChanged:true})
+                finishJob({ok:true,sourceChanged:true})
                 verify(child("statusBanner").text.includes("source changed"))
                 child("statusBanner").visible = false
                 tryCompare(dialog,"visible",false)
@@ -2511,7 +2780,7 @@ Item {
                         compare(fake.last.key,target.key)
                         compare(fake.last.disk,app.disk.id)
                     }
-                    app.finish({ok:true})
+                    finishJob({ok:true})
                     child("statusBanner").visible = false
                     tryCompare(dialog,"visible",false)
                 }
@@ -2576,7 +2845,7 @@ Item {
             verify(apply.enabled && child("confirmYes").checked)
             scan("at-scan")
             mouseClick(apply)
-            fake.packet = JSON.stringify({error:"Inventory unavailable"})
+            fake.packet = JSON.stringify({jobId:fake.last.jobId,error:"Inventory unavailable"})
             finishScan()
             verify(form.opened && apply.enabled)
             compare(fake.operations,start)
@@ -2607,7 +2876,7 @@ Item {
             compare(fake.last.token,"replacement")
             compare(fake.last.file,path)
             compare(fake.last.imageIdentity,"fixture")
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible = false
         }
         function test_xz_images() {
@@ -2638,22 +2907,22 @@ Item {
             verify(!child("confirmYes").enabled && !child("confirmNo").enabled && !apply.enabled)
             form.close()
             tryCompare(form,"visible",false)
-            app.pending = "restore"
-            app.finish({progress:0.5,checkingImage:true})
+            simulate("restore")
+            finishJob({progress:0.5,checkingImage:true})
             verify(app.checkingImage)
-            app.finish({progress:0})
+            finishJob({progress:0})
             verify(!app.checkingImage)
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible = false
         }
         function test_read_error_warning() {
             const dialog = child("imageRecovery")
             const before = fake.discarded
             for (const button of ["keepImage","discardImage"]) {
-                app.pending = "backup"
-                app.finish({progress:0.4,unreadableSectors:16})
+                simulate("backup")
+                finishJob({progress:0.4,unreadableSectors:16})
                 compare(app.unreadableSectors,16)
-                app.finish({ok:true,imagePath:"/tmp/תמונות/test.img",unreadableSectors:16,unreadableBytes:8192,imageBytes:8388608})
+                finishJob({ok:true,imagePath:"/tmp/תמונות/test.img",unreadableSectors:16,unreadableBytes:8192,imageBytes:8388608})
                 tryCompare(dialog,"opened",true)
                 verify(child("recoverySummary").text.includes("16"))
                 mouseClick(child(button))
@@ -2697,6 +2966,143 @@ Item {
             form.v = {cleartext:{label:"Home/Work"}}
             compare(form.backupFilename(date),"Home-Work - 2027-01-09.img.xz")
         }
+        function test_image_controls() {
+            app.drives = []
+            const form = child("operation")
+            const path = child("imagePath")
+            const apply = child("apply")
+            app.ask("newImage", "New Disk Image")
+            tryCompare(form, "opened", true)
+            const slider = child("partitionSlider")
+            const units = child("partitionUnit")
+            const size = child("partitionMiB")
+            verify(slider.visible && !apply.enabled && !child("volumeLabel").visible)
+            verify(!slider.enabled && !size.enabled && !units.enabled)
+            verify(!child("targetDevice").visible)
+            path.text = "relative.img"
+            verify(!apply.enabled && !slider.enabled)
+            path.text = "/tmp/"
+            verify(!apply.enabled && !slider.enabled)
+            path.text = "/tmp/בדיקה (Fluff Linux)"
+            path.select(5,10)
+            compare(path.selectedText, "בדיקה")
+            path.deselect()
+            tryVerify(() => apply.enabled)
+            compare(fake.inspectedPath, path.text + ".img")
+            compare(slider.to, 8192)
+            compare(units.currentText, "GiB")
+            compare(size.mib, 1024)
+            verify(size.enabled && units.enabled && slider.enabled)
+            slider.forceActiveFocus()
+            for (let i = 0; i <= 20; ++i) {
+                const tick = slider.mirrored ? 20 - i : i
+                // Click the outer edges for the endpoints. At fractional
+                // scales the handle centre can be between two device pixels.
+                const x = tick === 0 ? 1 : tick === 20 ? slider.width - 1
+                    : slider.leftPadding + slider.handle.width / 2
+                        + (slider.availableWidth - slider.handle.width) * tick / 20
+                mouseClick(slider, x, slider.height/2)
+                if (i === 0) compare(size.mib, 1)
+                verify(Math.abs(size.mib - (1 + i * 8191 / 20)) < 90)
+                verify(apply.enabled)
+            }
+            compare(size.mib, 8192)
+            size.text = size.sizeText(8193)
+            verify(!apply.enabled)
+            size.text = "0"
+            verify(!apply.enabled)
+            units.currentIndex = 1
+            size.text = size.sizeText(1536)
+            compare(size.mib, 1536)
+            verify(apply.enabled)
+            form.perform()
+            compare(fake.last.mib, 1536)
+            compare(fake.last.file, "/tmp/בדיקה (Fluff Linux).img")
+            verify(!fake.last.disk)
+            finishJob({ok:true})
+            tryCompare(form, "visible", false)
+            for (const ro of [true, false]) {
+                app.ask("attach", "Attach Disk Image")
+                tryCompare(form, "opened", true)
+                verify(!slider.visible && !apply.enabled)
+                const box = child("attachReadOnly")
+                verify(box.visible && box.checked)
+                if (!ro) mouseClick(box)
+                path.text = "/tmp/backup.img.xz"
+                tryVerify(() => apply.enabled)
+                verify(!box.enabled && box.checked)
+                const stale = form.imageRequest
+                path.text = "/tmp/תמונה (Fluff Linux).iso"
+                fake.imageInspected(stale, JSON.stringify({identity:"old", bytes:512}))
+                verify(!apply.enabled)
+                tryVerify(() => apply.enabled)
+                verify(box.enabled)
+                compare(box.checked, ro)
+                compare(child("targetTitle").text, app.ltr("תמונה (Fluff Linux).iso"))
+                form.perform()
+                compare(fake.last.imageIdentity, "fixture")
+                compare(fake.last.readOnly, ro)
+                verify(!fake.last.disk)
+                finishJob({ok:true})
+                tryCompare(form, "visible", false)
+            }
+        }
+        function test_attached_archive() {
+            const form = child("operation")
+            app.ask("attach", "Attach Disk Image")
+            tryCompare(form, "opened", true)
+            const path = child("imagePath")
+            mouseClick(child("attachReadOnly"))
+            path.text = "/tmp/תמונה (USB).img.xz"
+            tryVerify(() => child("apply").enabled)
+            form.perform()
+            verify(fake.last.readOnly)
+            compare(fake.last.file, "/tmp/תמונה (USB).img.xz")
+            finishJob({progress:0.45})
+            verify(child("cancelJob").visible)
+            finishJob({attachCancelled:true})
+            tryVerify(() => !app.pending)
+            const disk = Object.assign(fixture(1,1)[0],{file:"/tmp/#102 (deleted)",archive:"/tmp/תמונה (USB).img.xz"})
+            compare(app.driveModel(disk),"תמונה (USB).img.xz")
+        }
+        function test_image_destination_changes() {
+            const form = child("operation")
+            app.ask("newImage", "New Disk Image")
+            tryCompare(form, "opened", true)
+            const slider = child("partitionSlider")
+            const size = child("partitionMiB")
+            const path = child("imagePath")
+            const apply = child("apply")
+            const units = child("partitionUnit")
+            let stale = form.imageRequest
+            for (const available of [1100000, 321, 1, 0, -1, 1024, 2048]) {
+                fake.availableMiB = available
+                path.text = "/tmp/image-" + available + ".img"
+                fake.imageInspected(stale, JSON.stringify({availableMiB:9000}))
+                verify(!size.enabled && !slider.enabled && !apply.enabled)
+                tryVerify(() => !!form.imageInfo)
+                compare(slider.enabled, available > 1)
+                compare(size.enabled, available > 0)
+                compare(apply.enabled, available > 0)
+                compare(units.count, available >= 1048576 ? 3 : available >= 1024 ? 2 : 1)
+                if (available > 0) {
+                    compare(slider.to, available)
+                    verify(size.mib > 0 && size.mib <= available)
+                    compare(form.imageIssue, "")
+                } else verify(!!form.imageIssue)
+                stale = form.imageRequest
+            }
+            size.showMiB(1500)
+            fake.availableMiB = 1480
+            tryCompare(slider, "to", 1480, 6000)
+            compare(size.mib, 1500)
+            verify(!apply.enabled)
+            size.showMiB(1480)
+            verify(apply.enabled)
+            path.clear()
+            verify(!slider.enabled && !size.enabled && !units.enabled && !apply.enabled)
+            form.close()
+        }
         function test_disk_image_picker() {
             const form = child("operation")
             const picker = child("imageChooser")
@@ -2708,10 +3114,17 @@ Item {
                 app.ask(op, "Disk Image")
                 tryCompare(form, "opened", true)
                 verify(child("browseImage").visible)
+                compare(picker.parentWindow, form.dialogWindow)
                 const save = op === "newImage" || op === "backup"
                 compare(picker.fileMode, save ? Dialogs.FileDialog.SaveFile : Dialogs.FileDialog.OpenFile)
                 compare(picker.defaultSuffix, op === "backup" ? "img.xz" : save ? "img" : "")
-                if (op === "newImage") compare(picker.nameFilters[0], "Disk image (*.img)")
+                if (op === "newImage") {
+                    compare(picker.nameFilters[0], "Disk image (*.img)")
+                    verify(form.backupFilename(new Date()).endsWith(".img"))
+                    for (const name of ["test", "test.img", "test.img.xz", "test.XZ", "test.img.xz.img"])
+                        compare(form.backupPath("/tmp/" + name), "/tmp/test.img")
+                }
+                if (op === "attach") verify(picker.nameFilters[0].includes("*.xz"))
                 picker.selectedFile = save ? "file:///tmp/" + encodeURIComponent(filename) : existing
                 picker.accepted()
                 compare(path.text, save ? "/tmp/" + filename + (op === "backup" ? ".xz" : "") : decodeURIComponent(existing.slice(7)))
@@ -2722,7 +3135,7 @@ Item {
         function test_about() {
             const original=Qt.application.version
             const organization=Qt.application.organization
-            Qt.application.version="2027.1-1"
+            Qt.application.version="2027.1-2"
             Qt.application.organization="FluffNet LLC"
             app.drives = []
             scene.width = app.implicitWidth; scene.height = app.implicitHeight
@@ -2733,7 +3146,7 @@ Item {
             let dialog=child("aboutDialog")
             tryCompare(dialog,"opened",true)
             compare(findChild(dialog,"aboutAppName").text, "Drives")
-            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-1"))
+            verify(findChild(dialog,"releaseVersion").text.includes("2027.1-2"))
             const copyright = findChild(dialog,"aboutCopyright")
             compare(copyright.text, "Copyright © 2027 " + app.ltr("FluffNet LLC"))
             verify(!copyright.truncated && dialog.height <= scene.height)
@@ -2753,14 +3166,14 @@ Item {
             const spinner = child("driveSpinner1")
             mouseClick(child("drive1"))
             verify(app.submit({op:"restore",disk:"d1",whole:true}, "Apply Disk Image"))
-            app.finish({progress:0.14,bytesPerSecond:13500000,secondsLeft:180})
+            finishJob({progress:0.14,bytesPerSecond:13500000,secondsLeft:180})
             tryVerify(() => panel.visible && details.height < fullHeight)
             verify(spinner.visible && !!spinner.item && !child("driveSpinner0").active)
             compare(spinner.item.stroke, Qt.color(app.surface.hslLightness < 0.5 ? "white" : "black"))
             for (let step = 2; step <= 5; ++step) {
                 mouseClick(child("drive0"))
                 tryVerify(() => !panel.visible && details.height === fullHeight)
-                app.finish({progress:step/10})
+                finishJob({progress:step/10})
                 verify(!panel.visible && spinner.visible && !child("driveSpinner0").active)
                 mouseClick(child("drive1"))
                 tryVerify(() => panel.visible && details.height < fullHeight)
@@ -2768,7 +3181,7 @@ Item {
             }
             mouseClick(child("cancelJob"))
             verify(!child("cancelJob").enabled && spinner.visible)
-            app.finish({applyCancelled:true,whole:true})
+            finishJob({applyCancelled:true,whole:true})
             verify(!panel.visible && !spinner.active)
             compare(child("statusBanner").text,"Apply disk image was cancelled")
             child("statusBanner").visible = false
@@ -2781,11 +3194,11 @@ Item {
                            {key:"gap",free:true,size:2*1024**3-24*1024**2}]
             verify(app.submit({op:"restore",disk:before.id,whole:true},"Apply Disk Image"))
             verify(!map.visible && child("previewLoading").visible)
-            app.finish({progress:0.4,checkingImage:true})
+            finishJob({progress:0.4,checkingImage:true})
             app.selectDrive(app.drives[1])
-            app.finish({imagePreview:parts})
-            compare(app.progress,0.4)
-            verify(app.checkingImage && !child("driveView").applying)
+            finishJob({imagePreview:parts})
+            compare(app.jobFor(before).progress,0.4)
+            verify(app.jobFor(before).checkingImage && !child("driveView").applying)
             compare(child("partitionTitle0").text,"Data 0")
             app.selectDrive(before)
             tryCompare(child("partitionTitle0"),"text","Fluff Linux Server")
@@ -2796,18 +3209,18 @@ Item {
             verify(!child("volumeFacts").visible && !child("partitionActions").visible)
             compare(child("partitionTitle2").text,"Free space")
             compare(app.disk.volumes[0].label,"Data 0")
-            app.finish({applyCancelled:true,whole:true})
+            finishJob({applyCancelled:true,whole:true})
             tryCompare(child("partitionTitle0"),"text","Data 0")
             verify(child("tile0").enabled && !app.imagePreview)
             child("statusBanner").visible = false
             verify(app.submit({op:"restore",disk:before.id,whole:true},"Apply Disk Image"))
-            app.finish({imagePreview:null})
+            finishJob({imagePreview:null})
             verify(map.visible && !child("previewLoading").visible && !child("tile0").enabled)
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible = false
             verify(app.submit({op:"restore",disk:before.id,whole:false},"Apply Partition Image"))
             verify(!child("driveView").applying)
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible = false
         }
         function test_encryption_progress() {
@@ -2816,7 +3229,7 @@ Item {
             verify(app.submit({op:"encrypt",disk:app.disk.id}, "Encrypt Partition"))
             verify(child("jobTrack").visible && !child("jobPercent").visible)
             verify(!child("cancelJob").visible)
-            app.finish({progress:0.25,bytesPerSecond:5*1024**2,secondsLeft:2270})
+            finishJob({progress:0.25,bytesPerSecond:5*1024**2,secondsLeft:2270})
             compare(child("jobProgress").value,0.25)
             compare(child("jobPercent").text,app.ltr("25%"))
             compare(child("jobRate").text,app.ltr(app.size(5*1024**2)+"/s"))
@@ -2827,12 +3240,12 @@ Item {
             }
             tryCompare(child("jobWait"),"visible",true,5500)
             verify(!child("jobTimeLeft").visible)
-            app.finish({progress:0.35,bytesPerSecond:4000000,secondsLeft:2410})
+            finishJob({progress:0.35,bytesPerSecond:4000000,secondsLeft:2410})
             verify(!child("jobWait").visible && child("jobTimeLeft").visible)
-            app.finish({progress:1})
+            finishJob({progress:1})
             compare(child("jobLabel").text,"Finishing encryption...")
             verify(!child("jobRate").visible && !child("jobTimeLeft").visible && !child("cancelJob").visible)
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible=false
         }
         function test_apply_progress() {
@@ -2840,28 +3253,28 @@ Item {
             scene.height = app.implicitHeight
             const cancel = child("cancelJob")
             verify(app.submit({op:"restore"}, "Apply Disk Image"))
-            app.finish({progress:0.6,checkingImage:true,bytesPerSecond:50000000,secondsLeft:3})
+            finishJob({progress:0.6,checkingImage:true,bytesPerSecond:50000000,secondsLeft:3})
             compare(child("jobLabel").text,"Verifying XZ image...")
-            app.finish({progress:0})
+            finishJob({progress:0})
             verify(!child("jobRate").visible && !child("jobTimeLeft").visible)
-            app.finish({progress:0.86,bytesPerSecond:14000000,secondsLeft:34})
+            finishJob({progress:0.86,bytesPerSecond:14000000,secondsLeft:34})
             compare(child("jobPercent").text,app.ltr("86%"))
             tryCompare(child("jobWait"),"visible",true,5500)
             verify(!child("jobRate").visible && !child("jobTimeLeft").visible)
-            app.finish({progress:0.87,bytesPerSecond:13000000,secondsLeft:33})
+            finishJob({progress:0.87,bytesPerSecond:13000000,secondsLeft:33})
             verify(!child("jobWait").visible && child("jobRate").visible)
             mouseClick(cancel)
             verify(!cancel.enabled && child("jobWait").text.includes("current write"))
-            app.finish({progress:0.88,bytesPerSecond:13000000,secondsLeft:32})
+            finishJob({progress:0.88,bytesPerSecond:13000000,secondsLeft:32})
             verify(!cancel.enabled && !child("jobRate").visible)
-            app.finish({applyCancelled:true,whole:false})
+            finishJob({applyCancelled:true,whole:false})
             compare(child("statusBanner").text,"Apply partition image was cancelled")
             child("statusBanner").visible = false
             verify(app.submit({op:"restore"}, "Apply Disk Image"))
             verify(cancel.enabled)
-            app.finish({progress:1,finishingImage:true})
+            finishJob({progress:1,finishingImage:true})
             verify(!cancel.visible && child("jobLabel").text === "Finishing...")
-            app.finish({ok:true})
+            finishJob({ok:true})
             child("statusBanner").visible = false
         }
         function test_indeterminate_glide() {
@@ -2874,7 +3287,7 @@ Item {
             tryVerify(() => track.phase > 0.9, 2500)
             verify(app.rtl ? segment.x < track.width * 0.1 : segment.x > track.width * 0.6)
             tryVerify(() => track.phase < 0.1, 2500)
-            app.finish({progress:0.25})
+            finishJob({progress:0.25})
             verify(!track.visible && child("jobProgress").visible)
             compare(child("jobProgress").mirrored, app.rtl)
             compare(child("jobProgress").value,0.25)
@@ -2889,7 +3302,124 @@ Item {
             }
             compare(sample(app.rtl ? 0.875 : 0.125), bar.palette.highlight.toString())
             verify(sample(app.rtl ? 0.125 : 0.875) !== bar.palette.highlight.toString())
-            app.finish({ok:true})
+            finishJob({ok:true})
+            child("statusBanner").visible = false
+        }
+        function test_parallel_drive_jobs() {
+            const drives = fixture(5,2)
+            drives[0].volumes[0].cleartext = {id:"mapped",token:"inner"}
+            drives[0].drive = drives[4].drive = "/drives/same"
+            app.drives = drives
+            const start = (d,op) => app.submit({op, disk:d.id, whole:true, file:"/tmp/shared.img.xz"},op)
+            for (let round=0;round<20;++round) {
+                app.selectDrive(drives[0])
+                verify(start(drives[0],"restore"))
+                const a = fake.last.jobId
+                verify(!start(drives[0],"delete") && !start(drives[4],"mount"))
+                verify(!start({id:"mapped"},"unmount"))
+                app.selectDrive(drives[1])
+                verify(!app.working && app.anyWorking)
+                verify(start(drives[1],"restore"))
+                const b = fake.last.jobId
+                verify(start(drives[2],"encrypt"))
+                const c = fake.last.jobId
+                verify(start(drives[3],"benchmark"))
+                const bench = fake.last.jobId
+                app.finish({jobId:c,progress:0.6,secondsLeft:20})
+                app.finish({jobId:b,progress:0.25,bytesPerSecond:456})
+                app.finish({jobId:a,progress:0.75,bytesPerSecond:123})
+                app.finish({jobId:a,imagePreview:[]})
+                compare(app.progress,0.25)
+                compare(app.imagePreview,null)
+                compare(app.bytesPerSecond,456)
+                verify(child("driveSpinner0").active && child("driveSpinner1").active)
+                simulate("scan")
+                app.finish({jobId:app.jobs[4].jobId,drives:drives})
+                compare(app.jobs.length,4)
+                child("cancelJob").click()
+                compare(fake.cancelledId,b)
+                app.selectDrive(drives[0])
+                verify(!app.cancelRequested && app.working && app.applyingDisk)
+                compare(app.progress,0.75)
+                compare(app.bytesPerSecond,123)
+                app.finish({jobId:b,applyCancelled:true,whole:true})
+                verify(!start(drives[1],"benchmark"))
+                verify(start(drives[1],"mount"))
+                const fresh = fake.last.jobId
+                app.finish({jobId:b,progress:1})
+                app.finish({jobId:b,ok:true})
+                compare(app.jobFor(drives[1]).progress,-1)
+                app.finish({jobId:fresh,ok:true})
+                app.finish({jobId:a,ok:true})
+                verify(!app.working && app.anyWorking)
+                app.selectDrive(drives[2])
+                compare(app.secondsLeft,20)
+                app.finish({jobId:c,error:"Test failure"})
+                app.finish({jobId:bench,cancelled:true})
+                app.notices = []
+                child("statusBanner").visible = false
+                verify(!app.anyWorking && !app.benchmarking)
+            }
+            child("statusBanner").visible = false
+        }
+        function test_parallel_results() {
+            const [a,b] = app.drives
+            const banner = child("statusBanner")
+            verify(app.submit({op:"backup",disk:a.id},"Create Disk Image"))
+            verify(app.submit({op:"backup",disk:b.id},"Create Disk Image"))
+            app.finish({jobId:app.jobFor(b).jobId,error:"Read failed"})
+            app.finish({jobId:app.jobFor(a).jobId,message:"Saved"})
+            verify(banner.text.includes(b.dev) && banner.text.includes("Read failed"))
+            banner.visible = false
+            tryVerify(() => banner.visible && banner.text.includes(a.dev) && banner.text.includes("Saved"))
+            banner.visible = false
+            const warning = child("imageRecovery")
+            for (const d of [a,b]) verify(app.submit({op:"backup",disk:d.id},"Create Disk Image"))
+            const first = app.jobFor(a).jobId, second = app.jobFor(b).jobId
+            for (const id of [second,first])
+                app.finish({jobId:id,ok:true,imagePath:"/tmp/"+id,unreadableSectors:1,unreadableBytes:512,imageBytes:4096})
+            tryCompare(warning,"opened",true)
+            compare(warning.report.jobId,second)
+            child("keepImage").click()
+            tryVerify(() => warning.opened && warning.report.jobId === first)
+            child("discardImage").click()
+            tryCompare(warning,"visible",false)
+            compare(fake.discardedId,first)
+            for (const d of [a,b]) {
+                verify(app.submit({op:"backup",disk:d.id},"Create Disk Image"))
+                app.finish({jobId:fake.last.jobId,ok:true,imagePath:d.dev,unreadableSectors:1,unreadableBytes:512,imageBytes:4096})
+            }
+            tryCompare(warning,"opened",true)
+            warning.reject()
+            tryVerify(() => warning.opened && warning.report.imagePath === b.dev)
+            warning.reject()
+            tryCompare(warning,"visible",false)
+            compare(fake.discardedId,first)
+        }
+        function test_parallel_scan_clicks() {
+            const drives = fixture(3,2)
+            app.drives = drives
+            app.selectDrive(drives[0])
+            fake.hold = true
+            fake.snapshot = drives
+            app.refresh()
+            const before = fake.operations
+            for (const d of drives) {
+                app.selectDrive(d)
+                app.selectVolume(d.volumes[0].key)
+                app.ask("mount","Mount")
+                verify(app.working)
+            }
+            compare(app.queuedActions.length,3)
+            fake.snapshot = null
+            fake.hold = false
+            tryCompare(fake,"operations",before+3)
+            for (const d of drives) {
+                const job = app.jobFor(d)
+                compare(job.op,"mount")
+                app.finish({jobId:job.jobId,ok:true})
+            }
+            verify(!app.anyWorking)
             child("statusBanner").visible = false
         }
         function test_job_panel_follows_active_view() {
@@ -2911,7 +3441,7 @@ Item {
             verify(app.submit({op:"backup"}, "Create Disk Image"))
             compare(cancel.icon.name, "dialog-cancel")
             verify(bar.indeterminate)
-            app.finish({progress:0.8,bytesPerSecond:14*1024**2,secondsLeft:101})
+            finishJob({progress:0.8,bytesPerSecond:14*1024**2,secondsLeft:101})
             compare(bar.value, 0.8)
             compare(child("jobPercent").text,app.ltr("80%"))
             compare(child("jobRate").text,app.ltr(app.size(14*1024**2)+"/s"))
@@ -2939,7 +3469,7 @@ Item {
             verify(fake.cancelled)
             verify(!cancel.enabled && cancel.text === "Canceling..." && child("jobWait").visible)
             verify(!child("jobRate").visible && !child("jobTimeLeft").visible)
-            app.finish({message:"Cancelled"})
+            finishJob({message:"Cancelled"})
             wait(150)
             verify(!panel.visible)
             const banner = child("statusBanner")
@@ -2954,16 +3484,16 @@ Item {
             wait(80)
             checkFooter(panel, child("emptyDrivePane"))
             verify(!cancel.visible && bar.indeterminate)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
         }
         function test_benchmark() {
-            const d = child("benchmark")
-            const item = name => findChild(d, name)
             const menu = child("driveMenu")
             mouseClick(child("driveOptionsButton"))
             tryCompare(menu, "opened", true)
             compare(menu.itemAt(0).text, "Benchmark Drive...")
             mouseClick(menu.itemAt(0))
+            let d = child("benchmark")
+            const item = name => findChild(d, name)
             tryCompare(d, "opened", true)
             compare(d.title,"Benchmark Drive")
             verify(!item("benchmarkDevice"))
@@ -2993,7 +3523,7 @@ Item {
             verify(!child("jobPanel").visible)
             const readCell = findChild(d.contentItem,"read-seq8")
             for (let pass = 0; pass <= d.runs; ++pass) {
-                app.finish({progress:pass * 0.03,test:"seq8",mode:"read",pass:pass,scratch:"/dev/test0"})
+                finishJob({progress:pass * 0.03,test:"seq8",mode:"read",pass:pass,scratch:"/dev/test0"})
                 verify(readCell.active && !readCell.score && !d.hasResults)
             }
             const sample={bytesPerSecond:234567890,iops:224,micros:450}
@@ -3003,16 +3533,16 @@ Item {
                 }))
             }))})
             const scores = {seq8:{read:completed(sample)}}
-            app.finish({progress:0.125,scores:scores,scratch:"/dev/test0"})
+            finishJob({progress:0.125,scores:scores,scratch:"/dev/test0"})
             verify(!readCell.active && !!readCell.score && d.running)
-            app.finish({progress:0.2,test:"seq1",mode:"read",pass:1,scratch:"/dev/test0"})
+            finishJob({progress:0.2,test:"seq1",mode:"read",pass:1,scratch:"/dev/test0"})
             compare(d.current,"seq1read")
             compare(d.value(d.scores.seq8.read),234.56789)
             item("benchmarkUnit").currentIndex=2
             compare(d.value(d.scores.seq8.read),224)
             const writeSample={bytesPerSecond:100000000,iops:95,micros:410}
             scores.seq8.write=completed(writeSample)
-            app.finish({scores:scores,scratch:"/dev/test0"})
+            finishJob({scores:scores,scratch:"/dev/test0"})
             verify(d.hasResults && !d.running)
             const summary = item("benchmarkSummary")
             const sizeText = size => app.rtl ? app.ltr(size) : size
@@ -3096,10 +3626,10 @@ Item {
             }
             checkReadings(0)
             const fullHeight = plot.innerHeight
-            scene.height=590
+            d.dialogWindow.height=566
             tryVerify(()=>plot.innerHeight < fullHeight && plot.innerHeight > 100)
             tryVerify(fits)
-            scene.width=390; scene.height=420
+            d.dialogWindow.width=378; d.dialogWindow.height=408
             wait(120)
             tryVerify(fits)
             verify(plot.innerHeight >= 55 && plot.span >= 260 && plot.span < 350)
@@ -3120,25 +3650,27 @@ Item {
             verify(summary.visible && !summary.truncated)
             scene.width=1000; scene.height=700
             d.close()
-            tryCompare(d,"visible",false)
-            app.ask("benchmark","Benchmark Drive",true)
+            tryVerify(() => !d?.visible)
+            d = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d,"opened",true)
             item("benchmarkRuns").currentIndex=0
             item("benchmarkSize").currentIndex=5
             item("benchmarkWorkload").currentIndex=4
             mouseClick(item("benchmarkStart"))
             compare(fake.last.test,"rnd1")
-            compare(summary.text,"1 run, " + sizeText("512 MiB") + " sample size")
+            compare(item("benchmarkSummary").text,"1 run, " + sizeText("512 MiB") + " sample size")
             keyClick(Qt.Key_Escape)
             verify(d.visible)
+            d.dialogWindow.close()
+            verify(d.dialogWindow.visible && d.visible)
             mouseClick(item("benchmarkClose"))
             verify(fake.cancelled)
-            app.finish({cancelled:true})
+            finishJob({cancelled:true})
             compare(d.status,"Stopped")
             d.close()
-            tryCompare(d,"visible",false)
+            tryVerify(() => !d?.visible)
             scene.width=390; scene.height=420
-            app.ask("benchmark","Benchmark Drive",true)
+            d = app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d,"opened",true)
             compare(d.title,"Benchmark Drive")
             verify(d.width<=scene.width && d.height<=scene.height)
@@ -3146,28 +3678,35 @@ Item {
             tryVerify(fits)
             d.start("seq1")
             verify(fake.last.whole && fake.last.key === undefined)
-            app.finish({staleTarget:true})
-            tryCompare(d,"visible",false)
+            finishJob({staleTarget:true})
+            tryVerify(() => !d?.visible)
         }
         function test_benchmark_size_and_advanced() {
-            const d = child("benchmark")
+            const d = app.ask("benchmark","Benchmark Drive",true)
             const item = name => findChild(d, "benchmark" + name)
-            app.ask("benchmark","Benchmark Drive",true)
             tryCompare(d, "opened", true)
             const size = item("Size")
             const list = size.popup.contentItem
             const advanced = item("Advanced")
             verify(!advanced.checked && !item("Preset").visible)
             compare(size.y,item("Workload").y)
+            wait(60)
+            const initial = d.dialogWindow.height
+            for (const expanded of [true,false]) {
+                advanced.click()
+                tryCompare(item("Preset"), "visible", expanded)
+                wait(60)
+                compare(d.dialogWindow.height, initial)
+            }
             const checkMenu = () => {
                 size.forceActiveFocus()
                 mouseClick(size)
                 tryCompare(size.popup,"opened",true)
                 compare(size.popup.width,size.width)
-                const edge = size.mapToItem(scene,0,size.height).y
-                const top = list.mapToItem(scene,0,0).y - size.popup.topPadding
+                const edge = size.mapToItem(d.dialogWindow.contentItem,0,size.height).y
+                const top = list.mapToItem(d.dialogWindow.contentItem,0,0).y - size.popup.topPadding
                 verify(Math.abs(top-edge) <= 1, "Test size must open directly below the field")
-                verify(top+size.popup.height <= scene.height)
+                verify(top + size.popup.height <= d.dialogWindow.height)
                 verify(list.interactive && list.contentHeight>list.height)
                 const bar = list.ScrollBar.vertical
                 tryVerify(() => bar.visible && bar.contentItem.width === 8)
@@ -3180,7 +3719,7 @@ Item {
             keyClick(Qt.Key_Return)
             tryCompare(size.popup,"visible",false)
             compare(d.mib,2048)
-            scene.width=390; scene.height=420
+            d.dialogWindow.width=378; d.dialogWindow.height=408
             wait(160)
             checkMenu()
             const before = list.contentY
@@ -3193,6 +3732,7 @@ Item {
             advanced.forceActiveFocus()
             keyClick(Qt.Key_Space)
             tryVerify(()=>item("Preset").visible)
+            tryVerify(() => d.contentItem.contentHeight >= item("Mixed").mapToItem(d.contentItem.contentItem,0,item("Mixed").height).y)
             const choose = (name,index) => {
                 const picker = item(name)
                 picker.currentIndex=index
@@ -3232,11 +3772,11 @@ Item {
             verify(!findChild(app,"healthShortcut"))
             app.drives = [Object.assign({},d,{healthLevel:1,healthIssues:["selftest"],badSectors:512})]
             compare(view.displayAssessment,"Warning")
-            const report = child("results")
             wait(140)
             compare(child("driveSummary0").lineCount,1)
             compare(child("healthShortcut").text,"Check Drive Health")
             mouseClick(child("healthShortcut"))
+            const report = child("results")
             tryCompare(report,"visible",true)
             compare(report.d.badSectors,512)
             compare(report.tolerance,"")
@@ -3267,19 +3807,18 @@ Item {
             compare(report.badSectorCount,localNumber(0))
             app.drives = [Object.assign({},d,{badSectors:-1})]
             compare(report.badSectorCount,"")
-            app.pending="scan"
-            app.finish({drives:[Object.assign({},d,{token:"changed"})]})
-            tryCompare(report,"visible",false)
+            simulate("scan")
+            finishJob({drives:[Object.assign({},d,{token:"changed"})]})
+            tryVerify(() => !report?.visible)
         }
         function test_health_test_actions_and_history() {
             const d = Object.assign({}, app.disk, {smart:true,smartEnabled:true,nvme:true,updated:1,
                 lifeRemaining:94, testStatus:"success"})
             app.drives = [d]
-            const report = child("results")
-            app.ask("smart","",true)
+            let report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
             const picker = findChild(report.contentItem,"selfTestType")
-            const button = findChild(report.contentItem,"selfTestButton")
+            let button = findChild(report.contentItem,"selfTestButton")
             compare(report.tolerance,"94% left")
             compare(report.badSectorCount,"")
             compare(report.lastTest,"No result recorded by Drives")
@@ -3290,7 +3829,7 @@ Item {
             compare(fake.last.kind,"extended")
             verify(fake.last.whole && fake.last.token===d.token && fake.last.disk===d.id)
             verify(!button.enabled)
-            app.finish({ok:true})
+            finishJob({ok:true})
             app.drives = [Object.assign({},d,{testStatus:"inprogress",testRemaining:64})]
             wait(80)
             verify(!picker.visible && report.visible)
@@ -3301,17 +3840,18 @@ Item {
             mouseClick(button)
             compare(fake.last.op,"abortTest")
             verify(fake.last.whole)
-            app.finish({ok:true})
+            finishJob({ok:true})
             app.drives = [Object.assign({},d,{testStatus:"aborted",testObserved:1767225600})]
             const date = new Date(1767225600000).toLocaleDateString(Qt.locale(), Locale.ShortFormat)
             verify(report.lastTest.includes(date) && report.lastTest.includes("Aborted"))
             report.close()
-            tryCompare(report,"visible",false)
-            app.ask("smart","",true)
+            tryVerify(() => !report?.visible)
+            report = app.ask("smart","",true)
             tryCompare(report,"opened",true)
+            button = findChild(report.contentItem,"selfTestButton")
             mouseClick(button)
             compare(fake.last.kind,"short")
-            app.finish({error:"Test unavailable"})
+            finishJob({error:"Test unavailable"})
             compare(report.lastTest,"Test unavailable")
             verify(button.enabled && report.visible)
             app.drives = [Object.assign({},d,{smartEnabled:false})]
@@ -3320,8 +3860,8 @@ Item {
             mouseClick(button)
             compare(app.pending,"selftest")
             report.close()
-            tryCompare(report,"visible",false)
-            app.finish({ok:true})
+            tryVerify(() => !report?.visible)
+            finishJob({ok:true})
             compare(child("statusBanner").text,"Self-test requested.")
             child("statusBanner").visible = false
         }
@@ -3369,18 +3909,19 @@ Item {
             report.close()
         }
         function test_reports_and_cancellation() {
-            let dialog=child("results")
-            app.ask("smart","Drive Health Status",true)
+            const before = fake.operations
+            let dialog = app.ask("smart","Drive Health Status",true)
             tryCompare(dialog,"visible",true)
             wait(100)
             dialog.close()
             tryVerify(()=>!app.pending)
             app.ask("delete","Delete Partition")
             let operation=child("operation")
-            tryCompare(operation,"visible",true)
+            tryCompare(operation,"opened",true)
+            tryCompare(operation.dialogWindow, "active", true)
             keyClick(Qt.Key_Escape)
             tryCompare(operation,"visible",false)
-            compare(fake.last.op,"scan")
+            compare(fake.operations,before)
         }
         function test_drive_overview_wording() {
             compare(child("driveOverview").text, "Drive overview:")
@@ -3555,7 +4096,7 @@ Item {
                     }
                 }
                 popup.close()
-                tryCompare(popup,"visible",false)
+                tryVerify(() => !popup?.visible)
             }
             const dialog = child("operation")
             app.openPartitionSettings(child("volumeMenu").tools)
@@ -3831,6 +4372,79 @@ Item {
             compare(detach.hint, "Detach Disk Image")
             verify(!child("ejectDrive").visible)
         }
+        function test_detach_image_dialog() {
+            const form = child("operation")
+            const action = child("apply")
+            const start = fake.operations
+            const disk = Object.assign(fixture(1,1)[0], {dev:"/dev/loop0", file:"/home/shy/Projects/e.img"})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            waitForRendering(child("detachImage"))
+            mouseClick(child("detachImage"))
+            tryCompare(form,"opened",true)
+            compare(form.title, child("detachImage").hint)
+            verify(child("operationIcon").visible)
+            compare(child("targetTitle").text,app.ltr("e.img"))
+            compare(child("targetSummary").text,app.subtitle(disk))
+            compare(child("targetDevice").text,app.ltr(disk.dev))
+            compare(child("detachPath").text,app.ltr(disk.file))
+            verify(child("detachPath").visible && !child("imagePath").visible)
+            verify(action.enabled && action.visible)
+            compare(action.icon.name,"media-eject")
+            compare(action.text,qsTranslate("OperationDialog","Detach"))
+            verify(action.width >= action.implicitWidth - 1)
+            mouseClick(child("cancelOperation"))
+            tryCompare(form,"visible",false)
+            compare(fake.operations,start)
+
+            const name = "תמונה (USB).img.xz"
+            const archive = "/home/shy/" + "Work גיבוי/".repeat(10) + name
+            const packed = Object.assign({}, disk, {file:"/tmp/#123 (deleted)", archive, ro:true, busy:true})
+            packed.volumes = [Object.assign({}, disk.volumes[0], {dev:"/dev/loop0p1", busy:true, mount:"/mnt/data"})]
+            app.drives = [packed]
+            app.selectDrive(packed)
+            waitForRendering(child("detachImage"))
+            mouseClick(child("detachImage"))
+            tryCompare(form,"opened",true)
+            compare(child("targetTitle").text,app.ltr(name))
+            compare(child("targetSummary").text,app.subtitle(packed))
+            const path = child("detachPath")
+            compare(path.text,app.ltr(archive))
+            tryVerify(() => path.lineCount > 1 && path.contentWidth <= path.width + 1)
+            verify(action.enabled && !findChild(form,"detachInUse"))
+            mouseClick(action)
+            tryCompare(form,"visible",false)
+            compare(fake.operations,start+1)
+            compare(fake.last.op,"detach")
+            compare(fake.last.disk,packed.id)
+            compare(fake.last.token,packed.token)
+            verify(fake.last.whole && !fake.last.file)
+            finishJob({ok:true})
+        }
+        function test_detach_unlocked_image() {
+            const disk = Object.assign(fixture(1,1)[0], {dev:"/dev/loop0", file:"/tmp/vault.img", busy:true})
+            Object.assign(disk.volumes[0], {dev:"/dev/loop0p1", busy:true, encrypted:true,
+                unlocked:true, mount:"", cleartext:{id:"mapped", mount:"", fs:"btrfs"}})
+            app.drives = [disk]
+            app.selectDrive(disk)
+            const button = child("detachImage")
+            waitForRendering(button)
+            mouseClick(button)
+            const form = child("operation")
+            tryCompare(form,"opened",true)
+            verify(!findChild(form,"detachInUse") && !child("toolUnavailable").visible)
+            verify(child("apply").enabled)
+            mouseClick(child("apply"))
+            tryCompare(form,"visible",false)
+            compare(fake.last.op,"detach")
+            compare(fake.last.disk,disk.id)
+            verify(fake.last.whole)
+            finishJob({ok:true})
+            const system = Object.assign({},disk,{system:true})
+            app.drives = [system]
+            app.selectDrive(system)
+            verify(!button.enabled)
+        }
         function test_unselected_partition_map() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -3934,6 +4548,10 @@ Item {
                 return menu.itemAt(menu.count - 1)
             }
             verify(last(driveMenu,"initialize").enabled)
+            const caption = qsTranslate("Operations", "Format Disk Image...")
+            compare(last(driveMenu,"initialize").text, caption)
+            verify(!driveMenu.items.some(a => ["autoclear","benchmark"].includes(a[0])))
+            compare(app.openTool("benchmark"), null)
             verify(last(volumeMenu,"format").enabled)
             verify(!driveMenu.items.find(item => item[0] === "restore")[4])
             driveMenu.open()
@@ -3942,6 +4560,11 @@ Item {
             const dialog = child("operation")
             tryCompare(dialog,"opened",true)
             verify(dialog.initializing && !findChild(dialog,"apply").enabled)
+            compare(dialog.title, caption.slice(0,-3))
+            verify(child("confirmQuestion").text.includes("GPT"))
+            compare(child("confirmWarning").text, qsTranslate("OperationDialog", "All partitions and files in this disk image will be removed."))
+            mouseClick(child("tableNone"))
+            verify(child("confirmQuestion").text.includes(qsTranslate("Workspace", "No partition table")))
             compare(app.pending,"")
             dialog.close()
             tryCompare(dialog,"visible",false)
@@ -3949,6 +4572,9 @@ Item {
             verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
             app.drives = [Object.assign({},d,{system:true,volumes:[Object.assign({},d.volumes[0],{system:true})]})]
             verify(!last(driveMenu,"initialize").enabled && !last(volumeMenu,"format").enabled)
+            app.drives = [Object.assign({}, d, {file:""})]
+            compare(last(driveMenu,"initialize").text, qsTranslate("Operations", "Format Drive..."))
+            verify(driveMenu.items.some(a => a[0] === "benchmark"))
         }
         function test_delete_partition() {
             scene.width = app.implicitWidth
@@ -4000,7 +4626,7 @@ Item {
             compare(fake.last.key, part.key)
             compare(fake.last.confirm, part.dev)
             verify(!fake.last.whole && fake.last.disk === disk.id && fake.last.token === disk.token)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog, "visible", false)
             tryVerify(() => !app.pending)
         }
@@ -4025,8 +4651,8 @@ Item {
             verify(device.visible && device.y >= title.y + title.height)
             compare(findChild(dialog, "confirmWarning").text, "All files on this partition will be removed.")
             mouseClick(findChild(dialog, "confirmYes"))
-            app.pending = "scan"
-            app.finish({drives:[Object.assign({}, disk, {token:"replacement"})]})
+            simulate("scan")
+            finishJob({drives:[Object.assign({}, disk, {token:"replacement"})]})
             tryCompare(dialog, "visible", false)
             verify(!app.pending)
         }
@@ -4150,6 +4776,7 @@ Item {
             compare(findChild(dialog, "confirmWarning").text, "All partitions and files on this drive will be removed.")
             verify(help.visible && !help.truncated && !zero.checked)
             compare(zero.Accessible.description, help.text)
+            verify(!help.text.includes("\n"), "Let the overwrite hint wrap at the available width")
             const initialHeight = dialog.height
             mouseClick(yes)
             verify(yes.checked && apply.enabled)
@@ -4203,7 +4830,7 @@ Item {
                 compare(fake.last.erase, name === "MBR")
                 compare(fake.last.confirm, app.disk.dev)
                 verify(fake.last.whole && fake.last.disk === app.disk.id && fake.last.token === app.disk.token)
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog, "visible", false)
             }
         }
@@ -4271,7 +4898,7 @@ Item {
             compare(slider.value,1310720)
             mouseClick(apply)
             compare(fake.last.mib,1310720)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_created_selection_data() {
@@ -4297,7 +4924,7 @@ Item {
             if (mode === "back") app.selectDrive(drive)
             const delayed = mode === "delayed" || mode === "manual"
             fake.snapshot = delayed ? before : after
-            app.finish(mode === "failed" ? {error:"Creation failed"} : {volume:result})
+            finishJob(mode === "failed" ? {error:"Creation failed"} : {volume:result})
             tryCompare(app,"pending","")
             if (delayed) {
                 compare(app.volumeKey,"gap")
@@ -4365,6 +4992,7 @@ Item {
             const options = picker.popup.contentItem
             const option = i => findChild(options.itemAtIndex(i),"filesystemOption")
             for (const i of [3,0,9,7,5,3]) {
+                options.positionViewAtIndex(i,ListView.Contain)
                 mouseMove(option(i),option(i).width/2,option(i).height/2)
                 tryCompare(option(i),"highlighted",true)
                 compare(picker.highlightedIndex,i)
@@ -4414,7 +5042,7 @@ Item {
             compare(fake.last.confirm,disk.dev)
             compare(fake.last.key,"gap")
             verify(fake.last.encrypt && !fake.last.whole)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_gpt_label_fallback() {
@@ -4439,7 +5067,7 @@ Item {
             apply.click()
             compare(fake.last.mountPoint,"/mnt/Projects")
             compare(fake.last.label,"Projects")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             delete v.fstab
             v.name = "Work גיבוי (2027)"
@@ -4501,7 +5129,7 @@ Item {
                 apply.click()
                 compare(fake.last.mountPoint,expected)
                 compare(fake.last.label,next)
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
             app.mountNames = []
@@ -4534,7 +5162,7 @@ Item {
                 apply.click()
                 compare(fake.last.confirm,v.dev)
                 compare(fake.last.mountPoint,source ? (prompt ? "/mnt/BACKUP" : "/mnt/TEST") : undefined)
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
         }
@@ -4592,7 +5220,7 @@ Item {
             apply.click()
             compare(fake.last.options,"nodev,noexec,"+internal)
             compare(fake.last.mountEntry,first)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_create_mount_flags() {
@@ -4627,7 +5255,7 @@ Item {
             apply.click()
             compare(fake.last.autoMount,true)
             verify(!("mountFlags" in fake.last))
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_mount_options() {
@@ -4673,7 +5301,7 @@ Item {
             compare(fake.last.mountType,"auto")
             compare(fake.last.options,"nosuid,nodev,nofail,x-gvfs-show")
             compare(fake.last.label,"/mnt/EFI")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             v.fstab = {source:"UUID="+v.uuid,type:"ext4",dir:"/mnt/Keep",options:"rw,nofail,custom=1"}
             openSettingsFor(disk)
@@ -4687,7 +5315,7 @@ Item {
             compare(fake.last.confirm,v.dev)
             compare(fake.last.options,"rw,nofail,custom=1,noauto")
             compare(fake.last.label,"/mnt/Keep")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             app.mountNames = []
         }
@@ -4737,7 +5365,7 @@ Item {
                 verify(!fake.last.options.split(",").includes(marker))
                 v.fstab = {source:fake.last.mountSource,dir:fake.last.label,type:"auto",options:fake.last.options}
                 app.mountNames = app.mountNames.concat([folder])
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
                 openSettingsFor(disk)
                 choosePartitionTool("fstab")
@@ -4750,7 +5378,7 @@ Item {
                 compare(fake.last.mountSource,"UUID="+v.uuid)
                 compare(fake.last.label,"/mnt/sandisk")
                 verify(fake.last.options.split(",").includes(marker))
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
             app.mountNames = []
@@ -4811,7 +5439,7 @@ Item {
                 compare(child("mountPoint").currentText,dir)
                 child("apply").click()
                 compare(fake.last.mountSource,expected)
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
             app.mountNames = []
@@ -4845,7 +5473,7 @@ Item {
                     apply.click()
                     compare(fake.last.mountSource,source)
                     compare(fake.last.label,"/mnt/"+label+(saved ? "2" : "51"))
-                    app.finish({staleTarget:true})
+                    finishJob({staleTarget:true})
                 } else dialog.close()
                 tryCompare(dialog,"visible",false)
             }
@@ -4890,7 +5518,7 @@ Item {
             compare(fake.last.mountSource,"UUID="+v.uuid)
             compare(fake.last.label,first.dir)
             compare(fake.last.options,first.options+",noauto")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             openSettingsFor(disk)
             choosePartitionTool("fstab")
@@ -4905,7 +5533,7 @@ Item {
             compare(fake.last.mountType,"ext4")
             compare(fake.last.options,"rw,nofail")
             compare(fake.last.label,next)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_auto_mount_create_naming() {
@@ -4951,7 +5579,7 @@ Item {
                 compare(fake.last.mountPoint,folder)
                 compare(fake.last.mountByManufacturer,byMaker)
                 compare(fake.last.mountSource,"uuid")
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
             app.mountNames = []
@@ -5002,7 +5630,7 @@ Item {
             compare(fake.last.mountPoint,"/mnt/Projects")
             compare(fake.last.mountSource,"uuid")
             compare(fake.last.label,"Projects")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             app.mountNames = []
         }
@@ -5038,7 +5666,7 @@ Item {
                 child("apply").click()
                 compare(fake.last.label,dir)
                 compare(fake.last.mountSource,"UUID="+v.uuid)
-                app.finish({staleTarget:true})
+                finishJob({staleTarget:true})
                 tryCompare(dialog,"visible",false)
             }
             app.mountNames = []
@@ -5074,9 +5702,10 @@ Item {
             // The original model can have every category even when the style
             // discards all of them. Inspect the rendered headings in row order.
             waitForRendering(list,500)
-            const image = grabImage(captureBounds)
+            captureBounds.parent = list.Window.window.contentItem
             const headings = []
             for (let i = 0; i < picker.count; ++i) {
+                list.positionViewAtIndex(i,ListView.Contain)
                 const row = list.itemAtIndex(i)
                 const label = findChild(row,"filesystemHeading")
                 if (!label.visible) continue
@@ -5084,7 +5713,9 @@ Item {
                 const pos = label.mapToItem(list,0,0)
                 verify(pos.y >= 0 && pos.y + label.height <= list.height, label.text)
                 // A blank space reserved for the heading must fail too.
-                const center = label.mapToItem(scene,0,label.height / 2)
+                waitForRendering(list,500)
+                const image = grabImage(captureBounds)
+                const center = label.mapToItem(captureBounds,0,label.height / 2)
                 const scale = scene.Screen.devicePixelRatio
                 const x = Math.round(center.x * scale)
                 const y = Math.round(center.y * scale)
@@ -5095,6 +5726,7 @@ Item {
                 verify(painted, "Blank heading: " + label.text)
                 headings.push(label.text)
             }
+            list.positionViewAtIndex(picker.highlightedIndex,ListView.Contain)
             compare(headings,expected)
         }
         function test_filesystem_groups() {
@@ -5214,6 +5846,39 @@ Item {
             compare(control("first").text, "")
             compare(control("second").text, "")
         }
+        function test_disk_image_encryption_default() {
+            const disk = fixture(1,2)[0]
+            disk.file = "/tmp/Projects.img"
+            const dialog = child("operation")
+            const editor = dialog.encryptionDialog
+            const control = name => findChild(editor.contentItem, name)
+            for (const op of ["format", "encrypt", "create"]) {
+                if (op === "create")
+                    Object.assign(disk.volumes[0], {free:true, filesystem:false, dev:"", fs:"", label:""})
+                app.drives = [disk]
+                app.selectDrive(disk)
+                app.selectVolume(disk.volumes[0].key)
+                if (op === "encrypt") {
+                    openSettingsFor(disk)
+                    choosePartitionTool("encrypt")
+                } else {
+                    app.ask(op, op === "create" ? "Create Partition" : "Format Partition")
+                }
+                tryCompare(dialog,"opened",true)
+                mouseClick(findChild(dialog,"encrypt"))
+                tryCompare(editor,"opened",true)
+                if (op !== "encrypt") control("enable").click()
+                verify(control("password").checked && control("first").visible)
+                verify(control("tpm").enabled && !control("tpm").checked)
+                compare(control("recovery").text, "")
+                control("tpm").click()
+                verify(control("recovery").length > 0)
+                editor.reject()
+                tryCompare(editor,"visible",false)
+                dialog.close()
+                tryCompare(dialog,"visible",false)
+            }
+        }
         function test_partition_encryption_tpm() {
             scene.width = app.implicitWidth
             scene.height = app.implicitHeight
@@ -5261,7 +5926,7 @@ Item {
             mouseClick(findChild(dialog,"apply"))
             compare(fake.last.encryptionMode,"tpm")
             compare(fake.last.newPassword, fake.newRecoveryKey())
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             compare(editor.key,"")
         }
@@ -5275,8 +5940,8 @@ Item {
             findChild(editor.contentItem,"enable").click()
             const recovery = findChild(editor.contentItem,"recovery")
             verify(recovery.length > 0)
-            app.pending = "scan"
-            app.finish({drives:[]})
+            simulate("scan")
+            finishJob({drives:[]})
             tryCompare(dialog,"visible",false)
             tryCompare(editor,"visible",false)
             compare(recovery.text,"")
@@ -5301,8 +5966,8 @@ Item {
             verify(dialog.formatIssue.includes("FAT32"))
             picker.currentIndex = picker.indexOfValue("exfat")
             compare(dialog.formatIssue,"")
-            app.pending = "scan"
-            app.finish({drives:[disk], formats:app.formats.slice()})
+            simulate("scan")
+            finishJob({drives:[disk], formats:app.formats.slice()})
             compare(picker.currentText,"exFAT")
         }
         function test_partition_format_options() {
@@ -5354,7 +6019,7 @@ Item {
             compare(fake.last.kind, "exfat")
             compare(fake.last.label, "PROJECTS")
             verify(fake.last.erase && !fake.last.encrypt && !fake.last.whole)
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
         }
         function test_confirmation_and_bidi(){
@@ -5392,7 +6057,7 @@ Item {
             verify(fake.last.encrypt && fake.last.encryptionMode === "password")
             compare(fake.last.newPassword, "test")
             compare(fake.last.repeat, "test")
-            app.finish({staleTarget:true})
+            finishJob({staleTarget:true})
             tryCompare(dialog,"visible",false)
             compare(dialog.encryptionDialog.key, "")
             tryVerify(()=>!app.pending)

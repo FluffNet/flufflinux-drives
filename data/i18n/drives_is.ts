@@ -931,6 +931,10 @@ Ef þú færðir diskan í annan tölvu eða endursetja TPM-síma, þá verður 
         <translation>Öll skrár á þessum skiptingu verða fjarlægð.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Öllum disksneiðum og skrám í þessari diskmynd verður eytt.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Öll deild og skrár á þessum diskur verða fjarlægð.</translation>
     </message>
@@ -953,10 +957,6 @@ Ef þú færðir diskan í annan tölvu eða endursetja TPM-síma, þá verður 
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Að skrifa þessa disk mynd mun yfirskrifa allar til staðar gögn á þessum deild.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Settu á hrá diskmynd sem lykil tæki.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Ef þú færðir diskan í annan tölvu eða endursetja TPM-síma, þá verður 
         <translation>Búðu til og festðu í skortur hrá mynd. Veldu nýtt skránafn.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klóna</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Búa til</translation>
     </message>
@@ -1097,8 +1101,8 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskin tengd þar til
         <translation>Eyða</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Afhentar þegar ekki lengur notað</translation>
+        <source>Detach</source>
+        <translation>Aftengja</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskann tengd þar ti
         <translation>Til eldri tölva og tæki</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Forsníða diskmynd (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Skipuleggja þetta diski með %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Fyrst geymdu back up skjöl ūínar. Haltu tölvunni á og diskann tengd þar ti
         <translation>GPT Merking: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Hjálpar til að vernda persónuvernd þína ef þú losnar eða færir eignarhald á diskinn.
-Þetta getur tekið langan tíma.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Hjálpar til að vernda persónuvernd þína ef þú losnar eða færir eignarhald á diskinn. Þetta getur tekið langan tíma.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Skrifaðu mynd af deildinni...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Sjálfvirk afrit...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Gæðsluskoðun á diski...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>Skildu</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klóna diskmynd...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Flögg</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Forsníða diskmynd...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Hætt var við klónun diskmyndar</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Skildu mynd af diskinu</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Skilmynd af diskinu</translation>
+        <translation>Aftengja diskmynd</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>이 파티션의 모든 파일은 삭제됩니다.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>이 디스크 이미지의 모든 파티션과 파일이 삭제됩니다.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>이 디스크의 모든 파티션과 파일은 삭제됩니다.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>이 디스크 이미지를 작성하면 이 파티션에 있는 모든 데이터가 덮어쓰게 됩니다.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>루프 장치로 원본 디스크 이미지를 첨부합니다.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>희귀한 원료 이미지를 만들고 붙여넣으십시오. 새로운 파일 이름을 선택하세요.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>복제</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>만들기</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>삭제</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>더 이상 사용되지 않을 때 분리</translation>
+        <source>Detach</source>
+        <translation>분리</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>오래된 컴퓨터 및 장치</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>디스크 이미지 포맷 (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1를 사용하여 이 디스크를 포맷합니까?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT 레이블: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>디스크의 소유권을 포기하거나 이전하면 개인 정보를 보호할 수 있습니다.
-이 과정은 시간이 오래 걸릴 수 있습니다.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>디스크의 소유권을 포기하거나 이전하면 개인 정보를 보호할 수 있습니다. 이 과정은 시간이 오래 걸릴 수 있습니다.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>파티션 이미지를 작성...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>자동 분리...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>디스크 성능 검사...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>확인</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>디스크 이미지 복제...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>플래그</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>디스크 이미지 포맷...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>디스크 이미지 복제가 취소되었습니다</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>디스크 이미지를 생성하는 것은 취소되었습니다</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>디스크 이미지</translation>
+        <translation>디스크 이미지 분리</translation>
     </message>
     <message>
         <source>Disk image</source>

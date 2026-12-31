@@ -36,7 +36,8 @@ ColumnLayout {
                     : link.rate ? qsTr("%1 GT/s").arg(link.rate) : ""
         return [speed, link.lanes ? "x" + link.lanes : ""].filter(Boolean).join(" ")
     }
-    readonly property string interfaceText: {
+    readonly property string interfaceText: interfaceFor(d)
+    function interfaceFor(d) {
         const link = d.pcie
         if (link) {
             const current = ("PCIe " + linkMode(link)).trim()
@@ -54,13 +55,25 @@ ColumnLayout {
         return [bus.toUpperCase(), speed].filter(Boolean).join(" ")
     }
     readonly property string table: d.table === "gpt" ? qsTr("GUID Partition Table (GPT)") : d.table === "dos" ? qsTr("Master Boot Record (MBR)") : d.table || ""
-    readonly property bool hasSmartData: !!(d.smart && d.smartEnabled && d.updated)
-    readonly property bool hasLife: hasSmartData && Number.isInteger(d.lifeRemaining)
-                                    && d.lifeRemaining >= 0 && d.lifeRemaining <= 100
-    readonly property int heat: hasSmartData ? (d.temperatureLevel || 0) : 0
-    readonly property int health: hasSmartData ? (d.healthLevel || 0) : 0
+    // The health window can be showing a different drive from the sidebar.
+    function healthFor(drive) {
+        const hasSmartData = !!(drive.smart && drive.smartEnabled && drive.updated)
+        const hasLife = hasSmartData && Number.isInteger(drive.lifeRemaining)
+            && drive.lifeRemaining >= 0 && drive.lifeRemaining <= 100
+        const heat = hasSmartData ? (drive.temperatureLevel || 0) : 0
+        const health = hasSmartData ? (drive.healthLevel || 0) : 0
+        const severity = Math.max(health, heat)
+        const status = !hasSmartData ? qsTr("Unknown") : severity === 2 ? qsTr("Critical")
+                     : severity === 1 ? qsTr("Warning") : qsTr("Healthy")
+        const healthy = hasSmartData && severity === 0
+        const displayStatus = healthy
+            ? "<font color=\"" + app.ink.positive + "\">" + status + "</font>" : status
+        return {hasSmartData, hasLife, heat, health, severity, status, healthy, displayStatus}
+    }
+    readonly property var readings: healthFor(d)
     readonly property string temperatureText: {
-        if (!hasSmartData) return ""
+        if (!readings.hasSmartData) return ""
+        const heat = readings.heat
         if (!(d.temperature > 0 && d.temperature < 65535))
             return heat ? qsTr("Drive reports a temperature warning") : ""
         const degrees = Math.round(d.temperature - 273.15)
@@ -69,14 +82,8 @@ ColumnLayout {
         if (heat === 1) return qsTr("%1 °C (high)").arg(degrees)
         return qsTr("%1 °C").arg(degrees)
     }
-    readonly property int severity: Math.max(health, heat)
-    readonly property string status: !hasSmartData ? qsTr("Unknown")
-                                      : severity === 2 ? qsTr("Critical")
-                                      : severity === 1 ? qsTr("Warning") : qsTr("Healthy")
-    readonly property bool healthy: hasSmartData && severity === 0
-    readonly property string displayStatus: healthy
-        ? "<font color=\"" + app.ink.positive + "\">" + status + "</font>" : status
-    readonly property string assessment: assessmentText(status)
+    readonly property string displayStatus: readings.displayStatus
+    readonly property string assessment: assessmentText(readings.status)
     readonly property string displayAssessment: assessmentText(displayStatus)
     function assessmentText(state) {
         if (!d.smart) return ""
@@ -113,14 +120,14 @@ ColumnLayout {
         ink: view.app.ink
         Layout.fillWidth: true
         rows: [
-            [qsTr("Image file:"),view.d.file],
+            [qsTr("Image file:"),view.d.archive || view.d.file],
             [qsTr("Serial number:"),view.d.serial],
             [qsTr("Firmware revision:"),view.d.revision],
             [qsTr("Capacity:"),view.d.size ? view.app.size(view.d.size) + " (" + Number(view.d.size).toLocaleString(Qt.locale(),"f",0) + qsTr(" bytes)") : ""],
             [qsTr("Partitioning:"),view.table],
             [qsTr("Interface:"),view.interfaceText],
-            [qsTr("Health:"),view.displayAssessment,view.severity,"",view.severity ? healthAction : null,view.healthy],
-            [qsTr("Temperature:"),view.temperatureText,view.heat,
+            [qsTr("Health:"),view.displayAssessment,view.readings.severity,"",view.readings.severity ? healthAction : null,view.readings.healthy],
+            [qsTr("Temperature:"),view.temperatureText,view.readings.heat,
                 view.d.warningC && view.d.criticalC ? qsTr("High at %1 °C, critical at %2 °C").arg(view.d.warningC).arg(view.d.criticalC) : ""]
         ]
     }

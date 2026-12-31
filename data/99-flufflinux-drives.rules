@@ -9,7 +9,7 @@ polkit.addRule(function(action, subject) {
             "encrypted-unlock", "encrypted-unlock-system", "encrypted-unlock-other-seat",
             "encrypted-unlock-crypttab", "encrypted-lock-others",
             "encrypted-change-passphrase", "encrypted-change-passphrase-system",
-            "loop-setup", "loop-delete-others", "loop-modify-others", "manage-swapspace",
+            "loop-setup", "loop-delete-others", "manage-swapspace",
             "power-off-drive", "power-off-drive-system", "power-off-drive-other-seat",
             "eject-media", "eject-media-system", "eject-media-other-seat",
             "modify-device", "modify-device-system", "modify-device-other-seat",

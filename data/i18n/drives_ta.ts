@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>இந்த பிரிவில் உள்ள அனைத்து கோப்புகளும் நீக்கப்படும்.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>இந்த வட்டுப் படிமத்தில் உள்ள அனைத்து பகிர்வுகளும் கோப்புகளும் நீக்கப்படும்.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>இந்த வட்டு அனைத்து பகிர்வுகள் மற்றும் கோப்புகளை நீக்கப்படும்.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>இந்த வட்டு படத்தை எழுதுவது இந்த பகிர்வில் உள்ள அனைத்து தரவுகளையும் மேலெழுதி விடும்.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ஒரு சுழற்சி சாதனமாக ஒரு மூல வட்டு படத்தை இணைக்கவும்.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ஒரு அரிதான மூல படத்தை உருவாக்கி இணைக்கவும். புதிய கோப்பு பெயரைத் தேர்ந்தெடுக்கவும்.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>நகலெடு</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>உருவாக்கு</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>நீக்கு</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>இனி பயன்படுத்தப்படாத போது தனிமைப்படுத்தல்</translation>
+        <source>Detach</source>
+        <translation>துண்டி</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>பழைய கணினிகள் மற்றும் சாதனங்களுக்கான</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>வட்டுப் படிமத்தை வடிவமை (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1 பயன்படுத்தி இந்த வட்டு வடிவமைக்க?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT பெயர்: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>நீங்கள் டிஸ்க் உரிமையை கைவிடுகிறீர்களா அல்லது மாற்றினால் உங்கள் தனியுரிமையை பாதுகாக்க உதவுகிறது.
-இந்த செயல்முறை நீண்ட நேரம் ஆகலாம்.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>நீங்கள் டிஸ்க் உரிமையை கைவிடுகிறீர்களா அல்லது மாற்றினால் உங்கள் தனியுரிமையை பாதுகாக்க உதவுகிறது. இந்த செயல்முறை நீண்ட நேரம் ஆகலாம்.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>பிரிவு படத்தை எழுது...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>தானியங்கி பிரிவு...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>டிஸ்க் செயல்திறன் சோதனை...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>சரிபார்த்து</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>வட்டுப் படிமத்தை நகலெடு...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>கொடிகள்</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>வட்டுப் படிமத்தை வடிவமை...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>வட்டுப் படிமத்தை நகலெடுப்பது ரத்து செய்யப்பட்டது</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>வட்டு படத்தை உருவாக்கப்பட்டது ரத்து செய்யப்பட்டது</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>தனிமைப்படுத்தப்பட்ட வட்டு படம்</translation>
+        <translation>வட்டு பிம்பத்தைத் துண்டி</translation>
     </message>
     <message>
         <source>Disk image</source>

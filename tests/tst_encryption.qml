@@ -34,6 +34,7 @@ TestCase {
 
     EncryptionDialog {
         id: dialog
+        owner: suite
         encryptionBackend: mock
     }
 
@@ -61,8 +62,8 @@ TestCase {
                 wait(60)
                 verify(dialog.height <= h, dialog.height + " > " + h)
                 const apply = control("apply")
-                const y = apply.mapToItem(suite,0,0).y
-                verify(y >= 0 && y + apply.height <= h)
+                const y = apply.mapToItem(dialog.dialogWindow.contentItem,0,0).y
+                verify(y >= 0 && y + apply.height <= dialog.dialogWindow.height)
                 const scroll = control("encryptionFields")
                 if (h === 356) {
                     verify(scroll.contentHeight > scroll.height)
@@ -75,6 +76,22 @@ TestCase {
             }
         } finally {
             suite.height = originalHeight
+        }
+    }
+
+    function test_method_height() {
+        const before = mock.count
+        dialog.configure(true, true)
+        tryCompare(dialog, "opened", true)
+        wait(60)
+        compare(mock.count, before)
+        const initial = dialog.dialogWindow.height
+        const scroll = control("encryptionFields")
+        for (const method of ["tpm","password","tpm","password"]) {
+            control(method).click()
+            wait(60)
+            compare(dialog.dialogWindow.height, initial)
+            verify(scroll.contentHeight <= scroll.height + 1, method + " needs " + scroll.contentHeight + ", got " + scroll.height)
         }
     }
 
@@ -148,6 +165,7 @@ TestCase {
         control("enable").click()
         const save = control("saveKey")
         const picker = control("saveDialog")
+        compare(picker.parentWindow, dialog.dialogWindow)
         compare(picker.fileMode, Dialogs.FileDialog.SaveFile)
         verify(!(picker.options & Dialogs.FileDialog.DontUseNativeDialog))
         const status = control("saveStatus")
@@ -288,13 +306,14 @@ TestCase {
         compare(control("password").visible, false)
         compare(control("first").visible, false)
         compare(control("recovery").visible, false)
-        compare(dialog.width, 560)
-        const collapsedHeight = dialog.height
+        tryCompare(dialog.dialogWindow, "width", 560)
+        wait(50)
+        const initialHeight = dialog.dialogWindow.height
         compare(control("recovery").text, "")
         compare(control("apply").enabled, false)
         control("enable").click()
-        tryVerify(() => dialog.height > collapsedHeight)
-        compare(dialog.width, 680)
+        tryCompare(dialog.dialogWindow, "width", 680)
+        tryVerify(() => dialog.dialogWindow.height > initialHeight)
         compare(control("tpm").visible, true)
         compare(control("password").visible, true)
         compare(control("tpm").checked, data.tpm)
@@ -321,9 +340,10 @@ TestCase {
         dialog.configure(data.portable)
         tryCompare(dialog, "opened", true)
         compare(control("enable").checked, true)
+        tryCompare(dialog.dialogWindow, "width", 680)
         control("enable").click()
-        tryCompare(dialog, "height", collapsedHeight)
-        compare(dialog.width, 560)
+        tryCompare(dialog.dialogWindow, "width", 560)
+        tryCompare(dialog.dialogWindow, "height", initialHeight)
         compare(control("apply").enabled, true)
         dialog.reject()
         tryCompare(dialog, "visible", false)

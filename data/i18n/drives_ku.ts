@@ -931,6 +931,10 @@ Eger hûn diskê veguherînin komputera din an jî çipê TPMê ji nû ve saz bi
         <translation>Hemû pelên vê partîsyona wê bên rakirin.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Dê hemû beş û pelên di vê wêneya dîskê de bên jêbirin.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Hemû partîyon û pelên li ser vê diskê wê bên rakirin.</translation>
     </message>
@@ -953,10 +957,6 @@ Eger hûn diskê veguherînin komputera din an jî çipê TPMê ji nû ve saz bi
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Nivîskirina vê dîskê wê hemû daneyên heyî li ser vê partîsyona de ji serî ve binivîse.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Bişîne dîsk raw image wek cîhaza loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Eger hûn diskê veguherînin komputera din an jî çipê TPMê ji nû ve saz bi
         <translation>Bi wêneyeke raw kêm çêke û girê bide. Naveke nû ya pelê hilbijêre.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klon bike</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Biafirîne</translation>
     </message>
@@ -1097,8 +1101,8 @@ Pêşî pelên xwe piştevaniya. Komputera xwe bi kar bînin û diskê girêday�
         <translation>Jê bibe</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Dema ku êdî nayê bikaranîn, bêne avêtin</translation>
+        <source>Detach</source>
+        <translation>Veqetîne</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
         <translation>Ji bo kompîter û cîhazên kevn</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Wêneya dîskê format bike (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Ev disk bi bikaranîna %1 format?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Pêşî pelên xwe piştevaniya. Komputera xwe û diskê girêdayî bimînin het
         <translation>GPT Etiket: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ew alîkarî ji parastina taybetmendiya xwe eger tu ji bo destûr an jî veguhastina xwediyêya diskê.
-Ev pêvajo dikare demeke dirêj bigire.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ew alîkarî ji parastina taybetmendiya xwe eger tu ji bo destûr an jî veguhastina xwediyêya diskê. Ev pêvajo dikare demeke dirêj bigire.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
         <translation>Bişkînin dîmenê partîsyona...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatîk...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testê performansa diskê...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
     <message>
         <source>Check</source>
         <translation>Çek</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Wêneya dîskê klon bike...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
     <message>
         <source>Flags</source>
         <translation>Al</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Wêneya dîskê format bike...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Klonkirina wêneya dîskê hat betalkirin</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Create disk image hate betalkirin</translation>
     </message>
@@ -2327,7 +2341,7 @@ Ev pêvajo dikare demeke dirêj bigire.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Dîskê bêkêmahî</translation>
+        <translation>Wêneya dîskê veqetîne</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -1,12 +1,12 @@
 //! Release the selected drive or partition and its dependent volumes before a
-//! UDisks operation. Only confirmed formatting and deletion may force an unmount.
+//! UDisks operation. Eject and image detach retry busy unmounts once.
 use super::*;
 use std::{cmp::Reverse, collections::HashSet, thread, time::Duration};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum Mode {
     Eject,
-    Lock,
+    Graceful,
     ForceUnmount,
 }
 
@@ -52,7 +52,9 @@ fn plan<'a>(drives: &'a [Json], disk: &'a Json) -> Result<Vec<Step<'a>>> {
             if b(v, "unlocked") {
                 let mut children = drives.iter().filter(|child| s(child, "backing") == id);
                 let child = children.next().ok_or(StaleTarget)?;
-                if children.next().is_some() {
+                if children.next().is_some()
+                    || (v["cleartextId"].is_string() && child["id"] != v["cleartextId"])
+                {
                     return Err(StaleTarget.into());
                 }
                 pending.push(child);
@@ -91,10 +93,10 @@ fn options(mode: Mode, step: &Step) -> Options<'static> {
     opts
 }
 
-fn run_step(c: &Connection, step: &Step, mode: Mode) -> Result<()> {
+fn run_step(c: &Connection, step: &Step, mode: Mode) -> zbus::Result<()> {
     let mut opts = options(mode, step);
     opts.extend(session::options());
-    match session::invoke(c, step.id, || {
+    session::invoke(c, step.id, || {
         c.call_method(
             Some(SERVICE),
             step.id,
@@ -102,15 +104,12 @@ fn run_step(c: &Connection, step: &Step, mode: Mode) -> Result<()> {
             step.method,
             &opts,
         )
-    }) {
-        Ok(_) => Ok(()),
-        Err(zbus::Error::MethodError(name, _, _)) if name.ends_with(".DeviceBusy") => Err(format!(
-            "{} is still in use. Close any open files and try again.",
-            step.dev
-        )
-        .into()),
-        Err(e) => Err(e.into()),
-    }
+    })
+    .map(|_| ())
+}
+
+fn busy(error: &zbus::Error) -> bool {
+    matches!(error, zbus::Error::MethodError(name, _, _) if name.as_str() == "org.freedesktop.UDisks2.Error.DeviceBusy")
 }
 
 pub(super) fn refresh<'a>(current: &'a [Json], disk: &Json, selected: &Json) -> Result<&'a Json> {
@@ -148,7 +147,26 @@ pub(super) fn prepare(
         return Err("Cannot release a partition that is still in use.".into());
     }
     for (index, step) in steps.iter().enumerate() {
-        run_step(c, step, mode)?;
+        let mut result = run_step(c, step, mode);
+        if mode == Mode::Eject && step.method == "Unmount" && result.as_ref().is_err_and(busy) {
+            // Recheck the device, mappings and exact mount points before escalating.
+            let current = scan(&objects(c)?);
+            let latest = refresh(&current, disk, selected)?;
+            if plan(&current, latest)? != steps[index..] {
+                return Err(StaleTarget.into());
+            }
+            result = run_step(c, step, Mode::ForceUnmount);
+        }
+        if let Err(error) = result {
+            if busy(&error) {
+                return Err(format!(
+                    "{} is still in use. Close any open files and try again.",
+                    step.dev
+                )
+                .into());
+            }
+            return Err(error.into());
+        }
         // A successful call can precede its property change on the bus.
         // Never act on newly mounted volumes or a replacement device.
         for retry in 0..=20 {
@@ -316,6 +334,28 @@ mod tests {
         assert!(target(&drives, &q).is_ok());
         drives[0]["token"] = json!("new");
         assert!(target(&drives, &q).unwrap_err().is::<StaleTarget>());
+    }
+
+    #[test]
+    fn detach_only_releases_the_selected_loop_and_locks_unmounted_children() {
+        let mut drives = [
+            json!({"id":"loop","token":"now","file":"/vault.img","busy":true,"volumes":[
+                {"id":"p1","unlocked":true,"held":true,"cleartextId":"clear"}]}),
+            json!({"id":"clear","backing":"p1","mount":""}),
+            json!({"id":"other","mount":"/mnt/data"}),
+        ];
+        let q = json!({"op":"detach","disk":"loop","whole":true,"token":"now"});
+        let (d, _) = target(&drives, &q).unwrap();
+        let steps = plan(&drives, d).unwrap();
+        assert_eq!(steps.len(), 1);
+        assert_eq!((steps[0].id, steps[0].method), ("p1", "Lock"));
+        drives[1]["system"] = json!(true);
+        assert!(plan(&drives, &drives[0]).is_err());
+        drives[0]["system"] = json!(true);
+        assert!(target(&drives, &q).is_err());
+        drives[0]["system"] = json!(false);
+        drives[0]["file"] = json!("");
+        assert!(target(&drives, &q).is_err());
     }
 
     #[test]

@@ -931,6 +931,10 @@ Jika Anda memindahkan disk ke komputer lain atau mengatur kembali chip TPM, maka
         <translation>Semua file di partisi ini akan dihapus.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Semua partisi dan berkas dalam citra diska ini akan dihapus.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Semua partisi dan file pada disk ini akan dihapus.</translation>
     </message>
@@ -953,10 +957,6 @@ Jika Anda memindahkan disk ke komputer lain atau mengatur kembali chip TPM, maka
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Menulis gambar disk ini akan menulis ulang semua data yang ada di partisi ini.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Pasang gambar disk mentah sebagai perangkat loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Jika Anda memindahkan disk ke komputer lain atau mengatur kembali chip TPM, maka
         <translation>Buat dan tempel gambar mentah yang langka. Pilih nama file baru.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kloning</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Buat</translation>
     </message>
@@ -1097,8 +1101,8 @@ Memasuki filemu dulu. Jaga komputer dan disk terhubung sampai dekripsi selesai.<
         <translation>Hapus</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Putus saat tidak lagi digunakan</translation>
+        <source>Detach</source>
+        <translation>Lepaskan</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Memasuki filemu dulu. Tetap menghidupkan komputer dan disknya sampai encryption 
         <translation>Untuk komputer dan perangkat yang lebih tua</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Format citra diska (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Format disk ini menggunakan %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Memasuki filemu dulu. Tetap menghidupkan komputer dan disknya sampai encryption 
         <translation>GPT Label: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Membantu melindungi privasi Anda jika Anda membuang atau mentransfer kepemilikan disk.
-Proses ini bisa memakan waktu lama.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Membantu melindungi privasi Anda jika Anda membuang atau mentransfer kepemilikan disk. Proses ini bisa memakan waktu lama.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Proses ini bisa memakan waktu lama.</translation>
         <translation>Tulis gambar partisi...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Detach otomatis...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Tes kinerja disk...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Proses ini bisa memakan waktu lama.</translation>
     <message>
         <source>Check</source>
         <translation>Periksa</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kloning citra diska...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Proses ini bisa memakan waktu lama.</translation>
     <message>
         <source>Flags</source>
         <translation>Flag</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Format citra diska...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Proses ini bisa memakan waktu lama.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kloning citra diska dibatalkan</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Buat gambar disk dibatalkan</translation>
     </message>
@@ -2327,7 +2341,7 @@ Proses ini bisa memakan waktu lama.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Gambar Disk Detach</translation>
+        <translation>Lepaskan citra diska</translation>
     </message>
     <message>
         <source>Disk image</source>

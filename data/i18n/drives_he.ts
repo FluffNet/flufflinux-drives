@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>כל הקבצים במחיצה זו יוסרו.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>כל המחיצות והקבצים בתמונת הדיסק הזו יימחקו.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>כל המחיצות והקבצים בכונן זה יוסרו.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>כתיבת תמונת המחיצה תחליף את הנתונים במחיצה זו.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>חיבור תמונת דיסק גולמית כהתקן לולאה.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>יצירה וחיבור של תמונת דיסק גולמית ודלילה. יש לבחור שם קובץ חדש.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>שכפול</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>יצירה</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>מחיקה</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ניתוק בתום השימוש</translation>
+        <source>Detach</source>
+        <translation>ניתוק</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>למחשבים ולהתקנים ישנים</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>לפרמט את תמונת הדיסק (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>לפרמט כונן זה באמצעות %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>תווית GPT: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>מסייע בהגנה על הפרטיות בעת השלכת הכונן או העברת הבעלות עליו.
-התהליך עשוי להימשך זמן רב.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>מסייע בהגנה על הפרטיות בעת השלכת הכונן או העברת הבעלות עליו. התהליך עשוי להימשך זמן רב.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>כתיבת תמונת מחיצה...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>ניתוק אוטומטי...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>בדיקת ביצועי הכונן...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>בדיקה</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>שכפול תמונת דיסק...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>מאפיינים</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>פרמוט תמונת דיסק...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2312,6 +2322,10 @@ This process can take a long time.</source>
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>זכויות יוצרים © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>שכפול תמונת הדיסק בוטל</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

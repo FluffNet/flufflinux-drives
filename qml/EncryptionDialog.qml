@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs as Dialogs
 import QtCore
 
-Dialog {
+DriveDialog {
     id: dialog
     readonly property ReadableColors ink: ReadableColors { background: dialog.palette.window }
     required property var encryptionBackend
@@ -18,14 +18,13 @@ Dialog {
     property bool replacing: false
 
     title: qsTr("Encryption")
-    anchors.centerIn: parent
+    property Item sizeReference: owner
     property real sizeFactor: 1
-    width: Math.min(Math.round((enabledBox.checked ? 680 : 560) * sizeFactor), parent ? parent.width - 24 : 680)
-    height: parent ? Math.min(implicitHeight, parent.height - 24) : implicitHeight
+    property real methodHeight: 0
+    readonly property real expandedWidth: Math.min(Math.round(680 * sizeFactor), sizeReference.width - 24)
+    width: enabledBox.checked ? expandedWidth : Math.min(Math.round(560 * sizeFactor), sizeReference.width - 24)
+    height: Math.min(implicitHeight, sizeReference.height - 24)
     padding: 20
-    modal: true
-    focus: true
-    closePolicy: Popup.CloseOnEscape
 
     palette.window: Kirigami.Theme.backgroundColor
     palette.windowText: Kirigami.Theme.textColor
@@ -47,6 +46,9 @@ Dialog {
         tpm.checked = tpmAvailable && (mode === "tpm" || (mode === "off" && !portable))
         password.checked = !tpm.checked
         replacing = mode === "password"
+        // Measure both methods without switching the selected one or creating a key.
+        methodHeight = Math.max(pageHeight(passwordFields),
+                                tpmAvailable ? pageHeight(tpmFields) : 0) / sizeFactor
         scroll.contentY = 0
         open()
         enabledBox.forceActiveFocus()
@@ -82,7 +84,8 @@ Dialog {
             objectName: "encryptionFields"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            implicitHeight: fields.implicitHeight
+            implicitHeight: choices.implicitHeight + (enabledBox.checked
+                            ? fields.spacing + Math.ceil(dialog.methodHeight * dialog.sizeFactor) : 0)
             contentHeight: fields.implicitHeight
 
             function revealFocus() {
@@ -103,36 +106,46 @@ Dialog {
             onHeightChanged: Qt.callLater(revealFocus)
             ColumnLayout {
                 id: fields
+                // Measure hidden methods at the width they will have when enabled.
+                readonly property real methodWidth: Math.max(0, dialog.expandedWidth - dialog.leftPadding
+                                                              - dialog.rightPadding - scroll.gutter)
                 width: Math.max(0, scroll.width - scroll.gutter)
                 x: scroll.LayoutMirroring.enabled ? scroll.gutter : 0
                 spacing: 10
-                CheckBox {
-                    id: enabledBox
-                    objectName: "enable"
-                    text: qsTr("Enable encryption (LUKS)")
-                    font.bold: true
-                }
-                Label {
+                ColumnLayout {
+                    id: choices
                     Layout.fillWidth: true
-                    wrapMode: Text.WordWrap
-                    visible: enabledBox.checked
-                    text: qsTr("LUKS will encrypt the files on this partition.")
-                }
-                RadioButton {
-                    id: tpm
-                    objectName: "tpm"
-                    visible: enabledBox.checked
-                    enabled: dialog.tpmAvailable
-                    text: dialog.tpmAvailable ? qsTr("Unlock automatically with TPM 2.0")
-                        : qsTr("TPM 2.0 is unavailable or disabled on this computer")
-                }
-                RadioButton {
-                    id: password
-                    objectName: "password"
-                    visible: enabledBox.checked
-                    text: qsTr("Enter a password to unlock")
+                    spacing: fields.spacing
+                    CheckBox {
+                        id: enabledBox
+                        objectName: "enable"
+                        text: qsTr("Enable encryption (LUKS)")
+                        font.bold: true
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                        visible: enabledBox.checked
+                        text: qsTr("LUKS will encrypt the files on this partition.")
+                    }
+                    RadioButton {
+                        id: tpm
+                        objectName: "tpm"
+                        visible: enabledBox.checked
+                        enabled: dialog.tpmAvailable
+                        text: dialog.tpmAvailable ? qsTr("Unlock automatically with TPM 2.0")
+                            : qsTr("TPM 2.0 is unavailable or disabled on this computer")
+                    }
+                    RadioButton {
+                        id: password
+                        objectName: "password"
+                        visible: enabledBox.checked
+                        text: qsTr("Enter a password to unlock")
+                    }
                 }
                 ColumnLayout {
+                    id: tpmFields
+                    width: fields.methodWidth
                     Layout.fillWidth: true
                     visible: enabledBox.checked && tpm.checked
                     spacing: 8
@@ -192,6 +205,7 @@ Dialog {
                         Dialogs.FileDialog {
                             id: saveDialog
                             objectName: "saveDialog"
+                            parentWindow: dialog.dialogWindow
                             title: qsTr("Save recovery key")
                             fileMode: Dialogs.FileDialog.SaveFile
                             onAccepted: {
@@ -219,6 +233,8 @@ Dialog {
                     }
                 }
                 ColumnLayout {
+                    id: passwordFields
+                    width: fields.methodWidth
                     Layout.fillWidth: true
                     visible: enabledBox.checked && password.checked
                     Label {

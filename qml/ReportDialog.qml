@@ -3,42 +3,46 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 
-Dialog {
+DriveDialog {
     id: result
     required property var app
-    required property var view
-    readonly property var d: view.d
+    owner: app
+    independent: true
+    required property var driveView
+    required property var drive
+    readonly property var d: app.currentDrive(drive)
+    readonly property var view: driveView.healthFor(d)
     readonly property var stats: d.nvmeStats || {}
     readonly property var issues: d.healthIssues || []
     readonly property bool narrow: width < 700
     title: qsTr("Drive Health Status")
-    anchors.centerIn: parent
+    windowTitle: title + " - " + app.ltr(drive.dev)
     font.pixelSize: app.bodyPixels
-    width: Math.min(app.scaled(850), app.width - 24)
-    height: Math.min(app.scaled(730), app.height - 28)
-    modal: true
+    width: dialogWindow.width
+    height: dialogWindow.height
     standardButtons: Dialog.Close
     onAboutToHide: app.cancelDeferred(result)
-    onAboutToShow: {
-        scroll.contentY = 0
-        testType.currentIndex = 0
-        testMessage = ""
+    function begin() {
+        dialogWindow.width = Math.min(app.scaled(850), app.width - 24)
+        dialogWindow.height = Math.min(app.scaled(730), app.height - 28)
+        open()
     }
     readonly property bool testing: d.testStatus === "inprogress"
-    readonly property bool requesting: app.pending === "selftest" || app.pending === "abortTest"
+    readonly property bool requesting: app.jobFor(drive)?.tool === result
     readonly property string badSectorCount: view.hasSmartData && !d.nvme && Number.isInteger(d.badSectors)
         && d.badSectors >= 0 ? number(d.badSectors) : ""
     readonly property int badSectorLevel: badSectorCount && d.badSectors > 0 ? d.badSectorLevel || 0 : 0
     readonly property string tolerance: view.hasLife ? qsTr("%1% left").arg(d.lifeRemaining) : ""
     property string testMessage: ""
     function requestTest() {
+        if (app.busyFor(result.drive)) return
         const op = testing ? "abortTest" : "selftest"
         if (app.deferUntilScanned(result, () => {
             if (result.d.smartEnabled && result.testing === (op === "abortTest"))
                 result.requestTest()
         })) return
         if (app.submit({op:op, disk:d.id, token:d.token, whole:true, kind:testType.currentIndex ? "extended" : "short"},
-                       testing ? qsTr("Stop SMART Self-Test") : qsTr("Start SMART Self-Test")))
+                       testing ? qsTr("Stop SMART Self-Test") : qsTr("Start SMART Self-Test"), result))
             testMessage = ""
     }
     onTestingChanged: testMessage = ""
@@ -302,7 +306,7 @@ Dialog {
                         [qsTr("Serial number:"), result.d.serial],
                         [qsTr("Power cycles:"), (result.stats.power_cycles ?? result.d.cycles) != null ? result.number(result.stats.power_cycles ?? result.d.cycles) : ""],
                         [qsTr("WWN:"), result.d.wwn],
-                        [qsTr("Interface:"), result.view.interfaceText],
+                        [qsTr("Interface:"), result.driveView.interfaceFor(result.d)],
                         [qsTr("Host reads:"), result.stats.total_data_read != null ? result.app.size(Number(result.stats.total_data_read)) : ""],
                         [qsTr("Host writes:"), result.stats.total_data_written != null ? result.app.size(Number(result.stats.total_data_written)) : ""],
                         [qsTr("Bad sectors:"), result.badSectorCount, result.badSectorLevel]
@@ -328,16 +332,25 @@ Dialog {
                     }
                 }
             }
-            RowLayout {
+            GridLayout {
                 visible: !!result.d.smartEnabled && !!(result.d.ata || result.d.nvme)
+                columns: result.narrow ? 2 : 3
                 Layout.fillWidth: true
                 Layout.topMargin: 5
                 Layout.bottomMargin: 5
-                spacing: 10
+                columnSpacing: 10
+                rowSpacing: 6
                 ColumnLayout {
+                    Layout.columnSpan: result.narrow ? 2 : 1
                     Layout.fillWidth: true
                     spacing: 3
-                    Label { text: qsTr("SMART self-test:"); font.bold: true; font.pixelSize: 16 + result.app.textGrowth }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("SMART self-test:")
+                        wrapMode: Text.Wrap
+                        font.bold: true
+                        font.pixelSize: 16 + result.app.textGrowth
+                    }
                     Label {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
@@ -352,15 +365,18 @@ Dialog {
                     objectName: "selfTestType"
                     Accessible.name: qsTr("Self-test type")
                     visible: !result.testing
-                    enabled: !result.app.working
+                    enabled: !result.app.busyFor(result.drive)
                     model: [qsTr("Short"), qsTr("Extended")]
+                    Layout.fillWidth: result.narrow
+                    Layout.minimumWidth: 0
                     Layout.preferredWidth: 142
                 }
                 Button {
                     objectName: "selfTestButton"
+                    Layout.alignment: Qt.AlignRight
                     text: result.testing ? qsTr("Stop Test") : qsTr("Start Test")
                     icon.name: result.testing ? "media-playback-stop" : "media-playback-start"
-                    enabled: !result.app.working
+                    enabled: !result.app.busyFor(result.drive)
                     onClicked: result.requestTest()
                 }
             }

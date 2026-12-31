@@ -931,6 +931,10 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
         <translation>ဒီပိုင်းခြားမှုထဲက ဖိုင်အားလုံး ဖယ်ရှားခံရမယ်။</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ဤဒစ်ပုံရိပ်ရှိ အပိုင်းများနှင့် ဖိုင်များအားလုံးကို ဖျက်ပါမည်။</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ဒီဒစ်ကီပေါ်က ခွဲခြားချက်တွေနဲ့ ဖိုင်အားလုံး ဖယ်ရှားခံရမှာပါ။</translation>
     </message>
@@ -953,10 +957,6 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>ဒီလုပ်ဆောင်မှုက ဒီပိုင်းခြားမှုပေါ်က ဒေတာအားလုံးကို disk ပုံရဲ့ အကြောင်းအရာနဲ့ အစားထိုးတယ်။</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ဒစ်ကစ်ပုံတစ်ပုံကို loop device အဖြစ် ချိတ်ဆက်ပါ။</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ disk ကို တခြားကွန်ပျူတာဆီ ရွှေ့�
         <translation>ရှားပါးတဲ့ ပုံတစ်ပုံ ဖန်တီးပြီး ချိတ်ဆက်ပါ။ ဖိုင်နာမည်သစ်ကို ရွေးပါ။</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ပုံတူကူးရန်</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>ဖန်တီးရန်</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ဖျက်ရန်</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>အသုံးမပြုတော့တဲ့ အခါမှာ ထုတ်ပစ်ပါ</translation>
+        <source>Detach</source>
+        <translation>ဖြုတ်ရန်</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>အထက်က ကွန်ပျူတာများနှင့် ကိရိယာများအတွက်</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ဒစ်ပုံရိပ်ကို ဖော်မတ်လုပ်ရန် (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>ဒီဒစ်ကီကို %1 ကိုသုံးပြီး ဖော်မိတ်ပေးလား။?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT aအညွှန်း -: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ဒီဆစ်ပိုင်ခွင့်ကို ပစ်ချလိုက်ရင် (သို့) လွှဲပြောင်းလိုက်ရင် သင့်ရဲ့ ပရဝတီကို ကာကွယ်ပေးပါတယ်။
-ဒီဖြစ်စဉ်က အချိန်ကြာနိုင်ပါတယ်။</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ဒီဆစ်ပိုင်ခွင့်ကို ပစ်ချလိုက်ရင် (သို့) လွှဲပြောင်းလိုက်ရင် သင့်ရဲ့ ပရဝတီကို ကာကွယ်ပေးပါတယ်။ ဒီဖြစ်စဉ်က အချိန်ကြာနိုင်ပါတယ်။</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Partition Image ကို ရေးသားပါ...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>အလိုအလျောက် ချန်ထားခြင်း...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk စွမ်းဆောင်ရည် စမ်းသပ်မှု...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>စစ်ဆေး</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ဒစ်ပုံရိပ်ကို ပုံတူကူးရန်...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>အလံများ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ဒစ်ပုံရိပ်ကို ဖော်မတ်လုပ်ရန်...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ဒစ်ပုံရိပ်ကို ပုံတူကူးခြင်း ပယ်ဖျက်လိုက်ပါပြီ</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Disk Image ကို ဖန်တီးရန် ဖျက်သိမ်း</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Detach Disk Image ကို</translation>
+        <translation>ဒစ်ခ်ပုံရိပ်ကို ဖြုတ်ရန်</translation>
     </message>
     <message>
         <source>Disk image</source>

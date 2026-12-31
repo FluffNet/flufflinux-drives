@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls
 
 Menu {
-    id: menu
-    property PopupScrollBar scrollBar: PopupScrollBar { popup: menu }
+    id: operations
+    property PopupScrollBar scrollBar: PopupScrollBar { popup: operations }
     modal: true
     // Measure actions directly. KDE's popup list can otherwise size itself
     // from the closing menu while a rescan replaces the actions.
@@ -14,11 +14,11 @@ Menu {
         return Math.ceil(widest)
     }
     onAboutToShow: {
-        app.activeMenu = menu
+        app.activeMenu = operations
         // ATA power transitions do not always signal an inventory change.
         if (canCheckPower) app.scanQueued = true
     }
-    onClosed: if (app.activeMenu === menu) app.activeMenu = null
+    onClosed: if (app.activeMenu === operations) app.activeMenu = null
     required property var app
     required property bool whole
     readonly property var d: app.disk
@@ -49,7 +49,7 @@ Menu {
         {op:"ownership", group:qsTr("Filesystem"), label:qsTr("Ownership"),
             show:fs.filesystem, enabled:fsWritable},
         {op:"fstab", group:qsTr("Mount"), label:qsTr("Mount Options"),
-            show:fs.filesystem && !rootFilesystem, enabled:fsWritable},
+            show:fs.filesystem && !d.file && !rootFilesystem, enabled:fsWritable},
         {op:"encrypt", group:qsTr("Encryption"), label:qsTr("Encrypt"),
             show:v.filesystem && !v.encrypted && !v.container && (!v.backing || v.backing === "/")
                 && (!d.backing || d.backing === "/") && (["btrfs","ext4","ext3","ext2","xfs"].includes(v.fs)
@@ -67,32 +67,32 @@ Menu {
             show:v.encrypted, enabled:writable}
     ].filter(tool => tool.show)
     readonly property var items: !whole && app.unknownVolume(v) ? [] : [
-        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole,!!d.size],
+        ["benchmark",qsTr("Benchmark Drive..."),"speedometer",whole && !d.file,!!d.size],
         ["partitionSettings",qsTr("Partition Settings..."),"configure",tools.length > 0,true],
         ["resize",qsTr("Resize..."),"transform-scale",!whole && writable && !!v.resize,true],
         ["smart",qsTr("Drive Health Status"),"utilities-system-monitor",whole && d.smart,true],
         ["settings",qsTr("Drive Settings..."),"configure",whole && d.ata && !d.optical && Object.keys(d.settings || {}).length > 0,true],
         ["standby",qsTr("Standby"),"media-playback-pause",canCheckPower && d.sleeping === false,!d.busy && !d.system],
         ["wake",qsTr("Wake Up"),"media-playback-start",canCheckPower && d.sleeping === true,true],
-        ["backup",whole ? qsTr("Create Disk Image...") : qsTr("Create Partition Image..."),
+        ["backup",!whole ? qsTr("Create Partition Image...")
+            : d.file ? qsTr("Clone Disk Image...") : qsTr("Create Disk Image..."),
             "document-save-as",imageTarget,!!v.size],
         ["restore",whole ? qsTr("Apply Disk Image...") : qsTr("Apply Partition Image..."),
             "document-open",imageTarget,offline],
-        ["autoclear",qsTr("Automatic Detach..."),"media-eject",whole && d.file,true],
-        ["initialize",qsTr("Format Drive..."),"drive-harddisk",whole,writable],
+        ["initialize",d.file ? qsTr("Format Disk Image...") : qsTr("Format Drive..."),"drive-harddisk",whole,writable],
         ["format",qsTr("Format Partition..."),"drive-harddisk",!whole && !v.free,writable && !d.ro]
     ].filter(item => !!item[3])
     Instantiator {
-        model: menu.items
+        model: operations.items
         delegate: MenuItem {
             required property var modelData
             text: modelData[1]; icon.name: modelData[2]
-            enabled: !!modelData[4]
-            onTriggered: if (modelData[0] === "partitionSettings") menu.app.openPartitionSettings(menu.tools)
-                         else if (modelData[0] === "resize") menu.app.ask("resize", qsTr("Resize Partition"), false)
-                         else menu.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),menu.whole)
+            enabled: !!modelData[4] && (!operations.app.working || ["benchmark","smart"].includes(modelData[0]))
+            onTriggered: if (modelData[0] === "partitionSettings") operations.app.openPartitionSettings(operations.tools)
+                         else if (modelData[0] === "resize") operations.app.ask("resize", qsTr("Resize Partition"), false)
+                         else operations.app.ask(modelData[0],text.replace(/\.\.\.$/, ""),operations.whole)
         }
-        onObjectAdded: (index, object) => menu.insertItem(index, object)
-        onObjectRemoved: (index, object) => menu.removeItem(object)
+        onObjectAdded: (index, object) => operations.insertItem(index, object)
+        onObjectRemoved: (index, object) => operations.removeItem(object)
     }
 }

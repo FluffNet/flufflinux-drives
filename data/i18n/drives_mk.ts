@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Сите датотеки на оваа партиција ќе бидат отстранети.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Сите партиции и датотеки во оваа слика на диск ќе бидат избришани.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Сите партиции и датотеки на овој диск ќе бидат отстранети.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Напишувањето на оваа слика на дискот ќе ги препише сите постоечки податоци на оваа партиција.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Приклучете го изображението на необработениот диск како уред на ланка.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>Создадете и прикажете ја растината на сликата. Изберете ново име на датотеката.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Клонирај</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Создај</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Избриши</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Отвода кога повеќе не се користи</translation>
+        <source>Detach</source>
+        <translation>Откачи</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>За стари компјутери и уреди</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Форматирај слика на диск (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Форматирајте го овој диск со %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Ознака: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Помага да се заштити вашата приватност ако се откажете или префрлите сопствеништво на дискот.
-Овој процес може да трае долго време.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Помага да се заштити вашата приватност ако се откажете или префрлите сопствеништво на дискот. Овој процес може да трае долго време.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>Напишете слика на партицијата...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Автоматски дестак...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Тест на дисковите...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>Проверка</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Клонирај слика на диск...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>Флегови</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Форматирај слика на диск...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Клонирањето на сликата на дискот е откажано</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Создавање на диск сликата е откажано</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Извор од дискот</translation>
+        <translation>Откачи слика на диск</translation>
     </message>
     <message>
         <source>Disk image</source>

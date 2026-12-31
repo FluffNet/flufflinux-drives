@@ -931,6 +931,10 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
         <translation>Të gjitha skedarët në këtë ndarje do të heqin.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Të gjitha ndarjet dhe skedarët në këtë imazh disku do të hiqen.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Të gjitha ndarjet dhe skedarët në këtë disk do të heqin.</translation>
     </message>
@@ -953,10 +957,6 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Shkrimi i kësaj imazhi të diskit do të mbyllet të gjitha të dhënat ekzistuese në këtë ndarje.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Përpunu një imazh të diskut të papërpunuar si një pajisje të rrotullës.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Nëse zhvendosni diskun në një kompjuter tjetër ose rivendosni çipin TPM, at
         <translation>Krijoni dhe lidhni një imazh të rrallë të papërpunuar. Zgjidhni një emër të ri të skedarit.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klono</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Krijo</translation>
     </message>
@@ -1097,8 +1101,8 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
         <translation>Fshi</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Të lirohet kur nuk përdoret më</translation>
+        <source>Detach</source>
+        <translation>Shkëput</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
         <translation>Për kompjuterë dhe pajisje të vjetra</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formato imazhin e diskut (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatoni këtë disk duke përdorur %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Para të gjitha dosjet. Mbani kompjuterin të lidhur dhe diskun të lidhur deris
         <translation>GPT Etiketë: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ndihmon të mbrojë privatësinë tuaj nëse e hedhni ose transferoni pronësinë e diskut.
-Ky proces mund të marrë kohë të gjatë.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ndihmon të mbrojë privatësinë tuaj nëse e hedhni ose transferoni pronësinë e diskut. Ky proces mund të marrë kohë të gjatë.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Ky proces mund të marrë kohë të gjatë.</translation>
         <translation>Shkruajë imazh të ndarjes...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatike...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testi i performancës së diskut...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Ky proces mund të marrë kohë të gjatë.</translation>
     <message>
         <source>Check</source>
         <translation>Kontrollo</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klono imazhin e diskut...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Ky proces mund të marrë kohë të gjatë.</translation>
     <message>
         <source>Flags</source>
         <translation>Flamurit</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formato imazhin e diskut...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Ky proces mund të marrë kohë të gjatë.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Klonimi i imazhit të diskut u anulua</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Të krijojë imazh disk është anuluar</translation>
     </message>
@@ -2327,7 +2341,7 @@ Ky proces mund të marrë kohë të gjatë.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imagen e diskës së shkëputur</translation>
+        <translation>Shkëput imazhin e diskut</translation>
     </message>
     <message>
         <source>Disk image</source>

@@ -931,6 +931,10 @@ Diskini başqa kompüterə köçürürsənsə və ya TPM çipini yenidən qurars
         <translation>Bu bölmədəki bütün fayllar silinəcək.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Bu disk obrazındakı bütün bölmələr və fayllar silinəcək.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Bu diskdəki bütün bölmələr və fayllar silinəcək.</translation>
     </message>
@@ -953,10 +957,6 @@ Diskini başqa kompüterə köçürürsənsə və ya TPM çipini yenidən qurars
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Bu disk görüntüsünü yazmaq bu bölmədəki bütün mövcud məlumatları üstə yazır.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Çapək cihazı kimi xam disk görüntüsünü əlavə edin.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Diskini başqa kompüterə köçürürsənsə və ya TPM çipini yenidən qurars
         <translation>Qısa bir görüntüləri yaratın və əlavə edin. Yeni bir fayl adı seçin.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonla</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Yarat</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Sil</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>İstifadə olunmayan zaman boşaltmaq</translation>
+        <source>Detach</source>
+        <translation>Ayır</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>Yaşlı kompüterlər və cihazlar üçün</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk obrazını formatla (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1 istifadə edərək disk formatlaşdırmaq?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Yarlıq: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Diskin sahibini atdığınız və ya ötürdüyünüz zaman məxfiliyinizi qorumağa kömək edir.
-Bu proses uzun müddət çəkə bilər.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Diskin sahibini atdığınız və ya ötürdüyünüz zaman məxfiliyinizi qorumağa kömək edir. Bu proses uzun müddət çəkə bilər.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Bu proses uzun müddət çəkə bilər.</translation>
         <translation>Partikil şəkli yazın...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatik istisna...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Disk performans testi...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Bu proses uzun müddət çəkə bilər.</translation>
     <message>
         <source>Check</source>
         <translation>Çəkim</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk obrazını klonla...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Bu proses uzun müddət çəkə bilər.</translation>
     <message>
         <source>Flags</source>
         <translation>Bayraqlar</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk obrazını formatla...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Bu proses uzun müddət çəkə bilər.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disk obrazının klonlanması ləğv edildi</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Disk görüntüsünü yaratmaq ləğv edildi</translation>
     </message>
@@ -2327,7 +2341,7 @@ Bu proses uzun müddət çəkə bilər.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Disk şəkli</translation>
+        <translation>Disk surətini ayır</translation>
     </message>
     <message>
         <source>Disk image</source>

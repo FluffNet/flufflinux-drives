@@ -4,10 +4,12 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-Dialog {
+DriveDialog {
     id: bench
     required property var app
-    property var drive: ({})
+    owner: app
+    independent: true
+    required property var drive
     property var scores: ({})
     property var chart: null
     property bool report: false
@@ -42,15 +44,16 @@ Dialog {
     property bool mixed: false
     property bool zero: false
     property int mixWrite: 30
-    readonly property bool running: app.pending === "benchmark"
+    readonly property var job: app.jobFor(drive)
+    readonly property bool running: job?.tool === bench
     readonly property bool compact: width < 510
     readonly property bool tightSetup: compact && shortView
-    readonly property bool shortView: app.height < 590
+    readonly property bool shortView: report ? height < 570 : height < 330
     readonly property bool temporary: mode !== "read" && !drive.ro && !drive.busy && !drive.system && !drive.optical && !drive.autoclear
         && !drive.filesystem && !drive.encrypted && !drive.swap && !drive.fs
         && ["gpt","dos"].includes(drive.table)
         && !!drive.volumes?.some(v => v.free && v.size >= (mib + Math.max(128,mib/8))*1048576)
-    readonly property bool canStart: !app.working && !!drive.dev && !!drive.size && !!size.currentText
+    readonly property bool canStart: !app.benchmarking && !app.busyFor(drive) && !!drive.dev && !!drive.size && !!size.currentText
     readonly property int runs: count.currentIndex + 1
     readonly property int mib: 16 * Math.pow(2, size.currentIndex)
     readonly property int duration: preset === "flash" ? 1 : 5
@@ -74,42 +77,46 @@ Dialog {
     readonly property int columnWidth: Math.max(longLabel ? (compact ? 56 : 68) : (compact ? 44 : 54),
                                                 Math.ceil(testHeading.implicitWidth))
     readonly property int columnGap: compact ? 9 : 12
-    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((app.height - 259)/4))) : app.scaled(66)
+    readonly property int rowHeight: shortView ? Math.min(58,Math.max(39,Math.floor((height - 259)/4))) : app.scaled(66)
 
     title: qsTr("Benchmark Drive")
-    modal: true
-    focus: true
-    margins: 6
-    anchors.centerIn: parent
     font.pixelSize: app.bodyPixels
-    width: Math.min(app.scaled(chart ? 880 : report ? 744 : 544), app.width - (compactWindow ? 12 : 24))
-    readonly property bool compactWindow: app.width < 540 || shortView
-    height: Math.min(app.height - (compactWindow ? 12 : 24),
-                     chart ? Math.min(app.scaled(810), app.scaled(450) + width * 0.43) : implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
-                     + scroll.contentHeight + 18)
+    width: dialogWindow.width
+    height: dialogWindow.height
+    readonly property bool compactWindow: width < 516 || shortView
+    property size automaticSize
+    // Give results and graphs more room by default, but respect a manual resize.
+    function fitPage() {
+        if (visible && (dialogWindow.visibility !== Window.Windowed ||
+                        width !== automaticSize.width || height !== automaticSize.height)) return
+        const margin = app.width < 540 || app.height < 590 ? 12 : 24
+        const w = Math.min(app.scaled(chart ? 880 : report ? 744 : 544), app.width - margin)
+        dialogWindow.width = w
+        const desired = chart ? Math.min(app.scaled(810), app.scaled(450) + w * 0.43)
+            : report ? app.scaled(590)
+            : pageHeight(body) + hiddenSetupHeight + pageHeight(footer) + 50
+        const h = Math.ceil(Math.min(app.height - margin, desired))
+        dialogWindow.height = h
+        // Window geometry changes are delivered asynchronously on Wayland.
+        automaticSize = Qt.size(w, h)
+    }
+    onReportChanged: if (visible) Qt.callLater(fitPage)
+    onChartChanged: if (visible) Qt.callLater(fitPage)
+    readonly property real hiddenSetupHeight: report || advanced.checked ? 0
+        : presets.implicitHeight + extras.implicitHeight + 2 * setup.spacing
     topPadding: shortView ? 4 : 16
     bottomPadding: shortView ? 4 : 12
     leftPadding: compactWindow ? 10 : 18
     rightPadding: leftPadding
     spacing: shortView ? 2 : 6
-    header: Label {
-        padding: bench.shortView ? 8 : 14
-        bottomPadding: bench.shortView ? 2 : 8
-        text: bench.chart ? qsTr("Performance Graph") : bench.report && !bench.running ? qsTr("Benchmark Results") : bench.title
-        font.pixelSize: 19 + bench.app.textGrowth
-        font.bold: true
-    }
+    windowTitle: (chart ? qsTr("Performance Graph") : report && !running ? qsTr("Benchmark Results") : title)
+                 + " - " + app.ltr(drive.dev)
     closePolicy: running ? Popup.NoAutoClose : Popup.CloseOnEscape
     onAboutToHide: app.cancelDeferred(bench)
 
     function begin() {
-        report = false
-        chart = null
-        drive = app.disk
         size.currentIndex = Math.max(0, Math.min(6, Math.floor(Math.log2(drive.size / 16777216))))
-        workload.currentIndex = 0
-        clearResults()
-        scroll.contentY = 0
+        fitPage()
         open()
     }
     function clearResults() {
@@ -130,7 +137,7 @@ Dialog {
         const request = {op:"benchmark", disk:drive.id, token:drive.token, temporary:temporary,
             whole:true, automatic:true, runs:runs, rangeMiB:mib,
             test:key, preset:preset, profile:profile, mode:mode, mix:mixed, mixWrite:mixWrite, zero:zero}
-        if (!app.submit(request,title)) return
+        if (!app.submit(request,title,bench)) return
         selected = key
         report = true
         failed = false
@@ -143,7 +150,7 @@ Dialog {
         if (!running || stopping) return
         stopping = true
         status = qsTr("Stopping…")
-        app.backend.cancel()
+        job.cancel()
     }
     function merge(event) {
         if (event.scratch !== undefined) rawRead = !event.scratch
@@ -285,7 +292,7 @@ Dialog {
     contentItem: PaneScroll {
         id: scroll
         objectName: "benchmarkScroll"
-        enabled: bench.app.queuedAction?.owner !== bench
+        enabled: !bench.app.queued(bench)
         contentHeight: body.implicitHeight + 4
         ColumnLayout {
             id: body
@@ -332,6 +339,7 @@ Dialog {
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: bench.app.line }
             ColumnLayout {
+                id: setup
                 visible: !bench.report
                 Layout.fillWidth: true
                 spacing: bench.tightSetup ? 3 : 10
@@ -365,7 +373,7 @@ Dialog {
                         // Keep the popup attached below the field.
                         property real roomBelow: 0
                         function measurePopup() {
-                            roomBelow = bench.app.height - mapToItem(bench.app, 0, height).y - 8
+                            roomBelow = bench.dialogWindow.height - mapToItem(bench.dialogWindow.contentItem, 0, height).y - 8
                         }
                         popup.width: size.width
                         popup.focus: false
@@ -380,7 +388,7 @@ Dialog {
                         popup.onAboutToShow: size.measurePopup()
                         popup.onOpened: size.popup.contentItem.positionViewAtIndex(size.currentIndex, ListView.Center)
                         Connections {
-                            target: bench.app
+                            target: bench.dialogWindow
                             function onHeightChanged() {
                                 if (size.popup.visible) Qt.callLater(size.measurePopup)
                             }
@@ -432,6 +440,7 @@ Dialog {
                     }
                 }
                 GridLayout {
+                    id: presets
                     visible: advanced.checked
                     Layout.fillWidth: true
                     columns: bench.compact ? 2 : 3
@@ -474,11 +483,17 @@ Dialog {
                         }
                     }
                 }
-                RowLayout {
+                GridLayout {
+                    id: extras
                     visible: advanced.checked
                     Layout.fillWidth: true
-                    spacing: 8
+                    columnSpacing: 8
+                    rowSpacing: 6
+                    readonly property bool stacked: mixedToggle.implicitWidth + zeroToggle.implicitWidth
+                        + (bench.mixed ? 102 : 0) + 3 * columnSpacing > scroll.width - scroll.gutter
+                    columns: stacked ? 1 : 4
                     CheckBox {
+                        id: mixedToggle
                         objectName: "benchmarkMixed"
                         text: qsTr("Add mixed test")
                         enabled: bench.mode === "both" && bench.profile !== "demo"
@@ -495,8 +510,9 @@ Dialog {
                         currentIndex: 2
                         onCurrentIndexChanged: bench.mixWrite=(currentIndex+1)*10
                     }
-                    Item { Layout.fillWidth: true }
+                    Item { visible: !extras.stacked; Layout.fillWidth: true }
                     CheckBox {
+                        id: zeroToggle
                         objectName: "benchmarkZero"
                         text: qsTr("Zero fill")
                         checked: bench.zero
@@ -518,7 +534,7 @@ Dialog {
                 spacing: bench.shortView ? 3 : 7
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: bench.shortView ? 20 : 28
+                    Layout.preferredHeight: Math.max(implicitHeight, bench.shortView ? 20 : 28)
                     spacing: bench.columnGap
                     Label {
                         id: testHeading
@@ -536,6 +552,9 @@ Dialog {
                             Layout.preferredWidth: 1
                             horizontalAlignment: Text.AlignHCenter
                             font.bold: true
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: 11
+                            wrapMode: Text.Wrap
                             text: bench.heading(modelData) + (bench.sharedUnit || bench.multiMetric ? "" : " (" + unit.currentText + ")")
                         }
                     }
@@ -607,7 +626,7 @@ Dialog {
             Layout.fillWidth: true
             Layout.leftMargin: 14; Layout.rightMargin: 14
             visible: bench.running
-            value: Math.max(0,bench.app.progress)
+            value: Math.max(0,bench.job?.progress ?? 0)
         }
         RowLayout {
             Layout.fillWidth: true

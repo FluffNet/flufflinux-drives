@@ -931,6 +931,10 @@ Diskicha kompiitara bira yoo darbatte ykn chip TPM deebitee yoo deebiste, furtuu
         <translation>Faayiliiwwan kutaa kana irra jiran hundi ni dhorkama.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Qoodamoonnii fi faayiloonni fakkii diskii kana keessa jiran hundi ni haqamu.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Seerawwan kutaa fi faayilii diskii kana irra jiran hundi ni hiikamu.</translation>
     </message>
@@ -953,10 +957,6 @@ Diskicha kompiitara bira yoo darbatte ykn chip TPM deebitee yoo deebiste, furtuu
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Fakkii diskii kana barreessuun odeeffannoo jiru hunda irraanfachiisa.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Miidiyaa diskii raw akka meeshaa loop jedhamuun walitti hidhu.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Diskicha kompiitara bira yoo darbatte ykn chip TPM deebitee yoo deebiste, furtuu
         <translation>Bifa mata duree hin qabne uumuufi walitti hidhu. Maqaa faayilii haaraa filadhu.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Garagalchi</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Uumi</translation>
     </message>
@@ -1097,8 +1101,8 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirni sirreeffama xumu
         <translation>Haqi</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Yeroo itti hin fayyadamne irraa addaan kutuun</translation>
+        <source>Detach</source>
+        <translation>Addaan kuti</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
         <translation>Kompiitara fi meeshaalee durii</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fakkii diskii foormaatii godhi (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Diiskii kana %1 fayyadamee foormaa?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Jalqaba fayiloota kee deebisi. Kompiitara fi diskii hanga sirreeffamni xumuramuu
         <translation>GPT Mallattoo: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Dhiskii kana yoo dhiiste ykn yoo deesse dhuunfaakee eeguuf gargaara.
-Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Dhiskii kana yoo dhiiste ykn yoo deesse dhuunfaakee eeguuf gargaara. Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
         <translation>Bifa partition barreessuu...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ofittiiffamuu...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Qorannaa raawwii diskii...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     <message>
         <source>Check</source>
         <translation>Ragaa</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Fakkii diskii garagalchi...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     <message>
         <source>Flags</source>
         <translation>Alaabaa</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fakkii diskii foormaatii godhi...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Garagalchuun fakkii diskii haqame</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Muuxannoo diskichaa uumu ni diigame</translation>
     </message>
@@ -2327,7 +2341,7 @@ Adeemsi kun yeroo dheeraa fudhachuu dandaʼa.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Diskii Dhukkuba</translation>
+        <translation>Fakkii diskii addaan kuti</translation>
     </message>
     <message>
         <source>Disk image</source>

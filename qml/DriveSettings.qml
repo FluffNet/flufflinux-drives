@@ -4,9 +4,10 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-Dialog {
+DriveDialog {
     id: form
     required property var app
+    owner: app
     property var drive: ({})
     property var original: ({})
     property var values: ({})
@@ -29,21 +30,18 @@ Dialog {
         }
         return patch
     }
-    readonly property bool queued: app.queuedAction?.owner === form
+    readonly property bool queued: app.queued(form)
     readonly property bool changed: Object.keys(changes).length > 0
+    property real tallestPage: 0
     readonly property bool stale: visible && JSON.stringify(app.currentDrive(drive).settings) !== JSON.stringify(original)
     title: qsTr("Drive Settings")
-    modal: true
-    focus: true
-    anchors.centerIn: parent
     font.pixelSize: app.bodyPixels
     width: Math.min(app.scaled(544), app.width - 24)
     height: Math.min(app.height - 24, implicitHeaderHeight + implicitFooterHeight + topPadding + bottomPadding
-                     + Math.max(app.scaled(282), scroll.contentHeight) + 2 * spacing)
+                     + app.scaled(tallestPage) + 4 + 2 * spacing)
     padding: 18
     topPadding: 12
     bottomPadding: 10
-    closePolicy: Popup.CloseOnEscape
     onAboutToHide: app.cancelDeferred(form)
     function begin() {
         const d = app.disk
@@ -59,12 +57,18 @@ Dialog {
         }
         values = data
         enabledFields = flags
+        let tallest = 0
+        for (let i = 0; i < pages.length; ++i) {
+            tabs.currentIndex = i
+            tallest = Math.max(tallest, pageHeight(body))
+        }
+        tallestPage = tallest * app.basePixels / app.bodyPixels
         tabs.currentIndex = 0
         scroll.contentY = 0
         open()
     }
     function apply() {
-        if (!opened || stale || !changed || app.working) return
+        if (!opened || stale || !changed || app.busyFor(form.drive)) return
         if (app.deferUntilScanned(form, () => form.apply())) return
         if (app.submit({op:"settings", disk:drive.id, token:drive.token, whole:true,
                         original:original, changes:changes}, title)) close()
@@ -288,7 +292,7 @@ Dialog {
             icon.name: "dialog-ok-apply"
             Layout.rightMargin: 12
             Layout.bottomMargin: 12
-            enabled: form.changed && !form.stale && !form.app.working
+            enabled: form.changed && !form.stale && !form.app.busyFor(form.drive)
             onClicked: form.apply()
         }
     }

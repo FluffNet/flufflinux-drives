@@ -931,6 +931,10 @@ Nach einem Wechsel des Computers oder Zurücksetzen des TPM benötigen Sie den W
         <translation>Alle Dateien auf dieser Partition werden entfernt.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Alle Partitionen und Dateien in diesem Datenträgerabbild werden gelöscht.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Alle Partitionen und Dateien auf diesem Laufwerk werden entfernt.</translation>
     </message>
@@ -953,10 +957,6 @@ Nach einem Wechsel des Computers oder Zurücksetzen des TPM benötigen Sie den W
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Das Abbild überschreibt die Daten auf dieser Partition.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Rohabbild als Loop-Gerät einbinden.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Nach einem Wechsel des Computers oder Zurücksetzen des TPM benötigen Sie den W
         <translation>Ein dünn belegtes Rohabbild erstellen und einbinden. Wählen Sie einen neuen Dateinamen.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonen</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Erstellen</translation>
     </message>
@@ -1097,8 +1101,8 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
         <translation>Löschen</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Nach Gebrauch trennen</translation>
+        <source>Detach</source>
+        <translation>Trennen</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
         <translation>Für ältere Computer und Geräte</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Datenträgerabbild formatieren (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Laufwerk mit %1 formatieren?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Sichern Sie zuerst Ihre Dateien. Lassen Sie den Computer bis zum Ende eingeschal
         <translation>GPT-Label: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Schützt Ihre Privatsphäre bei der Entsorgung oder Weitergabe des Laufwerks.
-Dieser Vorgang kann lange dauern.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Schützt Ihre Privatsphäre bei der Entsorgung oder Weitergabe des Laufwerks. Dieser Vorgang kann lange dauern.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Dieser Vorgang kann lange dauern.</translation>
         <translation>Partitionsabbild schreiben...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatisch trennen...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Laufwerk testen...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Dieser Vorgang kann lange dauern.</translation>
     <message>
         <source>Check</source>
         <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Datenträgerabbild klonen...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Dieser Vorgang kann lange dauern.</translation>
     <message>
         <source>Flags</source>
         <translation>Flags</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Datenträgerabbild formatieren...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2312,6 +2322,10 @@ Dieser Vorgang kann lange dauern.</translation>
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Das Klonen des Datenträgerabbilds wurde abgebrochen</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

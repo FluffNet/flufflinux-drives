@@ -931,6 +931,10 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
         <translation>Tous les fichiers de cette partition seront supprimés.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Toutes les partitions et tous les fichiers de cette image disque seront supprimés.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Toutes les partitions et les fichiers sur ce disque seront supprimés.</translation>
     </message>
@@ -953,10 +957,6 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Cette image écrasera toutes les données de la partition.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Attachez une image de disque brut comme un dispositif de boucle.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Si vous déplacez le disque vers un autre ordinateur ou réinitialisez la puce T
         <translation>Créer et joindre une image brève. Choisissez un nouveau nom de fichier.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Cloner</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Créer</translation>
     </message>
@@ -1097,8 +1101,8 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
         <translation>Supprimer</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Détachement lorsque celui-ci n'est plus utilisé</translation>
+        <source>Detach</source>
+        <translation>Détacher</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
         <translation>Pour les ordinateurs et appareils plus anciens</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formater l’image disque (%1) ?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formater ce disque avec %1 ?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Faites une sauvegarde de vos dossiers d'abord. Gardez l'ordinateur et le disque 
         <translation>GPT Étiquette: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Cela protège votre vie privée si vous abandonnez ou transférez la propriété du disque.
-Ce processus peut prendre beaucoup de temps.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Cela protège votre vie privée si vous abandonnez ou transférez la propriété du disque. Ce processus peut prendre beaucoup de temps.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Ce processus peut prendre beaucoup de temps.</translation>
         <translation>Appliquer une image de partition...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Détachement automatique...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Test de performance...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Ce processus peut prendre beaucoup de temps.</translation>
     <message>
         <source>Check</source>
         <translation>Vérifiez</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Cloner l’image disque...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Ce processus peut prendre beaucoup de temps.</translation>
     <message>
         <source>Flags</source>
         <translation>Marqueurs</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formater l’image disque...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Ce processus peut prendre beaucoup de temps.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Le clonage de l’image disque a été annulé</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Créer une image disque a été annulé</translation>
     </message>
@@ -2327,7 +2341,7 @@ Ce processus peut prendre beaucoup de temps.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Image du disque détaché</translation>
+        <translation>Détacher l’image disque</translation>
     </message>
     <message>
         <source>Disk image</source>

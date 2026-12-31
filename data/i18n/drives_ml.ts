@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ഈ പാർട്ടീഷനിലെ എല്ലാ ഫയലുകളും നീക്കം ചെയ്യപ്പെടും.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>ഈ ഡിസ്ക് ഇമേജിലെ എല്ലാ പാർട്ടീഷനുകളും ഫയലുകളും നീക്കം ചെയ്യും.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>ഈ ഡിസ്കിലെ എല്ലാ പാർട്ടീഷനുകളും ഫയലുകളും നീക്കം ചെയ്യപ്പെടും.</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>ഈ ഡിസ്ക് ഇമേജ് എഴുതുന്നത് ഈ പാർട്ടീഷനിലെ നിലവിലുള്ള എല്ലാ ഡാറ്റയും ഓവർറൈറ്റ് ചെയ്യും.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>ഒരു ലൂപ്പ് ഉപകരണമായി ഒരു അസംസ്കൃത ഡിസ്ക് ഇമേജ് അറ്റാച്ചുചെയ്യുക.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>ഒരു അപൂർവമായ പച്ച ചിത്രം സൃഷ്ടിച്ച് അറ്റാച്ചുചെയ്യുക. പുതിയ ഫയല് നാമം തിരഞ്ഞെടുക്കുക.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ക്ലോൺ ചെയ്യുക</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>സൃഷ്ടിക്കുക</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>ഇല്ലാതാക്കുക</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ഇനി ഉപയോഗിക്കാത്തപ്പോൾ വിഭജിക്കുക</translation>
+        <source>Detach</source>
+        <translation>വേർപെടുത്തുക</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>പഴയ കമ്പ്യൂട്ടറുകളിലും ഉപകരണങ്ങളിലും</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ഡിസ്ക് ഇമേജ് ഫോർമാറ്റ് ചെയ്യുക (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>%1 ഉപയോഗിച്ച് ഈ ഡിസ്ക് ഫോർമാറ്റ് ചെയ്യണോ?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT ലേബല്‍: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>ഡിസ്കിന്റെ ഉടമസ്ഥാവകാശം ഉപേക്ഷിക്കുകയോ കൈമാറുകയോ ചെയ്താൽ നിങ്ങളുടെ സ്വകാര്യത സംരക്ഷിക്കാൻ സഹായിക്കുന്നു.
-ഈ പ്രക്രിയ വളരെക്കാലം എടുക്കാം.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>ഡിസ്കിന്റെ ഉടമസ്ഥാവകാശം ഉപേക്ഷിക്കുകയോ കൈമാറുകയോ ചെയ്താൽ നിങ്ങളുടെ സ്വകാര്യത സംരക്ഷിക്കാൻ സഹായിക്കുന്നു. ഈ പ്രക്രിയ വളരെക്കാലം എടുക്കാം.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>പാർട്ടീഷൻ ഇമേജ് എഴുതുക...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>യാന്ത്രികമായി വിന്യസിക്കുക...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ഡിസ്ക് പ്രകടന പരിശോധന...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>പരിശോധന</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ഡിസ്ക് ഇമേജ് ക്ലോൺ ചെയ്യുക...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ഫ്ലാഗുകള്‍</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ഡിസ്ക് ഇമേജ് ഫോർമാറ്റ് ചെയ്യുക...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ഡിസ്ക് ഇമേജ് ക്ലോൺ ചെയ്യുന്നത് റദ്ദാക്കി</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>ഡിസ്ക് ഇമേജ് സൃഷ്ടിക്കുക റദ്ദാക്കി</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ഡിസ്ക് ചിത്രം</translation>
+        <translation>ഡിസ്ക് ഇമേജ് വേർപെടുത്തുക</translation>
     </message>
     <message>
         <source>Disk image</source>

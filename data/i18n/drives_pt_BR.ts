@@ -931,6 +931,10 @@ Se mover o disco para outro computador ou reiniciar o chip TPM, então você pre
         <translation>Todos os arquivos nesta partição serão removidos.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Todas as partições e arquivos desta imagem de disco serão excluídos.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Todas as partições e arquivos neste disco serão removidos.</translation>
     </message>
@@ -953,10 +957,6 @@ Se mover o disco para outro computador ou reiniciar o chip TPM, então você pre
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Escrever esta imagem de disco irá sobreescrever todos os dados existentes nesta partição.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Anexe uma imagem de disco bruto como um dispositivo de loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Se mover o disco para outro computador ou reiniciar o chip TPM, então você pre
         <translation>Criar e anexar uma imagem cruda escassa. Escolha um novo nome de arquivo.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clonar</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Criar</translation>
     </message>
@@ -1097,8 +1101,8 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
         <translation>Excluir</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Descarga quando não estiver mais em uso</translation>
+        <source>Detach</source>
+        <translation>Desconectar</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
         <translation>Para computadores e dispositivos mais antigos</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatar imagem de disco (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatar este disco com %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Faça backup dos seus arquivos primeiro. Mantenha o computador ligado e o disco 
         <translation>GPT Rótulo: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ajuda a proteger a sua privacidade se você descartar ou transferir a propriedade do disco.
-Este processo pode demorar muito tempo.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ajuda a proteger a sua privacidade se você descartar ou transferir a propriedade do disco. Este processo pode demorar muito tempo.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Este processo pode demorar muito tempo.</translation>
         <translation>Escreva imagem de partição...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Desligamento automático...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Teste de desempenho...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Este processo pode demorar muito tempo.</translation>
     <message>
         <source>Check</source>
         <translation>Verificação</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clonar imagem de disco...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Este processo pode demorar muito tempo.</translation>
     <message>
         <source>Flags</source>
         <translation>Sinalizadores</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatar imagem de disco...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Este processo pode demorar muito tempo.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>A clonagem da imagem de disco foi cancelada</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Criar imagem de disco foi cancelado</translation>
     </message>
@@ -2327,7 +2341,7 @@ Este processo pode demorar muito tempo.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imagem de disco separado</translation>
+        <translation>Desconectar imagem de disco</translation>
     </message>
     <message>
         <source>Disk image</source>

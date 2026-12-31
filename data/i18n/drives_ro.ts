@@ -931,6 +931,10 @@ Dacă mutaţi discul pe alt computer sau resetaţi chipul TPM, atunci veţi avea
         <translation>Toate fişierele de pe această partiţie vor fi eliminate.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Toate partițiile și fișierele din această imagine de disc vor fi șterse.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Toate partiţiile şi fişierele de pe acest disc vor fi eliminate.</translation>
     </message>
@@ -953,10 +957,6 @@ Dacă mutaţi discul pe alt computer sau resetaţi chipul TPM, atunci veţi avea
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Scrierea acestei imagini de disk va supracrie toate datele existente pe această partiție.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Atajați o imagine de disc brut ca dispozitiv de buclă.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Dacă mutaţi discul pe alt computer sau resetaţi chipul TPM, atunci veţi avea
         <translation>Creează și atașează o imagine brută scură. Alege un nou nume de fişier.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Clonează</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Creează</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>Șterge</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Depozitare atunci când nu mai este utilizată</translation>
+        <source>Detach</source>
+        <translation>Detașează</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>Pentru computere și dispozitive mai vechi</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formatează imaginea de disc (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatarea acestui disc folosind %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT Etichetă: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ajută la protejarea confidenţialităţii dacă renunţi sau transferi la discul.
-Acest proces poate dura mult timp.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ajută la protejarea confidenţialităţii dacă renunţi sau transferi la discul. Acest proces poate dura mult timp.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Acest proces poate dura mult timp.</translation>
         <translation>Scrie imaginea partiției...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automată de detaşare...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Testul performanței discul...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Acest proces poate dura mult timp.</translation>
     <message>
         <source>Check</source>
         <translation>Verifică</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Clonează imaginea de disc...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Acest proces poate dura mult timp.</translation>
     <message>
         <source>Flags</source>
         <translation>Fanioane</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formatează imaginea de disc...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Acest proces poate dura mult timp.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Clonarea imaginii de disc a fost anulată</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Crearea imaginii de pe disc a fost anulată</translation>
     </message>
@@ -2327,7 +2341,7 @@ Acest proces poate dura mult timp.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Imaginea de pe disc</translation>
+        <translation>Detașează imaginea de disc</translation>
     </message>
     <message>
         <source>Disk image</source>

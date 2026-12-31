@@ -79,11 +79,19 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 spacing: 3
                 RowLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Rectangle {
                         implicitWidth: 10; implicitHeight: 10; radius: 5
                         color: graph.ink(key.modelData)
                     }
-                    Label { text: graph.bench.heading(key.modelData); font.bold: true }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: graph.bench.heading(key.modelData)
+                        font.bold: true
+                        wrapMode: Text.Wrap
+                    }
                 }
                 Item {
                     Layout.fillWidth: true
@@ -173,8 +181,10 @@ ColumnLayout {
                     horizontalAlignment: Text.AlignLeft
                     LayoutMirroring.enabled: false
                     readonly property int runIndex: graph.firstRun + index
-                    text: width < 35 ? String(runIndex + 1) : graph.runName(runIndex)
-                    Accessible.name: graph.runName(runIndex)
+                    FontMetrics { id: runMetrics; font.pixelSize: 12; font.bold: true }
+                    readonly property string fullName: graph.runName(runIndex)
+                    text: runMetrics.advanceWidth(fullName) > width ? String(runIndex + 1) : fullName
+                    Accessible.name: fullName
                 }
             }
             onLabelsChanged: requestPaint()

@@ -931,6 +931,10 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
         <translation>Wonke amafayela akulesi sigaba azosuswa.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Zonke izingxenye namafayela akulesi sithombe sediski kuzosuswa.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Zonke izingxenye namafayela akule disk azosuswa.</translation>
     </message>
@@ -953,10 +957,6 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Ukubhala lesi sithombe sediski kuzobhala phansi yonke idatha ekhona kule partition.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Faka isithombe sediski eluhlaza njengedivayisi ye-loop.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Uma uthuthela idiski kwenye ikhompyutha noma usetha kabusha i-chip ye-TPM, uzodi
         <translation>Dala bese unamathisela isithombe esincane esingenalutho. Khetha igama elisha lefayela.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Kopisha</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Dala</translation>
     </message>
@@ -1097,8 +1101,8 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha ne-disk ixhunyiwe kuze kube yil
         <translation>Susa</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Ukuhlukaniswa uma kungasasetshenziswa</translation>
+        <source>Detach</source>
+        <translation>Nqamula</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha nediski ixhunyiwe kuze kube yil
         <translation>Amadivayisi amadala</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Fometha isithombe sediski (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Ingabe ukufomatha le disk usebenzisa %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Qala ngokwenza amafayela akho. Gcina ikhompyutha nediski ixhunyiwe kuze kube yil
         <translation>GPT I-Label: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Kuyasiza ukuvikela ubumfihlo bakho uma ulahla noma udlulisela ubunikazi be-disk.
-Le nqubo ingathatha isikhathi eside.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Kuyasiza ukuvikela ubumfihlo bakho uma ulahla noma udlulisela ubunikazi be-disk. Le nqubo ingathatha isikhathi eside.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Le nqubo ingathatha isikhathi eside.</translation>
         <translation>Bhala isithombe sezingxenye...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Ukuxoshwa Okuzenzakalelayo...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ukuhlolwa kokusebenza kwediski...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Le nqubo ingathatha isikhathi eside.</translation>
     <message>
         <source>Check</source>
         <translation>Hlola</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Kopisha isithombe sediski...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Le nqubo ingathatha isikhathi eside.</translation>
     <message>
         <source>Flags</source>
         <translation>Amafulegi</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Fometha isithombe sediski...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Le nqubo ingathatha isikhathi eside.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Ukukopisha isithombe sediski kukhanseliwe</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Ukudala isithombe sediski kukhanselwe</translation>
     </message>
@@ -2327,7 +2341,7 @@ Le nqubo ingathatha isikhathi eside.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Isithombe sediski ehlukanisiwe</translation>
+        <translation>Nqamula isithombe sediski</translation>
     </message>
     <message>
         <source>Disk image</source>

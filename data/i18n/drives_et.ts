@@ -931,6 +931,10 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
         <translation>Kõik failid selle jaotise üle kustutatakse.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Kõik selle kettatõmmise partitsioonid ja failid kustutatakse.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Kõik selle diskis olevated ja -failid eemaldatakse.</translation>
     </message>
@@ -953,10 +957,6 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Selle diskide pildist kirjutades ülekirjutakse kõik selle jaotise olemasolevad andmed.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Liiguta toorkiiruse kujutis lipu seadena.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Kui sa edastab disk teise arvuti või TPM-i šipit, siis vajad taastamislüki.</
         <translation>Looda ja liita harva toor kujutis. Vali uus faili nimi.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klooni</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Loo</translation>
     </message>
@@ -1097,8 +1101,8 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud, kuni dekodeerimine on
         <translation>Kustuta</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Kui seda enam ei kasutata, lahutatakse</translation>
+        <source>Detach</source>
+        <translation>Haagi lahti</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud kuni krüpteerimine on
         <translation>Vanemate arvutite ja seadmete puhul</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Vorminda kettatõmmis (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Formatiseerige see disk %1 abil?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Esmalt tagaasi oma failid. Hoia arvuti ja disk ühendatud kuni krüpteerimine on
         <translation>GPT Pealdis: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>See aitab kaitsta teie privaatsust, kui te disk'i omandi ära visate või ületeete.
-See protsess võib võtta kaua aega.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>See aitab kaitsta teie privaatsust, kui te disk'i omandi ära visate või ületeete. See protsess võib võtta kaua aega.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ See protsess võib võtta kaua aega.</translation>
         <translation>Kirjuta jaotuse kujutis...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automaatne lahutus...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Ketta jõudlustest...</translation>
     </message>
@@ -1654,6 +1656,10 @@ See protsess võib võtta kaua aega.</translation>
     <message>
         <source>Check</source>
         <translation>Kontrolli</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klooni kettatõmmis...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ See protsess võib võtta kaua aega.</translation>
     <message>
         <source>Flags</source>
         <translation>LIPUD</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Vorminda kettatõmmis...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2312,6 +2322,10 @@ See protsess võib võtta kaua aega.</translation>
     <message>
         <source>Copyright © 2027 %1</source>
         <translation>Copyright © 2027 %1</translation>
+    </message>
+    <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kettatõmmise kloonimine katkestati</translation>
     </message>
     <message>
         <source>Create disk image was cancelled</source>

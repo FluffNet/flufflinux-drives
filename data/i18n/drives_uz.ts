@@ -931,6 +931,10 @@ Agar diskni boshqa kompyuterga o'tkazsangiz yoki TPM chipini qayta o'rnatsangiz,
         <translation>Ushbu partitsiyadagi barcha fayllar olib tashlanadi.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Ushbu disk tasviridagi barcha bo‘lim va fayllar o‘chiriladi.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Ushbu diskdagi barcha partitsiyalar va fayllar olib tashlanadi.</translation>
     </message>
@@ -953,10 +957,6 @@ Agar diskni boshqa kompyuterga o'tkazsangiz yoki TPM chipini qayta o'rnatsangiz,
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Ushbu disk tasvirini yozish ushbu partitsiyada mavjud bo'lgan barcha ma'lumotlarni qayta yozadi.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Bir xil disk tasvirini bo'g'in qurilma sifatida qo'shing.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Agar diskni boshqa kompyuterga o'tkazsangiz yoki TPM chipini qayta o'rnatsangiz,
         <translation>Yaratish va bir oz xom rasmni qo'shish. Yangi fayl nomini tanlang.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonlash</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Yaratish</translation>
     </message>
@@ -1097,8 +1101,8 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni chiqquncha uzib qo'ying.</tr
         <translation>Oʻchirish</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Qo'llanilmaganida qo'yib tashlash</translation>
+        <source>Detach</source>
+        <translation>Ajratish</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
         <translation>Keksa kompyuterlar va qurilmalar uchun</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Disk tasvirini formatlash (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Ushbu diskni %1 yordamida formatlash?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Avval fayllaringizni tiklang. Kompyuterni va diskni shifrlash tugashgacha uzib q
         <translation>GPT Yorliq: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Diskga egalik qilish huquqini tashlab qo'ysa yoki o'tkazsa, shaxsiy hayoti saqlanishiga yordam beradi.
-Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Diskga egalik qilish huquqini tashlab qo'ysa yoki o'tkazsa, shaxsiy hayoti saqlanishiga yordam beradi. Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
         <translation>Partiking rasmini yozish...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Avtomatik boʻshatish...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskni ishlash testi...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     <message>
         <source>Check</source>
         <translation>Tekshirish</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Disk tasvirini klonlash...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     <message>
         <source>Flags</source>
         <translation>BAYROQLAR</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Disk tasvirini formatlash...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disk tasvirini klonlash bekor qilindi</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Disk rasmini yaratish bekor qilindi</translation>
     </message>
@@ -2327,7 +2341,7 @@ Bu jarayonni ko'rish uzoq vaqt talab qiladi.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Diskni ajratish</translation>
+        <translation>Disk tasvirini ajratish</translation>
     </message>
     <message>
         <source>Disk image</source>

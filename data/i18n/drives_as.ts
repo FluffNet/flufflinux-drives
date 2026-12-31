@@ -931,6 +931,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>এই পাৰ্টিচনৰ সকলো ফাইল মুকলি কৰা হ'ব।</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>এই ডিস্ক ইমেজৰ সকলো বিভাজন আৰু ফাইল আঁতৰোৱা হ’ব।</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>এই ডিস্কত থকা সকলো পাৰ্টিচন আৰু ফাইল মুকলি কৰা হ'ব।</translation>
     </message>
@@ -953,10 +957,6 @@ If you move the drive to another computer or reset the TPM chip, then you will n
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>এই ডিস্কৰ ছবিখন লিখাৰ ফলত এই পার্টিচনত থকা সকলো তথ্য ওভাৰস্ক্ৰাইপ কৰা হ'ব।</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>এটা লুপ ডিভাইচ হিচাপে এটা কেঁচা ডিস্কৰ ছবি সংযুক্ত কৰক।</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ If you move the drive to another computer or reset the TPM chip, then you will n
         <translation>এটা অভাৱনীয় কেঁচা ছবি সৃষ্টি কৰক আৰু লগাই দিব। নতুন ফাইল নামটো নিৰ্বাচন কৰক।</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>ক্ল’ন কৰক</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>সৃষ্টি কৰক</translation>
     </message>
@@ -1097,8 +1101,8 @@ Back up your files first. Keep the computer on and the drive connected until dec
         <translation>মচক</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>ব্যৱহাৰ নোহোৱা সময়ত ডিটেক</translation>
+        <source>Detach</source>
+        <translation>বিচ্ছিন্ন কৰক</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>পুৰণি কম্পিউটাৰ আৰু ডিভাইচসমূহৰ বাবে</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>ডিস্ক ইমেজ ফৰ্মেট কৰক (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>এই ডিস্কটো %1 ব্যৱহাৰ কৰি ফৰ্মেট কৰা?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Back up your files first. Keep the computer on and the drive connected until enc
         <translation>GPT লেবেল: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>আপুনি যদি ডিস্কৰ মালিকানা ত্যাগ কৰে বা স্থানান্তৰ কৰে তেন্তে আপোনাৰ গোপনীয়তা সুৰক্ষিত কৰাত সহায় কৰে।
-এই প্ৰক্ৰিয়াত বহু সময় লাগিব পাৰে।</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>আপুনি যদি ডিস্কৰ মালিকানা ত্যাগ কৰে বা স্থানান্তৰ কৰে তেন্তে আপোনাৰ গোপনীয়তা সুৰক্ষিত কৰাত সহায় কৰে। এই প্ৰক্ৰিয়াত বহু সময় লাগিব পাৰে।</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ This process can take a long time.</source>
         <translation>অংশীদাৰীৰ ছবি লিখা...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>স্বয়ংক্ৰিয় ডিটেক...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>ডিস্কৰ প্ৰদৰ্শন পৰীক্ষা...</translation>
     </message>
@@ -1654,6 +1656,10 @@ This process can take a long time.</source>
     <message>
         <source>Check</source>
         <translation>পৰীক্ষা</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>ডিস্ক ইমেজ ক্ল’ন কৰক...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ This process can take a long time.</source>
     <message>
         <source>Flags</source>
         <translation>ফ্ল্যাগসমূহ</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>ডিস্ক ইমেজ ফৰ্মেট কৰক...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ This process can take a long time.</source>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>ডিস্ক ইমেজ ক্ল’ন কৰা বাতিল কৰা হ’ল</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>ডিস্কৰ ছবি সৃষ্টি বাতিল কৰা হৈছে</translation>
     </message>
@@ -2327,7 +2341,7 @@ This process can take a long time.</source>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>ডিস্কৰ ছবি</translation>
+        <translation>ডিস্ক প্ৰতিচ্ছবি বিচ্ছিন্ন কৰক</translation>
     </message>
     <message>
         <source>Disk image</source>

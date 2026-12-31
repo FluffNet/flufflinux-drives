@@ -16,6 +16,7 @@ fn main() {
         "DriveView",
         "DriveProgressBar",
         "PartitionMap",
+        "DriveDialog",
         "DriveSettings",
         "DiskIcon",
         "PadlockIcon",

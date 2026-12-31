@@ -931,6 +931,10 @@ Diskoa beste ordenagailu batera mugitzen baduzu edo TPM txipa berreskuratzen bad
         <translation>Partisioa ezabatuko da.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Disko-irudi honetako partizio eta fitxategi guztiak ezabatuko dira.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Disko honetako partsio eta fitxategi guztiak ezabatuko dira.</translation>
     </message>
@@ -953,10 +957,6 @@ Diskoa beste ordenagailu batera mugitzen baduzu edo TPM txipa berreskuratzen bad
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Diskoaren irudi hau idazteak partitizio honetan dauden datu guztiak gainetik idatziko ditu.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Disko gordineko irudia sakatu.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Diskoa beste ordenagailu batera mugitzen baduzu edo TPM txipa berreskuratzen bad
         <translation>Irudi gordin bat sortu eta itsatsi. Aukeratu fitxategi-izena.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Klonatu</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Sortu</translation>
     </message>
@@ -1097,8 +1101,8 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki desz
         <translation>Ezabatu</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Erabil ez denean, desblokeatu</translation>
+        <source>Detach</source>
+        <translation>Deskonektatu</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
         <translation>Ordenagailu eta gailu zaharrenak</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Formateatu disko-irudia (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Diskoa %1 erabiliz formatatu?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Lehenik, artxiboak berreskuratu. Konputagailua eta diskoa konektatuta eduki enkr
         <translation>GPT Etiketa: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Zure pribatutasuna babesten du diskoaren jabetza baztertzen baduzu edo pasatzen baduzu.
-Prozesu honek denbora luzea behar du.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Zure pribatutasuna babesten du diskoaren jabetza baztertzen baduzu edo pasatzen baduzu. Prozesu honek denbora luzea behar du.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Prozesu honek denbora luzea behar du.</translation>
         <translation>Partitura irudia idatzi...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Automatikoa...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Diskoaren errendimenduaren proba...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Prozesu honek denbora luzea behar du.</translation>
     <message>
         <source>Check</source>
         <translation>Begiratu</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Klonatu disko-irudia...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Prozesu honek denbora luzea behar du.</translation>
     <message>
         <source>Flags</source>
         <translation>Banderak</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Formateatu disko-irudia...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Prozesu honek denbora luzea behar du.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Disko-irudia klonatzea bertan behera utzi da</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Diskoaren irudia sortzea bertan behera geratu da</translation>
     </message>
@@ -2327,7 +2341,7 @@ Prozesu honek denbora luzea behar du.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Diskoaren irudia</translation>
+        <translation>Deskonektatu disko-irudia</translation>
     </message>
     <message>
         <source>Disk image</source>

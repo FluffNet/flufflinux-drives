@@ -931,6 +931,10 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
         <translation>Ka tangohia nga kōnae katoa i runga i tenei wehenga.</translation>
     </message>
     <message>
+        <source>All partitions and files in this disk image will be removed.</source>
+        <translation>Ka mukua ngā wehenga me ngā kōnae katoa o tēnei atahanga kōpae.</translation>
+    </message>
+    <message>
         <source>All partitions and files on this drive will be removed.</source>
         <translation>Ka tangohia nga wehenga katoa me nga konae i runga i tenei kōpae.</translation>
     </message>
@@ -953,10 +957,6 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
     <message>
         <source>Applying this image will overwrite existing data on this partition.</source>
         <translation>Ka whakakapi tēnei mahi i ngā raraunga katoa i runga i tēnei wehenga ki te ihirangi o te whakaahua kōpae.</translation>
-    </message>
-    <message>
-        <source>Attach a raw disk image as a loop device.</source>
-        <translation>Whakairihia he whakaahua kōpae raw hei pūrere huringa.</translation>
     </message>
     <message>
         <source>Attach read-only</source>
@@ -1059,6 +1059,10 @@ Ki te neke koe i te kōpae ki tētahi atu rorohiko, ki te whakaturia anō rānei
         <translation>Hangaia me te whakapiri i te whakaahua matomato. Kōwhiria he ingoa kōnae hou.</translation>
     </message>
     <message>
+        <source>Clone</source>
+        <translation>Tāruatia</translation>
+    </message>
+    <message>
         <source>Create</source>
         <translation>Waihanga</translation>
     </message>
@@ -1097,8 +1101,8 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
         <translation>Muku</translation>
     </message>
     <message>
-        <source>Detach when no longer in use</source>
-        <translation>Te whakato i te wā e kore e whakamahia ana</translation>
+        <source>Detach</source>
+        <translation>Momotu</translation>
     </message>
     <message>
         <source>Disk image (*.img)</source>
@@ -1211,6 +1215,10 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
         <translation>Mo nga rorohiko tawhito me nga taputapu</translation>
     </message>
     <message>
+        <source>Format disk image (%1)?</source>
+        <translation>Whakahōputu atahanga kōpae (%1)?</translation>
+    </message>
+    <message>
         <source>Format this drive using %1?</source>
         <translation>Whakapāhia tēnei kōpae mā te whakamahi i te %1?</translation>
     </message>
@@ -1239,10 +1247,8 @@ Whakatūwherahia ō kōnae tuatahi. Kia mau te rorohiko me te kōpae kia honoa k
         <translation>GPT Te tohu: %1</translation>
     </message>
     <message>
-        <source>Helps protect your privacy if you discard or transfer ownership of the drive.
-This process can take a long time.</source>
-        <translation>Ka āwhina ki te tiaki i tō tūmataiti mēnā ka whakakorehia, ka whakawhiti rānei i te mana o te kōpae.
-Ka roa pea te wā o tēnei tukanga.</translation>
+        <source>Helps protect your privacy if you discard or transfer ownership of the drive. This process can take a long time.</source>
+        <translation>Ka āwhina ki te tiaki i tō tūmataiti mēnā ka whakakorehia, ka whakawhiti rānei i te mana o te kōpae. Ka roa pea te wā o tēnei tukanga.</translation>
     </message>
     <message>
         <source>Image file:</source>
@@ -1640,10 +1646,6 @@ Ka roa pea te wā o tēnei tukanga.</translation>
         <translation>Tuhia te whakaahua wehenga...</translation>
     </message>
     <message>
-        <source>Automatic Detach...</source>
-        <translation>Te Whakawhiti aunoa...</translation>
-    </message>
-    <message>
         <source>Benchmark Drive...</source>
         <translation>Whakamātautau mahi kōpae...</translation>
     </message>
@@ -1654,6 +1656,10 @@ Ka roa pea te wā o tēnei tukanga.</translation>
     <message>
         <source>Check</source>
         <translation>Tirohia</translation>
+    </message>
+    <message>
+        <source>Clone Disk Image...</source>
+        <translation>Tāruatia te atahanga kōpae...</translation>
     </message>
     <message>
         <source>Create Disk Image...</source>
@@ -1690,6 +1696,10 @@ Ka roa pea te wā o tēnei tukanga.</translation>
     <message>
         <source>Flags</source>
         <translation>Nga haki</translation>
+    </message>
+    <message>
+        <source>Format Disk Image...</source>
+        <translation>Whakahōputu atahanga kōpae...</translation>
     </message>
     <message>
         <source>Format Drive...</source>
@@ -2314,6 +2324,10 @@ Ka roa pea te wā o tēnei tukanga.</translation>
         <translation>Copyright © 2027 %1</translation>
     </message>
     <message>
+        <source>Disk image cloning was cancelled</source>
+        <translation>Kua whakakorea te tāruatanga o te atahanga kōpae</translation>
+    </message>
+    <message>
         <source>Create disk image was cancelled</source>
         <translation>Kua whakakorea te hanga whakaahua kōpae</translation>
     </message>
@@ -2327,7 +2341,7 @@ Ka roa pea te wā o tēnei tukanga.</translation>
     </message>
     <message>
         <source>Detach Disk Image</source>
-        <translation>Whakaahua Kōpae Whakawhiti</translation>
+        <translation>Momotu te atahanga kōpae</translation>
     </message>
     <message>
         <source>Disk image</source>
